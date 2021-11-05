@@ -16,6 +16,7 @@ describe('getBurnInfo', function() {
       assert.equal(burn.status, 'for-sale');
       assert.equal(burnBalloon.artists[0].name, 'Banksy');
       assert.equal(burnBalloon.artists[0].id, 1);
+      assert.equal(burnBalloon.artists[0].tags.length, 0);
     });
   });
 });

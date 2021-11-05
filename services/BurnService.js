@@ -2,26 +2,16 @@
 
 const sql = require('../utils/db');
 const NotFoundError = require('../utils/NotFoundError');
+const logger = require('../utils/logger');
+const sqlSnippet = require('./SQLSnippet');
 
-const BurnInfo = function(burnRow, artistArr) {
+const BurnInfo = function(burnRow) {
   this.id = burnRow.artwork_id;
   this.name = burnRow.artwork_name;
   this.lat = burnRow.latitude / 10000000;
   this.long = burnRow.longitude / 10000000;
   this.description = burnRow.artwork_description;
-  this.artists = [];
-  let prevArtistId = -1;
-  let artist;
-  for (const row of artistArr) {
-    if (row.artist_id != prevArtistId) {
-      prevArtistId = row.artist_id;
-      artist = {id: row.artist_id, name: row.name, tags: []};
-      this.artists.push(artist);
-    }
-    if (row.tag) {
-      artist.tags.push(row.tag);
-    }
-  }
+  this.artists = JSON.parse(burnRow.artists);
   const burn = {};
   burn.id = '0x' + burnRow.nft_id.toString('hex');
   if (burnRow.wei_price) {
@@ -50,28 +40,17 @@ module.exports.getBurnInfo = async function getBurnInfo(burnId) {
         ' artwork.name artwork_name, ' +
         ' edition.description edition_description, latitude, longitude, ' +
         ' birth, ' +
-        ' (SELECT count(*) FROM burn b1 WHERE b1.edition_id=edition_id) tot ' +
+        ' (SELECT count(*) FROM burn b1 WHERE b1.edition_id=edition_id) tot, ' +
+        ' (' + sqlSnippet.artist + ') artists ' +
         ' FROM burn, edition, artwork ' +
         ' WHERE burn.edition_id=edition.id ' +
         ' AND edition.artwork_id = artwork.id ' +
         ' AND nft_id = ' + burnId;
-  const queryArtist = 'SELECT creator.artist_id, artist.name, tag ' +
-        ' FROM burn, edition, artwork, creator, artist ' +
-        ' LEFT OUTER JOIN artist_tag ' +
-        '      ON artist.id = artist_tag.artist_id ' +
-        ' WHERE burn.edition_id=edition.id ' +
-        ' AND edition.artwork_id = artwork.id ' +
-        ' AND creator.artwork_id = artwork.id ' +
-        ' AND creator.artist_id = artist.id ' +
-        ' AND nft_id = ' + burnId +
-        ' ORDER BY artist_id ';
   try {
-    const burnP = sql.query(queryBurn);
-    const artistP = sql.query(queryArtist);
-    // fields intentionally ignored
-    const [[burnRow], [artists]] = await Promise.all([burnP, artistP]);
-    if (burnRow.length) {
-      const b = new BurnInfo(burnRow[0], artists);
+    logger.debug('Getting burn info with ' + queryBurn);
+    const [burnRows] = await sql.query(queryBurn);
+    if (burnRows.length) {
+      const b = new BurnInfo(burnRows[0]);
       return b;
     } else {
       throw new NotFoundError('Burn not found');
