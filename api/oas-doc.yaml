@@ -1,0 +1,1455 @@
+openapi: 3.0.0
+info:
+  description: >
+    This is the API to burn walls, a major step forward in the evolution of
+    humanity.
+  version: 2.0.2
+  title: Wallburners API
+  contact:
+    email: api@wallburners.art
+servers:
+  - url: 'https://wallburners.art/api/v2'
+    description: Production server
+  - url: 'https://staging.wallburners.art/api/v2'
+paths:
+  /home:
+    get:
+      summary: Gets info to show on the home
+      operationId: getHome
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
+  '/artist/{id}':
+    get:
+      summary: Information about an artist.
+      operationId: getArtistById
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artist'
+        '400':
+          description: Invalid artist ID
+        '404':
+          description: Unknown artist
+  '/artist/{artistId}/works':
+    get:
+      summary: Lists works of art authored by an artist.
+      operationId: findWorkByArtist
+      parameters:
+        - in: path
+          name: artistId
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 10
+            maximum: 1000
+            default: 1000
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListOfWorks'
+        '400':
+          description: Invalid artist ID
+        '404':
+          description: Unknown artist
+  '/collector/{id}':
+    get:
+      summary: Information about a collector.
+      operationId: getCollectorById
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{42}$'
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '400':
+          description: Invalid collector ID
+        '404':
+          description: Unknown collector
+    put:
+      summary: Creates collector.
+      operationId: createCollector
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{42}$'
+          required: true
+      responses:
+        '200':
+          description: collector created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '400':
+          description: Invalid ID
+        '403':
+          description: >
+            The identity provided in the Authentication header is not authorized
+            to change the collector information.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: |
+                      Additional message to explain why it's not authorized.
+    patch:
+      summary: Update information about collector.
+      operationId: updateCollector
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{42}$'
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minimum: 3
+                email:
+                  type: string
+                  format: email
+                  example: api@wallburners.art
+                description:
+                  type: string
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/gif:
+            schema:
+              type: string
+              format: binary
+      security:
+        - walletStrongAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '400':
+          description: Invalid ID or request parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: >
+                      Additional debug info about which param is wrong (invalid
+                      file type, email, etc.)
+        '403':
+          description: >
+            The identity provided in the Authentication header is not authorized
+            to change the collector information.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: |
+                      Additional message to explain why it's not authorized.
+        '404':
+          description: Unknown collector
+  '/collector/{id}/social/{media}':
+    put:
+      summary: |
+        Updates (or adds) a new social media account to this collector profile.
+      operationId: addSocialMedia
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{42}$'
+          required: true
+        - in: path
+          name: media
+          schema:
+            type: string
+            enum:
+              - insta
+              - facebook
+              - twitter
+              - linkedin
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                profile:
+                  type: string
+                proof:
+                  type: string
+                  description: |
+                    Proof that the user can log into this social media profile.
+      security:
+        - walletWeakAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '400':
+          description: 'Invalid ID, media or request parameter'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: >
+                      Additional debug info about which param is wrong (invalid
+                      ID, media, profile or proof)
+        '403':
+          description: >
+            The identity provided in the Authentication header is not authorized
+            to change the collector information.
+        '404':
+          description: Unknown collector or media
+    delete:
+      summary: |
+        Removes a social media account from this collector profile.
+      operationId: deleteSocialMedia
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{42}$'
+          required: true
+        - in: path
+          name: media
+          schema:
+            type: string
+            enum:
+              - insta
+              - facebook
+              - twitter
+              - linkedin
+          required: true
+      security:
+        - walletWeakAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '400':
+          description: 'Invalid ID, media or request parameter'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: |
+                      Additional debug info about which param is wrong
+        '403':
+          description: >
+            The identity provided in the Authentication header is not authorized
+            to change the collector information.
+        '404':
+          description: Unknown collector or media
+  '/collector/{collectorId}/works':
+    get:
+      summary: Lists works of art owned by a collector.
+      operationId: findWorkByCollector
+      parameters:
+        - in: path
+          name: collectorId
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{42}$'
+            example: '0xF4e0C82E8EF18F6217d8589135fa4c671142dA61'
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 10
+            maximum: 1000
+            default: 1000
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkOfArtShort'
+        '400':
+          description: Invalid collector ID
+        '404':
+          description: Unknown collector
+  '/gallery/{id}':
+    get:
+      summary: Information about a gallery.
+      operationId: getGalleryById
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gallery'
+        '400':
+          description: Invalid gallery ID
+        '404':
+          description: Unknown gallery
+  '/gallery/{galleryId}/works':
+    get:
+      summary: Lists works of art represented by a gallery.
+      operationId: findWorkByGallery
+      parameters:
+        - in: path
+          name: galleryId
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 10
+            maximum: 1000
+            default: 1000
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkOfArtShort'
+        '400':
+          description: Invalid gallery ID
+        '404':
+          description: Unknown gallery
+  '/tags/{tag}/works':
+    get:
+      summary: Lists works of art tagged with a given tag.
+      operationId: findWorkByTag
+      parameters:
+        - in: path
+          name: tag
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 10
+            maximum: 1000
+            default: 1000
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkOfArtShort'
+        '400':
+          description: Invalid gallery ID
+        '404':
+          description: Unknown gallery
+  '/work/{id}':
+    get:
+      summary: Information about a work of art.
+      operationId: getWOAById
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOfArt'
+        '400':
+          description: Invalid work of art ID
+        '404':
+          description: Unknown work of art
+  '/work/{id}/like':
+    put:
+      summary: |
+        Record a like from a user to a work of art.
+      operationId: likeWork
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      security:
+        - walletWeakAuth: []
+      responses:
+        '200':
+          description: successfully liked
+          content:
+            application/json:
+              schema:
+                type: integer
+                minimum: 1
+                description: New like count for this work
+        '400':
+          description: Invalid ID
+        '401':
+          description: >
+            No valid Authentication header provided. As soon as one is
+            presented, the operation is OK (anybody can like). But we don't want
+            anonymous users to like (no spamming).
+        '404':
+          description: No work with this ID.
+    delete:
+      summary: |
+        Remove a previous like from a user to a work of art.
+      operationId: unlikeWork
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      security:
+        - walletWeakAuth: []
+      responses:
+        '200':
+          description: successfully removed like
+          content:
+            application/json:
+              schema:
+                type: integer
+                minimum: 1
+                description: New like count for this work
+        '400':
+          description: Invalid ID
+        '401':
+          description: No valid Authentication header provided.
+        '403':
+          description: >
+            No like from this user to this work. Therefore current user is not
+            allowed to remove the like.
+        '404':
+          description: No work with this ID.
+  '/edition/{id}/visible':
+    put:
+      summary: >
+        Make an edition visible or not. The caller has to own the only burn
+        available in this edition. This will also make the artwork invisible if
+        there is only one edition.
+      operationId: changeEditionVisibility
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: boolean
+      security:
+        - walletStrongAuth: []
+      responses:
+        '200':
+          description: successfully changed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isVisible:
+                    type: boolean
+        '400':
+          description: Invalid ID or request parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: |
+                      Additional debug info about which param is wrong
+        '401':
+          description: No valid Authentication header provided
+        '403':
+          description: >
+            The identity provided in the Authentication header is not authorized
+            to change the visibility of this edition.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: >
+                      Additional message to explain why it's not authorized (not
+                      owner or multiple burns).
+        '404':
+          description: No edition with this ID.
+  '/burn/{id}/putonsale':
+    put:
+      summary: >
+        Puts a burn on sale at a given ETH price. If the burn is already on
+        sale, only changes the sell price.
+      operationId: putOnSale
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                price:
+                  type: string
+                  pattern: '^\d{1,78}$'
+                  description: This burn is on sale at price wei.
+      security:
+        - walletStrongAuth: []
+      responses:
+        '200':
+          description: successfully changed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  price:
+                    type: string
+                    pattern: '^\d{1,78}$'
+                    description: |
+                      Current sell price (after this interaction).
+        '400':
+          description: Invalid ID or request parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: |
+                      Additional debug info about which param is wrong
+        '401':
+          description: No valid Authentication header provided
+        '403':
+          description: |
+            Not authorized to put this burn on sale.
+          content:
+            application/json:
+              schema:
+                type: string
+                description: >
+                  Additional message to explain why it's not authorized (not
+                  owner only for now, more to come).
+        '404':
+          description: No burn with this ID.
+  '/burn/{id}/stopsale':
+    put:
+      summary: |
+        Stops the sale of a burn currently on sale.
+      operationId: stopSale
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - walletStrongAuth: []
+      responses:
+        '200':
+          description: successfully changed
+        '400':
+          description: Invalid ID
+        '401':
+          description: No valid Authentication header provided
+        '403':
+          description: |
+            Not authorized to stop this sale.
+          content:
+            application/json:
+              schema:
+                type: string
+                description: >
+                  Additional message to explain why it's not authorized (not
+                  owner).
+        '404':
+          description: No burn with this ID.
+        '409':
+          description: |
+            This burn is not on sale.
+  '/burn/{id}/signedcopy':
+    get:
+      summary: |
+        Gives the status of the order.
+      operationId: signedCopyStatus
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - walletStrongAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - in-progress
+                      - rejected
+                      - shipped
+                      - received
+                  message:
+                    type: string
+                    description: Additional info about the order
+        '401':
+          description: No valid Authentication header provided
+        '403':
+          description: Not authorized (not your burn).
+    put:
+      summary: >
+        Order a signed copy of the burn. For now, we authorize only one such
+        order in progress at the time (first one has to be delivered)
+      operationId: orderSignedCopy
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                address:
+                  type: object
+                  properties:
+                    fullname:
+                      type: string
+                    street1:
+                      type: string
+                    street2:
+                      type: string
+                    postalcode:
+                      type: string
+                    city:
+                      type: string
+                    country:
+                      type: string
+                      description: iso3166 2-letter code
+                      pattern: '^[A-Z]{2}'
+                width:
+                  type: integer
+                  minimum: 20
+                  maximum: 2000
+                  description: |
+                    Size in centimeters.
+                comment:
+                  type: string
+                  description: |
+                    Free (unformatted) text from the owner.
+      security:
+        - walletStrongAuth: []
+      responses:
+        '200':
+          description: order accepted
+        '400':
+          description: Invalid ID or request parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: |
+                      Additional debug info about which param is wrong
+        '401':
+          description: No valid Authentication header provided
+        '403':
+          description: |
+            Not authorized to order a signed copy.
+          content:
+            application/json:
+              schema:
+                type: string
+                description: >
+                  Additional message to explain why it's not authorized (not
+                  owner, ordered too many, order already in progress, etc.).
+        '404':
+          description: No burn with this ID.
+  '/burn/{id}':
+    get:
+      summary: |
+        Gives information about a burn, its edition and its artwork.
+      operationId: getBurnInfo
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOfArt'
+  '/burn/{id}/buy':
+    get:
+      summary: |
+        Gives the status of a previously submitted buy transaction.
+      operationId: buyStatus
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AssetStatus'
+                  - type: object
+                    properties:
+                      ethstatus:
+                        type: string
+                        enum:
+                          - completed
+                          - rejected
+                          - pending
+    put:
+      summary: >
+        Purchase the burn. The burn must be on sale and the user provides a
+        signed ETH transaction and a public key. This will trigger the ETH
+        transaction. After that, the application is expected to call the host
+        method to submit the key pair.
+      operationId: buy
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ethtrx:
+                  type: string
+                  pattern: '0x[A-Fa-f0-9]+$'
+      security:
+        - walletStrongAuth: []
+      responses:
+        '200':
+          description: transaction submitted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AssetStatus'
+                  - type: object
+                    properties:
+                      trxid:
+                        type: string
+                        pattern: '^0x[A-Fa-f0-9]{64}'
+                      hostnonce:
+                        type: string
+                        pattern: '^0x[A-Fa-f0-9]+$'
+                        description: >
+                          This nonce has to be signed by the wallet and
+                          transmitted to the app for it to be authorized to host
+                          the burn
+        '400':
+          description: Invalid ID or request parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: |
+                      Additional debug info about which param is wrong
+        '401':
+          description: No valid Authentication header provided
+        '404':
+          description: No burn with this ID.
+        '409':
+          description: |
+            This burn is not for sale.
+  '/burn/{id}/transfer':
+    get:
+      summary: |
+        Gives the status of a previously initiated transfer.
+      operationId: transferStatus
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - walletStrongAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetStatus'
+        '401':
+          description: No valid Authentication header provided
+        '403':
+          description: You do not own this burn
+        '404':
+          description: No burn with this ID.
+    put:
+      summary: >
+        Initiates a transfer. The user must be the owner of the burn. to call
+        the host method to submit the key pair.
+      operationId: initTransfer
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - walletStrongAuth: []
+      responses:
+        '200':
+          description: transaction submitted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AssetStatus'
+                  - type: object
+                    properties:
+                      hostnonce:
+                        type: string
+                        pattern: '^0x[A-Fa-f0-9]+$'
+                        description: >
+                          This nonce has to be signed by the wallet and
+                          transmitted to the app for it to be authorized to host
+                          the burn
+        '400':
+          description: Invalid ID or request parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: |
+                      Additional debug info about which param is wrong
+        '401':
+          description: No valid Authentication header provided
+        '404':
+          description: No burn with this ID.
+        '409':
+          description: |
+            This burn cannot be transferred.
+  /ethrate:
+    get:
+      summary: Current ETH exchange rate.
+      operationId: getETHRate
+      responses:
+        '200':
+          description: successul operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  USD:
+                    type: string
+                    example: 2855.47
+                  EUR:
+                    type: string
+                    description: How many EUR do I get for 1 ETH ?
+                  GBP:
+                    type: string
+  '/burn/{id}/host':
+    put:
+      summary: >
+        Called from the application to set the keypair for a burn. This will
+        trigger the re-encryption of the assets with the new keys.
+      operationId: host
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                publickey:
+                  type: string
+                  pattern: '0x[A-Fa-f0-9]{130}$'
+                signednonce:
+                  type: string
+                  pattern: '0x[A-Fa-f0-9]+$'
+      responses:
+        '200':
+          description: hosting accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetStatus'
+        '400':
+          description: Invalid ID or request parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+                    description: |
+                      Additional debug info about which param is wrong
+        '401':
+          description: No valid Authentication header provided
+        '404':
+          description: No burn with this ID.
+        '409':
+          description: |
+            This burn is already hosted on another device.
+  '/burn/{id}/content':
+    get:
+      summary: |
+        Gives the list of URLs for the exclusive content of this burn.
+      operationId: getExclusiveContent
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - appBurnAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                  type:
+                    type: string
+                    enum:
+                      - image
+                      - video
+                      - certificate
+                      - map
+                    description: >
+                      Certificate is just an image but it is not visible by
+                      default in the carousel (special button to access it). All
+                      these files are encrypted by the public key provided by
+                      the owner when he/she decided to host the burn on this
+                      device.
+        '400':
+          description: Invalid ID
+        '401':
+          description: No valid Authentication header provided
+        '403':
+          description: |
+            Authentication header is not valid for this burn.
+        '404':
+          description: No burn with this ID.
+components:
+  securitySchemes:
+    walletWeakAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: >
+        JWT. Includes the address of the wallet and an expiration. Can be kept
+        client-side for a significant amount of time (days) without renewal. For
+        the web marketplace. All GET methods to retrieve a list of works accept
+        this scheme (to show an owner burns he decided to hide) but it is not
+        mandatory.
+    walletStrongAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: >
+        JWT. Includes the address of the wallet and an expiration. Very short
+        lifespan. To be used to perform only one operation (buy, sell, make
+        visible, etc). For the web marketplace.
+    appBurnAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: >
+        JWT. Includes the ID of a burn and an expiration. For the application to
+        access information about a burn it hosts.
+  schemas:
+    Home:
+      type: array
+      items:
+        type: object
+        properties:
+          img:
+            type: string
+            description: Url of the image to show on this row
+          text:
+            type: string
+            description: Text to overlay on the image
+          textposition:
+            type: string
+            enum:
+              - topleft
+              - topright
+              - bottomleft
+              - bottomright
+              - center
+          link:
+            type: string
+            description: >
+              "Refers to one of the concepts exposed by the api (artist,
+              collector, etc.), including its ID."
+            example:
+              - /artist/23
+              - /collector/0xF4e0C82E8EF18F6217d8589135fa4c671142dA61
+          width:
+            type: integer
+            minimum: 1
+            maximum: 2
+            description: >
+              This is not the actual width of the image in pixels but rather an
+              indicator of the width, some images being twice as wide as others.
+    AuthorityShort:
+      type: object
+      properties:
+        img:
+          type: string
+          description: Url of the image representing the authority
+        name:
+          type: string
+          description: Name of the authority (usually just a pseudo)
+        tags:
+          type: array
+          items:
+            type: string
+    Authority:
+      allOf:
+        - $ref: '#/components/schemas/AuthorityShort'
+        - type: object
+          description: >
+            An authority is a real or fictional physical or moral person. In our
+            case, it's an artist, a collector or a gallery.
+          properties:
+            description:
+              type: string
+              description: >
+                A description of the authority (might be long, uses basic
+                formatting).
+            social:
+              type: array
+              items:
+                type: object
+                properties:
+                  media:
+                    type: string
+                    enum:
+                      - insta
+                      - facebook
+                      - twitter
+                      - linkedin
+                  profile:
+                    type: string
+              description: |
+                "A list of profiles on social media."
+    ArtistShort:
+      allOf:
+        - $ref: '#/components/schemas/AuthorityShort'
+        - type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+    CollectorShort:
+      allOf:
+        - $ref: '#/components/schemas/AuthorityShort'
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: '^0x[A-Fa-f0-9]{42}$'
+              example: '0xF4e0C82E8EF18F6217d8589135fa4c671142dA61'
+    GalleryShort:
+      allOf:
+        - $ref: '#/components/schemas/AuthorityShort'
+        - type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+    Artist:
+      allOf:
+        - $ref: '#/components/schemas/Authority'
+        - type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+    Collector:
+      allOf:
+        - $ref: '#/components/schemas/Authority'
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: '^0x[A-Fa-f0-9]{42}$'
+              example: '0xF4e0C82E8EF18F6217d8589135fa4c671142dA61'
+    Gallery:
+      allOf:
+        - $ref: '#/components/schemas/Authority'
+        - type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+    ListOfWorks:
+      type: object
+      properties:
+        moreavailable:
+          type: boolean
+          description: Was th list limited due to the limit parameter
+        works:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkOfArtShort'
+    WorkOfArtShort:
+      type: object
+      description: |
+        A summary of a work of art. This is suitable for showing in lists
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        img:
+          type: string
+          description: Url of the image representing the work of art
+        name:
+          type: string
+          description: Name of the work of art
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+          description: Latitude of the art work.
+          example:
+            - 38.889722
+        long:
+          type: number
+          minimum: -180
+          maximum: 180
+          description: Longitude of the art work.
+          example:
+            - -77.008889
+        timestamp:
+          type: integer
+          description: When the artwork was created/performed
+        pricetag:
+          type: string
+          description: >
+            Price string (shows ETH and USD/EUR equivalent). If empty, this
+            means no burn is "for sale", but you can still contact current
+            owners via the app.
+          example:
+            - 0.0023 ETH ($6.90)
+        likeCount:
+          type: integer
+          description: Number of likes for this work of art.
+        tags:
+          type: array
+          items:
+            type: string
+        collectors:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectorShort'
+        artists:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArtistShort'
+        galleries:
+          type: array
+          items:
+            $ref: '#/components/schemas/GalleryShort'
+    WorkOfArt:
+      allOf:
+        - $ref: '#/components/schemas/WorkOfArtShort'
+        - type: object
+          properties:
+            description:
+              type: string
+              description: >
+                A description of the artwork (might be long, uses basic
+                formatting).
+            editions:
+              type: array
+              items:
+                $ref: '#/components/schemas/Edition'
+            stats:
+              type: array
+              items:
+                type: object
+                properties:
+                  day:
+                    type: string
+                    pattern: '^\d{4}-\d{2}-\d{2}$'
+                    description: Format is YYYY-MM-DD.
+                  views:
+                    type: integer
+                    minimum: 0
+    Edition:
+      type: object
+      properties:
+        img:
+          type: string
+          description: Url of the image for this edition
+        total:
+          type: integer
+          minimum: 1
+          description: Total number of burns in this edition
+        left:
+          type: integer
+          minimum: 1
+          description: >
+            How many burns are still on sale. If 0, pricetag is empty. If not,
+            it represents the price of one of them (the cheapest usually).
+        pricetag:
+          type: string
+          description: >
+            Price string (shows ETH and USD/EUR equivalent). If empty, this
+            means no burn is "for sale", but you can still contact current
+            owners via the app.
+          example:
+            - 0.0023 ETH ($6.90)
+        techdetails:
+          type: string
+          description: |
+            Tells more about the edition (making of, high-res picture, etc.).
+        visible:
+          type: boolean
+          description: >
+            This field is present only if the current user is the owner of a
+            burn of this edition (and therefore is the only one to control its
+            visibility).
+        charity:
+          type: object
+          description: Set only if a percentage goes to a charity.
+          properties:
+            percentage:
+              type: integer
+              minimum: 1
+              maximum: 100
+            name:
+              type: string
+              description: 'If empty, use a generic term. Only use if '
+        burns:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: '^0x[A-Fa-f0-9]{64}$'
+              collector:
+                $ref: '#/components/schemas/AuthorityShort'
+              pricetag:
+                type: string
+                description: |
+                  Price string. If empty, this burn is not "for sale".
+                example:
+                  - 0.0023 ETH ($6.90)
+              price:
+                type: string
+                description: Real price in wei
+                pattern: '^\d{1,78}$'
+              rank:
+                type: string
+                description: Rank of this burn in a limited edition.
+                example:
+                  - 1/1
+                  - 7/9
+                  - 69/99
+              status:
+                type: string
+                enum:
+                  - hidden
+                  - not-for-sale
+                  - for-sale
+                  - sale-in-progress
+                description: |
+                  Hidden burns are visible only to their owner.
+              assetstatus:
+                $ref: '#/components/schemas/AssetStatus'
+    AssetStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - keys-not-provided
+            - encryption-in-progress
+            - accessible
+          description: The status of the burn assets.

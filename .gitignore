@@ -1,0 +1,5 @@
+node_modules
+.oas-generator
+.swagger-codegen-ignore
+.swagger-codegen
+
