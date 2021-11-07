@@ -3,7 +3,7 @@ info:
   description: >
     This is the API to burn walls, a major step forward in the evolution of
     humanity.
-  version: 2.0.2
+  version: 2.1.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -12,17 +12,6 @@ servers:
     description: Production server
   - url: 'https://staging.wallburners.art/api/v2'
 paths:
-  /home:
-    get:
-      summary: Gets info to show on the home
-      operationId: getHome
-      responses:
-        '200':
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Home'
   '/artist/{id}':
     get:
       summary: Information about an artist.
@@ -39,7 +28,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Artist'
+                $ref: '#/components/schemas/Authority'
         '400':
           description: Invalid artist ID
         '404':
@@ -86,8 +75,7 @@ paths:
         - in: path
           name: id
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{42}$'
+            type: integer
           required: true
       responses:
         '200':
@@ -95,7 +83,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Collector'
+                $ref: '#/components/schemas/Authority'
         '400':
           description: Invalid collector ID
         '404':
@@ -107,8 +95,7 @@ paths:
         - in: path
           name: id
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{42}$'
+            type: integer
           required: true
       responses:
         '200':
@@ -116,7 +103,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Collector'
+                $ref: '#/components/schemas/Authority'
         '400':
           description: Invalid ID
         '403':
@@ -139,8 +126,7 @@ paths:
         - in: path
           name: id
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{42}$'
+            type: integer
           required: true
       requestBody:
         x-name: body
@@ -179,7 +165,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Collector'
+                $ref: '#/components/schemas/Authority'
         '400':
           description: Invalid ID or request parameter
           content:
@@ -216,8 +202,7 @@ paths:
         - in: path
           name: id
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{42}$'
+            type: integer
           required: true
         - in: path
           name: media
@@ -251,7 +236,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Collector'
+                $ref: '#/components/schemas/Authority'
         '400':
           description: 'Invalid ID, media or request parameter'
           content:
@@ -278,8 +263,7 @@ paths:
         - in: path
           name: id
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{42}$'
+            type: integer
           required: true
         - in: path
           name: media
@@ -299,7 +283,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Collector'
+                $ref: '#/components/schemas/Authority'
         '400':
           description: 'Invalid ID, media or request parameter'
           content:
@@ -325,9 +309,7 @@ paths:
         - in: path
           name: collectorId
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{42}$'
-            example: '0xF4e0C82E8EF18F6217d8589135fa4c671142dA61'
+            type: integer
           required: true
         - in: query
           name: limit
@@ -371,7 +353,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Gallery'
+                $ref: '#/components/schemas/Authority'
         '400':
           description: Invalid gallery ID
         '404':
@@ -533,19 +515,18 @@ paths:
             allowed to remove the like.
         '404':
           description: No work with this ID.
-  '/edition/{id}/visible':
+  '/burn/{id}/showowner':
     put:
       summary: >
-        Make an edition visible or not. The caller has to own the only burn
-        available in this edition. This will also make the artwork invisible if
-        there is only one edition.
-      operationId: changeEditionVisibility
+        Allow users to see who is the owner of this burn. Only the owner can
+        set/unset that.
+      operationId: changeShowOwner
       parameters:
         - in: path
           name: id
           schema:
-            type: integer
-            minimum: 1
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
           required: true
       requestBody:
         x-name: body
@@ -582,7 +563,7 @@ paths:
         '403':
           description: >
             The identity provided in the Authentication header is not authorized
-            to change the visibility of this edition.
+            to change the visibility of this burn.
           content:
             application/json:
               schema:
@@ -592,9 +573,9 @@ paths:
                     type: string
                     description: >
                       Additional message to explain why it's not authorized (not
-                      owner or multiple burns).
+                      owner).
         '404':
-          description: No edition with this ID.
+          description: No burn with this ID.
   '/burn/{id}/putonsale':
     put:
       summary: >
@@ -1140,43 +1121,12 @@ components:
         JWT. Includes the ID of a burn and an expiration. For the application to
         access information about a burn it hosts.
   schemas:
-    Home:
-      type: array
-      items:
-        type: object
-        properties:
-          img:
-            type: string
-            description: Url of the image to show on this row
-          text:
-            type: string
-            description: Text to overlay on the image
-          textposition:
-            type: string
-            enum:
-              - topleft
-              - topright
-              - bottomleft
-              - bottomright
-              - center
-          link:
-            type: string
-            description: >
-              "Refers to one of the concepts exposed by the api (artist,
-              collector, etc.), including its ID."
-            example:
-              - /artist/23
-              - /collector/0xF4e0C82E8EF18F6217d8589135fa4c671142dA61
-          width:
-            type: integer
-            minimum: 1
-            maximum: 2
-            description: >
-              This is not the actual width of the image in pixels but rather an
-              indicator of the width, some images being twice as wide as others.
     AuthorityShort:
       type: object
       properties:
+        id:
+          type: integer
+          minimum: 1
         img:
           type: string
           description: Url of the image representing the authority
@@ -1216,62 +1166,12 @@ components:
                     type: string
               description: |
                 "A list of profiles on social media."
-    ArtistShort:
-      allOf:
-        - $ref: '#/components/schemas/AuthorityShort'
-        - type: object
-          properties:
-            id:
-              type: integer
-              minimum: 1
-    CollectorShort:
-      allOf:
-        - $ref: '#/components/schemas/AuthorityShort'
-        - type: object
-          properties:
-            id:
-              type: string
-              pattern: '^0x[A-Fa-f0-9]{42}$'
-              example: '0xF4e0C82E8EF18F6217d8589135fa4c671142dA61'
-    GalleryShort:
-      allOf:
-        - $ref: '#/components/schemas/AuthorityShort'
-        - type: object
-          properties:
-            id:
-              type: integer
-              minimum: 1
-    Artist:
-      allOf:
-        - $ref: '#/components/schemas/Authority'
-        - type: object
-          properties:
-            id:
-              type: integer
-              minimum: 1
-    Collector:
-      allOf:
-        - $ref: '#/components/schemas/Authority'
-        - type: object
-          properties:
-            id:
-              type: string
-              pattern: '^0x[A-Fa-f0-9]{42}$'
-              example: '0xF4e0C82E8EF18F6217d8589135fa4c671142dA61'
-    Gallery:
-      allOf:
-        - $ref: '#/components/schemas/Authority'
-        - type: object
-          properties:
-            id:
-              type: integer
-              minimum: 1
     ListOfWorks:
       type: object
       properties:
         moreavailable:
           type: boolean
-          description: Was th list limited due to the limit parameter
+          description: Was the list limited due to the limit parameter
         works:
           type: array
           items:
@@ -1325,15 +1225,15 @@ components:
         collectors:
           type: array
           items:
-            $ref: '#/components/schemas/CollectorShort'
+            $ref: '#/components/schemas/AuthorityShort'
         artists:
           type: array
           items:
-            $ref: '#/components/schemas/ArtistShort'
+            $ref: '#/components/schemas/AuthorityShort'
         galleries:
           type: array
           items:
-            $ref: '#/components/schemas/GalleryShort'
+            $ref: '#/components/schemas/AuthorityShort'
     WorkOfArt:
       allOf:
         - $ref: '#/components/schemas/WorkOfArtShort'
