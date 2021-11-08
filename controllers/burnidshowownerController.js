@@ -1,7 +1,7 @@
-'use strict'
+'use strict';
 
-var vareditionidvisibleController = require('./editionidvisibleControllerService');
+let burnService = require('../services/BurnService');
 
-module.exports.changeEditionVisibility = function changeEditionVisibility(req, res, next) {
-  vareditionidvisibleController.changeEditionVisibility(req.swagger.params, res, next);
+module.exports.changeShowOwner = function changeShowOwner(req, res, next) {
+  req.send(burnService.getBurnInfo(req.swagger.params.id.value));
 };
