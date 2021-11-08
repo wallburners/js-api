@@ -12,6 +12,47 @@ servers:
     description: Production server
   - url: 'https://staging.wallburners.art/api/v2'
 paths:
+  '/login':
+    get:
+      summary: Ensures proper authentication.
+      description: >
+        Checks an authentication token (Authorization header) or gets
+        a challenge (WWW-Authenticate) to produce a new one.
+        The Authorization header is of the form
+        "Bearer realm=wbr, challenge={string}"
+        where the challenge is provided as a base64 string and has to be
+        signed by the wallet and provided back in the WWW-Authenticate header
+        as "Bearer wbr-{challenge}-{signedchallenge}" wherer the two strings are
+        provided as base64 strings
+      operationId: login
+      responses:
+        '200':
+          description: Authentication header is valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collectorId:
+                    type: integer
+                    minimum: 1
+                  level:
+                    type: string
+                    description: >
+                      Authorization level is one of *weak* (see that burns
+                      are yours, get collector id personnal info like email,
+                      like/unlike artworks) or *strong* (put on sale, hide).
+                      Some operations (buy, initTransfer require extra rights
+                      as they involve signing operations with the wallet).
+                    enum:
+                      - weak
+                      - strong
+        '401':
+          description: Authorization is invalid. Challenge in WWW-Authenticate.
+        '403':
+          description: >
+            No collector associated with signing wallet. Should send user to
+            profile page to create one.
   '/artist/{id}':
     get:
       summary: Information about an artist.
@@ -158,7 +199,7 @@ paths:
               type: string
               format: binary
       security:
-        - walletStrongAuth: []
+        - wbrAuth: [strong]
       responses:
         '200':
           description: successful operation
@@ -229,7 +270,7 @@ paths:
                   description: |
                     Proof that the user can log into this social media profile.
       security:
-        - walletWeakAuth: []
+        - wbrAuth: [strong]
       responses:
         '200':
           description: successful operation
@@ -276,7 +317,7 @@ paths:
               - linkedin
           required: true
       security:
-        - walletWeakAuth: []
+        - wbrAuth: [weak]
       responses:
         '200':
           description: successful operation
@@ -464,7 +505,7 @@ paths:
             minimum: 1
           required: true
       security:
-        - walletWeakAuth: []
+        - wbrAuth: [weak]
       responses:
         '200':
           description: successfully liked
@@ -495,7 +536,7 @@ paths:
             minimum: 1
           required: true
       security:
-        - walletWeakAuth: []
+        - wbrAuth: [weak]
       responses:
         '200':
           description: successfully removed like
@@ -536,7 +577,7 @@ paths:
             schema:
               type: boolean
       security:
-        - walletStrongAuth: []
+        - wbrAuth: [strong]
       responses:
         '200':
           description: successfully changed
@@ -602,7 +643,7 @@ paths:
                   pattern: '^\d{1,78}$'
                   description: This burn is on sale at price wei.
       security:
-        - walletStrongAuth: []
+        - wbrAuth: [strong]
       responses:
         '200':
           description: successfully changed
@@ -654,7 +695,7 @@ paths:
             pattern: '^0x[A-Fa-f0-9]{64}$'
           required: true
       security:
-        - walletStrongAuth: []
+        - wbrAuth: [strong]
       responses:
         '200':
           description: successfully changed
@@ -690,7 +731,7 @@ paths:
             pattern: '^0x[A-Fa-f0-9]{64}$'
           required: true
       security:
-        - walletStrongAuth: []
+        - wbrAuth: [weak]
       responses:
         '200':
           description: successful operation
@@ -761,7 +802,7 @@ paths:
                   description: |
                     Free (unformatted) text from the owner.
       security:
-        - walletStrongAuth: []
+        - wbrAuth: [weak]
       responses:
         '200':
           description: order accepted
@@ -863,7 +904,7 @@ paths:
                   type: string
                   pattern: '0x[A-Fa-f0-9]+$'
       security:
-        - walletStrongAuth: []
+        - wbrAuth: [strong]
       responses:
         '200':
           description: transaction submitted
@@ -914,8 +955,6 @@ paths:
             type: string
             pattern: '^0x[A-Fa-f0-9]{64}$'
           required: true
-      security:
-        - walletStrongAuth: []
       responses:
         '200':
           description: successful operation
@@ -942,7 +981,7 @@ paths:
             pattern: '^0x[A-Fa-f0-9]{64}$'
           required: true
       security:
-        - walletStrongAuth: []
+        - wbrAuth: [weak]
       responses:
         '200':
           description: transaction submitted
@@ -1062,8 +1101,6 @@ paths:
             type: string
             pattern: '^0x[A-Fa-f0-9]{64}$'
           required: true
-      security:
-        - appBurnAuth: []
       responses:
         '200':
           description: successful operation
@@ -1098,28 +1135,12 @@ paths:
           description: No burn with this ID.
 components:
   securitySchemes:
-    walletWeakAuth:
+    wbrAuth:
       type: http
       scheme: bearer
       bearerFormat: >
-        JWT. Includes the address of the wallet and an expiration. Can be kept
-        client-side for a significant amount of time (days) without renewal. For
-        the web marketplace. All GET methods to retrieve a list of works accept
-        this scheme (to show an owner burns he decided to hide) but it is not
-        mandatory.
-    walletStrongAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: >
-        JWT. Includes the address of the wallet and an expiration. Very short
-        lifespan. To be used to perform only one operation (buy, sell, make
-        visible, etc). For the web marketplace.
-    appBurnAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: >
-        JWT. Includes the ID of a burn and an expiration. For the application to
-        access information about a burn it hosts.
+        See login for details about the format. Two levels are supported (weak
+        and strong) depending on criticality of actions.
   schemas:
     AuthorityShort:
       type: object
