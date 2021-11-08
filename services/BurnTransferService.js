@@ -12,7 +12,7 @@ const wallburners = require('../Wallburners');
 const TechnicalError = require('../utils/TechnicalError');
 
 const nonceAlgorithm = 'aes-256-ctr';
-const nonceSecretKey = 'vOVH6sdmpNWjRRIqCc7rdxs01lwHzfr3';
+const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
 const ELLIPTIC_CURVE = 'secp256k1';
 const EXPIRE_HOST_DELAY_MS = 120000;
 
@@ -38,7 +38,7 @@ module.exports.transferStatus = async function transferStatus(burnId) {
 module.exports.initTransfer = async function initTransfer(burnId) {
   const iv = crypto.randomBytes(16);
   logger.debug('iv: ' + iv.toString('hex'));
-  const cipher = crypto.createCipheriv(nonceAlgorithm, nonceSecretKey, iv);
+  const cipher = crypto.createCipheriv(nonceAlgorithm, XFER_SECRET, iv);
   const message = Date.now().toString() + '-' +burnId;
   const encrypted = Buffer.concat(
       [iv, cipher.update(message), cipher.final()]);
@@ -54,7 +54,7 @@ module.exports.host = async function host(burnId, signednonce, privateKey,
   logger.debug('nonce: ' + hostnonce);
   const iv = Buffer.from(hostnonce.substr(2, 32), 'hex');
   const content = Buffer.from(hostnonce.substr(34), 'hex');
-  const decipher = crypto.createDecipheriv(nonceAlgorithm, nonceSecretKey, iv);
+  const decipher = crypto.createDecipheriv(nonceAlgorithm, XFER_SECRET, iv);
 
   const decrypted = Buffer.concat([decipher.update(content), decipher.final()])
       .toString('utf8');
@@ -100,7 +100,7 @@ async function changeBurnDevice(burnId, newPubKey) {
     throw new TechnicalError(msg);
   }
   const ecdh = crypto.createECDH(ELLIPTIC_CURVE);
-  ecdh.setPrivateKey(config.asset.private_key, 'hex');
+  ecdh.setPrivateKey(config.asset.private_key_hex, 'hex');
   const secret = ecdh.computeSecret(newPubKey.substr(2), 'hex');
   const oldSecret = oldPubKey ? ecdh.computeSecret(oldPubKey) : undefined;
   let cmd = 'openssl enc -aes256 -k ' + secret.toString('hex') +

@@ -38,8 +38,9 @@ describe('Call Transfer then host', () => {
         assert.equal(res.statusCode, 200);
         encStatus = res.body.status;
       }
+      // This is not cheating : just getting the WB pub key.
       const wbPubKey = crypto.createECDH('secp256k1')
-          .setPrivateKey(config.asset.private_key, 'hex').getPublicKey();
+          .setPrivateKey(config.asset.private_key_hex, 'hex').getPublicKey();
       const secret = ecdh.computeSecret(wbPubKey);
       const md5Orig = execSync('cat ' + config.asset.folder +
           '/balloon.jpg | md5sum');
