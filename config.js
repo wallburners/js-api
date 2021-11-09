@@ -1,11 +1,11 @@
 const env = process.env.NODE_ENV ? process.env.NODE_ENV : 'dev';
 const fs = require('fs');
 
-// Smart contract address is latest deployed by truffle if available
 let WB_address;
 if (process.env.WB_address) {
   WB_address = process.env.WB_address;
 } else {
+  // Smart contract address is latest deployed by truffle if available
   try {
     WB_address = fs.readFileSync('../eth/wb.addr', 'utf8');
   } catch (err) {
@@ -14,6 +14,7 @@ if (process.env.WB_address) {
 }
 
 const dev = {
+  root: 'http://localhost:8080',
   db: {
     host: 'mysql',
     user: 'root',
@@ -39,6 +40,7 @@ const dev = {
 };
 
 const prod = {
+  root: 'https://wallburners.art',
   db: {
     host: process.env.DB_HOST ? process.env.DB_HOST : 'localhost',
     user: process.env.DB_USER ? process.env.DB_USER : 'wallburners',

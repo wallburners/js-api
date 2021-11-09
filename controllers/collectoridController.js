@@ -1,15 +1,17 @@
-'use strict'
+'use strict';
 
-var varcollectoridController = require('./collectoridControllerService');
+const collectorSvc = require('../services/CollectorService');
 
-module.exports.getCollectorById = function getCollectorById(req, res, next) {
-  varcollectoridController.getCollectorById(req.swagger.params, res, next);
+module.exports.getCollectorById = async function getCollectorById(req,
+    res, next) {
+  const collectorInfo = await
+      collectorSvc.getCollectorById(req.swagger.params.id.value);
 };
 
 module.exports.createCollector = function createCollector(req, res, next) {
-  varcollectoridController.createCollector(req.swagger.params, res, next);
+  collectorSvc.createCollector(req.swagger.params, res, next);
 };
 
 module.exports.updateCollector = function updateCollector(req, res, next) {
-  varcollectoridController.updateCollector(req.swagger.params, res, next);
+  collectorSvc.updateCollector(req.swagger.params, res, next);
 };

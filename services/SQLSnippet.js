@@ -37,3 +37,4 @@ module.exports.collectorsForArtwork = entityWithTag('collector') +
       ' WHERE burn.collector_id = collector.id ' +
       ' AND edition.id = burn.edition_id ' +
       ' AND artwork.id = edition.artwork_id ';
+module.exports.tagsForCollector = '( ' + tagFor('collector') + ' ) tags ';
