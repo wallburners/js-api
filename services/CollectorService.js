@@ -12,8 +12,9 @@ class CollectorInfo {
     this.img = WBUrls.collectorImg(oneRow.id);
     this.eth_addr = '0x' + oneRow.eth_addr.toString('hex');
     this.name = oneRow.name;
+    this.email = oneRow.email;
     this.description = JSON.parse(oneRow.description);
-    this.social = JSON.parse(oneRow.social_json);
+    this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : [];
     this.tags = JSON.parse(oneRow.tags);
   }
 }

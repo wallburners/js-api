@@ -120,11 +120,11 @@ paths:
           required: true
       responses:
         '200':
-          description: successful operation
+          description: successful operation. Email included only if logged in
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Authority'
+                $ref: '#/components/schemas/Collector'
         '400':
           description: Invalid collector ID
         '404':
@@ -144,7 +144,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Authority'
+                $ref: '#/components/schemas/Collector'
         '400':
           description: Invalid ID
         '403':
@@ -206,7 +206,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Authority'
+                $ref: '#/components/schemas/Collector'
         '400':
           description: Invalid ID or request parameter
           content:
@@ -1187,6 +1187,14 @@ components:
                     type: string
               description: |
                 "A list of profiles on social media."
+    Collector:
+      allOf:
+        - $ref: '#/components/schemas/Authority'
+        - type: object
+          properties:
+            email:
+              type: string
+              format: email
     ListOfWorks:
       type: object
       properties:

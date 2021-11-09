@@ -17,7 +17,7 @@ module.exports.ensureWalletCollector =
         ` (id, eth_addr, name, description, email) VALUES (?, ${eth}, ?, ?, ?)`,
         [newId, `I am ${eth}` , '{"en":"No bio !"}',
           `anon${newId}@wallburners.art`]);
-    if (r.changedRows !== 1) {
+    if (r.affectedRows !== 1) {
       throw new Error(`Unable to insert collector for ${eth}`);
     }
     return newId;
