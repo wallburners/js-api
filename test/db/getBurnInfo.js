@@ -1,6 +1,6 @@
 const assert = require('assert');
 const burnSvc = require('../../services/BurnService');
-const mysql = require('../../utils/db');
+const sql = require('../../utils/db');
 
 describe('getBurnInfo', function() {
   describe('#basic data retrieval', function() {
@@ -16,11 +16,11 @@ describe('getBurnInfo', function() {
       assert.equal(burn.status, 'for-sale');
       assert.equal(burnBalloon.artists[0].name, 'Banksy');
       assert.equal(burnBalloon.artists[0].id, 1);
-      assert.equal(burnBalloon.artists[0].tags.length, 0);
+      assert.equal(burnBalloon.artists[0].tags.length, 2);
     });
   });
 });
 
 after(() => {
-  mysql.end();
+  sql.end();
 });
