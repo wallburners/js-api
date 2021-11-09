@@ -2,6 +2,9 @@
 
 module.exports = function bestLanguage(polyglotSource, req) {
   const availableLang = Object.keys(polyglotSource);
-  const bestLang = req.acceptsLanguages(availableLang);
+  let bestLang = req.acceptsLanguages(availableLang);
+  if (bestLang === false) {
+    bestLang = availableLang[0];
+  }
   return polyglotSource[bestLang];
 }
