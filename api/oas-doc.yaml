@@ -205,7 +205,6 @@ paths:
                   example: api@wallburners.art
                 description:
                   type: string
-              required: [name, email, description]
           image/jpeg:
             schema:
               type: string

@@ -1,7 +1,5 @@
 'use strict';
 
-const accepts = require('accepts');
-
 const ln = require('../utils/LanguageNegotiator');
 
 const collectorSvc = require('../services/CollectorService');
@@ -12,9 +10,8 @@ class CreateCollectorParam {
     const body = req.swagger.params.body.value;
     this.eth_addr = eth_addr;
     this.name = body.name;
-    const lang = accepts(req).languages()[0];
     this.description = {};
-    this.description[lang === '*' ? 'en' : lang] = body.description;
+    this.description[ln(req)] = body.description;
     this.email = body.email;
   };
 }
@@ -40,7 +37,7 @@ module.exports.createCollector =
     let collectorInfo;
     try {
       collectorInfo = await collectorSvc.createCollector(createParam);
-      collectorInfo.description = ln(collectorInfo.description, req);
+      collectorInfo.description = ln(req, collectorInfo.description);
       res.status(200).send(collectorInfo);
     } catch (err) {
        throw err;

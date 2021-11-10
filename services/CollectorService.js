@@ -51,8 +51,28 @@ module.exports.createCollector = async function createCollector(createParam) {
   return newCollectorInfo;
 };
 
-module.exports.updateCollector = function updateCollector(req, res, next) {
-  res.send({
-    message: 'This is the mockup controller for updateCollector'
-  });
+module.exports.updateCollector = async function updateCollector(id, param) {
+  let querySet = [];
+  let queryParam = [];
+  if (param.name) {
+    querySet.push(' name=?');
+    queryParam.push(param.name);
+  }
+  if (param.description) {
+    querySet.push(' description=?');
+    queryParam.push(param.description);
+  }
+  if (param.email) {
+    querySet.push(' email=?');
+    queryParam.push(param.email);
+  }
+  let query = 'UPDATE collector SET ' + querySet.join(',') + ' WHERE id=?';
+  queryParam.push(id);
+  logger.debug(query);
+  const [res] = await sql.query(query, queryParam);
+  if (res.affectedRows !== 1) {
+    throw new TechnicalError(`Did not update exactly one row : ${res}`);
+  }
+  const collectorInfo = await getCollectorById(id);
+  return collectorInfo;
 };

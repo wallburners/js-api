@@ -55,7 +55,7 @@ describe('Collector', () => {
     });
   });
   describe('Create collector info', () => {
-    it('Attempt to login and use credential to create collector', async () => {
+    it('attempts to login and use credential to create collector', async () => {
       let res = await chai.request(testConf.server).get('/login');
       const authenticateHdr = res.headers['www-authenticate'];
       const bearerStart = 'Bearer realm="wbr", challenge="';
@@ -78,6 +78,30 @@ describe('Collector', () => {
       assert.strictEqual(res.body.name, name);
       assert.strictEqual(res.body.email, email);
       assert.strictEqual(res.body.description, description);
+    });
+  });
+  describe('Update collector info', () => {
+    it('logs in, gets collector info and updates it', async () => {
+      const {id, authHeader} = await login();
+      let res = await chai.request(testConf.server)
+                          .get(`/collector/${id}`)
+                          .set('Authorization', authHeader);
+      assert.strictEqual(res.statusCode, 200);
+      assert.strictEqual(res.body.id, id);
+      const original = res.body;
+      res = await chai.request(testConf.server).patch(`/collector/${id}`)
+                      .set('Authorization', authHeader)
+                      .send({email: 'admin@wallburners.art',
+                             name: 'Antoine Bonavita',});
+      assert.strictEqual(res.statusCode, 200);
+      assert.strictEqual(res.body.email, 'admin@wallburners.art');
+      assert.strictEqual(res.body.name, 'Antoine Bonavita');
+      res = await chai.request(testConf.server).patch(`/collector/${id}`)
+                      .set('Authorization', authHeader)
+                      .send({email: original.email,
+                             name: original.name,});
+      assert.strictEqual(res.statusCode, 200);
+      assert.strictEqual(res.body.email, original.email);
     });
   });
 });
