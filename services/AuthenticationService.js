@@ -53,7 +53,6 @@ module.exports.getAuthentication = async function getAuth(authHeader) {
   const decipher = crypto.createDecipheriv(ALGORITHM, AUTH_SECRET, iv);
   const decrypted = Buffer.concat([decipher.update(encrypted),
                                    decipher.final()]).toString('utf8');
-  console.log('decrypted is : ' + decrypted);
   const genTime = parseInt(decrypted);
   if (isNaN(genTime)) {
     throw new InvalidHeader();
