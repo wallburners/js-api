@@ -1,6 +1,4 @@
-'use strict';
-
-const sql = require('../../utils/db.js');
+const sql = require('../../utils/db');
 
 /**
  * @params {string} name of the table to count
@@ -12,5 +10,4 @@ module.exports = async function rowCount(tableName) {
   } else {
     return rows[0].n;
   }
-}
-
+};

@@ -5,7 +5,8 @@ module.exports = {
     'node': true,
   },
   'extends': [
-    'google',
+    'eslint:recommended',
+    'airbnb',
   ],
   'parserOptions': {
     'ecmaVersion': 13,
