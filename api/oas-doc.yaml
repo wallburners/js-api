@@ -108,36 +108,34 @@ paths:
           description: Invalid artist ID
         '404':
           description: Unknown artist
-  '/collector/{id}':
-    get:
-      summary: Information about a collector.
-      operationId: getCollectorById
-      parameters:
-        - in: path
-          name: id
-          schema:
-            type: integer
-          required: true
-      responses:
-        '200':
-          description: successful operation. Email included only if logged in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Collector'
-        '400':
-          description: Invalid collector ID
-        '404':
-          description: Unknown collector
+  '/collector':
     put:
       summary: Creates collector.
       operationId: createCollector
-      parameters:
-        - in: path
-          name: id
-          schema:
-            type: integer
-          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minimum: 3
+                email:
+                  type: string
+                  format: email
+                  example: api@wallburners.art
+                description:
+                  type: string
+              required: [name, email, description]
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+      security:
+        - wbrAuth: [strong]
       responses:
         '200':
           description: collector created
@@ -160,6 +158,27 @@ paths:
                     type: string
                     description: |
                       Additional message to explain why it's not authorized.
+  '/collector/{id}':
+    get:
+      summary: Information about a collector.
+      operationId: getCollectorById
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: successful operation. Email included only if logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '400':
+          description: Invalid collector ID
+        '404':
+          description: Unknown collector
     patch:
       summary: Update information about collector.
       operationId: updateCollector
@@ -186,15 +205,8 @@ paths:
                   example: api@wallburners.art
                 description:
                   type: string
-          image/png:
-            schema:
-              type: string
-              format: binary
+              required: [name, email, description]
           image/jpeg:
-            schema:
-              type: string
-              format: binary
-          image/gif:
             schema:
               type: string
               format: binary

@@ -19,7 +19,7 @@ class CollectorInfo {
   }
 }
 
-module.exports.getCollectorById = async function getCollectorById(collectorId) {
+async function getCollectorById(collectorId) {
   const selectCollectorTags = sqlSnippet.tagForCollector;
   const [rows] = await sql.query('SELECT id, eth_addr, name, description, ' +
       ` email, social_json, ${sqlSnippet.tagsForCollector} FROM collector ` +
@@ -33,11 +33,22 @@ module.exports.getCollectorById = async function getCollectorById(collectorId) {
   }
   return new CollectorInfo(rows[0]);
 };
+module.exports.getCollectorById = getCollectorById;
 
-module.exports.createCollector = function createCollector(req, res, next) {
-  res.send({
-    message: 'This is the mockup controller for createCollector'
-  });
+module.exports.createCollector = async function createCollector(createParam) {
+  const [rows] = await sql.query('SELECT IFNULL(MAX(id), 0) + 1 id ' +
+          ' FROM collector');
+  const newId = rows[0].id;
+  const [res] = await sql.query('INSERT INTO collector ' +
+        ' (id, eth_addr, name, description, email) ' +
+        ` VALUES (?, ${createParam.eth_addr}, ?, ?, ?)`,
+        [newId, createParam.name , JSON.stringify(createParam.description),
+         createParam.email]);
+  if (res.affectedRows !== 1) {
+    throw new Error(`Unable to insert collector for ${createParam.eth_addr}`);
+  }
+  const newCollectorInfo = await getCollectorById(newId);
+  return newCollectorInfo;
 };
 
 module.exports.updateCollector = function updateCollector(req, res, next) {

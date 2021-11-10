@@ -23,11 +23,21 @@ module.exports.InvalidHeader = InvalidHeader;
  */
 class ExpiredHeader extends Error {};
 module.exports.ExpiredHeader = ExpiredHeader;
+/**
+ *  A not found error with extra info (
+ */
+class NoCollectorForWalletError extends NotFoundError {
+  constructor(eth_addr) {
+    super(`No collector found for address ${eth_addr}`);
+    this.eth_addr = eth_addr;
+  }
+};
+module.exports.NoCollectorForWalletError = NoCollectorForWalletError;
 
 /**
  * @params {string} authorization header with Bearer start.
  * @returns {object} authorization level (weak or strong) and id of collector
- * @throws {InvalidHeader, ExpiredHeader, NotFoundError}
+ * @throws {InvalidHeader, ExpiredHeader, NoCollectorForWalletError}
  */
 module.exports.getAuthentication = async function getAuth(authHeader) {
   logger.debug('Analyzing auth header: ' + authHeader);
@@ -63,7 +73,7 @@ module.exports.getAuthentication = async function getAuth(authHeader) {
   const [rows] = await sql.query('SELECT id FROM collector ' +
       ' WHERE eth_addr = ' + signingAccount);
   if (rows.length === 0) {
-    throw new NotFoundError();
+    throw new NoCollectorForWalletError(signingAccount);
   } else if (rows.length !== 1) {
     throw new TechnicalError();
   } else {

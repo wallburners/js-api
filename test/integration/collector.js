@@ -5,9 +5,13 @@ const chai = require('chai');
 const chaiHttp = require('chai-http');
 chai.use(chaiHttp);
 
-const login = require('../helpers/login');
+const web3 = require('../../utils/web3');
+const sql = require('../../utils/db');
 
 const config = require('../../config');
+
+const login = require('../helpers/login');
+const rowCount = require('../helpers/rowCount');
 
 const testConf = require('../config');
 
@@ -50,8 +54,34 @@ describe('Collector', () => {
       assert.strictEqual(res.body.email, `anon${id}@wallburners.art`);
     });
   });
+  describe('Create collector info', () => {
+    it('Attempt to login and use credential to create collector', async () => {
+      let res = await chai.request(testConf.server).get('/login');
+      const authenticateHdr = res.headers['www-authenticate'];
+      const bearerStart = 'Bearer realm="wbr", challenge="';
+      const account = web3.eth.accounts.create();
+      const challenge = authenticateHdr.slice(bearerStart.length, -1);
+      const signed = account.sign(challenge);
+      const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
+      const cntB = await rowCount('collector');
+      const name = `I am ${account.address}`;
+      const description = `I am new to this.`;
+      const email = `${account.address}@wallburners.art`;
+      res = await chai.request(testConf.server) .put(`/collector`)
+                      .set('Authorization', authHeader)
+                      .send({ name: name, description: description,
+                        email: email,
+                      });
+      assert.strictEqual(res.statusCode, 200);
+      const cntA = await rowCount('collector');
+      assert.strictEqual(cntA, cntB + 1);
+      assert.strictEqual(res.body.name, name);
+      assert.strictEqual(res.body.email, email);
+      assert.strictEqual(res.body.description, description);
+    });
+  });
 });
 
 after(() => {
-  require('../../utils/db').end();
+  sql.end();
 });

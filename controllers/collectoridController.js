@@ -7,8 +7,9 @@ const authSvc = require('../services/AuthenticationService');
 
 module.exports.getCollectorById = async function getCollectorById(req,
     res, next) {
+  const collectorId = req.swagger.params.id.value;
   try {
-    const collectorInfoP = collectorSvc.getCollectorById(req.swagger.params.id.value);
+    const collectorInfoP = collectorSvc.getCollectorById(collectorId);
     let authInfo;
     try  {
       authInfo = await authSvc.getAuthentication(req.headers['authorization']);
@@ -26,10 +27,6 @@ module.exports.getCollectorById = async function getCollectorById(req,
       res.status(404).send(`Unknown collector ${req.swagger.params.id.value}`);
     }
   }
-};
-
-module.exports.createCollector = function createCollector(req, res, next) {
-  collectorSvc.createCollector(req.swagger.params, res, next);
 };
 
 module.exports.updateCollector = function updateCollector(req, res, next) {
