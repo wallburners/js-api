@@ -28,7 +28,7 @@ const dev = {
     secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
   },
   eth: {
-    provider: 'http://localhost:9545',
+    provider: 'ws://localhost:9545',
     WB_address: WB_address,
   },
   asset: {
