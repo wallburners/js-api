@@ -4,16 +4,17 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const express = require("express");
+const bodyParser = require('body-parser');
 const oasTools = require('oas-tools');
 const jsyaml = require('js-yaml');
 
 const logger = require('./utils/logger');
 const web3 = require('./utils/web3');
-const wallburners = require('./Wallburners.json');
 const config = require('./config');
 
+require('./controllers/EventController');
+
 const app = express();
-const bodyParser = require('body-parser');
 app.use(bodyParser.json({
   strict: false
 }));
@@ -48,19 +49,4 @@ app.get('/info', function(req, res) {
     info: "This API was generated using oas-generator!",
     name: oasDoc.info.title
   });
-});
-
-const evtEmitter = web3.WBR.events.Transfer()
-.on("connected", function(subscriptionId){
-  logger.debug(`Subscribed to events with id: ${subscriptionId}`);
-})
-.on("data", function(log){
-  logger.debug(`Got event data from blockchain: ${JSON.stringify(log)}`);
-})
-.on("changed", function(log){
-  logger.debug(`Got event changed from blockchain: ${JSON.stringify(log)}`);
-})
-.on("error", function(error, receipt){
-  logger.debug(`Rejected transaction: ${JSON.stringify(error)}
-    ${JSON.stringify(receipt)}`);
 });

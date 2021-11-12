@@ -1,7 +1,6 @@
-'use strict';
-
 const sql = require('../utils/db');
 const NotFoundError = require('../utils/NotFoundError');
+const TechnicalError = require('../utils/TechnicalError');
 const logger = require('../utils/logger');
 const sqlSnippet = require('./SQLSnippet');
 
@@ -24,7 +23,7 @@ const BurnInfo = function(burnRow) {
   } else {
     burn.status = 'not-for-sale';
   }
-  burn.rank = burnRow.rank + '/' + burnRow.tot;
+  burn.rank = `${burnRow.rank}/${burnRow.tot}`;
   const edition = {};
   edition.techdetails = burnRow.edition_description;
   edition.total = burnRow.tot;
@@ -39,7 +38,7 @@ module.exports.getBurnInfo = async function getBurnInfo(burnId) {
         artwork.description artwork_description, visible,
         artwork.name artwork_name,
         edition.description edition_description, latitude, longitude,
-        birth,
+        birt,
         (SELECT count(*) FROM burn b1 WHERE b1.edition_id=burn.edition_id) tot,
         ( ${sqlSnippet.artist} ) artists
       FROM burn, edition, artwork
@@ -54,6 +53,22 @@ module.exports.getBurnInfo = async function getBurnInfo(burnId) {
       return b;
     } else {
       throw new NotFoundError('Burn not found');
+    }
+  } catch (err) {
+    throw err;
+  }
+};
+
+module.exports.setOwner = async function setOwner(burnId, ownerAddr) {
+  // nft_id is binary. parameters on query don't work with this.
+  const queryBurn = `UPDATE burn SET owner_id=(SELECT id FROM collector
+                                               WHERE eth_addr=${ownerAddr})
+                     WHERE nft_id=${burnId}`;
+  try {
+    logger.debug(`Setting burn info with ${queryBurn}`);
+    const [res] = await sql.query(queryBurn);
+    if (res.affectedRows !== 1) {
+      throw new TechnicalError(`Cannot set owner ${ownerAddr} for ${burnId}`);
     }
   } catch (err) {
     throw err;
