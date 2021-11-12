@@ -20,7 +20,3 @@ describe('getBurnInfo', function() {
     });
   });
 });
-
-after(() => {
-  sql.end();
-});

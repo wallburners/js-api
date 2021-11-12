@@ -12,3 +12,10 @@ const connection = mysql.createPool({
 });
 
 module.exports = connection.promise();
+
+// Clean up if running in test context
+if (global.after !== undefined && global.after instanceof Function) {
+  after(() => {
+    connection.end();
+  });
+}

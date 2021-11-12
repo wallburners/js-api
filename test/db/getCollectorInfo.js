@@ -24,8 +24,3 @@ describe('getCollectorInfo', function() {
     });
   });
 });
-
-after(() => {
-  sql.end();
-});
-

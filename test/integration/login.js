@@ -33,7 +33,3 @@ describe('login and authorization headers', () => {
     });
   });
 });
-
-after(() => {
-  require('../../utils/db').end();
-});

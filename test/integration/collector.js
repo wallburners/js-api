@@ -105,7 +105,3 @@ describe('Collector', () => {
     });
   });
 });
-
-after(() => {
-  sql.end();
-});
