@@ -50,9 +50,7 @@ app.get('/info', function(req, res) {
   });
 });
 
-const WB = new web3.eth.Contract(wallburners.abi, config.eth.WB_address);
-
-const evtEmitter = WB.events.Transfer()
+const evtEmitter = web3.WBR.events.Transfer()
 .on("connected", function(subscriptionId){
   logger.debug(`Subscribed to events with id: ${subscriptionId}`);
 })

@@ -7,7 +7,6 @@ const config = require('../config');
 const logger = require('../utils/logger');
 const sql = require('../utils/db');
 const web3 = require('../utils/web3');
-const wallburners = require('../Wallburners');
 
 const TechnicalError = require('../utils/TechnicalError');
 
@@ -70,8 +69,7 @@ module.exports.host = async function host(burnId, signednonce, privateKey,
   }
   const nonceAccount = web3.eth.accounts.recover(hostnonce, signature);
   logger.debug('account from nonce :' + nonceAccount);
-  const WB = new web3.eth.Contract(wallburners.abi, config.eth.WB_address);
-  const ethOwner = await WB.methods.ownerOf(burnId).call();
+  const ethOwner = await web3.WBR.methods.ownerOf(burnId).call();
   logger.debug('owner from blockchain :' + ethOwner);
   if (ethOwner.toUpperCase() !== nonceAccount.toUpperCase()) {
     throw new WrongNonce('Transfer nonce not from burn owner');
