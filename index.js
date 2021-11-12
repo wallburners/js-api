@@ -50,24 +50,6 @@ app.get('/info', function(req, res) {
   });
 });
 
-/*const subscription = web3.eth.subscribe('logs', {
-  address: [config.eth.WB_address],
-}, function(error, result) {
-  if (error) {
-    logger.error(`problem subscibing to logs: ${error}`);
-  }
-})
-.on("connected", function(subscriptionId){
-  logger.debug(`Subscirbed to logs with id: ${subscriptionId}`);
-})
-.on("data", function(log){
-  logger.debug(`Got data from blockchain: ${JSON.stringify(log)}`);
-})
-.on("changed", function(log){
-  logger.debug(`Got changed from blockchain: ${JSON.stringify(log)}`);
-});
-*/
-
 const WB = new web3.eth.Contract(wallburners.abi, config.eth.WB_address);
 
 const evtEmitter = WB.events.Transfer()
