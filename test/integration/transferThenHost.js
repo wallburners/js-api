@@ -1,31 +1,30 @@
-'use strict';
-
 const assert = require('assert');
 const chai = require('chai');
 const crypto = require('crypto');
 const chaiHttp = require('chai-http');
 const {execSync} = require('child_process');
+chai.use(chaiHttp);
+
 const web3 = require('../../utils/web3');
 const config = require('../../config');
 
-chai.use(chaiHttp);
-const server= 'http://localhost:8080/api/v2';
-const banksyBurn = '0x00000000000000000000000000000000' +
-    '00000000000000000000000000000001';
+const { banksyBurn } = require('../helpers/data');
+const testConfig = require('../config');
 
 describe('Call Transfer then host', () => {
   describe('normal case', () => {
     it('get nonce and send it', async () => {
       const account = (await web3.eth.getAccounts())[0];
-      let res = await chai.request(server)
-          .put('/burn/' + banksyBurn + '/transfer');
+      let res = await chai.request(testConfig.server)
+          .put(`/burn/${banksyBurn}/transfer`);
       assert.equal(res.statusCode, 200);
       assert.ok(res.body.hostnonce.startsWith('0x'));
       const nonce = res.body.hostnonce;
       const signed = await web3.eth.sign(nonce, account);
       const ecdh = crypto.createECDH('secp256k1');
       const pubKey = ecdh.generateKeys('hex');
-      res = await chai.request(server).put('/burn/' + banksyBurn + '/host')
+      res = await chai.request(testConfig.server)
+          .put(`/burn/${banksyBurn}/host`)
           .send({
             signednonce: nonce + '-' + signed,
             publicKey: '0x' + pubKey,
@@ -33,8 +32,8 @@ describe('Call Transfer then host', () => {
       assert.equal(res.statusCode, 200);
       let encStatus = '';
       while (encStatus !== 'accessible') {
-        res = await chai.request(server)
-            .get('/burn/' + banksyBurn + '/transfer');
+        res = await chai.request(testConfig.server)
+            .get(`/burn/${banksyBurn}/transfer`);
         assert.equal(res.statusCode, 200);
         encStatus = res.body.status;
       }

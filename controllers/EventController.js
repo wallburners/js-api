@@ -3,18 +3,64 @@ const web3 = require('../utils/web3');
 
 const burnSvc = require('../services/BurnService');
 
+function toBurnId(tokenId) {
+  return web3.utils.padLeft(web3.utils.numberToHex(tokenId), 64);
+}
+
 async function handleTransfer(evt) {
-  logger.debug(`Handling ${evt.tokenId} mv ${evt.from} -> ${evt.to}`);
-  const burnId = web3.utils.padLeft(web3.utils.numberToHex(evt.tokenId), 64);
-  burnSvc.setOwner(burnId, evt.to);
+  const burnId = toBurnId(evt.tokenId);
+  logger.info(`Handling ${burnId} move ${evt.from} -> ${evt.to}`);
+  try {
+    await burnSvc.setOwner(burnId, evt.to);
+  } catch (err) {
+    logger.error(`setOwner failed for ${burnId} -> ${evt.to} : ${err.name}`);
+    throw err;
+  }
 }
 
-function handleOnSale(evt) {
-  logger.debug(`Handling ${evt.tokenId} on sale at ${evt.salePrice}`);
+async function handleOnSale(evt) {
+  const burnId = toBurnId(evt.tokenId);
+  logger.info(`Handling ${burnId} on sale at ${evt.salePrice}`);
+  try {
+    await burnSvc.onSale(burnId, evt.salePrice);
+  } catch (err) {
+    logger.error(`onSale failed ${burnId} @ ${evt.salePrice} : ${err.name}`);
+    throw err;
+  }
 }
 
-function handleStopSale(evt) {
-  logger.debug(`Handling sale stop of ${evt.tokenId}`);
+async function handleStopSale(evt) {
+  const burnId = toBurnId(evt.tokenId);
+  logger.info(`Handling sale stop of ${burnId}`);
+  try {
+    await burnSvc.stopSale(burnId);
+  } catch (err) {
+    logger.error(`stopSale failed for ${burnId}`);
+    throw err;
+  }
+}
+
+async function handleMint(evt) {
+  const burnId = toBurnId(evt.tokenId);
+  const editionId = parseInt(evt.editionId.toString(), 10);
+  if (isNaN(editionId)) {
+    const msg = `Invalid editionId on mint : ${evt.editionId}`;
+    logger.error(msg);
+    throw new TechnicalError(msg);
+  }
+  const rank = parseInt(evt.rank.toString(), 10);
+  if (isNaN(rank)) {
+    const msg = `Invalid rank on mint : ${evt.rank}`;
+    logger.error(msg);
+    throw new TechnicalError(msg);
+  }
+  logger.info(`Handling mint of ${burnId}/${editionId}/${rank}`);
+  try {
+    await burnSvc.createBurn(burnId, editionId, rank);
+  } catch (err) {
+    logger.error(`Creating burn failed for ${burnId}/${editionId}/${rank}`);
+    throw err;
+  }
 }
 
 web3.WBR.events.allEvents()
@@ -36,6 +82,8 @@ web3.WBR.events.allEvents()
       handleOnSale(log.returnValues);
     } else if (log.event === 'StopSale') {
       handleStopSale(log.returnValues);
+    } else if (log.event === 'Mint') {
+      handleMint(log.returnValues);
     } else {
       logger.debug(`Event ${log.event} ignored.`);
     }
