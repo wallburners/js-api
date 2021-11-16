@@ -7,7 +7,7 @@ if (process.env.WB_address) {
 } else {
   // Smart contract address is latest deployed by truffle if available
   try {
-    WB_address = fs.readFileSync('../eth/wb.addr', 'utf8');
+    WB_address = fs.readFileSync('/var/share/wb.addr', 'utf8');
   } catch (err) {
     WB_address = '0xDEADBEEFCAFEF00DDADCACA0C0FFEEB0A7B1OFAC';
   }
