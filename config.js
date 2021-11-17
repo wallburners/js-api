@@ -14,7 +14,7 @@ if (process.env.WB_address) {
 }
 
 const dev = {
-  root: 'http://localhost:8080',
+  rootURL: 'http://localhost:8080',
   db: {
     host: 'mysql',
     user: 'root',
@@ -40,7 +40,7 @@ const dev = {
 };
 
 const prod = {
-  root: 'https://wallburners.art',
+  rootURL: 'https://wallburners.art',
   db: {
     host: process.env.DB_HOST ? process.env.DB_HOST : 'localhost',
     user: process.env.DB_USER ? process.env.DB_USER : 'wallburners',
