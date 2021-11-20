@@ -28,6 +28,12 @@ const BurnInfo = function(burnRow) {
   this.editions = [edition];
 };
 
+class NotOwnerError extends Error {};
+module.exports.NotOwnerError = NotOwnerError;
+
+class NotOnSaleError extends Error {};
+module.exports.NotOnSaleError = NotOnSaleError;
+
 module.exports.getBurnInfo = async function getBurnInfo(editionId, rank) {
   const queryBurn = `SELECT nft_id, rank, wei_price,
         encryption_status, edition_id, artwork_id,
@@ -71,34 +77,6 @@ module.exports.setOwner = async function setOwner(burnId, ownerAddr) {
   }
 };
 
-module.exports.onSale = async function onSale(editionId, rank, salePrice) {
-  const query = `UPDATE burn SET wei_price=? WHERE edition_id=? AND rank=?`;
-  logger.debug(`Setting burn sale with ${query}`);
-  const [res] = await sql.query(query, [salePrice, editionId, rank]);
-  if (res.changedRows !== 1) {
-    throw new TechnicalError(
-      `Cannot set price ${salePrice} for ${editionId}/${rank}`
-    );
-  }
-  const priceQ = `SELECT wei_price FROM burn WHERE edition_id=? AND rank=?`;
-  logger.debug(`Getting burn price with ${priceQ}`);
-  const [rows] = await sql.query(priceQ, [editionId, rank]);
-  if (rows.length !== 1) {
-    logger.error(`Cannot get back price from ${editionId}/${rank}`);
-    return salePrice;
-  }
-  return rows[0].wei_price;
-};
-
-module.exports.stopSale = async function stopSale(editionId, rank) {
-  const query = `UPDATE burn SET wei_price=NULL WHERE edition_id=? AND rank=?`;
-  logger.debug(`Stopping burn sale with ${query}`);
-  const [res] = await sql.query(query, [editionId, rank]);
-  if (res.changedRows !== 1) {
-    throw new TechnicalError(`Cannot stop sale of ${eidtionId}/${rank}`);
-  }
-};
-
 module.exports.createOrUpdateBurn = async function createOrUpdateBurn(
   burnId,
   editionId,
@@ -109,4 +87,55 @@ module.exports.createOrUpdateBurn = async function createOrUpdateBurn(
                  ON DUPLICATE KEY UPDATE nft_id=${burnId}`;
   logger.debug(`Creating burn with ${query}`);
   const [res] = await sql.query(query, [editionId, rank]);
+};
+
+async function getOwnerAndPrice(editionId, rank) {
+  const query = `SELECT owner_id, wei_price
+                 FROM burn WHERE edition_id=? AND rank=?`;
+  logger.debug(`Getting burn owner and price with ${query}`);
+  const [rows] = await sql.query(query, [editionId, rank]);
+  if (rows.length === 0) {
+    throw new NotFoundError(`No burn found for ${editionId}/${rank}`);
+  } else if (rows.length !== 1) {
+    logger.error(`Found too many burns for ${editionId}/${rank}. Using first`);
+  }
+  return {price: rows[0].wei_price, ownerId: rows[0].owner_id};
+}
+
+async function setPrice(editionId, rank, salePrice) {
+  const query = `UPDATE burn SET wei_price=? WHERE edition_id=? AND rank=?`;
+  logger.debug(`Setting burn price with ${query}
+                and values : ${salePrice}, ${editionId}, ${rank}`);
+  const [res] = await sql.query(query, [salePrice, editionId, rank]);
+  if (res.changedRows !== 1) {
+    throw new TechnicalError(
+      `Cannot set price ${salePrice} for ${editionId}/${rank}`
+    );
+  }
+}
+
+module.exports.onSale = async function onSale(
+  editionId,
+  rank,
+  salePrice,
+  userId
+) {
+  const {ownerId} = await getOwnerAndPrice(editionId, rank);
+  if (ownerId !== userId) {
+    throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
+  }
+  await setPrice(editionId, rank, salePrice);
+  const {price} = await getOwnerAndPrice(editionId, rank);
+  return price;
+};
+
+module.exports.stopSale = async function stopSale(editionId, rank, userId) {
+  const {price, ownerId} = await getOwnerAndPrice(editionId, rank);
+  if (ownerId !== userId) {
+    throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
+  }
+  if (price === null) {
+    throw new NotOnSaleError(`${editionId}/${rank} is not on sale`);
+  }
+  await setPrice(editionId, rank, null);
 };

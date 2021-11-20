@@ -699,17 +699,23 @@ paths:
                   owner only for now, more to come).
         '404':
           description: No burn with this ID.
-  '/burn/{id}/stopsale':
+  '/burn/{editionId}/{rank}/stopsale':
     put:
       summary: |
         Stops the sale of a burn currently on sale.
       operationId: stopSale
       parameters:
         - in: path
-          name: id
+          name: editionId
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{64}$'
+            pattern: '^0x[A-Fa-f0-9]{16}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{8}$'
           required: true
       security:
         - wbrAuth: [strong]
