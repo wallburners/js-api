@@ -28,8 +28,7 @@ const BurnInfo = function(burnRow) {
   this.editions = [edition];
 };
 
-module.exports.getBurnInfo = async function getBurnInfo(burnId) {
-  // nft_id is binary. parameters on query don't work with this.
+module.exports.getBurnInfo = async function getBurnInfo(editionId, rank) {
   const queryBurn = `SELECT nft_id, rank, wei_price,
         encryption_status, edition_id, artwork_id,
         artwork.description artwork_description, visible,
@@ -42,10 +41,11 @@ module.exports.getBurnInfo = async function getBurnInfo(burnId) {
       FROM burn, edition, artwork
       WHERE burn.edition_id=edition.id
       AND edition.artwork_id = artwork.id
-      AND nft_id = ${burnId}`;
+      AND burn.edition_id=?
+      AND burn.rank=?`;
   try {
     logger.debug(`Getting burn info with ${queryBurn}`);
-    const [burnRows] = await sql.query(queryBurn);
+    const [burnRows] = await sql.query(queryBurn, [editionId, rank]);
     if (burnRows.length) {
       const b = new BurnInfo(burnRows[0]);
       return b;
@@ -59,8 +59,10 @@ module.exports.getBurnInfo = async function getBurnInfo(burnId) {
 
 module.exports.setOwner = async function setOwner(burnId, ownerAddr) {
   // nft_id is binary. parameters on query don't work with this.
-  const queryBurn = `UPDATE burn SET owner_id=(SELECT id FROM collector
-                                               WHERE eth_addr=${ownerAddr})
+  const queryBurn = `UPDATE burn
+                     SET owner_id=(SELECT id FROM collector
+                                               WHERE eth_addr=${ownerAddr}),
+                         wei_price=NULL
                      WHERE nft_id=${burnId}`;
   logger.debug(`Setting burn owner with ${queryBurn}`);
   const [res] = await sql.query(queryBurn);
@@ -69,32 +71,42 @@ module.exports.setOwner = async function setOwner(burnId, ownerAddr) {
   }
 };
 
-module.exports.onSale = async function onSale(burnId, salePrice) {
-  // nft_id is binary. parameters on query don't work with this.
-  const query = `UPDATE burn SET wei_price=? WHERE nft_id=${burnId}`;
+module.exports.onSale = async function onSale(editionId, rank, salePrice) {
+  const query = `UPDATE burn SET wei_price=? WHERE edition_id=? AND rank=?`;
   logger.debug(`Setting burn sale with ${query}`);
-  const [res] = await sql.query(query, [salePrice]);
+  const [res] = await sql.query(query, [salePrice, editionId, rank]);
   if (res.changedRows !== 1) {
-    throw new TechnicalError(`Cannot set price ${salePrice} for ${burnId}`);
+    throw new TechnicalError(
+      `Cannot set price ${salePrice} for ${editionId}/${rank}`
+    );
   }
+  const priceQ = `SELECT wei_price FROM burn WHERE edition_id=? AND rank=?`;
+  logger.debug(`Getting burn price with ${priceQ}`);
+  const [rows] = await sql.query(priceQ, [editionId, rank]);
+  if (rows.length !== 1) {
+    logger.error(`Cannot get back price from ${editionId}/${rank}`);
+    return salePrice;
+  }
+  return rows[0].wei_price;
 };
 
-module.exports.stopSale = async function stopSale(burnId) {
-  // nft_id is binary. parameters on query don't work with this.
-  const query = `UPDATE burn SET wei_price=NULL WHERE nft_id=${burnId}`;
+module.exports.stopSale = async function stopSale(editionId, rank) {
+  const query = `UPDATE burn SET wei_price=NULL WHERE edition_id=? AND rank=?`;
   logger.debug(`Stopping burn sale with ${query}`);
-  const [res] = await sql.query(query);
+  const [res] = await sql.query(query, [editionId, rank]);
   if (res.changedRows !== 1) {
-    throw new TechnicalError(`Cannot stop sale of ${burnId}`);
+    throw new TechnicalError(`Cannot stop sale of ${eidtionId}/${rank}`);
   }
 };
 
-module.exports.createBurn = async function createBurn(burnId, editionId, rank) {
+module.exports.createOrUpdateBurn = async function createOrUpdateBurn(
+  burnId,
+  editionId,
+  rank
+) {
   const query = `INSERT INTO burn (nft_id, edition_id, rank)
-                 VALUES (${burnId}, ?, ?)`;
+                 VALUES (${burnId}, ?, ?)
+                 ON DUPLICATE KEY UPDATE nft_id=${burnId}`;
   logger.debug(`Creating burn with ${query}`);
   const [res] = await sql.query(query, [editionId, rank]);
-  if (res.affectedRows !== 1) {
-    throw new TechnicalError(`Cannot create burn ${burnId}`);
-  }
 };

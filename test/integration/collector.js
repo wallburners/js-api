@@ -67,7 +67,7 @@ describe('Collector', () => {
       const name = `I am ${account.address}`;
       const description = `I am new to this.`;
       const email = `${account.address}@wallburners.art`;
-      res = await chai.request(testConf.server) .put(`/collector`)
+      res = await chai.request(testConf.server).put(`/collector`)
                       .set('Authorization', authHeader)
                       .send({ name: name, description: description,
                         email: email,

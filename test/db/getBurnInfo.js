@@ -1,13 +1,16 @@
 const assert = require('assert');
 const burnSvc = require('../../services/BurnService');
 const sql = require('../../utils/db');
+const data = require('../helpers/data');
 
 describe('getBurnInfo', function() {
   describe('#basic data retrieval', function() {
     it('gets info about girl w balloon', async function() {
-      const id = '0x00000000000000000000000000000000' +
-          '00000000000000000000000000000001';
-      const burnBalloon = await burnSvc.getBurnInfo(id);
+      const id = data.banksyBurn;
+      const burnBalloon = await burnSvc.getBurnInfo(
+        data.banksyEdition,
+        data.banksyRank
+      );
       assert.equal(burnBalloon.id, 1);
       assert.equal(burnBalloon.editions[0].total, 1);
       const burn = burnBalloon.editions[0].burns[0];

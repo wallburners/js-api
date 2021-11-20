@@ -628,7 +628,7 @@ paths:
                       owner).
         '404':
           description: No burn with this ID.
-  '/burn/{id}/putonsale':
+  '/burn/{editionId}/{rank}/putonsale':
     put:
       summary: >
         Puts a burn on sale at a given ETH price. If the burn is already on
@@ -636,10 +636,16 @@ paths:
       operationId: putOnSale
       parameters:
         - in: path
-          name: id
+          name: editionId
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{64}$'
+            pattern: '^0x[A-Fa-f0-9]{16}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{8}$'
           required: true
       requestBody:
         x-name: body
@@ -861,99 +867,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WorkOfArt'
-  '/burn/{id}/buy':
+  '/burn/{editionId}/{rank}/purchasetoken':
     get:
       summary: |
-        Gives the status of a previously submitted buy transaction.
-      operationId: buyStatus
+        Gives a token (containing price, owner, burnid and expiration date)
+        that is needed to send the buy transaction to the smart contract.
+      operationId: purchaseToken
       parameters:
         - in: path
-          name: id
+          name: editionId
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{64}$'
+            pattern: '^0x[A-Fa-f0-9]{16}$'
           required: true
+        - in: path
+          name: rank
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{8}$'
+          required: true
+      security:
+        - wbrAuth: [weak]
       responses:
         '200':
           description: successful operation
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/AssetStatus'
-                  - type: object
-                    properties:
-                      ethstatus:
-                        type: string
-                        enum:
-                          - completed
-                          - rejected
-                          - pending
-    put:
-      summary: >
-        Purchase the burn. The burn must be on sale and the user provides a
-        signed ETH transaction and a public key. This will trigger the ETH
-        transaction. After that, the application is expected to call the host
-        method to submit the key pair.
-      operationId: buy
-      parameters:
-        - in: path
-          name: id
-          schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{64}$'
-          required: true
-      requestBody:
-        x-name: body
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                ethtrx:
-                  type: string
-                  pattern: '0x[A-Fa-f0-9]+$'
-      security:
-        - wbrAuth: [strong]
-      responses:
-        '200':
-          description: transaction submitted
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/AssetStatus'
-                  - type: object
-                    properties:
-                      trxid:
-                        type: string
-                        pattern: '^0x[A-Fa-f0-9]{64}'
-                      hostnonce:
-                        type: string
-                        pattern: '^0x[A-Fa-f0-9]+$'
-                        description: >
-                          This nonce has to be signed by the wallet and
-                          transmitted to the app for it to be authorized to host
-                          the burn
-        '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
                 type: object
                 properties:
-                  msg:
+                  price:
                     type: string
-                    description: |
-                      Additional debug info about which param is wrong
-        '401':
-          description: No valid Authentication header provided
-        '404':
-          description: No burn with this ID.
-        '409':
-          description: |
-            This burn is not for sale.
+                    description: Real price in wei
+                    pattern: '^\d{1,78}$'
+                  owner:
+                    type: string
+                    description: Real price in wei
+                    pattern: '^0x[A-Fa-f0-9]{40}$'
+                  deadline:
+                    type: integer
+                    description: Expiration (number of ms since epoch)
+                    minimum: 1637343159273
+                  signature:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{130}$'
   '/burn/{id}/transfer':
     get:
       summary: |

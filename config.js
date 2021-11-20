@@ -2,14 +2,25 @@ const env = process.env.NODE_ENV ? process.env.NODE_ENV : 'dev';
 const fs = require('fs');
 
 let WB_address;
-if (process.env.WB_address) {
-  WB_address = process.env.WB_address;
+if (process.env.WB_ADDRESS) {
+  WB_address = process.env.WB_ADDRESS;
 } else {
   // Smart contract address is latest deployed by truffle if available
   try {
     WB_address = fs.readFileSync('/var/share/wb.addr', 'utf8');
   } catch (err) {
     WB_address = '0xDEADBEEFCAFEF00DDADCACA0C0FFEEB0A7B1OFAC';
+  }
+}
+
+let burn_op_private_key_hex;
+if (process.env.BURN_OP_PRIVATE_KEY) {
+  burn_op_private_key_hex = process.env.BURN_OP_PRIVATE_KEY;
+} else {
+  try {
+    burn_op_private_key_hex = fs.readFileSync('/var/share/burnop.privk', 'utf8');
+  } catch (err) {
+    burn_op_private_key_hex = '0x1f29aec6411dbef3501667d0bb065cf93f5908953bb0e6dd16a0a7dcc6f222eb';
   }
 }
 
@@ -30,6 +41,7 @@ const dev = {
   eth: {
     provider: 'ws://localhost:9545',
     WB_address: WB_address,
+    burn_op_private_key_hex: '0x1f29aec6411dbef3501667d0bb065cf93f5908953bb0e6dd16a0a7dcc6f222eb',
   },
   asset: {
     // To get it from file: openssl asn1parse -in wb.priv.key -inform pem -dump
@@ -58,7 +70,8 @@ const prod = {
   eth: {
     provider: process.env.WEB3_PROVIDER ? process.env.WEB3_PROVIDER :
         'ws://localhost:8545',
-    WB_address: '0xEF93EB26A7f6A6c1719145667F54AC5737d8ECb8',
+    WB_address: WB_address,
+    burn_op_private_key_hex: burn_op_private_key_hex,
   },
   asset: {
     private_key_hex: process.env.ASSET_PRIV_KEY_HEX ?

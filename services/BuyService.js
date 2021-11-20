@@ -52,7 +52,7 @@ async function signPriceWithAccount(tokenId, price, owner, deadline) {
 }
 
 module.exports.purchaseToken = async function purchaseToken(editionId, rank) {
-  const [rows] = await sql.query(`SELECT wei_price
+  const [rows] = await sql.query(`SELECT nft_id, wei_price
       FROM burn WHERE edition_id=? AND rank = ?`, [editionId, rank]);
   if (rows.length === 0) {
     throw new NotFoundError(`No burn for ${editionId}/${rank}`);
@@ -65,7 +65,15 @@ module.exports.purchaseToken = async function purchaseToken(editionId, rank) {
     web3.utils.numberToHex(editionId * 2 ** 32 + rank),
     64
   );
-  const owner = await web3.WBR.methods.ownerOf(burnId).call();
+  let owner;
+  if (rows[0].nft_id === null) {
+    logger.info(`Selling non-minted burn : ${editionId}/${rank}`);
+    owner = web3.eth.accounts.privateKeyToAccount(
+      config.eth.burn_op_private_key_hex
+    ).address;
+  } else {
+    owner = await web3.WBR.methods.ownerOf(burnId).call();
+  }
   const deadline = Date.now() + 120 * 1000;
   const signature = await signPriceWithAccount(
     burnId,

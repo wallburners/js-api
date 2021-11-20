@@ -18,28 +18,6 @@ async function handleTransfer(evt) {
   }
 }
 
-async function handleOnSale(evt) {
-  const burnId = toBurnId(evt.tokenId);
-  logger.info(`Handling ${burnId} on sale at ${evt.salePrice}`);
-  try {
-    await burnSvc.onSale(burnId, evt.salePrice);
-  } catch (err) {
-    logger.error(`onSale failed ${burnId} @ ${evt.salePrice} : ${err.name}`);
-    throw err;
-  }
-}
-
-async function handleStopSale(evt) {
-  const burnId = toBurnId(evt.tokenId);
-  logger.info(`Handling sale stop of ${burnId}`);
-  try {
-    await burnSvc.stopSale(burnId);
-  } catch (err) {
-    logger.error(`stopSale failed for ${burnId}`);
-    throw err;
-  }
-}
-
 async function handleMint(evt) {
   const burnId = toBurnId(evt.tokenId);
   const editionId = parseInt(evt.editionId.toString(), 10);
@@ -56,7 +34,7 @@ async function handleMint(evt) {
   }
   logger.info(`Handling mint of ${burnId}/${editionId}/${rank}`);
   try {
-    await burnSvc.createBurn(burnId, editionId, rank);
+    await burnSvc.createOrUpdateBurn(burnId, editionId, rank);
   } catch (err) {
     logger.error(`Creating burn failed for ${burnId}/${editionId}/${rank}`);
     throw err;
@@ -78,10 +56,6 @@ web3.WBR.events.allEvents()
     logger.debug(`Got ${log.event} from blockchain: ${JSON.stringify(log)}`);
     if (log.event === 'Transfer') {
       handleTransfer(log.returnValues);
-    } else if (log.event === 'OnSale') {
-      handleOnSale(log.returnValues);
-    } else if (log.event === 'StopSale') {
-      handleStopSale(log.returnValues);
     } else if (log.event === 'Mint') {
       handleMint(log.returnValues);
     } else {
