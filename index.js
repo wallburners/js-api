@@ -13,6 +13,7 @@ const web3 = require('./utils/web3');
 const config = require('./config');
 
 require('./controllers/EventController');
+const {wbrAuth} = require('./controllers/AuthenticationController');
 
 const app = express();
 app.use(bodyParser.json({
@@ -28,25 +29,22 @@ const options_object = {
   loglevel: 'info',
   strict: true,
   router: true,
-  validator: true
+  validator: true,
+  oasSecurity: true,
+  securityFile: {
+    wbrAuth: wbrAuth,
+  }
 };
 
 oasTools.configure(options_object);
 
 oasTools.initialize(oasDoc, app, function() {
   http.createServer(app).listen(serverPort, function() {
-    console.log("App running at http://localhost:" + serverPort);
-    console.log("________________________________________________________________");
+    logger.info(`App running at http://localhost:${serverPort}`);
     if (options_object.docs !== false) {
-      console.log('API docs (Swagger UI) available on http://localhost:' + serverPort + '/docs');
-      console.log("________________________________________________________________");
+      logger.info(
+        `API docs (Swagger UI) at http://localhost:${serverPort}/docs`
+      );
     }
-  });
-});
-
-app.get('/info', function(req, res) {
-  res.send({
-    info: "This API was generated using oas-generator!",
-    name: oasDoc.info.title
   });
 });

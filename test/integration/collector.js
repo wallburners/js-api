@@ -45,7 +45,8 @@ describe('Collector', () => {
   });
   describe('Get personal info', () => {
     it('gets info for collector being logged as himself', async () => {
-      const {id, authHeader} = await login();
+      const account = (await web3.eth.getAccounts())[0];
+      const {id, authHeader} = await login(account);
       const res = await chai.request(testConf.server)
                             .get(`/collector/${id}`)
                             .set('Authorization', authHeader);
@@ -82,7 +83,7 @@ describe('Collector', () => {
   });
   describe('Update collector info', () => {
     it('logs in, gets collector info and updates it', async () => {
-      const {id, authHeader} = await login();
+      const {id, authHeader} = await login((await web3.eth.getAccounts())[0]);
       let res = await chai.request(testConf.server)
                           .get(`/collector/${id}`)
                           .set('Authorization', authHeader);

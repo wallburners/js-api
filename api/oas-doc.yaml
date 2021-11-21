@@ -25,6 +25,8 @@ paths:
         as "Bearer wbr-{challenge}-{signedchallenge}" wherer the two strings are
         provided as base64 strings
       operationId: login
+      security:
+        - wbrAuth: [weak]
       responses:
         '200':
           description: Authentication header is valid.
@@ -168,6 +170,8 @@ paths:
           schema:
             type: integer
           required: true
+      security:
+        - wbrAuth: [weak, public]
       responses:
         '200':
           description: successful operation. Email included only if logged in

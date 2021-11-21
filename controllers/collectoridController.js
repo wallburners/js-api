@@ -3,22 +3,15 @@
 const NotFoundError = require('../utils/NotFoundError');
 const ln = require('../utils/LanguageNegotiator');
 const collectorSvc = require('../services/CollectorService');
-const authSvc = require('../services/AuthenticationService');
 
 module.exports.getCollectorById = async function getCollectorById(req,
     res, next) {
   const collectorId = req.swagger.params.id.value;
   try {
     const collectorInfoP = collectorSvc.getCollectorById(collectorId);
-    let authInfo;
-    try  {
-      authInfo = await authSvc.getAuthentication(req.headers['authorization']);
-    } catch (err) {
-      // Authentication is not mandatory so we just proceed without it
-    }
     const collectorInfo = await collectorInfoP;
     collectorInfo.description = ln(req, collectorInfo.description);
-    if (!(authInfo && authInfo.id === collectorInfo.id)) {
+    if (!(req.authInfo && req.authInfo.id === collectorInfo.id)) {
       delete collectorInfo.email;
     }
     res.send(collectorInfo);
@@ -52,23 +45,7 @@ class UpdateCollectorParam {
 module.exports.updateCollector =
     async function updateCollector(req, res, next) {
   const collectorId = req.swagger.params.id.value;
-  let authInfo;
-  try  {
-    authInfo = await authSvc.getAuthentication(req.headers['authorization']);
-  } catch (err) {
-    if (err instanceof NotFoundError) {
-      res.status(404).send('Auth token matches no collector');
-      return;
-    } else {
-      res.status(401).send('Must authenticate to update collector');
-      return;
-    }
-  }
-  if (authInfo.level !== 'strong') {
-    res.status(401).send('Recent authentication needed to update collector');
-    return;
-  }
-  if (authInfo.id !== collectorId) {
+  if (req.authInfo.id !== collectorId) {
     res.status(403).send(`Not authenticated for collector ${collectorId}`);
     return;
   }

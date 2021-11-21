@@ -9,14 +9,18 @@ const web3 = require('../../utils/web3');
 const config = require('../../config');
 
 const { banksyBurn } = require('../helpers/data');
+const login = require('../helpers/login');
 const testConfig = require('../config');
 
 describe('Call Transfer then host', () => {
   describe('normal case', () => {
     it('get nonce and send it', async () => {
       const account = (await web3.eth.getAccounts())[0];
+      
+      const {id, authHeader} = await login(account);
       let res = await chai.request(testConfig.server)
-          .put(`/burn/${banksyBurn}/transfer`);
+                          .put(`/burn/${banksyBurn}/transfer`)
+                          .set('Authorization', authHeader);
       assert.equal(res.statusCode, 200);
       assert.ok(res.body.hostnonce.startsWith('0x'));
       const nonce = res.body.hostnonce;

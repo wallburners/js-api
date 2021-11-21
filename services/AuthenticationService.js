@@ -1,5 +1,3 @@
-'use strict';
-
 const crypto = require('crypto');
 const config = require('../config');
 const logger = require('../utils/logger');
@@ -23,20 +21,11 @@ module.exports.InvalidHeader = InvalidHeader;
  */
 class ExpiredHeader extends Error {};
 module.exports.ExpiredHeader = ExpiredHeader;
-/**
- *  A not found error with extra info (
- */
-class NoCollectorForWalletError extends NotFoundError {
-  constructor(eth_addr) {
-    super(`No collector found for address ${eth_addr}`);
-    this.eth_addr = eth_addr;
-  }
-};
-module.exports.NoCollectorForWalletError = NoCollectorForWalletError;
 
 /**
  * @params {string} authorization header with Bearer start.
- * @returns {object} authorization level (weak or strong) and id of collector
+ * @returns {object} authorization level (weak or strong),
+ *                address of collector and id (if user in DB)
  * @throws {InvalidHeader, ExpiredHeader, NoCollectorForWalletError}
  */
 module.exports.getAuthentication = async function getAuth(authHeader) {
@@ -66,18 +55,20 @@ module.exports.getAuthentication = async function getAuth(authHeader) {
   } else {
     throw new ExpiredHeader();
   }
-  const challenge = b64iv + '.' + b64encrypted;
+  const challenge = `${b64iv}.${b64encrypted}`;
   const signingAccount = web3.eth.accounts.recover(challenge, sign);
-  logger.debug('authentication challenge signed by: ' + signingAccount);
-  const [rows] = await sql.query('SELECT id FROM collector ' +
-      ' WHERE eth_addr = ' + signingAccount);
+  logger.debug(`authentication challenge signed by: ${signingAccount}`);
+  const [rows] = await sql.query(
+    `SELECT id FROM collector WHERE eth_addr = ${signingAccount}`
+  );
   if (rows.length === 0) {
-    throw new NoCollectorForWalletError(signingAccount);
+    logger.debug(`No collector found for ${signingAccount}`);
+    return {address: signingAccount, level: level};
   } else if (rows.length !== 1) {
     throw new TechnicalError();
   } else {
-    logger.debug('Found collector ' + rows[0].id + ' for ' + signingAccount);
-    return {id: rows[0].id, level: level};
+    logger.debug(`Found collector ${rows[0].id} for ${signingAccount}`);
+    return {address: signingAccount, id: rows[0].id, level: level};
   }
 };
 

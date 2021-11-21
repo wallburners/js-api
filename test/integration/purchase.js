@@ -50,7 +50,7 @@ describe('Purchase a burn', () => {
       [newRank]
     );
 
-    const {id, authHeader} = await login();
+    const {id, authHeader} = await login(buyer);
     const res = await chai.request(testConfig.server)
                                     .get(`/burn/${edId}/${rankH}/purchasetoken`)
                                     .set('Authorization', authHeader);
@@ -105,7 +105,7 @@ describe('Purchase a burn', () => {
     const edId = '0x0000000000000002';
     const rankH = web3.utils.padLeft(web3.utils.numberToHex(newRank), 8);
 
-    const {id, authHeader} = await login();
+    const {id, authHeader} = await login(buyer);
     res = await chai.request(testConfig.server)
                     .get(`/burn/${edId}/${rankH}/purchasetoken`)
                     .set('Authorization', authHeader);
