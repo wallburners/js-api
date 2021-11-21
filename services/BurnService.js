@@ -9,9 +9,13 @@ const BurnInfo = function(burnRow) {
   this.name = burnRow.artwork_name;
   this.lat = burnRow.latitude / 10000000;
   this.long = burnRow.longitude / 10000000;
-  this.description = burnRow.artwork_description;
+  this.description = JSON.parse(burnRow.artwork_description);
   this.artists = JSON.parse(burnRow.artists);
-  this.collectors = JSON.parse(burnRow.collectors);
+  if (burnRow.collectors === null) {
+    this.collectors = [];
+  } else {
+    this.collectors = JSON.parse(burnRow.collectors);
+  }
   const burn = {};
   burn.id = '0x' + burnRow.nft_id.toString('hex');
   if (burnRow.wei_price) {
@@ -22,7 +26,7 @@ const BurnInfo = function(burnRow) {
   }
   burn.rank = `${burnRow.rank}/${burnRow.tot}`;
   const edition = {};
-  edition.techdetails = burnRow.edition_description;
+  edition.techdetails = JSON.parse(burnRow.edition_description);
   edition.total = burnRow.tot;
   edition.burns = [burn];
   this.editions = [edition];

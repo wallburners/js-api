@@ -3,7 +3,7 @@ info:
   description: >
     This is the API to burn walls, a major step forward in the evolution of
     humanity.
-  version: 2.1.0
+  version: 2.2.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -858,18 +858,26 @@ paths:
                   owner, ordered too many, order already in progress, etc.).
         '404':
           description: No burn with this ID.
-  '/burn/{id}':
+  '/burn/{editionId}/{rank}':
     get:
       summary: |
         Gives information about a burn, its edition and its artwork.
       operationId: getBurnInfo
       parameters:
         - in: path
-          name: id
+          name: editionId
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{64}$'
+            pattern: '^0x[A-Fa-f0-9]{16}$'
           required: true
+        - in: path
+          name: rank
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{8}$'
+          required: true
+      security:
+        - wbrAuth: [weak, public]
       responses:
         '200':
           description: successful operation
