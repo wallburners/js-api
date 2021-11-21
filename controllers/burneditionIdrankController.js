@@ -10,7 +10,7 @@ module.exports.getBurnInfo = async function getBurnInfo(req, res, next) {
   try {
     const burn = await burnSvc.getBurnInfo(edId, rank);
     burn.description = ln(req, burn.description);
-    for (edition in burn.editions) {
+    for (const edition of burn.editions) {
       edition.techdetails = ln(req, edition.techdetails);
     }
     res.send(burn);
