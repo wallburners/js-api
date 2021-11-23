@@ -1,17 +1,18 @@
 module.exports = {
-  'env': {
-    'commonjs': true,
-    'es2021': true,
-    'node': true,
-    'mocha': true,
+  env: {
+    commonjs: true,
+    es2021: true,
+    node: true,
+    mocha: true,
   },
-  'extends': [
+  extends: [
     'eslint:recommended',
     'airbnb',
   ],
-  'parserOptions': {
-    'ecmaVersion': 13,
+  parserOptions: {
+    ecmaVersion: 13,
   },
-  'rules': {
+  rules: {
+    'max-classes-per-file': 'off',
   },
 };
