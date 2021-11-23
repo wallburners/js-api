@@ -7,6 +7,8 @@ const express = require("express");
 const bodyParser = require('body-parser');
 const oasTools = require('oas-tools');
 const jsyaml = require('js-yaml');
+const multer = require('multer');
+const upload = multer();
 
 const logger = require('./utils/logger');
 const web3 = require('./utils/web3');
@@ -19,6 +21,8 @@ const app = express();
 app.use(bodyParser.json({
   strict: false
 }));
+app.use(upload.any());
+
 const serverPort = 8080;
 
 const spec = fs.readFileSync(path.join(__dirname, '/api/oas-doc.yaml'), 'utf8');

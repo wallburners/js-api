@@ -1,7 +1,5 @@
-'use strict';
-
-const root = require('../config').rootURL;
+const { rootURL } = require('../config');
 
 module.exports.collectorImg = function (collectorId) {
-  return `${root}/collector/img/${collectorId}.jpg`;
+  return `${rootURL}/img/collector/${collectorId}.jpg`;
 }

@@ -1,5 +1,3 @@
-'use strict';
-
 const assert = require('assert');
 const chai = require('chai');
 const chaiHttp = require('chai-http');
@@ -12,6 +10,7 @@ const config = require('../../config');
 
 const login = require('../helpers/login');
 const rowCount = require('../helpers/rowCount');
+const hashfile = require('../helpers/hashfile');
 
 const testConf = require('../config');
 
@@ -68,7 +67,7 @@ describe('Collector', () => {
       const name = `I am ${account.address}`;
       const description = `I am new to this.`;
       const email = `${account.address}@wallburners.art`;
-      res = await chai.request(testConf.server).put(`/collector`)
+      res = await chai.request(testConf.server).post(`/collector`)
                       .set('Authorization', authHeader)
                       .send({ name: name, description: description,
                         email: email,
@@ -104,5 +103,42 @@ describe('Collector', () => {
       assert.strictEqual(res.statusCode, 200);
       assert.strictEqual(res.body.email, original.email);
     });
+
+    it('logs in and updates avatar', async () => {
+      const {id, authHeader} = await login((await web3.eth.getAccounts())[0]);
+      let res = await chai.request(testConf.server).put(`/collector/${id}`)
+        .set('Authorization', authHeader)
+        .set('Content-Type', 'image/png')
+        .attach('avatar', `${config.asset.folder}/red-tfm.png`, 'redtfm.png');
+      assert.strictEqual(res.statusCode, 200);
+      assert.strictEqual(res.body.id, id);
+      let newFileH = await hashfile(
+        `${config.asset.folder}/img/collector/${id}.jpg`
+      );
+      const redFileH = newFileH;
+      res = await chai.request(testConf.server).put(`/collector/${id}`)
+        .set('Authorization', authHeader)
+        .set('Content-Type', 'image/jpeg')
+        .attach('avatar', `${config.asset.folder}/blue-tfm.jpg`, 'bluetfm.jpg');
+      assert.strictEqual(res.statusCode, 200);
+      const blueFileH = await hashfile(
+        `${config.asset.folder}/img/collector/${id}.jpg`
+      );
+      assert.strictEqual(
+        blueFileH,
+        '6d7c22be2a20238c4874bcb00f204cfcb417ffda72cf26298d8726ba27ef51db'
+      );
+      assert.notEqual(blueFileH, redFileH, 'Blue and red avatar - same hash');
+      res = await chai.request(testConf.server).put(`/collector/${id}`)
+        .set('Authorization', authHeader)
+        .set('Content-Type', 'image/png')
+        .attach('avatar', `${config.asset.folder}/red-tfm.png`, 'redtfm.png');
+      assert.strictEqual(res.statusCode, 200);
+      newFileH = await hashfile(
+        `${config.asset.folder}/img/collector/${id}.jpg`
+      );
+      assert.strictEqual(newFileH, redFileH);
+    });
+
   });
 });

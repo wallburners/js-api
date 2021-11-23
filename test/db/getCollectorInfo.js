@@ -20,7 +20,7 @@ describe('getCollectorInfo', function() {
       assert.ok(collector.tags.includes('corsica'), 'missing tag corsica');
       assert.ok(collector.tags.includes('geek'), 'missing tag geek');
       assert.ok(collector.tags.includes('founder'), 'missing tag founder');
-      assert.match(collector.img, /^http.*\/collector\/img\/1.jpg/);
+      assert.match(collector.img, /^http.*\/img\/collector\/1.jpg/);
     });
   });
 });
