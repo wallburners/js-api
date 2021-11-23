@@ -3,3 +3,4 @@ node_modules
 .swagger-codegen-ignore
 .swagger-codegen
 sample-assets/0x*
+sample-assets/img
