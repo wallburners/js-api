@@ -1,14 +1,12 @@
 const buySvc = require('../services/BuyService');
 
-module.exports.purchaseToken = async function purchaseToken(req, res, next) {
+module.exports.purchaseToken = async function purchaseToken(req, res) {
   if (req.authInfo && req.authInfo.id === undefined) {
-    res.status(403);
-    res.send({"message": "No user for this wallet"});
-    next();
+    res.status(403).send({ message: 'No user for this wallet' });
   } else {
-    const edId = parseInt(req.swagger.params.editionId.value.substring(2), 16);
-    const rank = parseInt(req.swagger.params.rank.value.substring(2), 16);
-    const purchaseToken = await buySvc.purchaseToken(edId, rank);
-    res.send(purchaseToken);
+    const edId = req.swagger.params.editionId.value;
+    const rank = parseInt(req.swagger.params.rank.value, 10);
+    const token = await buySvc.purchaseToken(edId, rank);
+    res.send(token);
   }
 };

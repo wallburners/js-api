@@ -1,12 +1,10 @@
-var burnSvc = require('../services/BurnService');
-var web3 = require('../utils/web3');
-var logger = require('../utils/logger');
+const burnSvc = require('../services/BurnService');
 
-module.exports.putOnSale = async function putOnSale(req, res, next) {
-  const edId = parseInt(req.swagger.params.editionId.value, 16);
-  const rank = parseInt(req.swagger.params.rank.value, 16);
-  const salePrice = req.swagger.params.body.value.price;
+module.exports.putOnSale = async function putOnSale(req, res) {
+  const edId = req.swagger.params.editionId.value;
+  const rank = parseInt(req.swagger.params.rank.value, 10);
+  const { price } = req.swagger.params.body.value;
   const userId = req.authInfo.id;
-  const newPrice = await burnSvc.onSale(edId, rank, salePrice, userId);
-  res.send({price: newPrice});
+  const newPrice = await burnSvc.onSale(edId, rank, price, userId);
+  res.send({ price: newPrice });
 };

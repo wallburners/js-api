@@ -1,25 +1,23 @@
 const assert = require('assert');
 const burnSvc = require('../../services/BurnService');
-const sql = require('../../utils/db');
 const data = require('../helpers/data');
 
-describe('getBurnInfo', function() {
-  describe('#basic data retrieval', function() {
-    it('gets info about girl w balloon', async function() {
-      const id = data.banksyBurn;
-      const burnBalloon = await burnSvc.getBurnInfo(
-        data.banksyEdition,
-        data.banksyRank
-      );
-      assert.equal(burnBalloon.id, 1);
-      assert.equal(burnBalloon.editions[0].total, 1);
-      const burn = burnBalloon.editions[0].burns[0];
-      assert.equal(burn.id, id.toLowerCase());
-      assert.equal(burn.rank, '1/1');
-      assert.equal(burn.status, 'for-sale');
-      assert.equal(burnBalloon.artists[0].name, 'Banksy');
-      assert.equal(burnBalloon.artists[0].id, 1);
-      assert.equal(burnBalloon.artists[0].tags.length, 2);
-    });
+describe('getBurnInfo', () => {
+  it('gets info about girl w balloon', async () => {
+    const id = data.banksyBurn;
+    const burnBalloon = await burnSvc.getBurnInfo(
+      data.banksyEdition,
+      data.banksyRank,
+    );
+    assert.strictEqual(burnBalloon.id, 1);
+    assert.strictEqual(burnBalloon.editions[0].total, 1);
+    assert.strictEqual(burnBalloon.editions[0].id, '1');
+    const burn = burnBalloon.editions[0].burns[0];
+    assert.strictEqual(burn.id, id.toLowerCase());
+    assert.strictEqual(burn.rank, 1);
+    assert.strictEqual(burn.status, 'for-sale');
+    assert.strictEqual(burnBalloon.artists[0].name, 'Banksy');
+    assert.strictEqual(burnBalloon.artists[0].id, 1);
+    assert.strictEqual(burnBalloon.artists[0].tags.length, 2);
   });
 });

@@ -694,13 +694,13 @@ paths:
           name: editionId
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{16}$'
+            pattern: '^\d{1,20}$'
           required: true
         - in: path
           name: rank
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{8}$'
+            type: integer
+            minimum: 1
           required: true
       requestBody:
         x-name: body
@@ -764,13 +764,13 @@ paths:
           name: editionId
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{16}$'
+            pattern: '\d{1,20}$'
           required: true
         - in: path
           name: rank
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{8}$'
+            type: integer
+            minimum: 1
           required: true
       security:
         - wbrAuth: [strong]
@@ -919,13 +919,13 @@ paths:
           name: editionId
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{16}$'
+            pattern: '^\d{1,20}$'
           required: true
         - in: path
           name: rank
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{8}$'
+            type: integer
+            minimum: 1
           required: true
       security:
         - wbrAuth: [weak, public]
@@ -947,13 +947,13 @@ paths:
           name: editionId
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{16}$'
+            pattern: '\d{1,20}$'
           required: true
         - in: path
           name: rank
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{8}$'
+            type: integer
+            minimum: 1
           required: true
       security:
         - wbrAuth: [weak]
@@ -965,13 +965,15 @@ paths:
               schema:
                 type: object
                 properties:
+                  tokenId:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{64}$'
                   price:
                     type: string
                     description: Real price in wei
                     pattern: '^\d{1,78}$'
                   owner:
                     type: string
-                    description: Real price in wei
                     pattern: '^0x[A-Fa-f0-9]{40}$'
                   deadline:
                     type: integer
@@ -1328,7 +1330,13 @@ components:
                     minimum: 0
     Edition:
       type: object
+      required:
+        - id
       properties:
+        id:
+          type: string
+          description: Unique ID of the edition. Useful to purchase...
+          pattern: '^\d{1,20}$'
         img:
           type: string
           description: Url of the image for this edition
@@ -1354,12 +1362,6 @@ components:
           type: string
           description: |
             Tells more about the edition (making of, high-res picture, etc.).
-        visible:
-          type: boolean
-          description: >
-            This field is present only if the current user is the owner of a
-            burn of this edition (and therefore is the only one to control its
-            visibility).
         charity:
           type: object
           description: Set only if a percentage goes to a charity.
@@ -1376,9 +1378,10 @@ components:
           items:
             type: object
             properties:
-              id:
+              tokenId:
                 type: string
                 pattern: '^0x[A-Fa-f0-9]{64}$'
+                description: Present only after first sale.
               collector:
                 $ref: '#/components/schemas/AuthorityShort'
               pricetag:
@@ -1392,12 +1395,9 @@ components:
                 description: Real price in wei
                 pattern: '^\d{1,78}$'
               rank:
-                type: string
+                type: integer
+                minimum: 1
                 description: Rank of this burn in a limited edition.
-                example:
-                  - 1/1
-                  - 7/9
-                  - 69/99
               status:
                 type: string
                 enum:
