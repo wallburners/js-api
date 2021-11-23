@@ -44,7 +44,7 @@ paths:
                       Authorization level is one of *weak* (see that burns
                       are yours, get collector id personnal info like email,
                       like/unlike artworks) or *strong* (put on sale, hide).
-                      Some operations (buy, initTransfer require extra rights
+                      Some operations (e.g. initTransfer) require extra rights
                       as they involve signing operations with the wallet).
                     enum:
                       - weak
@@ -622,7 +622,7 @@ paths:
             allowed to remove the like.
         '404':
           description: No work with this ID.
-  '/burn/{id}/showowner':
+  '/burnshowowner/{id}':
     put:
       summary: >
         Allow users to see who is the owner of this burn. Only the owner can
@@ -796,7 +796,7 @@ paths:
         '409':
           description: |
             This burn is not on sale.
-  '/burn/{id}/signedcopy':
+  '/burnsignedcopy/{id}':
     get:
       summary: |
         Gives the status of the order.
@@ -980,7 +980,7 @@ paths:
                   signature:
                     type: string
                     pattern: '^0x[A-Fa-f0-9]{130}$'
-  '/burn/{id}/transfer':
+  '/burntransfer/{id}':
     get:
       summary: |
         Gives the status of a previously initiated transfer.
@@ -1074,7 +1074,7 @@ paths:
                     description: How many EUR do I get for 1 ETH ?
                   GBP:
                     type: string
-  '/burn/{id}/host':
+  '/burnhost/{id}':
     put:
       summary: >
         Called from the application to set the keypair for a burn. This will
@@ -1126,7 +1126,7 @@ paths:
         '409':
           description: |
             This burn is already hosted on another device.
-  '/burn/{id}/content':
+  '/burncontent/{id}':
     get:
       summary: |
         Gives the list of URLs for the exclusive content of this burn.

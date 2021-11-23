@@ -10,6 +10,7 @@ const config = require('../../config');
 
 const { banksyBurn } = require('../helpers/data');
 const login = require('../helpers/login');
+const hashfile = require('../helpers/hashfile');
 const testConfig = require('../config');
 
 describe('Call Transfer then host', () => {
@@ -19,7 +20,7 @@ describe('Call Transfer then host', () => {
       
       const {id, authHeader} = await login(account);
       let res = await chai.request(testConfig.server)
-                          .put(`/burn/${banksyBurn}/transfer`)
+                          .put(`/burntransfer/${banksyBurn}`)
                           .set('Authorization', authHeader);
       assert.equal(res.statusCode, 200);
       assert.ok(res.body.hostnonce.startsWith('0x'));
@@ -28,7 +29,7 @@ describe('Call Transfer then host', () => {
       const ecdh = crypto.createECDH('secp256k1');
       const pubKey = ecdh.generateKeys('hex');
       res = await chai.request(testConfig.server)
-          .put(`/burn/${banksyBurn}/host`)
+          .put(`/burnhost/${banksyBurn}`)
           .send({
             signednonce: nonce + '-' + signed,
             publicKey: '0x' + pubKey,
@@ -37,7 +38,7 @@ describe('Call Transfer then host', () => {
       let encStatus = '';
       while (encStatus !== 'accessible') {
         res = await chai.request(testConfig.server)
-            .get(`/burn/${banksyBurn}/transfer`);
+            .get(`/burntransfer/${banksyBurn}`);
         assert.equal(res.statusCode, 200);
         encStatus = res.body.status;
       }
@@ -45,11 +46,13 @@ describe('Call Transfer then host', () => {
       const wbPubKey = crypto.createECDH('secp256k1')
           .setPrivateKey(config.asset.private_key_hex, 'hex').getPublicKey();
       const secret = ecdh.computeSecret(wbPubKey);
-      const md5Orig = execSync('cat ' + config.asset.folder +
-          '/balloon.jpg | md5sum');
-      const md5EncAfterDec = execSync('openssl enc -aes256 -d -iter 1000 -k ' +
-          secret.toString('hex') + ' -in ' + config.asset.folder + '/' +
-          banksyBurn + '.jpg | md5sum');
+      const md5Orig = execSync(
+        `cat ${config.asset.folder}/balloon.jpg | md5sum`,
+      );
+      const md5EncAfterDec = execSync(
+        `openssl enc -aes256 -d -iter 1000 -k ${secret.toString('hex')} -in \
+           ${config.asset.folder}/${banksyBurn}.jpg | md5sum`,
+      );
       assert.equal(md5EncAfterDec.toString(), md5Orig.toString());
     });
   });
