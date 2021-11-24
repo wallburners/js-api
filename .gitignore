@@ -4,3 +4,5 @@ node_modules
 .swagger-codegen
 sample-assets/0x*
 sample-assets/img
+sample-assets/private
+sample-assets/exclusive
