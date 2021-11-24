@@ -43,6 +43,10 @@ module.exports.setCollectorImg = async function setCollectorImg(
   await input.resize({ width: 450, height: 450 }).toFile(fileName);
 };
 
+module.exports.collectorImg = function collectorImg(collectorId) {
+  return `${config.rootURL}/img/collector/${collectorId}.jpg`;
+};
+
 module.exports.setBurnAsset = async function setBurnAsset(
   editionId,
   type,
