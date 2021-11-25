@@ -114,7 +114,7 @@ function encryptOneFile(
   let cmd = `openssl enc -aes256 -k ${secret.toString('hex')} -e -iter 1000 \
       -out ${config.asset.folder}/exclusive/${burnId}/${pubKey}/${fileName}`;
   if (oldSecret) {
-    cmd = `openssl enc -aes256 -k ${oldSecret.toString('hex')} -d - iter 1000 \
+    cmd = `openssl enc -aes256 -k ${oldSecret.toString('hex')} -d -iter 1000 \
       -in ${config.asset.folder}/exclusive/${burnId}/${oldPubKey}/${fileName} \
       | ${cmd}`;
   } else {
@@ -148,7 +148,8 @@ module.exports.changeBurnDevice = async function changeBurnDevice(
   let [rows] = await sql.query(
     `SELECT edition_id, public_key FROM burn WHERE nft_id = ${burnId}`,
   );
-  const oldPubKey = rows[0].public_key;
+  const dbPubKey = rows[0].public_key;
+  const oldPubKey = dbPubKey ? `0x${dbPubKey.toString('hex')}` : undefined;
   const editionId = rows[0].edition_id;
   logger.debug(`oldPubKey : ${oldPubKey}`);
   logger.debug(`newPubKey : ${newPubKey}`);
@@ -164,7 +165,7 @@ module.exports.changeBurnDevice = async function changeBurnDevice(
   const ecdh = crypto.createECDH(ELLIPTIC_CURVE);
   ecdh.setPrivateKey(config.asset.private_key_hex, 'hex');
   const secret = ecdh.computeSecret(newPubKey.substr(2), 'hex');
-  const oldSecret = oldPubKey ? ecdh.computeSecret(oldPubKey) : undefined;
+  const oldSecret = dbPubKey ? ecdh.computeSecret(dbPubKey) : undefined;
   [rows] = await sql.query(
     'SELECT name FROM asset WHERE edition_id = ?',
     [editionId],
