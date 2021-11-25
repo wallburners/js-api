@@ -1,5 +1,7 @@
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
+const { exec } = require('child_process');
 const sharp = require('sharp');
 const fileType = require('file-type');
 
@@ -96,4 +98,93 @@ module.exports.setBurnAsset = async function setBurnAsset(
   if (res.affectedRows !== 1) {
     throw new TechnicalError(`Not one ASSET inserted ${editionId}/${name}`);
   }
+};
+
+const ELLIPTIC_CURVE = 'secp256k1';
+
+function encryptOneFile(
+  burnId,
+  editionId,
+  fileName,
+  pubKey,
+  oldPubKey,
+  secret,
+  oldSecret,
+) {
+  let cmd = `openssl enc -aes256 -k ${secret.toString('hex')} -e -iter 1000 \
+      -out ${config.asset.folder}/exclusive/${burnId}/${pubKey}/${fileName}`;
+  if (oldSecret) {
+    cmd = `openssl enc -aes256 -k ${oldSecret.toString('hex')} -d - iter 1000 \
+      -in ${config.asset.folder}/exclusive/${burnId}/${oldPubKey}/${fileName} \
+      | ${cmd}`;
+  } else {
+    cmd += ` -in ${config.asset.folder}/private/${editionId}/${fileName}`;
+  }
+  logger.debug(cmd.replaceAll(/-k [0-9a-fA-F]* -/g, '-k SECRET -'));
+  return new Promise((resolve, reject) => {
+    exec(cmd, {}, (err, stdout, stderr) => {
+      if (err) {
+        logger.error(err);
+        logger.info(stdout);
+        logger.error(stderr);
+        reject(err);
+      } else {
+        logger.debug(`Encryption complete for ${burnId}/${fileName}`);
+        resolve();
+      }
+    });
+  });
+}
+
+/**
+ *  Updates DB and launches the re-encryption with openssl
+ *  @param {string} burnId starting with 0x
+ *  @param {string} newPubKey provided by new device starting with 0x
+ */
+module.exports.changeBurnDevice = async function changeBurnDevice(
+  burnId,
+  newPubKey,
+) {
+  let [rows] = await sql.query(
+    `SELECT edition_id, public_key FROM burn WHERE nft_id = ${burnId}`,
+  );
+  const oldPubKey = rows[0].public_key;
+  const editionId = rows[0].edition_id;
+  logger.debug(`oldPubKey : ${oldPubKey}`);
+  logger.debug(`newPubKey : ${newPubKey}`);
+  let [res] = await sql.query(
+    `UPDATE burn SET old_public_key=public_key, public_key=${newPubKey},
+     encryption_status='in-progress' WHERE nft_id=${burnId}`,
+  );
+  if (res.affectedRows !== 1 || res.changedRows !== 1) {
+    const msg = `Problem setting pub key ${newPubKey} to burn ${burnId}`;
+    logger.error(msg);
+    throw new TechnicalError(msg);
+  }
+  const ecdh = crypto.createECDH(ELLIPTIC_CURVE);
+  ecdh.setPrivateKey(config.asset.private_key_hex, 'hex');
+  const secret = ecdh.computeSecret(newPubKey.substr(2), 'hex');
+  const oldSecret = oldPubKey ? ecdh.computeSecret(oldPubKey) : undefined;
+  [rows] = await sql.query(
+    'SELECT name FROM asset WHERE edition_id = ?',
+    [editionId],
+  );
+  const newFolder = path.join(
+    config.asset.folder, 'exclusive', burnId, newPubKey,
+  );
+  logger.debug(`Making folder ${newFolder}`);
+  await fs.promises.mkdir(newFolder, { recursive: true });
+  const tasks = rows.map(({ name }) => encryptOneFile(
+    burnId, editionId, name, newPubKey, oldPubKey, secret, oldSecret,
+  ));
+  Promise.all(tasks).then(async () => {
+    [res] = await sql.query(
+      `UPDATE burn SET old_public_key=NULL, encryption_status=NULL
+       WHERE nft_id =${burnId}`,
+    );
+    if (res.affectedRows !== 1 || res.changedRows !== 1) {
+      const msg = `Problem marking encryption complete for burn ${burnId}`;
+      logger.error(msg);
+    }
+  });
 };

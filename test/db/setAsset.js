@@ -20,14 +20,14 @@ describe('AssetService', () => {
   });
 
   it('set default image', async () => {
-    const source = path.join(config.asset.folder, 'balloon.jpg');
+    const src = path.join(config.asset.folder, 'private/1', 'balloon.jpg');
     await assetSvc.setBurnAsset(
       3,
       assetSvc.ASSET_TYPE.DEFAULT_IMG,
       'balloon',
-      fs.createReadStream(source),
+      fs.createReadStream(src),
     );
-    const sourceFileHash = await hashfile(source);
+    const sourceFileHash = await hashfile(src);
     const clearAsset = path.join(config.asset.folder, 'private/3/balloon.jpg');
     const copiedFileHash = await hashfile(clearAsset);
     assert.strictEqual(sourceFileHash, copiedFileHash);
@@ -46,14 +46,14 @@ describe('AssetService', () => {
   });
 
   it('set video', async () => {
-    const source = path.join(config.asset.folder, 'shred-balloon.mp4');
+    const src = path.join(config.asset.folder, 'private/1/shred-balloon.mp4');
     await assetSvc.setBurnAsset(
       3,
       assetSvc.ASSET_TYPE.VIDEO,
       'shred-balloon',
-      fs.createReadStream(source),
+      fs.createReadStream(src),
     );
-    const sourceFileHash = await hashfile(source);
+    const sourceFileHash = await hashfile(src);
     const clearAsset = path.join(
       config.asset.folder,
       'private/3/shred-balloon.mp4',
