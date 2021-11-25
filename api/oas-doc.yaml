@@ -1128,7 +1128,7 @@ paths:
         '409':
           description: |
             This burn is already hosted on another device.
-  '/burncontent/{id}':
+  '/burncontent/{id}/{devicePubKey}':
     get:
       summary: |
         Gives the list of URLs for the exclusive content of this burn.
@@ -1140,36 +1140,38 @@ paths:
             type: string
             pattern: '^0x[A-Fa-f0-9]{64}$'
           required: true
+        - in: path
+          name: devicePubKey
+          schema:
+            type: string
+            pattern: '0x[A-Fa-f0-9]{130}$'
+          required: true
       responses:
         '200':
           description: successful operation
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  url:
-                    type: string
-                  type:
-                    type: string
-                    enum:
-                      - image
-                      - video
-                      - certificate
-                      - map
-                    description: >
-                      Certificate is just an image but it is not visible by
-                      default in the carousel (special button to access it). All
-                      these files are encrypted by the public key provided by
-                      the owner when he/she decided to host the burn on this
-                      device.
+                type: array
+                items:
+                  type: object
+                  properties:
+                    url:
+                      type: string
+                    type:
+                      type: string
+                      enum:
+                        - image
+                        - video
+                        - certificate
+                      description: >
+                        Certificate is just a pdf but it is not visible by
+                        default in the carousel (special button to access it).
+                        All these files are encrypted by the public key
+                        provided by the owner when he/she decided to host
+                        the burn on this device.
         '400':
-          description: Invalid ID
-        '401':
-          description: No valid Authentication header provided
-        '403':
-          description: |
-            Authentication header is not valid for this burn.
+          description: Invalid parameter.
         '404':
           description: No burn with this ID.
 components:

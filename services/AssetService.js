@@ -8,6 +8,7 @@ const fileType = require('file-type');
 const logger = require('../utils/logger');
 const sql = require('../utils/db');
 const TechnicalError = require('../utils/TechnicalError');
+const NotFoundError = require('../utils/NotFoundError');
 
 const config = require('../config');
 
@@ -188,4 +189,27 @@ module.exports.changeBurnDevice = async function changeBurnDevice(
       logger.error(msg);
     }
   });
+};
+
+const EXTERNAL_TYPE = {};
+EXTERNAL_TYPE[ASSET_TYPE.DEFAULT_IMG] = 'image';
+EXTERNAL_TYPE[ASSET_TYPE.IMG] = 'image';
+EXTERNAL_TYPE[ASSET_TYPE.VIDEO] = 'video';
+EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
+
+module.exports.getExclusiveContent = async function getExclusiveContent(
+  burnId,
+  pubKey,
+) {
+  const [rows] = await sql.query(
+    `SELECT type, name FROM asset, burn WHERE asset.edition_id=burn.edition_id
+     AND nft_id=${burnId} AND public_key=${pubKey}`,
+  );
+  if (rows.length === 0) {
+    throw new NotFoundError(`No burn/asset for ${burnId}/${pubKey}`);
+  }
+  return rows.map((row) => ({
+    url: `${config.rootURL}/exclusive/${burnId}/${pubKey}/${row.name}`,
+    type: `${EXTERNAL_TYPE[row.type]}`,
+  }));
 };

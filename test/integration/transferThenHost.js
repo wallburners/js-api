@@ -25,7 +25,7 @@ describe('Call Transfer then host', () => {
     let res = await chai.request(testConfig.server).put(
       `/burntransfer/${banksyBurn}`,
     ).set('Authorization', authHeader);
-    assert.equal(res.statusCode, 200);
+    assert.strictEqual(res.statusCode, 200);
     assert.ok(res.body.hostnonce.startsWith('0x'));
     const nonce = res.body.hostnonce;
     const signed = await web3.eth.sign(nonce, account);
@@ -34,14 +34,14 @@ describe('Call Transfer then host', () => {
     res = await chai.request(testConfig.server).put(
       `/burnhost/${banksyBurn}`,
     ).send({ signednonce: `${nonce}-${signed}`, publicKey: `0x${pubKey}` });
-    assert.equal(res.statusCode, 200);
+    assert.strictEqual(res.statusCode, 200);
     let encStatus = '';
     while (encStatus !== 'accessible') {
       // eslint-disable-next-line no-await-in-loop
       res = await chai.request(testConfig.server).get(
         `/burntransfer/${banksyBurn}`,
       );
-      assert.equal(res.statusCode, 200);
+      assert.strictEqual(res.statusCode, 200);
       encStatus = res.body.status;
     }
     // This is not cheating : just getting the WB pub key.
@@ -60,6 +60,25 @@ describe('Call Transfer then host', () => {
     const md5EncAfterDec = execSync(
       `openssl enc -aes256 -d -iter 1000 -k ${secret} -in ${fileName} | md5sum`,
     );
-    assert.equal(md5EncAfterDec.toString(), md5Orig.toString());
+    assert.strictEqual(md5EncAfterDec.toString(), md5Orig.toString());
+    res = await chai.request(testConfig.server).get(
+      `/burncontent/${banksyBurn}/0x${pubKey}`,
+    );
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(res.body.length, 2);
+    const re = new RegExp(`^.*/exclusive/${banksyBurn}/0x${pubKey}/.*`);
+    res.body.forEach((content) => {
+      assert.match(content.url, /^http.*/, 'Starts with http.');
+      assert.match(
+        content.url,
+        re,
+        `URL form exclusive/burn/pubKey ${content.url}`,
+      );
+      if (content.type === 'image') {
+        assert.match(content.url, /.*balloon.jpg$/);
+      } else if (content.type === 'video') {
+        assert.match(content.url, /.*shred-balloon.mp4$/);
+      }
+    });
   });
 });
