@@ -1246,10 +1246,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WorkOfArtShort'
-    WorkOfArtShort:
+    WorkOfArtCommon:
+      description: Not returned by any API. Modeling only.
       type: object
-      description: |
-        A summary of a work of art. This is suitable for showing in lists
       properties:
         id:
           type: integer
@@ -1292,10 +1291,6 @@ components:
           type: array
           items:
             type: string
-        collectors:
-          type: array
-          items:
-            $ref: '#/components/schemas/AuthorityShort'
         artists:
           type: array
           items:
@@ -1304,9 +1299,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuthorityShort'
+    WorkOfArtShort:
+      description: |
+        A summary of a work of art. This is suitable for showing in lists
+      allOf:
+        - $ref: '#/components/schemas/WorkOfArtCommon'
+        - type: object
+          properties:
+            collectors:
+              type: array
+              items:
+                $ref: '#/components/schemas/AuthorityShort'
     WorkOfArt:
       allOf:
-        - $ref: '#/components/schemas/WorkOfArtShort'
+        - $ref: '#/components/schemas/WorkOfArtCommon'
         - type: object
           properties:
             description:
@@ -1403,14 +1409,8 @@ components:
               status:
                 type: string
                 enum:
-                  - hidden
                   - not-for-sale
                   - for-sale
-                  - sale-in-progress
-                description: |
-                  Hidden burns are visible only to their owner.
-              assetstatus:
-                $ref: '#/components/schemas/AssetStatus'
     AssetStatus:
       type: object
       properties:

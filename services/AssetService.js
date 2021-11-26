@@ -46,6 +46,22 @@ module.exports.setCollectorImg = async function setCollectorImg(
   await input.resize({ width: 450, height: 450 }).toFile(fileName);
 };
 
+module.exports.artworkImg = function artworkImg(artworkId) {
+  return `${config.rootURL}/img/artwork/${artworkId}.jpg`;
+};
+
+module.exports.editionImg = function editionImg(editionId) {
+  return `${config.rootURL}/img/edition/${editionId}.jpg`;
+};
+
+module.exports.galleryImg = function galleryImg(galleryId) {
+  return `${config.rootURL}/img/gallery/${galleryId}.jpg`;
+};
+
+module.exports.artistImg = function artistImg(artistId) {
+  return `${config.rootURL}/img/artist/${artistId}.jpg`;
+};
+
 module.exports.collectorImg = function collectorImg(collectorId) {
   return `${config.rootURL}/img/collector/${collectorId}.jpg`;
 };

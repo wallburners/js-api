@@ -14,14 +14,18 @@ class CollectorInfo {
     this.email = oneRow.email;
     this.description = JSON.parse(oneRow.description);
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : [];
-    this.tags = JSON.parse(oneRow.tags);
+    if (oneRow.tags === null) {
+      this.tags = [];
+    } else {
+      this.tags = JSON.parse(oneRow.tags);
+    }
   }
 }
 
 async function getCollectorById(collectorId) {
   const [rows] = await sql.query(
     `SELECT id, eth_addr, name, description, email, social_json,
-            ${sqlSnippet.tagsForCollector}
+            ( ${sqlSnippet.tagsForCollector} ) tags
      FROM collector
      WHERE id = ?`,
     [collectorId],
