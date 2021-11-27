@@ -49,6 +49,7 @@ describe('Purchase a burn', () => {
     const res = await chai.request(testConfig.server).get(
       `/burn/2/${newRank}/purchasetoken`,
     ).set('Authorization', authHeader);
+    console.log('ABO1');
     const {
       tokenId, owner, deadline, signature,
     } = res.body;
@@ -66,6 +67,7 @@ describe('Purchase a burn', () => {
     await buyCall.send({ from: buyer, value: 2000000000000, gas: gasEstimate });
     const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, buyer);
+    console.log('ABO2');
     // Wait 100ms to let data propagate through blockchain to DB.
     await new Promise((resolve) => setTimeout(resolve, 100));
     [rows] = await sql.query(
@@ -75,7 +77,8 @@ describe('Purchase a burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, buyer.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
-  });
+    console.log('ABO3');
+  }).timeout(3000);
 
   it('put a burn on sale and buy it without minting', async () => {
     const contractOwner = (await web3.eth.getAccounts())[0];
