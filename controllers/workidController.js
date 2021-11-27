@@ -1,7 +1,17 @@
-'use strict'
+const NotFoundError = require('../utils/NotFoundError');
 
-var varworkidController = require('./workidControllerService');
+const artworkSvc = require('../services/ArtworkService');
 
-module.exports.getWOAById = function getWOAById(req, res, next) {
-  varworkidController.getWOAById(req.swagger.params, res, next);
+module.exports.getWOAById = async function getWOAById(req, res) {
+  const id = req.swagger.params.id.value;
+  try {
+    const workInfo = await artworkSvc.getArtworkById(id);
+    res.send(workInfo);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      res.status(400).send({ message: err.message });
+      return;
+    }
+    throw err;
+  }
 };
