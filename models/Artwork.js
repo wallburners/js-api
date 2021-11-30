@@ -1,8 +1,8 @@
-const BN = require('bn.js');
+import BN from 'bn.js';
 
-const web3 = require('../utils/web3');
+import web3 from '../utils/web3.js';
 
-const assetSvc = require('../services/AssetService');
+import assetSvc from '../services/AssetService.js';
 
 function priceTag(minPriceBN, maxPriceBN) {
   const min = web3.utils.fromWei(minPriceBN);
@@ -71,7 +71,6 @@ class ArtworkShort {
     }
   }
 }
-module.exports.ArtworkShort = ArtworkShort;
 
 class Artwork extends ArtworkShort {
   constructor(row) {
@@ -84,4 +83,5 @@ class Artwork extends ArtworkShort {
     }
   }
 }
-module.exports.Artwork = Artwork;
+
+export { Artwork, ArtworkShort };

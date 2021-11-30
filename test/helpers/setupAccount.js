@@ -1,9 +1,9 @@
-const sql = require('../../utils/db');
+import sql from '../../utils/db.js';
 
 /**
  * @params {string} eth address of the wallet (starts with 0x).
  */
-module.exports.ensureWalletCollector = async function ensureWalletColl(eth) {
+async function ensureWalletCollector(eth) {
   let [rows] = await sql.query(
     `SELECT id FROM collector WHERE eth_addr=${eth}`,
   );
@@ -23,4 +23,6 @@ module.exports.ensureWalletCollector = async function ensureWalletColl(eth) {
     return newId;
   }
   return rows[0].id;
-};
+}
+
+export default ensureWalletCollector;

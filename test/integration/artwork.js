@@ -1,7 +1,7 @@
-const fetch = require('node-fetch');
-const assert = require('assert');
+import fetch from 'node-fetch';
+import assert from 'assert';
 
-const testConf = require('../config');
+import testConf from '../config.js';
 
 describe('Artwork', () => {
   describe('Get public info', () => {

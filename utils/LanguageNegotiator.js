@@ -1,17 +1,17 @@
-'use strict';
+import accepts from 'accepts';
 
-const accepts = require('accepts');
-
-module.exports = function bestLanguage(req, polyglotSource) {
+function bestLanguage(req, polyglotSource) {
   if (polyglotSource !== undefined) {
     const availableLang = Object.keys(polyglotSource);
     let bestLang = req.acceptsLanguages(availableLang);
     if (bestLang === false) {
-      bestLang = availableLang[0];
+      [bestLang] = availableLang;
     }
     return polyglotSource[bestLang];
-  } else {
-    const lang = accepts(req).languages()[0];
-    return lang === '*' ? 'en' : lang;
   }
+  // If nothing provided, just return prefered language (default en)
+  const lang = accepts(req).languages()[0];
+  return lang === '*' ? 'en' : lang;
 }
+
+export default bestLanguage;

@@ -1,19 +1,23 @@
-const assert = require('assert');
-const collectorSvc = require('../../services/CollectorService');
-const sql = require('../../utils/db');
+import assert from 'assert';
 
-describe('getCollectorInfo', function() {
-  describe('#basic data retrieval', function() {
-    it('gets info about first collector', async function() {
+import collectorSvc from '../../services/CollectorService.js';
+
+describe('getCollectorInfo', () => {
+  describe('#basic data retrieval', () => {
+    it('gets info about first collector', async () => {
       const id = 1;
       const collector = await collectorSvc.getCollectorById(id);
       assert.strictEqual(collector.id, 1);
-      assert.strictEqual(collector.eth_addr,
-                   '0xf4e0c82e8ef18f6217d8589135fa4c671142da61');
+      assert.strictEqual(
+        collector.ethAddr,
+        '0xf4e0c82e8ef18f6217d8589135fa4c671142da61',
+      );
       assert.strictEqual(collector.name, 'Antoine');
       assert.strictEqual(collector.email, 'antoine@wallburners.art');
-      assert.strictEqual(collector.description.en,
-              'Highly-available, fault-tolerant low-latency technology exec');
+      assert.strictEqual(
+        collector.description.en,
+        'Highly-available, fault-tolerant low-latency technology exec',
+      );
       assert.strictEqual(collector.social[0].type, 'insta');
       assert.strictEqual(collector.social[0].profile, 'ab_rtfm');
       assert.strictEqual(collector.tags.length, 3);

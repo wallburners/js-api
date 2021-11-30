@@ -1,11 +1,8 @@
-const NotFoundError = require('../utils/NotFoundError');
+import NotFoundError from '../utils/NotFoundError.js';
 
-const assetSvc = require('../services/AssetService');
+import assetSvc from '../services/AssetService.js';
 
-module.exports.getExclusiveContent = async function getExclusiveContent(
-  req,
-  res,
-) {
+async function getExclusiveContent(req, res) {
   const burnId = req.swagger.params.id.value;
   const pubKey = req.swagger.params.devicePubKey.value;
   try {
@@ -18,4 +15,6 @@ module.exports.getExclusiveContent = async function getExclusiveContent(
     }
     throw err;
   }
-};
+}
+
+export default getExclusiveContent;

@@ -1,9 +1,9 @@
-const ln = require('../utils/LanguageNegotiator');
-const NotFoundError = require('../utils/NotFoundError');
+import ln from '../utils/LanguageNegotiator.js';
+import NotFoundError from '../utils/NotFoundError.js';
 
-const burnSvc = require('../services/BurnService');
+import burnSvc from '../services/BurnService.js';
 
-module.exports.getBurnInfo = async function getBurnInfo(req, res) {
+async function getBurnInfo(req, res) {
   const edId = req.swagger.params.editionId.value;
   const rank = parseInt(req.swagger.params.rank.value, 10);
   try {
@@ -20,4 +20,6 @@ module.exports.getBurnInfo = async function getBurnInfo(req, res) {
       throw err;
     }
   }
-};
+}
+
+export default getBurnInfo;

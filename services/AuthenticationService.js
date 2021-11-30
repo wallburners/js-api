@@ -1,50 +1,51 @@
-const crypto = require('crypto');
-const config = require('../config');
-const logger = require('../utils/logger');
-const sql = require('../utils/db');
-const web3 = require('../utils/web3');
+import crypto from 'crypto';
 
-const NotFoundError = require('../utils/NotFoundError');
+import config from '../config.js';
+import logger from '../utils/logger.js';
+import sql from '../utils/db.js';
+import web3 from '../utils/web3.js';
+
+import TechnicalError from '../utils/TechnicalError.js';
 
 const ALGORITHM = 'aes-256-ctr';
 const AUTH_SECRET = Buffer.from(config.auth.secret_b64, 'base64');
-const WEAK_DELAY_MS = 30 * 24 * 60 * 60 * 1000; //30 days
-const STRONG_DELAY_MS = 20 * 60 * 1000; //20 Minutes
+const WEAK_DELAY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const STRONG_DELAY_MS = 20 * 60 * 1000; // 20 Minutes
 
 /**
  * Authorization header is Invalid
  */
-class InvalidHeader extends Error {};
-module.exports.InvalidHeader = InvalidHeader;
+class InvalidHeaderError extends Error {}
 /**
  * Authorization header is too old
  */
-class ExpiredHeader extends Error {};
-module.exports.ExpiredHeader = ExpiredHeader;
+class ExpiredHeaderError extends Error {}
 
 /**
  * @params {string} authorization header with Bearer start.
  * @returns {object} authorization level (weak or strong),
  *                address of collector and id (if user in DB)
- * @throws {InvalidHeader, ExpiredHeader, NoCollectorForWalletError}
+ * @throws {InvalidHeaderError, ExpiredHeaderError, NoCollectorForWalletError}
  */
-module.exports.getAuthentication = async function getAuth(authHeader) {
-  logger.debug('Analyzing auth header: ' + authHeader);
+async function getAuthentication(authHeader) {
+  logger.debug(`Analyzing auth header: ${authHeader}`);
   if (!(authHeader && authHeader.startsWith('Bearer '))) {
-    throw new InvalidHeader();
+    throw new InvalidHeaderError();
   }
   const [realm, b64iv, b64encrypted, sign] = authHeader.substr(7).split('.');
   if (realm !== 'wbr') {
-    throw new InvalidHeader();
+    throw new InvalidHeaderError();
   }
   const iv = Buffer.from(b64iv, 'base64');
   const encrypted = Buffer.from(b64encrypted, 'base64');
   const decipher = crypto.createDecipheriv(ALGORITHM, AUTH_SECRET, iv);
-  const decrypted = Buffer.concat([decipher.update(encrypted),
-                                   decipher.final()]).toString('utf8');
-  const genTime = parseInt(decrypted);
-  if (isNaN(genTime)) {
-    throw new InvalidHeader();
+  const decrypted = Buffer.concat([
+    decipher.update(encrypted),
+    decipher.final(),
+  ]).toString('utf8');
+  const genTime = parseInt(decrypted, 10);
+  if (Number.isNaN(genTime)) {
+    throw new InvalidHeaderError();
   }
   const now = Date.now();
   let level;
@@ -53,36 +54,45 @@ module.exports.getAuthentication = async function getAuth(authHeader) {
   } else if (now - genTime < WEAK_DELAY_MS) {
     level = 'weak';
   } else {
-    throw new ExpiredHeader();
+    throw new ExpiredHeaderError();
   }
   const challenge = `${b64iv}.${b64encrypted}`;
   const signingAccount = web3.eth.accounts.recover(challenge, sign);
   logger.debug(`authentication challenge signed by: ${signingAccount}`);
   const [rows] = await sql.query(
-    `SELECT id FROM collector WHERE eth_addr = ${signingAccount}`
+    `SELECT id FROM collector WHERE eth_addr = ${signingAccount}`,
   );
   if (rows.length === 0) {
     logger.debug(`No collector found for ${signingAccount}`);
-    return {address: signingAccount, level: level};
-  } else if (rows.length !== 1) {
+    return { address: signingAccount, level };
+  }
+  if (rows.length !== 1) {
     throw new TechnicalError();
   } else {
     logger.debug(`Found collector ${rows[0].id} for ${signingAccount}`);
-    return {address: signingAccount, id: rows[0].id, level: level};
+    return { address: signingAccount, id: rows[0].id, level };
   }
-};
+}
 
 /**
  * @returns {string} base64 encoded string of the form iv.challenge to send
  *           as challenge.
  */
-module.exports.createChallenge = function createChallenge() {
+function createChallenge() {
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv(ALGORITHM, AUTH_SECRET, iv);
   const message = Date.now().toString();
   const encrypted = Buffer.concat(
-      [cipher.update(message,'utf8'), cipher.final()]);
-  const res = iv.toString('base64') + '.' + encrypted.toString('base64');
-  logger.debug('created challenge: ' + res);
+    [cipher.update(message, 'utf8'), cipher.final()],
+  );
+  const res = `${iv.toString('base64')}.${encrypted.toString('base64')}`;
+  logger.debug(`created challenge: ${res}`);
   return res;
+}
+
+export default {
+  InvalidHeaderError,
+  ExpiredHeaderError,
+  getAuthentication,
+  createChallenge,
 };

@@ -1,6 +1,6 @@
-const assert = require('assert');
-const burnSvc = require('../../services/BurnService');
-const data = require('../helpers/data');
+import assert from 'assert';
+import burnSvc from '../../services/BurnService.js';
+import data from '../helpers/data.js';
 
 describe('getBurnInfo', () => {
   it('gets info about girl w balloon', async () => {

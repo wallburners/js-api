@@ -1,11 +1,9 @@
-'use strict'
+function addSocialMedia(req, res) {
+  res.send({ message: 'Not implemented yet!' });
+}
 
-var varcollectoridsocialmediaController = require('./collectoridsocialmediaControllerService');
+function deleteSocialMedia(req, res) {
+  res.send({ message: 'Not implemented yet!' });
+}
 
-module.exports.addSocialMedia = function addSocialMedia(req, res, next) {
-  varcollectoridsocialmediaController.addSocialMedia(req.swagger.params, res, next);
-};
-
-module.exports.deleteSocialMedia = function deleteSocialMedia(req, res, next) {
-  varcollectoridsocialmediaController.deleteSocialMedia(req.swagger.params, res, next);
-};
+export { addSocialMedia, deleteSocialMedia };

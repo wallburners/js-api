@@ -1,16 +1,16 @@
-const assert = require('assert');
-const crypto = require('crypto');
-const path = require('path');
-const fs = require('fs');
-const { execSync } = require('child_process');
+import assert from 'assert';
+import crypto from 'crypto';
+import path from 'path';
+import fs from 'fs';
+import { execSync } from 'child_process';
 
-const sql = require('../../utils/db');
+import sql from '../../utils/db.js';
 
-const config = require('../../config');
-const assetSvc = require('../../services/AssetService');
+import config from '../../config.js';
+import assetSvc from '../../services/AssetService.js';
 
-const { banksyBurn, banksyEdition } = require('../helpers/data');
-const hashfile = require('../helpers/hashfile');
+import data from '../helpers/data.js';
+import hashfile from '../helpers/hashfile.js';
 
 // This is not cheating : just getting the WB pub key.
 const WB_PUB_KEY = crypto.createECDH('secp256k1').setPrivateKey(
@@ -23,7 +23,7 @@ async function waitForEncryptionToComplete() {
   while (encStatus !== null) {
     // eslint-disable-next-line no-await-in-loop
     [row] = await sql.query(
-      `SELECT encryption_status FROM burn WHERE nft_id=${banksyBurn}`,
+      `SELECT encryption_status FROM burn WHERE nft_id=${data.banksyBurn}`,
     );
     assert.equal(row.length, 1);
     encStatus = row[0].encryption_status;
@@ -47,19 +47,19 @@ async function checkEncryption(clearFile, encryptedFile, secret) {
 describe('Encryption when changing burn device', () => {
   it('Encryption from clear file', async () => {
     await sql.query(
-      `UPDATE burn SET public_key=NULL WHERE nft_id=${banksyBurn}`,
+      `UPDATE burn SET public_key=NULL WHERE nft_id=${data.banksyBurn}`,
     );
     const keyPair = crypto.createECDH('secp256k1');
     const pubKey = keyPair.generateKeys('hex');
 
-    await assetSvc.changeBurnDevice(banksyBurn, `0x${pubKey}`);
+    await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`);
     await waitForEncryptionToComplete();
     const secret = keyPair.computeSecret(WB_PUB_KEY).toString('hex');
     const origFolder = path.join(
-      config.asset.folder, 'private', banksyEdition.toString(),
+      config.asset.folder, 'private', data.banksyEdition.toString(),
     );
     const encryptFolder = path.join(
-      config.asset.folder, 'exclusive', banksyBurn, `0x${pubKey}`,
+      config.asset.folder, 'exclusive', data.banksyBurn, `0x${pubKey}`,
     );
     let origFileName = path.join(origFolder, 'balloon.jpg');
     let encryptedFileName = path.join(encryptFolder, 'balloon.jpg');
@@ -71,21 +71,21 @@ describe('Encryption when changing burn device', () => {
 
   it('Encryption from encrypted file', async () => {
     const [rows] = await sql.query(
-      `SELECT public_key FROM burn WHERE nft_id=${banksyBurn}`,
+      `SELECT public_key FROM burn WHERE nft_id=${data.banksyBurn}`,
     );
     assert.strictEqual(rows.length, 1);
     assert.notEqual(rows[0].public_key, null);
     const keyPair = crypto.createECDH('secp256k1');
     const pubKey = keyPair.generateKeys('hex');
 
-    await assetSvc.changeBurnDevice(banksyBurn, `0x${pubKey}`);
+    await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`);
     await waitForEncryptionToComplete();
     const secret = keyPair.computeSecret(WB_PUB_KEY).toString('hex');
     const origFolder = path.join(
-      config.asset.folder, 'private', banksyEdition.toString(),
+      config.asset.folder, 'private', data.banksyEdition.toString(),
     );
     const encryptFolder = path.join(
-      config.asset.folder, 'exclusive', banksyBurn, `0x${pubKey}`,
+      config.asset.folder, 'exclusive', data.banksyBurn, `0x${pubKey}`,
     );
     let origFileName = path.join(origFolder, 'balloon.jpg');
     let encryptedFileName = path.join(encryptFolder, 'balloon.jpg');

@@ -1,6 +1,8 @@
-const assert = require('assert');
-const artworkSvc = require('../../services/ArtworkService');
-const data = require('../helpers/data');
+import assert from 'assert';
+
+import data from '../helpers/data.js';
+
+import artworkSvc from '../../services/ArtworkService.js';
 
 describe('getArtworkInfo', () => {
   it('gets info about girl w balloon', async () => {

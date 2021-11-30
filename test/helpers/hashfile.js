@@ -1,8 +1,8 @@
-const { createReadStream } = require('fs');
-const { createHash } = require('crypto');
+import { createReadStream } from 'fs';
+import { createHash } from 'crypto';
 
-module.exports = async function hashfile(fileName) {
-  return new Promise((resolve, reject) => {
+async function hashfile(fileName) {
+  return new Promise((resolve) => {
     const hash = createHash('sha256');
     hash.setEncoding('hex');
 
@@ -12,5 +12,7 @@ module.exports = async function hashfile(fileName) {
       resolve(hash.read());
     });
     input.pipe(hash);
-  })
+  });
 }
+
+export default hashfile;

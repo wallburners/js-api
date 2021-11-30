@@ -1,12 +1,12 @@
-const crypto = require('crypto');
+import crypto from 'crypto';
 
-const config = require('../config');
+import config from '../config.js';
 
-const logger = require('../utils/logger');
-const sql = require('../utils/db');
-const web3 = require('../utils/web3');
+import logger from '../utils/logger.js';
+import sql from '../utils/db.js';
+import web3 from '../utils/web3.js';
 
-const assetSvc = require('./AssetService');
+import assetSvc from './AssetService.js';
 
 const nonceAlgorithm = 'aes-256-ctr';
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
@@ -15,13 +15,13 @@ const EXPIRE_HOST_DELAY_MS = 120000;
 /**
  * Transfer was generated more than EXPIRE_HOST_DELAY_MS
  */
-class TransferExpired extends Error {}
+class TransferExpiredError extends Error {}
 /**
  * burnId from nonce and URL do not match.
  */
-class WrongNonce extends Error {}
+class WrongNonceError extends Error {}
 
-module.exports.transferStatus = async function transferStatus(burnId) {
+async function transferStatus(burnId) {
   const [rows] = await sql.query(
     `SELECT encryption_status, public_key FROM burn WHERE nft_id = ${burnId}`,
   );
@@ -31,9 +31,9 @@ module.exports.transferStatus = async function transferStatus(burnId) {
     return 'keys-not-provided';
   }
   return encStatus ? 'accessible' : 'encryption-in-progress';
-};
+}
 
-module.exports.initTransfer = async function initTransfer(burnId) {
+async function initTransfer(burnId) {
   const iv = crypto.randomBytes(16);
   logger.debug(`iv: ${iv.toString('hex')}`);
   const cipher = crypto.createCipheriv(nonceAlgorithm, XFER_SECRET, iv);
@@ -44,9 +44,9 @@ module.exports.initTransfer = async function initTransfer(burnId) {
   const hostnonce = `0x${encrypted.toString('hex')}`;
   logger.debug(`encrypted: ${hostnonce}`);
   return { hostnonce };
-};
+}
 
-module.exports.host = async function host(burnId, signednonce, publicKey) {
+async function host(burnId, signednonce, publicKey) {
   logger.debug(`signednonce: ${signednonce}`);
   const [hostnonce, signature] = signednonce.split('-');
   logger.debug(`nonce: ${hostnonce}`);
@@ -61,19 +61,21 @@ module.exports.host = async function host(burnId, signednonce, publicKey) {
   const [genTime, xferBurnId] = decrypted.split('-');
   if (Date.now() - genTime > EXPIRE_HOST_DELAY_MS) {
     logger.error(`Tranfer nonce generated at ${genTime} expired.`);
-    throw new TransferExpired('Transfer nonce not valid anymore');
+    throw new TransferExpiredError('Transfer nonce not valid anymore');
   }
   if (xferBurnId !== burnId) {
     logger.error(`Tranfer for ${xferBurnId} invalid to host burn ${burnId}`);
-    throw new WrongNonce('Transfer nonce not for this burn');
+    throw new WrongNonceError('Transfer nonce not for this burn');
   }
   const nonceAccount = web3.eth.accounts.recover(hostnonce, signature);
   logger.debug(`account from nonce : ${nonceAccount}`);
   const ethOwner = await web3.WBR.methods.ownerOf(burnId).call();
   logger.debug(`owner from blockchain : ${ethOwner}`);
   if (ethOwner.toUpperCase() !== nonceAccount.toUpperCase()) {
-    throw new WrongNonce('Transfer nonce not from burn owner');
+    throw new WrongNonceError('Transfer nonce not from burn owner');
   }
   await assetSvc.changeBurnDevice(burnId, publicKey);
   return 'encryption-in-progress';
-};
+}
+
+export default { initTransfer, transferStatus, host };

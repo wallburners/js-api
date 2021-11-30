@@ -1,7 +1,5 @@
-'use strict'
+function findWorkByCollector(req, res) {
+  res.send({ message: 'Not implemented yet!' });
+}
 
-var varcollectorcollectorIdworksController = require('./collectorcollectorIdworksControllerService');
-
-module.exports.findWorkByCollector = function findWorkByCollector(req, res, next) {
-  varcollectorcollectorIdworksController.findWorkByCollector(req.swagger.params, res, next);
-};
+export default findWorkByCollector;

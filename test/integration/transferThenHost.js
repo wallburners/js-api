@@ -1,48 +1,53 @@
-const assert = require('assert');
-const { execSync } = require('child_process');
-const crypto = require('crypto');
-const path = require('path');
-const chaiHttp = require('chai-http');
-const chai = require('chai');
+import assert from 'assert';
+import { execSync } from 'child_process';
+import crypto from 'crypto';
+import path from 'path';
+import fetch from 'node-fetch';
 
-chai.use(chaiHttp);
+import web3 from '../../utils/web3.js';
+import sql from '../../utils/db.js';
+import config from '../../config.js';
 
-const web3 = require('../../utils/web3');
-const sql = require('../../utils/db');
-const config = require('../../config');
-
-const { banksyBurn } = require('../helpers/data');
-const login = require('../helpers/login');
-const testConfig = require('../config');
+import data from '../helpers/data.js';
+import login from '../helpers/login.js';
+import testConfig from '../config.js';
 
 describe('Call Transfer then host', () => {
   it('get nonce and send it', async () => {
     await sql.query(
-      `UPDATE burn SET public_key=NULL WHERE nft_id=${banksyBurn}`,
+      `UPDATE burn SET public_key=NULL WHERE nft_id=${data.banksyBurn}`,
     );
     const account = (await web3.eth.getAccounts())[0];
     const { authHeader } = await login(account);
-    let res = await chai.request(testConfig.server).put(
-      `/burntransfer/${banksyBurn}`,
-    ).set('Authorization', authHeader);
-    assert.strictEqual(res.statusCode, 200);
-    assert.ok(res.body.hostnonce.startsWith('0x'));
-    const nonce = res.body.hostnonce;
+    let res = await fetch(
+      `${testConfig.server}/burntransfer/${data.banksyBurn}`,
+      { method: 'put', headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    let body = await res.json();
+    assert.ok(body.hostnonce.startsWith('0x'));
+    const nonce = body.hostnonce;
     const signed = await web3.eth.sign(nonce, account);
     const ecdh = crypto.createECDH('secp256k1');
     const pubKey = ecdh.generateKeys('hex');
-    res = await chai.request(testConfig.server).put(
-      `/burnhost/${banksyBurn}`,
-    ).send({ signednonce: `${nonce}-${signed}`, publicKey: `0x${pubKey}` });
-    assert.strictEqual(res.statusCode, 200);
+    res = await fetch(`${testConfig.server}/burnhost/${data.banksyBurn}`, {
+      method: 'put',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        signednonce: `${nonce}-${signed}`,
+        publicKey: `0x${pubKey}`,
+      }),
+    });
+    assert.strictEqual(res.status, 200);
     let encStatus = '';
     while (encStatus !== 'accessible') {
       // eslint-disable-next-line no-await-in-loop
-      res = await chai.request(testConfig.server).get(
-        `/burntransfer/${banksyBurn}`,
+      res = await fetch(
+        `${testConfig.server}/burntransfer/${data.banksyBurn}`,
       );
-      assert.strictEqual(res.statusCode, 200);
-      encStatus = res.body.status;
+      assert.strictEqual(res.status, 200);
+      // eslint-disable-next-line no-await-in-loop
+      encStatus = (await res.json()).status;
     }
     // This is not cheating : just getting the WB pub key.
     const wbPubKey = crypto.createECDH('secp256k1').setPrivateKey(
@@ -54,20 +59,21 @@ describe('Call Transfer then host', () => {
       `cat ${config.asset.folder}/private/1/balloon.jpg | md5sum`,
     );
     const fileName = path.join(
-      config.asset.folder, 'exclusive', banksyBurn,
+      config.asset.folder, 'exclusive', data.banksyBurn,
       `0x${pubKey}`, 'balloon.jpg',
     );
     const md5EncAfterDec = execSync(
       `openssl enc -aes256 -d -iter 1000 -k ${secret} -in ${fileName} | md5sum`,
     );
     assert.strictEqual(md5EncAfterDec.toString(), md5Orig.toString());
-    res = await chai.request(testConfig.server).get(
-      `/burncontent/${banksyBurn}/0x${pubKey}`,
+    res = await fetch(
+      `${testConfig.server}/burncontent/${data.banksyBurn}/0x${pubKey}`,
     );
-    assert.strictEqual(res.statusCode, 200);
-    assert.strictEqual(res.body.length, 2);
-    const re = new RegExp(`^.*/exclusive/${banksyBurn}/0x${pubKey}/.*`);
-    res.body.forEach((content) => {
+    assert.strictEqual(res.status, 200);
+    body = await res.json();
+    assert.strictEqual(body.length, 2);
+    const re = new RegExp(`^.*/exclusive/${data.banksyBurn}/0x${pubKey}/.*`);
+    body.forEach((content) => {
       assert.match(content.url, /^http.*/, 'Starts with http.');
       assert.match(
         content.url,

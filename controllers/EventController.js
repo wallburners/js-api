@@ -1,7 +1,9 @@
-const logger = require('../utils/logger');
-const web3 = require('../utils/web3');
+import logger from '../utils/logger.js';
+import web3 from '../utils/web3.js';
 
-const burnSvc = require('../services/BurnService');
+import TechnicalError from '../utils/TechnicalError.js';
+
+import burnSvc from '../services/BurnService.js';
 
 function toBurnId(tokenId) {
   return web3.utils.padLeft(web3.utils.numberToHex(tokenId), 64);
@@ -21,13 +23,13 @@ async function handleTransfer(evt) {
 async function handleMint(evt) {
   const burnId = toBurnId(evt.tokenId);
   const editionId = parseInt(evt.editionId.toString(), 10);
-  if (isNaN(editionId)) {
+  if (Number.isNaN(editionId)) {
     const msg = `Invalid editionId on mint : ${evt.editionId}`;
     logger.error(msg);
     throw new TechnicalError(msg);
   }
   const rank = parseInt(evt.rank.toString(), 10);
-  if (isNaN(rank)) {
+  if (Number.isNaN(rank)) {
     const msg = `Invalid rank on mint : ${evt.rank}`;
     logger.error(msg);
     throw new TechnicalError(msg);
@@ -41,24 +43,21 @@ async function handleMint(evt) {
   }
 }
 
-web3.WBR.events.allEvents()
-  .on('connected', (subscriptionId) => {
-    logger.debug(`Subscribed to events with id: ${subscriptionId}`);
-  })
-  .on('changed', (log) => {
-    logger.error(`Previous events CHANGED. FIX IT: ${JSON.stringify(log)}`);
-  })
-  .on('error', (error, receipt) => {
-    logger.debug(`Rejected transaction: ${JSON.stringify(error)}
-      ${JSON.stringify(receipt)}`);
-  })
-  .on('data', (log) => {
-    logger.debug(`Got ${log.event} from blockchain: ${JSON.stringify(log)}`);
-    if (log.event === 'Transfer') {
-      handleTransfer(log.returnValues);
-    } else if (log.event === 'Mint') {
-      handleMint(log.returnValues);
-    } else {
-      logger.debug(`Event ${log.event} ignored.`);
-    }
-  });
+const allEvents = web3.WBR.events.allEvents();
+allEvents.on('connected', (subscriptionId) => {
+  logger.debug(`Subscribed to events with id: ${subscriptionId}`);
+}).on('changed', (log) => {
+  logger.error(`Previous events CHANGED. FIX IT: ${JSON.stringify(log)}`);
+}).on('error', (error, receipt) => {
+  logger.debug(`Rejected transaction: ${JSON.stringify(error)}
+    ${JSON.stringify(receipt)}`);
+}).on('data', (log) => {
+  logger.debug(`Got ${log.event} from blockchain: ${JSON.stringify(log)}`);
+  if (log.event === 'Transfer') {
+    handleTransfer(log.returnValues);
+  } else if (log.event === 'Mint') {
+    handleMint(log.returnValues);
+  } else {
+    logger.debug(`Event ${log.event} ignored.`);
+  }
+});

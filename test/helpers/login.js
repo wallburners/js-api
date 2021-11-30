@@ -1,19 +1,19 @@
-const chai = require('chai');
-const chaiHttp = require('chai-http');
-const web3 = require('../../utils/web3');
+import fetch from 'node-fetch';
 
-const testConf = require('../config');
+import web3 from '../../utils/web3.js';
 
-const { ensureWalletCollector } = require('./setupAccount');
+import testConf from '../config.js';
 
-chai.use(chaiHttp);
+import ensureWalletCollector from './setupAccount.js';
 
-module.exports = async function login(account) {
-  const res = await chai.request(testConf.server).get('/login');
-  const authenticateHdr = res.headers['www-authenticate'];
+async function login(account) {
+  const res = await fetch(`${testConf.server}/login`);
+  const authenticateHdr = res.headers.get('www-authenticate');
   const bearerStart = 'Bearer realm="wbr", challenge="';
   const collectorId = await ensureWalletCollector(account);
   const challenge = authenticateHdr.slice(bearerStart.length, -1);
   const signed = await web3.eth.sign(challenge, account);
   return { id: collectorId, authHeader: `Bearer wbr.${challenge}.${signed}` };
-};
+}
+
+export default login;

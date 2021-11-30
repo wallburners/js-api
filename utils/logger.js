@@ -1,4 +1,4 @@
-const winston = require('winston');
+import winston from 'winston';
 
 const logger = winston.createLogger({
   exitOnError: false,
@@ -11,10 +11,10 @@ const logger = winston.createLogger({
       winston.format.timestamp(),
       winston.format.splat(),
       winston.format.printf(
-        (info) => `${info.timestamp} ${info.level}: ${info.message}`
+        (info) => `${info.timestamp} ${info.level}: ${info.message}`,
       ),
     ),
   })],
 });
 
-module.exports = logger;
+export default logger;

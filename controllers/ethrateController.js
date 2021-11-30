@@ -1,7 +1,5 @@
-'use strict'
+function getETHRate(req, res) {
+  res.send({ message: 'Not implemented yet!' });
+}
 
-var varethrateController = require('./ethrateControllerService');
-
-module.exports.getETHRate = function getETHRate(req, res, next) {
-  varethrateController.getETHRate(req.swagger.params, res, next);
-};
+export default getETHRate;

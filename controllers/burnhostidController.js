@@ -1,10 +1,12 @@
-const burnTransferService = require('../services/BurnTransferService');
+import burnTransferService from '../services/BurnTransferService.js';
 
-module.exports.host = async function host(req, res) {
+async function host(req, res) {
   const assetStatus = await burnTransferService.host(
     req.swagger.params.id.value,
     req.swagger.params.body.value.signednonce,
     req.swagger.params.body.value.publicKey,
   );
   res.send({ status: assetStatus });
-};
+}
+
+export default host;

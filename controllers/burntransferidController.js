@@ -1,15 +1,15 @@
-'use strict';
+import transferSvc from '../services/BurnTransferService.js';
 
-const transferService = require('../services/BurnTransferService');
+async function transferStatus(req, res) {
+  const encryptionStatus = await transferSvc.transferStatus(
+    req.swagger.params.id.value,
+  );
+  res.send({ status: encryptionStatus });
+}
 
-module.exports.transferStatus = async function transferStatus(req, res, next) {
-  const encryptionStatus = await transferService.transferStatus(
-      req.swagger.params.id.value);
-  res.send({status: encryptionStatus});
-};
-
-module.exports.initTransfer = async function initTransfer(req, res, next) {
-  const nonce = await transferService.initTransfer(
-      req.swagger.params.id.value, res, next);
+async function initTransfer(req, res) {
+  const nonce = await transferSvc.initTransfer(req.swagger.params.id.value);
   res.send(nonce);
-};
+}
+
+export { transferStatus, initTransfer };

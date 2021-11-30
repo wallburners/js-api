@@ -1,14 +1,14 @@
-const sql = require('../utils/db');
-const logger = require('../utils/logger');
+import sql from '../utils/db.js';
+import logger from '../utils/logger.js';
 
-const NotFoundError = require('../utils/NotFoundError');
-const TechnicalError = require('../utils/TechnicalError');
+import NotFoundError from '../utils/NotFoundError.js';
+import TechnicalError from '../utils/TechnicalError.js';
 
-const { Artwork } = require('../models/Artwork');
-const { Edition } = require('../models/Edition');
-const { Burn } = require('../models/Burn');
+import { Artwork } from '../models/Artwork.js';
+import Edition from '../models/Edition.js';
+import Burn from '../models/Burn.js';
 
-const sqlSnippet = require('./SQLSnippet');
+import sqlSnippet from './SQLSnippet.js';
 
 class BurnInfo extends Artwork {
   constructor(burnRow) {
@@ -22,12 +22,10 @@ class BurnInfo extends Artwork {
 }
 
 class NotOwnerError extends Error {}
-module.exports.NotOwnerError = NotOwnerError;
 
 class NotOnSaleError extends Error {}
-module.exports.NotOnSaleError = NotOnSaleError;
 
-module.exports.getBurnInfo = async function getBurnInfo(editionId, rank) {
+async function getBurnInfo(editionId, rank) {
   const queryBurn = `SELECT nft_id, rank, wei_price,
         encryption_status, edition_id, artwork_id,
         artwork.description artwork_description, visible,
@@ -58,9 +56,9 @@ module.exports.getBurnInfo = async function getBurnInfo(editionId, rank) {
     return b;
   }
   throw new NotFoundError(`Burn ${editionId}/${rank} not found`);
-};
+}
 
-module.exports.setOwner = async function setOwner(burnId, ownerAddr) {
+async function setOwner(burnId, ownerAddr) {
   // nft_id is binary. parameters on query don't work with this.
   const queryBurn = `UPDATE burn
                      SET owner_id=(SELECT id FROM collector
@@ -72,19 +70,15 @@ module.exports.setOwner = async function setOwner(burnId, ownerAddr) {
   if (res.changedRows !== 1) {
     throw new TechnicalError(`Cannot set owner ${ownerAddr} for ${burnId}`);
   }
-};
+}
 
-module.exports.createOrUpdateBurn = async function createOrUpdateBurn(
-  burnId,
-  editionId,
-  rank,
-) {
+async function createOrUpdateBurn(burnId, editionId, rank) {
   const query = `INSERT INTO burn (nft_id, edition_id, rank)
                  VALUES (${burnId}, ?, ?)
                  ON DUPLICATE KEY UPDATE nft_id=${burnId}`;
   logger.debug(`Creating burn with ${query}`);
   await sql.query(query, [editionId, rank]);
-};
+}
 
 async function getOwnerAndPrice(editionId, rank) {
   const query = `SELECT owner_id, wei_price
@@ -111,12 +105,7 @@ async function setPrice(editionId, rank, salePrice) {
   }
 }
 
-module.exports.onSale = async function onSale(
-  editionId,
-  rank,
-  salePrice,
-  userId,
-) {
+async function onSale(editionId, rank, salePrice, userId) {
   const { ownerId } = await getOwnerAndPrice(editionId, rank);
   if (ownerId !== userId) {
     throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
@@ -124,9 +113,9 @@ module.exports.onSale = async function onSale(
   await setPrice(editionId, rank, salePrice);
   const { price } = await getOwnerAndPrice(editionId, rank);
   return price;
-};
+}
 
-module.exports.stopSale = async function stopSale(editionId, rank, userId) {
+async function stopSale(editionId, rank, userId) {
   const { price, ownerId } = await getOwnerAndPrice(editionId, rank);
   if (ownerId !== userId) {
     throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
@@ -135,4 +124,14 @@ module.exports.stopSale = async function stopSale(editionId, rank, userId) {
     throw new NotOnSaleError(`${editionId}/${rank} is not on sale`);
   }
   await setPrice(editionId, rank, null);
+}
+
+export default {
+  NotOwnerError,
+  NotOnSaleError,
+  getBurnInfo,
+  setOwner,
+  createOrUpdateBurn,
+  stopSale,
+  onSale,
 };

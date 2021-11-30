@@ -1,7 +1,5 @@
-'use strict'
+function getArtistById(req, res) {
+  res.send({ message: 'Not implemented yet!' });
+}
 
-var varartistidController = require('./artistidControllerService');
-
-module.exports.getArtistById = function getArtistById(req, res, next) {
-  varartistidController.getArtistById(req.swagger.params, res, next);
-};
+export default getArtistById;

@@ -1,12 +1,12 @@
-const sql = require('../utils/db');
-const NotFoundError = require('../utils/NotFoundError');
-const logger = require('../utils/logger');
+import sql from '../utils/db.js';
+import NotFoundError from '../utils/NotFoundError.js';
+import logger from '../utils/logger.js';
 
-const { Artwork } = require('../models/Artwork');
-const { Edition } = require('../models/Edition');
-const { Burn } = require('../models/Burn');
+import { Artwork } from '../models/Artwork.js';
+import Edition from '../models/Edition.js';
+import Burn from '../models/Burn.js';
 
-const sqlSnippet = require('./SQLSnippet');
+import sqlSnippet from './SQLSnippet.js';
 
 class ArtworkInfo extends Artwork {
   constructor(artworkToBurnRows) {
@@ -34,7 +34,7 @@ class ArtworkInfo extends Artwork {
   }
 }
 
-module.exports.getArtworkById = async function getArtworkById(artworkId) {
+async function getArtworkById(artworkId) {
   const queryArtwork = `SELECT nft_id, rank, wei_price,
         encryption_status, edition_id, edition_description, artwork_id,
         charity_pct, charity_name,
@@ -66,4 +66,6 @@ module.exports.getArtworkById = async function getArtworkById(artworkId) {
     throw new NotFoundError(`Artwork ${artworkId} not found`);
   }
   return new ArtworkInfo(artworkRows);
-};
+}
+
+export default { getArtworkById };

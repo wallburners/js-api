@@ -1,53 +1,49 @@
-'use strict';
+import fs from 'fs';
+import http from 'http';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import express from 'express';
+import bodyParser from 'body-parser';
+import jsyaml from 'js-yaml';
+import multer from 'multer';
 
-const fs = require('fs');
-const http = require('http');
-const path = require('path');
-const express = require("express");
-const bodyParser = require('body-parser');
-const oasTools = require('oas-tools');
-const jsyaml = require('js-yaml');
-const multer = require('multer');
-const upload = multer();
+import oasTools from 'oas-tools';
 
-const logger = require('./utils/logger');
-const web3 = require('./utils/web3');
-const config = require('./config');
+import logger from './utils/logger.js';
 
-require('./controllers/EventController');
-const {wbrAuth} = require('./controllers/AuthenticationController');
+import './controllers/EventController.js';
+import wbrAuth from './controllers/AuthenticationController.js';
 
 const app = express();
-app.use(bodyParser.json({
-  strict: false
-}));
+const upload = multer();
+app.use(bodyParser.json({ strict: false }));
 app.use(upload.any());
 
 const serverPort = 8080;
 
-const spec = fs.readFileSync(path.join(__dirname, '/api/oas-doc.yaml'), 'utf8');
+const thisDirname = path.dirname(fileURLToPath(import.meta.url));
+const oasFileName = path.resolve(thisDirname, 'api', 'oas-doc.yaml');
+const spec = fs.readFileSync(oasFileName, 'utf8');
 const oasDoc = jsyaml.safeLoad(spec);
 
-const options_object = {
-  controllers: path.join(__dirname, './controllers'),
+const oasOptions = {
+  controllers: path.join(thisDirname, 'controllers', 'oas'),
   loglevel: 'info',
   strict: true,
   router: true,
   validator: true,
   oasSecurity: true,
-  securityFile: {
-    wbrAuth: wbrAuth,
-  }
+  securityFile: { wbrAuth },
 };
 
-oasTools.configure(options_object);
+oasTools.configure(oasOptions);
 
-oasTools.initialize(oasDoc, app, function() {
-  http.createServer(app).listen(serverPort, function() {
+oasTools.initialize(oasDoc, app, () => {
+  http.createServer(app).listen(serverPort, () => {
     logger.info(`App running at http://localhost:${serverPort}`);
-    if (options_object.docs !== false) {
+    if (oasOptions.docs !== false) {
       logger.info(
-        `API docs (Swagger UI) at http://localhost:${serverPort}/docs`
+        `API docs (Swagger UI) at http://localhost:${serverPort}/docs`,
       );
     }
   });

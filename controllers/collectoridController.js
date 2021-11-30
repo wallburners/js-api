@@ -1,9 +1,10 @@
-const NotFoundError = require('../utils/NotFoundError');
-const ln = require('../utils/LanguageNegotiator');
-const collectorSvc = require('../services/CollectorService');
-const assetSvc = require('../services/AssetService');
+import NotFoundError from '../utils/NotFoundError.js';
 
-module.exports.getCollectorById = async function getCollectorById(req, res) {
+import ln from '../utils/LanguageNegotiator.js';
+import collectorSvc from '../services/CollectorService.js';
+import assetSvc from '../services/AssetService.js';
+
+async function getCollectorById(req, res) {
   const collectorId = req.swagger.params.id.value;
   try {
     const collectorInfoP = collectorSvc.getCollectorById(collectorId);
@@ -18,7 +19,7 @@ module.exports.getCollectorById = async function getCollectorById(req, res) {
       res.status(404).send(`Unknown collector ${req.swagger.params.id.value}`);
     }
   }
-};
+}
 
 class UpdateCollectorParam {
   constructor(req) {
@@ -40,7 +41,7 @@ class UpdateCollectorParam {
   }
 }
 
-module.exports.updateCollector = async function updateCollector(req, res) {
+async function updateCollector(req, res) {
   const collectorId = req.swagger.params.id.value;
   if (req.authInfo.id !== collectorId) {
     res.status(403).send({
@@ -56,12 +57,9 @@ module.exports.updateCollector = async function updateCollector(req, res) {
   const collInfo = await collectorSvc.updateCollector(collectorId, updateParam);
   collInfo.description = ln(req, collInfo.description);
   res.send(collInfo);
-};
+}
 
-module.exports.updateCollectorAvatar = async function updateCollectorAvatar(
-  req,
-  res,
-) {
+async function updateCollectorAvatar(req, res) {
   const collectorId = req.swagger.params.id.value;
   if (req.authInfo.id !== collectorId) {
     res.status(403).send({
@@ -69,16 +67,18 @@ module.exports.updateCollectorAvatar = async function updateCollectorAvatar(
     });
     return;
   }
-  const { files } = req.swagger.params.body;
-  if (files.length !== 1) {
+  if (req.files.length !== 1) {
     res.status(400).send({
-      message: `Exactly ONE file expected, got ${files.length}.`,
+      message: `Exactly ONE file expected, got ${req.files.length}.`,
     });
     return;
   }
   let collInfo;
   try {
-    const writeProm = assetSvc.setCollectorImg(collectorId, files[0].buffer);
+    const writeProm = assetSvc.setCollectorImg(
+      collectorId,
+      req.files[0].buffer,
+    );
     collInfo = await collectorSvc.getCollectorById(collectorId);
     collInfo.description = ln(req, collInfo.description);
     await writeProm;
@@ -94,4 +94,6 @@ module.exports.updateCollectorAvatar = async function updateCollectorAvatar(
     throw err;
   }
   res.send(collInfo);
-};
+}
+
+export { getCollectorById, updateCollectorAvatar, updateCollector };

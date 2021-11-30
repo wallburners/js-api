@@ -1,4 +1,4 @@
-const assetSvc = require('../services/AssetService');
+import assetSvc from '../services/AssetService.js';
 
 class Edition {
   constructor(row) {
@@ -16,4 +16,4 @@ class Edition {
   }
 }
 
-module.exports.Edition = Edition;
+export default Edition;

@@ -1,7 +1,6 @@
-'use strict';
+import mysql from 'mysql2';
 
-const mysql = require('mysql2');
-const config = require('../config');
+import config from '../config.js';
 
 // Create a connection to the database
 const connection = mysql.createPool({
@@ -11,7 +10,7 @@ const connection = mysql.createPool({
   database: config.db.name,
 });
 
-module.exports = connection.promise();
+export default connection.promise();
 
 // Clean up if running in test context
 if (global.after !== undefined && global.after instanceof Function) {

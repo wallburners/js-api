@@ -1,20 +1,19 @@
-const assert = require('assert');
-const chai = require('chai');
-const chaiHttp = require('chai-http');
+import assert from 'assert';
+import fetch from 'node-fetch';
 
-chai.use(chaiHttp);
+import data from '../helpers/data.js';
 
-const data = require('../helpers/data');
-
-const testConf = require('../config');
+import testConf from '../config.js';
 
 describe('Burn', () => {
   describe('Get public info', () => {
     it('gets info for Banksy burn wihtout being logged', async () => {
-      const res = await chai.request(testConf.server)
-        .get(`/burn/${data.banksyEdition}/${data.banksyRank}`);
-      assert.strictEqual(res.statusCode, 200);
-      assert.strictEqual(res.body.name, 'Girl with Balloon');
+      const response = await fetch(
+        `${testConf.server}/burn/${data.banksyEdition}/${data.banksyRank}`,
+      );
+      assert.strictEqual(response.status, 200);
+      const body = await response.json();
+      assert.strictEqual(body.name, 'Girl with Balloon');
     });
   });
 });

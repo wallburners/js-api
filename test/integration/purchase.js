@@ -1,18 +1,15 @@
-const assert = require('assert');
-const chai = require('chai');
-const chaiHttp = require('chai-http');
+import assert from 'assert';
+import fetch from 'node-fetch';
 
-chai.use(chaiHttp);
+import sql from '../../utils/db.js';
+import web3 from '../../utils/web3.js';
 
-const sql = require('../../utils/db');
-const web3 = require('../../utils/web3');
+import config from '../../config.js';
 
-const config = require('../../config');
+import ensureWalletCollector from '../helpers/setupAccount.js';
+import login from '../helpers/login.js';
 
-const { ensureWalletCollector } = require('../helpers/setupAccount');
-const login = require('../helpers/login');
-
-const testConfig = require('../config');
+import testConfig from '../config.js';
 
 describe('Purchase a burn', () => {
   it('mints a burn and buys it from another account', async () => {
@@ -46,12 +43,14 @@ describe('Purchase a burn', () => {
     );
 
     const { authHeader } = await login(buyer);
-    const res = await chai.request(testConfig.server).get(
-      `/burn/2/${newRank}/purchasetoken`,
-    ).set('Authorization', authHeader);
+    const res = await fetch(
+      `${testConfig.server}/burn/2/${newRank}/purchasetoken`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
     const {
       tokenId, owner, deadline, signature,
-    } = res.body;
+    } = await res.json();
     const buyCall = web3.WBR.methods.buyAtPrice(
       tokenId,
       2000000000000,
@@ -75,7 +74,7 @@ describe('Purchase a burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, buyer.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
-  }).timeout(3000);
+  });
 
   it('put a burn on sale and buy it without minting', async () => {
     const contractOwner = (await web3.eth.getAccounts())[0];
@@ -101,14 +100,15 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.affectedRows, 1);
 
     const { authHeader } = await login(buyer);
-    res = await chai.request(testConfig.server).get(
-      `/burn/2/${newRank}/purchasetoken`,
-    ).set('Authorization', authHeader);
+    res = await fetch(
+      `${testConfig.server}/burn/2/${newRank}/purchasetoken`,
+      { headers: { Authorization: authHeader } },
+    );
     assert.strictEqual(res.status, 200);
 
     const {
       tokenId, owner, deadline, signature,
-    } = res.body;
+    } = await res.json();
     const buyCall = web3.WBR.methods.buyAtPrice(
       tokenId,
       2000000000000,
@@ -134,21 +134,37 @@ describe('Purchase a burn', () => {
     assert.strictEqual(dbOwner, buyer.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
     //  Put it back on sale
-    res = await chai.request(testConfig.server).put(
-      `/burn/2/${newRank}/putonsale`,
-    ).set('Authorization', authHeader).send({ price: '4000000000000' });
+    res = await fetch(`${testConfig.server}/burn/2/${newRank}/putonsale`, {
+      method: 'put',
+      headers: {
+        Authorization: authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ price: '4000000000000' }),
+    });
     assert.strictEqual(res.status, 200);
-    assert.strictEqual(res.body.price, '4000000000000');
+    let body = await res.json();
+    assert.strictEqual(body.price, '4000000000000');
     //  Stop sale
-    res = await chai.request(testConfig.server).put(
-      `/burn/2/${newRank}/stopsale`,
-    ).set('Authorization', authHeader);
+    res = await fetch(`${testConfig.server}/burn/2/${newRank}/stopsale`, {
+      method: 'put',
+      headers: {
+        Authorization: authHeader,
+        'Content-Type': 'application/json',
+      },
+    });
     assert.strictEqual(res.status, 200);
     //  Put it back on sale
-    res = await chai.request(testConfig.server).put(
-      `/burn/2/${newRank}/putonsale`,
-    ).set('Authorization', authHeader).send({ price: '4000000000000' });
+    res = await fetch(`${testConfig.server}/burn/2/${newRank}/putonsale`, {
+      method: 'put',
+      headers: {
+        Authorization: authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ price: '4000000000000' }),
+    });
     assert.strictEqual(res.status, 200);
-    assert.strictEqual(res.body.price, '4000000000000');
+    body = await res.json();
+    assert.strictEqual(body.price, '4000000000000');
   });
 });

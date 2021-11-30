@@ -1,13 +1,13 @@
-const path = require('path');
-const fs = require('fs');
-const assert = require('assert');
-const { exec } = require('child_process');
+import path from 'path';
+import fs from 'fs';
+import assert from 'assert';
+import { exec } from 'child_process';
 
-const sql = require('../../utils/db');
-const assetSvc = require('../../services/AssetService');
-const config = require('../../config');
+import sql from '../../utils/db.js';
+import assetSvc from '../../services/AssetService.js';
+import config from '../../config.js';
 
-const hashfile = require('../helpers/hashfile');
+import hashfile from '../helpers/hashfile.js';
 
 describe('AssetService', () => {
   before(async () => {

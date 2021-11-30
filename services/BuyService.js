@@ -1,12 +1,11 @@
-const config = require('../config');
-const logger = require('../utils/logger');
-const sql = require('../utils/db');
-const web3 = require('../utils/web3');
+import config from '../config.js';
+import logger from '../utils/logger.js';
+import sql from '../utils/db.js';
+import web3 from '../utils/web3.js';
 
-const NotFoundError = require('../utils/NotFoundError');
+import NotFoundError from '../utils/NotFoundError.js';
 
 class NotForSaleError extends Error {}
-module.exports.NotForSaleError = NotForSaleError;
 
 async function signPriceWithAccount(tokenId, price, owner, deadline) {
   logger.debug(`SP(${tokenId},${price},${owner},${deadline}`);
@@ -50,7 +49,7 @@ async function signPriceWithAccount(tokenId, price, owner, deadline) {
   return openZeppelinSig;
 }
 
-module.exports.purchaseToken = async function purchaseToken(editionId, rank) {
+async function purchaseToken(editionId, rank) {
   const [rows] = await sql.query(`SELECT nft_id, wei_price
       FROM burn WHERE edition_id=? AND rank = ?`, [editionId, rank]);
   if (rows.length === 0) {
@@ -87,4 +86,6 @@ module.exports.purchaseToken = async function purchaseToken(editionId, rank) {
     deadline,
     signature,
   };
-};
+}
+
+export default { NotForSaleError, purchaseToken };

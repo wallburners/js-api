@@ -1,19 +1,18 @@
-const path = require('path');
-const fs = require('fs');
-const crypto = require('crypto');
-const { exec } = require('child_process');
-const sharp = require('sharp');
-const fileType = require('file-type');
+import path from 'path';
+import fs from 'fs';
+import crypto from 'crypto';
+import { exec } from 'child_process';
+import sharp from 'sharp';
+import fileType from 'file-type';
 
-const logger = require('../utils/logger');
-const sql = require('../utils/db');
-const TechnicalError = require('../utils/TechnicalError');
-const NotFoundError = require('../utils/NotFoundError');
+import logger from '../utils/logger.js';
+import sql from '../utils/db.js';
+import TechnicalError from '../utils/TechnicalError.js';
+import NotFoundError from '../utils/NotFoundError.js';
 
-const config = require('../config');
+import config from '../config.js';
 
 class UnsupportedFormatError extends Error {}
-module.exports.UnsupportedFormatError = UnsupportedFormatError;
 
 const ASSET_TYPE = {
   DEFAULT_IMG: 'default-img',
@@ -21,17 +20,13 @@ const ASSET_TYPE = {
   VIDEO: 'video',
   CERTIFICATE: 'certificate',
 };
-module.exports.ASSET_TYPE = ASSET_TYPE;
 
 const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
 const VIDEO_FORMATS = ['mp4'];
 const CERTIFICATE_FORMATS = ['pdf'];
 const ASSET_FORMATS = IMG_FORMATS.concat(VIDEO_FORMATS, CERTIFICATE_FORMATS);
 
-module.exports.setCollectorImg = async function setCollectorImg(
-  collectorId,
-  fileBuffer,
-) {
+async function setCollectorImg(collectorId, fileBuffer) {
   const input = sharp(fileBuffer);
   const { ext: format } = await fileType.fromBuffer(fileBuffer);
   if (!IMG_FORMATS.includes(format)) {
@@ -44,34 +39,29 @@ module.exports.setCollectorImg = async function setCollectorImg(
   );
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   await input.resize({ width: 450, height: 450 }).toFile(fileName);
-};
+}
 
-module.exports.artworkImg = function artworkImg(artworkId) {
+function artworkImg(artworkId) {
   return `${config.rootURL}/img/artwork/${artworkId}.jpg`;
-};
+}
 
-module.exports.editionImg = function editionImg(editionId) {
+function editionImg(editionId) {
   return `${config.rootURL}/img/edition/${editionId}.jpg`;
-};
+}
 
-module.exports.galleryImg = function galleryImg(galleryId) {
+function galleryImg(galleryId) {
   return `${config.rootURL}/img/gallery/${galleryId}.jpg`;
-};
+}
 
-module.exports.artistImg = function artistImg(artistId) {
+function artistImg(artistId) {
   return `${config.rootURL}/img/artist/${artistId}.jpg`;
-};
+}
 
-module.exports.collectorImg = function collectorImg(collectorId) {
+function collectorImg(collectorId) {
   return `${config.rootURL}/img/collector/${collectorId}.jpg`;
-};
+}
 
-module.exports.setBurnAsset = async function setBurnAsset(
-  editionId,
-  type,
-  name,
-  fileStream,
-) {
+async function setBurnAsset(editionId, type, name, fileStream) {
   const mainStream = await fileType.stream(fileStream);
   const { ext: format } = mainStream.fileType;
   if (!ASSET_FORMATS.includes(format)) {
@@ -115,7 +105,7 @@ module.exports.setBurnAsset = async function setBurnAsset(
   if (res.affectedRows !== 1) {
     throw new TechnicalError(`Not one ASSET inserted ${editionId}/${name}`);
   }
-};
+}
 
 const ELLIPTIC_CURVE = 'secp256k1';
 
@@ -158,10 +148,7 @@ function encryptOneFile(
  *  @param {string} burnId starting with 0x
  *  @param {string} newPubKey provided by new device starting with 0x
  */
-module.exports.changeBurnDevice = async function changeBurnDevice(
-  burnId,
-  newPubKey,
-) {
+async function changeBurnDevice(burnId, newPubKey) {
   let [rows] = await sql.query(
     `SELECT edition_id, public_key FROM burn WHERE nft_id = ${burnId}`,
   );
@@ -205,7 +192,7 @@ module.exports.changeBurnDevice = async function changeBurnDevice(
       logger.error(msg);
     }
   });
-};
+}
 
 const EXTERNAL_TYPE = {};
 EXTERNAL_TYPE[ASSET_TYPE.DEFAULT_IMG] = 'image';
@@ -213,10 +200,7 @@ EXTERNAL_TYPE[ASSET_TYPE.IMG] = 'image';
 EXTERNAL_TYPE[ASSET_TYPE.VIDEO] = 'video';
 EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 
-module.exports.getExclusiveContent = async function getExclusiveContent(
-  burnId,
-  pubKey,
-) {
+async function getExclusiveContent(burnId, pubKey) {
   const [rows] = await sql.query(
     `SELECT type, name FROM asset, burn WHERE asset.edition_id=burn.edition_id
      AND nft_id=${burnId} AND public_key=${pubKey}`,
@@ -228,4 +212,18 @@ module.exports.getExclusiveContent = async function getExclusiveContent(
     url: `${config.rootURL}/exclusive/${burnId}/${pubKey}/${row.name}`,
     type: `${EXTERNAL_TYPE[row.type]}`,
   }));
+}
+
+export default {
+  UnsupportedFormatError,
+  setCollectorImg,
+  ASSET_TYPE,
+  artworkImg,
+  editionImg,
+  galleryImg,
+  artistImg,
+  collectorImg,
+  setBurnAsset,
+  getExclusiveContent,
+  changeBurnDevice,
 };

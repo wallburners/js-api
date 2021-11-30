@@ -1,6 +1,6 @@
-const buySvc = require('../services/BuyService');
+import buySvc from '../services/BuyService.js';
 
-module.exports.purchaseToken = async function purchaseToken(req, res) {
+async function purchaseToken(req, res) {
   if (req.authInfo && req.authInfo.id === undefined) {
     res.status(403).send({ message: 'No user for this wallet' });
   } else {
@@ -9,4 +9,6 @@ module.exports.purchaseToken = async function purchaseToken(req, res) {
     const token = await buySvc.purchaseToken(edId, rank);
     res.send(token);
   }
-};
+}
+
+export default purchaseToken;

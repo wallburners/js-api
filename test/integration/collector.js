@@ -1,63 +1,71 @@
-const assert = require('assert');
-const chai = require('chai');
-const chaiHttp = require('chai-http');
-chai.use(chaiHttp);
+import assert from 'assert';
+import fetch from 'node-fetch';
+import { FormData } from 'formdata-polyfill/esm.min.js';
+import { fileFromSync } from 'fetch-blob/from.js';
 
-const web3 = require('../../utils/web3');
-const sql = require('../../utils/db');
+import web3 from '../../utils/web3.js';
 
-const config = require('../../config');
+import config from '../../config.js';
 
-const login = require('../helpers/login');
-const rowCount = require('../helpers/rowCount');
-const hashfile = require('../helpers/hashfile');
+import login from '../helpers/login.js';
+import rowCount from '../helpers/rowCount.js';
+import hashfile from '../helpers/hashfile.js';
 
-const testConf = require('../config');
-
+import testConf from '../config.js';
 
 describe('Collector', () => {
   describe('Get public info', () => {
     it('gets info for collector 1 wihtout being logged', async () => {
-      const res = await chai.request(testConf.server).get('/collector/1');
-      assert.strictEqual(res.statusCode, 200);
-      assert.strictEqual(res.body.id, 1);
-      assert.strictEqual(res.body.name, 'Antoine');
-      assert.strictEqual(res.body.email, undefined);
+      const res = await fetch(`${testConf.server}/collector/1`);
+      assert.strictEqual(res.status, 200);
+      const body = await res.json();
+      assert.strictEqual(body.id, 1);
+      assert.strictEqual(body.name, 'Antoine');
+      assert.strictEqual(body.email, undefined);
     });
     it('gets french version for collector 1', async () => {
-      const res = await chai.request(testConf.server).get('/collector/1')
-                            .set('Accept-Language', 'fr');
-      assert.strictEqual(res.statusCode, 200);
-      assert.strictEqual(res.body.id, 1);
-      assert.strictEqual(res.body.name, 'Antoine');
-      assert.strictEqual(res.body.description,
-                         'Geek repenti mais pas totalement');
+      const res = await fetch(`${testConf.server}/collector/1`, {
+        headers: { 'Accept-Language': 'fr' },
+      });
+      assert.strictEqual(res.status, 200);
+      const body = await res.json();
+      assert.strictEqual(body.id, 1);
+      assert.strictEqual(body.name, 'Antoine');
+      assert.strictEqual(body.description, 'Geek repenti mais pas totalement');
     });
     it('gets not-available language description  - collector 1', async () => {
-      const res = await chai.request(testConf.server).get('/collector/1')
-                            .set('Accept-Language', 'ru');
-      assert.strictEqual(res.statusCode, 200);
-      assert.strictEqual(res.body.id, 1);
-      assert.strictEqual(res.body.description,
-               'Highly-available, fault-tolerant low-latency technology exec');
+      const res = await fetch(`${testConf.server}/collector/1`, {
+        headers: { 'Accept-Language': 'ru' },
+      });
+      assert.strictEqual(res.status, 200);
+      const body = await res.json();
+      assert.strictEqual(body.id, 1);
+      assert.strictEqual(
+        body.description,
+        'Highly-available, fault-tolerant low-latency technology exec',
+      );
     });
   });
+
   describe('Get personal info', () => {
     it('gets info for collector being logged as himself', async () => {
-      const account = (await web3.eth.getAccounts())[0];
-      const {id, authHeader} = await login(account);
-      const res = await chai.request(testConf.server)
-                            .get(`/collector/${id}`)
-                            .set('Authorization', authHeader);
-      assert.strictEqual(res.statusCode, 200);
-      assert.strictEqual(res.body.id, id);
-      assert.strictEqual(res.body.email, `anon${id}@wallburners.art`);
+      const [account] = await web3.eth.getAccounts();
+      const { id, authHeader } = await login(account);
+      const res = await fetch(`${testConf.server}/collector/${id}`, {
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
+      const body = await res.json();
+      assert.strictEqual(body.id, id);
+      assert.strictEqual(body.email, `anon${id}@wallburners.art`);
     });
   });
+
   describe('Create collector info', () => {
     it('attempts to login and use credential to create collector', async () => {
-      let res = await chai.request(testConf.server).get('/login');
-      const authenticateHdr = res.headers['www-authenticate'];
+      let res = await fetch(`${testConf.server}/login`);
+      assert.strictEqual(res.status, 401);
+      const authenticateHdr = res.headers.get('www-authenticate');
       const bearerStart = 'Bearer realm="wbr", challenge="';
       const account = web3.eth.accounts.create();
       const challenge = authenticateHdr.slice(bearerStart.length, -1);
@@ -65,80 +73,122 @@ describe('Collector', () => {
       const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
       const cntB = await rowCount('collector');
       const name = `I am ${account.address}`;
-      const description = `I am new to this.`;
+      const description = 'I am new to this.';
       const email = `${account.address}@wallburners.art`;
-      res = await chai.request(testConf.server).post(`/collector`)
-                      .set('Authorization', authHeader)
-                      .send({ name: name, description: description,
-                        email: email,
-                      });
-      assert.strictEqual(res.statusCode, 200);
+      res = await fetch(`${testConf.server}/collector`, {
+        method: 'post',
+        body: JSON.stringify({ name, description, email }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
       const cntA = await rowCount('collector');
       assert.strictEqual(cntA, cntB + 1);
-      assert.strictEqual(res.body.name, name);
-      assert.strictEqual(res.body.email, email);
-      assert.strictEqual(res.body.description, description);
+      assert.strictEqual(res.status, 200);
+      const body = await res.json();
+      assert.strictEqual(body.name, name);
+      assert.strictEqual(body.email, email);
+      assert.strictEqual(body.description, description);
     });
   });
+
   describe('Update collector info', () => {
     it('logs in, gets collector info and updates it', async () => {
-      const {id, authHeader} = await login((await web3.eth.getAccounts())[0]);
-      let res = await chai.request(testConf.server)
-                          .get(`/collector/${id}`)
-                          .set('Authorization', authHeader);
-      assert.strictEqual(res.statusCode, 200);
-      assert.strictEqual(res.body.id, id);
-      const original = res.body;
-      res = await chai.request(testConf.server).patch(`/collector/${id}`)
-                      .set('Authorization', authHeader)
-                      .send({email: 'admin@wallburners.art',
-                             name: 'Antoine Bonavita',});
-      assert.strictEqual(res.statusCode, 200);
-      assert.strictEqual(res.body.email, 'admin@wallburners.art');
-      assert.strictEqual(res.body.name, 'Antoine Bonavita');
-      res = await chai.request(testConf.server).patch(`/collector/${id}`)
-                      .set('Authorization', authHeader)
-                      .send({email: original.email,
-                             name: original.name,});
-      assert.strictEqual(res.statusCode, 200);
-      assert.strictEqual(res.body.email, original.email);
+      const { id, authHeader } = await login((await web3.eth.getAccounts())[0]);
+      let res = await fetch(`${testConf.server}/collector/${id}`, {
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
+      const original = await res.json();
+      assert.strictEqual(original.id, id);
+      res = await fetch(`${testConf.server}/collector/${id}`, {
+        method: 'patch',
+        body: JSON.stringify({
+          email: 'admin@wallburners.art',
+          name: 'Antoine Bonavita',
+        }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      let body = await res.json();
+      assert.strictEqual(body.email, 'admin@wallburners.art');
+      assert.strictEqual(body.name, 'Antoine Bonavita');
+      res = await fetch(`${testConf.server}/collector/${id}`, {
+        method: 'patch',
+        body: JSON.stringify({
+          email: original.email,
+          name: original.name,
+        }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      body = await res.json();
+      assert.strictEqual(body.email, original.email);
     });
 
     it('logs in and updates avatar', async () => {
-      const {id, authHeader} = await login((await web3.eth.getAccounts())[0]);
-      let res = await chai.request(testConf.server).put(`/collector/${id}`)
-        .set('Authorization', authHeader)
-        .set('Content-Type', 'image/png')
-        .attach('avatar', `${config.asset.folder}/red-tfm.png`, 'redtfm.png');
-      assert.strictEqual(res.statusCode, 200);
-      assert.strictEqual(res.body.id, id);
+      const { id, authHeader } = await login((await web3.eth.getAccounts())[0]);
+      let blob = fileFromSync(
+        `${config.asset.folder}/red-tfm.png`,
+        'image/png',
+      );
+      let fd = new FormData();
+      fd.append('avatar', blob);
+      let res = await fetch(`${testConf.server}/collector/${id}`, {
+        method: 'put',
+        body: fd,
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
+      const body = await res.json();
+      assert.strictEqual(body.id, id);
       let newFileH = await hashfile(
-        `${config.asset.folder}/img/collector/${id}.jpg`
+        `${config.asset.folder}/img/collector/${id}.jpg`,
       );
       const redFileH = newFileH;
-      res = await chai.request(testConf.server).put(`/collector/${id}`)
-        .set('Authorization', authHeader)
-        .set('Content-Type', 'image/jpeg')
-        .attach('avatar', `${config.asset.folder}/blue-tfm.jpg`, 'bluetfm.jpg');
-      assert.strictEqual(res.statusCode, 200);
+      blob = fileFromSync(
+        `${config.asset.folder}/blue-tfm.jpg`,
+        'image/jpeg',
+      );
+      fd = new FormData();
+      fd.append('avatar', blob);
+      res = await fetch(`${testConf.server}/collector/${id}`, {
+        method: 'put',
+        body: fd,
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
       const blueFileH = await hashfile(
-        `${config.asset.folder}/img/collector/${id}.jpg`
+        `${config.asset.folder}/img/collector/${id}.jpg`,
       );
       assert.strictEqual(
         blueFileH,
-        '6d7c22be2a20238c4874bcb00f204cfcb417ffda72cf26298d8726ba27ef51db'
+        '6d7c22be2a20238c4874bcb00f204cfcb417ffda72cf26298d8726ba27ef51db',
       );
       assert.notEqual(blueFileH, redFileH, 'Blue and red avatar - same hash');
-      res = await chai.request(testConf.server).put(`/collector/${id}`)
-        .set('Authorization', authHeader)
-        .set('Content-Type', 'image/png')
-        .attach('avatar', `${config.asset.folder}/red-tfm.png`, 'redtfm.png');
-      assert.strictEqual(res.statusCode, 200);
+      blob = fileFromSync(
+        `${config.asset.folder}/red-tfm.png`,
+        'image/png',
+      );
+      fd = new FormData();
+      fd.append('avatar', blob);
+      res = await fetch(`${testConf.server}/collector/${id}`, {
+        method: 'put',
+        body: fd,
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
       newFileH = await hashfile(
-        `${config.asset.folder}/img/collector/${id}.jpg`
+        `${config.asset.folder}/img/collector/${id}.jpg`,
       );
       assert.strictEqual(newFileH, redFileH);
     });
-
   });
 });

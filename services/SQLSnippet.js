@@ -24,23 +24,33 @@ function entityWithTag(mainTable) {
                                            "tags", ( ${tagFor(mainTable)} )))
           FROM ${mainTable}`;
 }
-module.exports.artistsForArtwork = ` ${entityWithTag('artist')}, creator
+const artistsForArtwork = ` ${entityWithTag('artist')}, creator
       WHERE creator.artist_id = artist.id
       AND creator.artwork_id = artwork.id`;
-module.exports.collectorForBurn = ` ${entityWithTag('collector')}
+const collectorForBurn = ` ${entityWithTag('collector')}
       WHERE burn.owner_id = collector.id `;
-module.exports.galleriesForArtwork = ` ${entityWithTag('gallery')}
+const galleriesForArtwork = ` ${entityWithTag('gallery')}
       WHERE artwork.gallery_id = gallery.id `;
-module.exports.collectorsForArtwork = `
+const collectorsForArtwork = `
         ${entityWithTag('collector')}, edition, burn
         WHERE burn.owner_id = collector.id
         AND edition.id = burn.edition_id
         AND artwork.id = edition.artwork_id`;
-module.exports.tagsForCollector = tagFor('collector');
-module.exports.tagsForArtwork = tagFor('artwork');
-module.exports.statsForArtwork = `SELECT
+const tagsForCollector = tagFor('collector');
+const tagsForArtwork = tagFor('artwork');
+const statsForArtwork = `SELECT
         JSON_ARRAYAGG(JSON_OBJECT("day", artwork_stats.day,
                                   "views", artwork_stats.views)
                       ORDER BY day DESC LIMIT 30)
       FROM artwork_stats
       WHERE artwork_stats.artwork_id=artwork.id`;
+
+export default {
+  artistsForArtwork,
+  collectorForBurn,
+  galleriesForArtwork,
+  collectorsForArtwork,
+  tagsForCollector,
+  tagsForArtwork,
+  statsForArtwork,
+};

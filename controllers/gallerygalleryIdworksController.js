@@ -1,7 +1,5 @@
-'use strict'
+function findWorkByGallery(req, res) {
+  res.send({ message: 'Not implemented yet!' });
+}
 
-var vargallerygalleryIdworksController = require('./gallerygalleryIdworksControllerService');
-
-module.exports.findWorkByGallery = function findWorkByGallery(req, res, next) {
-  vargallerygalleryIdworksController.findWorkByGallery(req.swagger.params, res, next);
-};
+export default findWorkByGallery;

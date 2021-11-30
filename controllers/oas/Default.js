@@ -1,0 +1,161 @@
+async function login(req, res, next) {
+  const esm = await import('../loginController.js');
+  esm.default(req, res, next);
+}
+module.exports.login = login;
+
+async function findWorkByArtist(req, res, next) {
+  const esm = await import('../artistartistIdworksController.js');
+  esm.default(req, res, next);
+}
+module.exports.findWorkByArtist = findWorkByArtist;
+
+async function getArtistById(req, res, next) {
+  const esm = await import('../artistidController.js');
+  esm.default(req, res, next);
+}
+module.exports.getArtistById = getArtistById;
+
+async function getExclusiveContent(req, res, next) {
+  const esm = await import('../burncontentiddevicePubKeyController.js');
+  esm.default(req, res, next);
+}
+module.exports.getExclusiveContent = getExclusiveContent;
+
+async function getBurnInfo(req, res, next) {
+  const esm = await import('../burneditionIdrankController.js');
+  esm.default(req, res, next);
+}
+module.exports.getBurnInfo = getBurnInfo;
+
+async function purchaseToken(req, res, next) {
+  const esm = await import('../burneditionIdrankpurchasetokenController.js');
+  esm.default(req, res, next);
+}
+module.exports.purchaseToken = purchaseToken;
+
+async function putOnSale(req, res, next) {
+  const esm = await import('../burneditionIdrankputonsaleController.js');
+  esm.default(req, res, next);
+}
+module.exports.putOnSale = putOnSale;
+
+async function stopSale(req, res, next) {
+  const esm = await import('../burneditionIdrankstopsaleController.js');
+  esm.default(req, res, next);
+}
+module.exports.stopSale = stopSale;
+
+async function host(req, res, next) {
+  const esm = await import('../burnhostidController.js');
+  esm.default(req, res, next);
+}
+module.exports.host = host;
+
+async function changeShowOwner(req, res, next) {
+  const esm = await import('../burnshowowneridController.js');
+  esm.default(req, res, next);
+}
+module.exports.changeShowOwner = changeShowOwner;
+
+async function signedCopyStatus(req, res, next) {
+  const esm = await import('../burnsignedcopyidController.js');
+  esm.signedCopyStatus(req, res, next);
+}
+async function orderSignedCopy(req, res, next) {
+  const esm = await import('../burnsignedcopyidController.js');
+  esm.orderSignedCopy(req, res, next);
+}
+module.exports.orderSignedCopy = orderSignedCopy;
+module.exports.signedCopyStatus = signedCopyStatus;
+
+async function transferStatus(req, res, next) {
+  const esm = await import('../burntransferidController.js');
+  esm.transferStatus(req, res, next);
+}
+async function initTransfer(req, res, next) {
+  const esm = await import('../burntransferidController.js');
+  esm.initTransfer(req, res, next);
+}
+module.exports.transferStatus = transferStatus;
+module.exports.initTransfer = initTransfer;
+
+async function createCollector(req, res, next) {
+  const esm = await import('../collectorController.js');
+  esm.default(req, res, next);
+}
+module.exports.createCollector = createCollector;
+
+async function findWorkByCollector(req, res, next) {
+  const esm = await import('../collectorcollectorIdworksController.js');
+  esm.default(req, res, next);
+}
+module.exports.findWorkByCollector = findWorkByCollector;
+
+async function getCollectorById(req, res, next) {
+  const esm = await import('../collectoridController.js');
+  esm.getCollectorById(req, res, next);
+}
+async function updateCollectorAvatar(req, res, next) {
+  const esm = await import('../collectoridController.js');
+  esm.updateCollectorAvatar(req, res, next);
+}
+async function updateCollector(req, res, next) {
+  const esm = await import('../collectoridController.js');
+  esm.updateCollector(req, res, next);
+}
+module.exports.getCollectorById = getCollectorById;
+module.exports.updateCollectorAvatar = updateCollectorAvatar;
+module.exports.updateCollector = updateCollector;
+
+async function addSocialMedia(req, res, next) {
+  const esm = await import('../collectoridsocialmediaController.js');
+  esm.addSocialMedia(req, res, next);
+}
+async function deleteSocialMedia(req, res, next) {
+  const esm = await import('../collectoridsocialmediaController.js');
+  esm.deleteSocialMedia(req, res, next);
+}
+module.exports.addSocialMedia = addSocialMedia;
+module.exports.deleteSocialMedia = deleteSocialMedia;
+
+async function getETHRate(req, res, next) {
+  const esm = await import('../ethrateController.js');
+  esm.default(req, res, next);
+}
+module.exports.getETHRate = getETHRate;
+
+async function findWorkByGallery(req, res, next) {
+  const esm = await import('../gallerygalleryIdworksController.js');
+  esm.default(req, res, next);
+}
+module.exports.findWorkByGallery = findWorkByGallery;
+
+async function getGalleryById(req, res, next) {
+  const esm = await import('../galleryidController.js');
+  esm.default(req, res, next);
+}
+module.exports.getGalleryById = getGalleryById;
+
+async function findWorkByTag(req, res, next) {
+  const esm = await import('../tagstagworksController.js');
+  esm.default(req, res, next);
+}
+module.exports.findWorkByTag = findWorkByTag;
+
+async function getWOAById(req, res, next) {
+  const esm = await import('../workidController.js');
+  esm.default(req, res, next);
+}
+module.exports.getWOAById = getWOAById;
+
+async function likeWork(req, res, next) {
+  const esm = await import('../workidlikeController.js');
+  esm.likeWork(req, res, next);
+}
+async function unlikeWork(req, res, next) {
+  const esm = await import('../workidlikeController.js');
+  esm.unlikeWork(req, res, next);
+}
+module.exports.likeWork = likeWork;
+module.exports.unlikeWork = unlikeWork;

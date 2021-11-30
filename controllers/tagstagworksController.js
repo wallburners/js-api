@@ -1,7 +1,5 @@
-'use strict'
+function findWorkByTag(req, res) {
+  res.send({ message: 'Not implemented yet!' });
+}
 
-var vartagstagworksController = require('./tagstagworksControllerService');
-
-module.exports.findWorkByTag = function findWorkByTag(req, res, next) {
-  vartagstagworksController.findWorkByTag(req.swagger.params, res, next);
-};
+export default findWorkByTag;

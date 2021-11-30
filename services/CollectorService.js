@@ -1,15 +1,15 @@
-const sql = require('../utils/db');
-const logger = require('../utils/logger');
-const NotFoundError = require('../utils/NotFoundError');
-const TechnicalError = require('../utils/TechnicalError');
-const assetSvc = require('./AssetService');
-const sqlSnippet = require('./SQLSnippet');
+import sql from '../utils/db.js';
+import logger from '../utils/logger.js';
+import NotFoundError from '../utils/NotFoundError.js';
+import TechnicalError from '../utils/TechnicalError.js';
+import assetSvc from './AssetService.js';
+import sqlSnippet from './SQLSnippet.js';
 
 class CollectorInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
     this.img = assetSvc.collectorImg(oneRow.id);
-    this.eth_addr = `0x${oneRow.eth_addr.toString('hex')}`;
+    this.ethAddr = `0x${oneRow.eth_addr.toString('hex')}`;
     this.name = oneRow.name;
     this.email = oneRow.email;
     this.description = JSON.parse(oneRow.description);
@@ -38,29 +38,28 @@ async function getCollectorById(collectorId) {
   }
   return new CollectorInfo(rows[0]);
 }
-module.exports.getCollectorById = getCollectorById;
 
-module.exports.createCollector = async function createCollector(createParam) {
+async function createCollector(createParam) {
   const [rows] = await sql.query(
     'SELECT IFNULL(MAX(id), 0) + 1 id FROM collector',
   );
   const newId = rows[0].id;
   const [res] = await sql.query(
     `INSERT INTO collector (id, eth_addr, name, description, email)
-        VALUES (?, ${createParam.eth_addr}, ?, ?, ?)`,
+        VALUES (?, ${createParam.ethAddr}, ?, ?, ?)`,
     [
       newId, createParam.name, JSON.stringify(createParam.description),
       createParam.email,
     ],
   );
   if (res.affectedRows !== 1) {
-    throw new Error(`Unable to insert collector for ${createParam.eth_addr}`);
+    throw new Error(`Unable to insert collector for ${createParam.ethAddr}`);
   }
   const newCollectorInfo = await getCollectorById(newId);
   return newCollectorInfo;
-};
+}
 
-module.exports.updateCollector = async function updateCollector(id, param) {
+async function updateCollector(id, param) {
   const querySet = [];
   const queryParam = [];
   if (param.name) {
@@ -84,4 +83,6 @@ module.exports.updateCollector = async function updateCollector(id, param) {
   }
   const collectorInfo = await getCollectorById(id);
   return collectorInfo;
-};
+}
+
+export default { getCollectorById, createCollector, updateCollector };

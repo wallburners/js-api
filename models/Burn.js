@@ -1,6 +1,8 @@
 class Burn {
   constructor(row) {
-    this.id = `0x${row.nft_id.toString('hex')}`;
+    if (row.nft_id !== null) {
+      this.id = `0x${row.nft_id.toString('hex')}`;
+    }
     if (row.wei_price) {
       this.status = 'for-sale';
       this.price = row.wei_price;
@@ -13,4 +15,5 @@ class Burn {
     }
   }
 }
-module.exports.Burn = Burn;
+
+export default Burn;

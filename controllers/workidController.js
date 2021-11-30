@@ -1,9 +1,9 @@
-const NotFoundError = require('../utils/NotFoundError');
-const ln = require('../utils/LanguageNegotiator');
+import NotFoundError from '../utils/NotFoundError.js';
+import ln from '../utils/LanguageNegotiator.js';
 
-const artworkSvc = require('../services/ArtworkService');
+import artworkSvc from '../services/ArtworkService.js';
 
-module.exports.getWOAById = async function getWOAById(req, res) {
+async function getWOAById(req, res) {
   const id = req.swagger.params.id.value;
   try {
     const workInfo = await artworkSvc.getArtworkById(id);
@@ -20,4 +20,6 @@ module.exports.getWOAById = async function getWOAById(req, res) {
     }
     throw err;
   }
-};
+}
+
+export default getWOAById;

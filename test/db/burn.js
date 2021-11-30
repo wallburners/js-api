@@ -1,9 +1,10 @@
-const assert = require('assert');
-const burnSvc = require('../../services/BurnService');
-const sql = require('../../utils/db');
-const web3 = require('../../utils/web3');
+import assert from 'assert';
 
-const data = require('../helpers/data');
+import burnSvc from '../../services/BurnService.js';
+import sql from '../../utils/db.js';
+import web3 from '../../utils/web3.js';
+
+import data from '../helpers/data.js';
 
 describe('BurnService - sale', () => {
   it('sets owner', async () => {

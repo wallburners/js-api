@@ -1,11 +1,9 @@
-'use strict'
+function likeWork(req, res) {
+  res.send({ message: 'Not implemented yet!' });
+}
 
-var varworkidlikeController = require('./workidlikeControllerService');
+function unlikeWork(req, res) {
+  res.send({ message: 'Not implemented yet!' });
+}
 
-module.exports.likeWork = function likeWork(req, res, next) {
-  varworkidlikeController.likeWork(req.swagger.params, res, next);
-};
-
-module.exports.unlikeWork = function unlikeWork(req, res, next) {
-  varworkidlikeController.unlikeWork(req.swagger.params, res, next);
-};
+export { likeWork, unlikeWork };
