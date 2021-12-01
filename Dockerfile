@@ -16,5 +16,6 @@ COPY sample-assets/private/1 /app/sample-assets/private/1
 COPY sample-assets/private/4 /app/sample-assets/private/4
 RUN find /app/ -type f -exec chmod a-x {} \; 
 RUN npm install --legacy-peer-deps --production
+ENV NODE_OPTIONS=--openssl-legacy-provider
 
 ENTRYPOINT ["node", "index.js"]
