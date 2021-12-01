@@ -13,7 +13,6 @@ COPY controllers/ /app/controllers/
 COPY services/ /app/services/
 COPY utils/ /app/utils/
 COPY sample-assets/private/1 /app/sample-assets/private/1
-COPY sample-assets/private/4 /app/sample-assets/private/4
 RUN find /app/ -type f -exec chmod a-x {} \; 
 RUN npm install --legacy-peer-deps --production
 ENV NODE_OPTIONS=--openssl-legacy-provider
