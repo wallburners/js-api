@@ -12,6 +12,9 @@ describe('login and authorization headers', () => {
       let res = await fetch(`${testConf.server}/login`);
       assert.equal(res.status, 401);
       const authenticateHdr = res.headers.get('www-authenticate');
+      // Needed during dev. Not in prod.
+      const acExposeHdr = res.headers.get('access-control-expose-headers');
+      assert.strictEqual(acExposeHdr, 'WWW-Authenticate');
       const bearerStart = 'Bearer realm="wbr", challenge="';
       assert.ok(authenticateHdr.startsWith(bearerStart));
       const account = (await web3.eth.getAccounts())[0];
