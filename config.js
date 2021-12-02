@@ -27,6 +27,7 @@ if (process.env.BURN_OP_PRIVATE_KEY) {
 
 const dev = {
   rootURL: 'http://localhost:8080',
+  cors: true,
   db: {
     host: 'mysql',
     user: 'root',
@@ -53,6 +54,7 @@ const dev = {
 
 const prod = {
   rootURL: 'https://wallburners.art',
+  cors: process.env.CORS ? process.env.CORS : false,
   db: {
     host: process.env.DB_HOST ? process.env.DB_HOST : 'localhost',
     user: process.env.DB_USER ? process.env.DB_USER : 'wallburners',

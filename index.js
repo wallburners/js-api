@@ -6,10 +6,12 @@ import express from 'express';
 import bodyParser from 'body-parser';
 import jsyaml from 'js-yaml';
 import multer from 'multer';
+import cors from 'cors';
 
 import oasTools from 'oas-tools';
 
 import logger from './utils/logger.js';
+import config from './config.js';
 
 import './controllers/EventController.js';
 import wbrAuth from './controllers/AuthenticationController.js';
@@ -18,6 +20,12 @@ const app = express();
 const upload = multer();
 app.use(bodyParser.json({ strict: false }));
 app.use(upload.any());
+if (config.cors) {
+  app.use(cors({
+    origin: '*',
+    exposedHeaders: 'WWW-Authenticate',
+  }));
+}
 
 const serverPort = 8080;
 

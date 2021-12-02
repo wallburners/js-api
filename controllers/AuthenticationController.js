@@ -20,8 +20,6 @@ async function wbrAuth(req, secDef, token, next) {
         'WWW-Authenticate',
         `Bearer realm="wbr", challenge="${challenge}"`,
       );
-      //  Allow JS  browsers to get it during dev.
-      req.res.setHeader('Access-Control-Expose-Headers', 'WWW-Authenticate');
       next(req.res.status(401).send({ error: err }));
       return;
     }
@@ -36,8 +34,6 @@ async function wbrAuth(req, secDef, token, next) {
       'WWW-Authenticate',
       `Bearer realm="wbr", challenge="${challenge}"`,
     );
-    //  Allow JS  browsers to get it during dev.
-    req.res.setHeader('Access-Control-Expose-Headers', 'WWW-Authenticate');
     next(req.res.status(401).send({ error: 'strong authentication required' }));
     return;
   }
