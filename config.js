@@ -29,7 +29,7 @@ const dev = {
   rootURL: 'http://localhost:8080',
   cors: true,
   db: {
-    host: 'mysql',
+    host: 'localhost',
     user: 'root',
     password: '',
     name: 'wallburners',
@@ -44,6 +44,33 @@ const dev = {
     provider: 'ws://localhost:9545',
     WB_address: WBAddress,
     burn_op_private_key_hex: '0x1f29aec6411dbef3501667d0bb065cf93f5908953bb0e6dd16a0a7dcc6f222eb',
+  },
+  asset: {
+    // To get it from file: openssl asn1parse -in wb.priv.key -inform pem -dump
+    private_key_hex: 'aed7c8cf7cc6a7bd284aea15513f515ae109fa0d06fee689a469693b918a5d85',
+    folder: 'sample-assets',
+  },
+};
+
+const int = {
+  rootURL: 'http://34.65.132.136',
+  cors: true,
+  db: {
+    host: 'localhost',
+    user: 'wb',
+    password: 'wb',
+    name: 'wallburners',
+  },
+  auth: {
+    secret_b64: 'W0H5sl359fIuG4Kvy+OY2ScWp2tUzon8sHj4ZtJs1Ek=',
+  },
+  xfer: {
+    secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
+  },
+  eth: {
+    provider: 'wss://rinkeby.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+    WB_address: '0xf299Ce7B47BF2666e17e016cd38115Df6dBe0aAa',
+    burn_op_private_key_hex: '0x04dd9186899094df72e2fad034ef030bdb6380e953490686fd54ae03f97cb853',
   },
   asset: {
     // To get it from file: openssl asn1parse -in wb.priv.key -inform pem -dump
@@ -83,6 +110,7 @@ const prod = {
 const config = {
   dev,
   prod,
+  int,
 };
 
 export default config[env];

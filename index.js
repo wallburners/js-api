@@ -15,6 +15,7 @@ import config from './config.js';
 
 import './controllers/EventController.js';
 import wbrAuth from './controllers/AuthenticationController.js';
+import sendBurn from './controllers/CheatController.js';
 
 const app = express();
 const upload = multer();
@@ -25,6 +26,9 @@ if (config.cors) {
     origin: '*',
     exposedHeaders: 'WWW-Authenticate',
   }));
+}
+if (process.env.NODE_ENV !== 'prod') {
+  app.get('/cheat/sendburn/:wallet', sendBurn);
 }
 
 const serverPort = 8080;
