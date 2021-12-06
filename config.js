@@ -29,7 +29,7 @@ const dev = {
   rootURL: 'http://localhost:8080',
   cors: true,
   db: {
-    host: 'localhost',
+    host: 'mysql',
     user: 'root',
     password: '',
     name: 'wallburners',
@@ -56,7 +56,7 @@ const int = {
   rootURL: 'http://34.65.132.136',
   cors: true,
   db: {
-    host: 'localhost',
+    host: 'mysql',
     user: 'wb',
     password: 'wb',
     name: 'wallburners',

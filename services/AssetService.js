@@ -24,7 +24,6 @@ const ASSET_TYPE = {
 const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
 const VIDEO_FORMATS = ['mp4'];
 const CERTIFICATE_FORMATS = ['pdf'];
-const ASSET_FORMATS = IMG_FORMATS.concat(VIDEO_FORMATS, CERTIFICATE_FORMATS);
 
 async function setCollectorImg(collectorId, fileBuffer) {
   const input = sharp(fileBuffer);
@@ -61,14 +60,28 @@ function collectorImg(collectorId) {
   return `${config.rootURL}/img/collector/${collectorId}.jpg`;
 }
 
-async function setBurnAsset(editionId, type, name, fileStream) {
+async function setEditionAsset(
+  editionId,
+  name,
+  fileStream,
+  defaultAsset = false,
+) {
   const mainStream = await fileType.stream(fileStream);
   const { ext: format } = mainStream.fileType;
-  if (!ASSET_FORMATS.includes(format)) {
+  let type;
+  if (defaultAsset) {
+    if (!IMG_FORMATS.includes(format)) {
+      throw new UnsupportedFormatError('Only images for default asset.');
+    }
+    type = ASSET_TYPE.DEFAULT_IMG;
+  } else if (IMG_FORMATS.includes(format)) {
+    type = ASSET_TYPE.IMG;
+  } else if (VIDEO_FORMATS.includes(format)) {
+    type = ASSET_TYPE.VIDEO;
+  } else if (CERTIFICATE_FORMATS.includes(format)) {
+    type = ASSET_TYPE.CERTIFICATE;
+  } else {
     throw new UnsupportedFormatError(`${format} not supported for asset.`);
-  }
-  if (!Object.values(ASSET_TYPE).includes(type)) {
-    throw new TechnicalError(`Invalid asset type: ${type}`);
   }
   const nameWithExt = `${name}.${format}`;
   const privateDir = path.join(
@@ -223,7 +236,7 @@ export default {
   galleryImg,
   artistImg,
   collectorImg,
-  setBurnAsset,
+  setEditionAsset,
   getExclusiveContent,
   changeBurnDevice,
 };
