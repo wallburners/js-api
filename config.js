@@ -29,7 +29,7 @@ const dev = {
   rootURL: 'http://localhost:8080',
   cors: true,
   db: {
-    host: 'localhost',
+    host: 'mysql',
     user: 'root',
     password: '',
     name: 'wallburners',
