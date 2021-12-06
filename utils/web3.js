@@ -12,7 +12,13 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
   'Wallburners.json',
 )));
 
-const web3 = new Web3(Web3.givenProvider || config.eth.provider);
+const options = {
+  // Enable auto reconnection
+  reconnect: {
+    auto: true, delay: 5000, maxAttempts: 5, onTimeout: false,
+  },
+};
+const web3 = new Web3(config.eth.provider, options);
 web3.WBR = new web3.eth.Contract(Wallburners.abi, config.eth.WB_address);
 
 // Clean up if running in test context
