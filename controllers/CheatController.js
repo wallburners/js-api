@@ -28,15 +28,17 @@ web3.WBR = new web3.eth.Contract(Wallburners.abi, config.eth.WB_address);
 
 async function sendBurn(req, res) {
   try {
+    const editionId = req.query.edId ? req.query.edId : 2;
     const burnOp = web3.eth.accounts.privateKeyToAccount(
       config.eth.burn_op_private_key_hex,
     ).address;
     const account = web3.utils.toChecksumAddress(req.params.wallet);
     let [rows] = await sql.query(
-      'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
+      'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=?',
+      [editionId],
     );
     const newRank = rows[0].rank;
-    res.write(`New burn will have edition 2 and rank ${newRank}\n`);
+    res.write(`New burn will have edition ${editionId} and rank ${newRank}\n`);
     [rows] = await sql.query(
       `SELECT id FROM collector WHERE eth_addr=${account}`,
     );
@@ -49,9 +51,9 @@ async function sendBurn(req, res) {
         email: `${account}@wallburners.art`,
       });
     }
-    const mintInvocation = web3.WBR.methods.mint(2, newRank);
+    const mintInvocation = web3.WBR.methods.mint(editionId, newRank);
     let gasEstimate = await mintInvocation.estimateGas({ from: burnOp });
-    res.write(`Start minting 2/${newRank}\n`);
+    res.write(`Start minting ${editionId}/${newRank}\n`);
     const mintTx = await mintInvocation.send({
       from: burnOp,
       gas: gasEstimate,
@@ -64,9 +66,9 @@ async function sendBurn(req, res) {
     }
     res.write('Minting done !\n');
     const tokenId = web3.utils.padLeft(
-      web3.utils.numberToHex(2 * 2 ** 32 + parseInt(newRank, 10)), 64,
+      web3.utils.numberToHex(editionId * 2 ** 32 + parseInt(newRank, 10)), 64,
     );
-    res.write(`Start transfer of 2/${newRank}=${tokenId} to ${account}\n`);
+    res.write(`Transfering ${editionId}/${newRank}=${tokenId} to ${account}\n`);
     const xferInvocation = web3.WBR.methods.transferFrom(
       burnOp, account, tokenId,
     );
