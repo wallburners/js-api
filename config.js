@@ -56,7 +56,7 @@ const int = {
   rootURL: 'http://34.65.132.136',
   cors: true,
   db: {
-    host: 'localhost',
+    host: 'mysql',
     user: 'wb',
     password: 'wb',
     name: 'wallburners',
