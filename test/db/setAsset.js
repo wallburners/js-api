@@ -21,11 +21,11 @@ describe('AssetService', () => {
 
   it('set default image', async () => {
     const src = path.join(config.asset.folder, 'private/1', 'balloon.jpg');
-    await assetSvc.setBurnAsset(
+    await assetSvc.setEditionAsset(
       4,
-      assetSvc.ASSET_TYPE.DEFAULT_IMG,
       'balloon',
       fs.createReadStream(src),
+      true,
     );
     const sourceFileHash = await hashfile(src);
     const clearAsset = path.join(config.asset.folder, 'private/4/balloon.jpg');
@@ -47,9 +47,8 @@ describe('AssetService', () => {
 
   it('set video', async () => {
     const src = path.join(config.asset.folder, 'private/1/shred-balloon.mp4');
-    await assetSvc.setBurnAsset(
+    await assetSvc.setEditionAsset(
       4,
-      assetSvc.ASSET_TYPE.VIDEO,
       'shred-balloon',
       fs.createReadStream(src),
     );
