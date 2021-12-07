@@ -3,6 +3,7 @@ import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
 import assetSvc from './AssetService.js';
+import idSvc from './IDService.js';
 import sqlSnippet from './SQLSnippet.js';
 
 class CollectorInfo {
@@ -39,11 +40,23 @@ async function getCollectorById(collectorId) {
   return new CollectorInfo(rows[0]);
 }
 
-async function createCollector(createParam) {
+async function getCollectorIdByWallet(ethAddr) {
   const [rows] = await sql.query(
-    'SELECT IFNULL(MAX(id), 0) + 1 id FROM collector',
+    `SELECT id FROM collector WHERE eth_addr = ${ethAddr}`,
   );
-  const newId = rows[0].id;
+  if (rows.length === 0) {
+    const msg = `No collector found for ${ethAddr}`;
+    logger.debug(msg);
+    throw new NotFoundError(msg);
+  }
+  if (rows.length > 1) {
+    logger.error(`Too many collectors for ${ethAddr}. Using first one.`);
+  }
+  return rows[0].id;
+}
+
+async function createCollector(createParam) {
+  const newId = await idSvc.getId('collector');
   const [res] = await sql.query(
     `INSERT INTO collector (id, eth_addr, name, description, email)
         VALUES (?, ${createParam.ethAddr}, ?, ?, ?)`,
@@ -85,4 +98,9 @@ async function updateCollector(id, param) {
   return collectorInfo;
 }
 
-export default { getCollectorById, createCollector, updateCollector };
+export default {
+  getCollectorById,
+  getCollectorIdByWallet,
+  createCollector,
+  updateCollector,
+};

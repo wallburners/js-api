@@ -57,7 +57,7 @@ describe('Collector', () => {
       assert.strictEqual(res.status, 200);
       const body = await res.json();
       assert.strictEqual(body.id, id);
-      assert.strictEqual(body.email, `anon${id}@wallburners.art`);
+      assert.strictEqual(body.email, `${account}@wallburners.art`);
     });
   });
 

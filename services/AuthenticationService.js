@@ -2,10 +2,11 @@ import crypto from 'crypto';
 
 import config from '../config.js';
 import logger from '../utils/logger.js';
-import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 
-import TechnicalError from '../utils/TechnicalError.js';
+import NotFoundError from '../utils/NotFoundError.js';
+
+import collectorSvc from './CollectorService.js';
 
 const ALGORITHM = 'aes-256-ctr';
 const AUTH_SECRET = Buffer.from(config.auth.secret_b64, 'base64');
@@ -59,18 +60,15 @@ async function getAuthentication(authHeader) {
   const challenge = `${b64iv}.${b64encrypted}`;
   const signingAccount = web3.eth.accounts.recover(challenge, sign);
   logger.debug(`authentication challenge signed by: ${signingAccount}`);
-  const [rows] = await sql.query(
-    `SELECT id FROM collector WHERE eth_addr = ${signingAccount}`,
-  );
-  if (rows.length === 0) {
-    logger.debug(`No collector found for ${signingAccount}`);
-    return { address: signingAccount, level };
-  }
-  if (rows.length !== 1) {
-    throw new TechnicalError();
-  } else {
-    logger.debug(`Found collector ${rows[0].id} for ${signingAccount}`);
-    return { address: signingAccount, id: rows[0].id, level };
+  try {
+    const collId = await collectorSvc.getCollectorIdByWallet(signingAccount);
+    logger.debug(`Found collector ${collId} for ${signingAccount}`);
+    return { address: signingAccount, id: collId, level };
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return { address: signingAccount, level };
+    }
+    throw err;
   }
 }
 
