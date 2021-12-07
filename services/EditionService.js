@@ -8,9 +8,11 @@ async function createEdition(createParam) {
   const newId = await idSvc.getId('edition');
   logger.debug(`Creating edition with id ${newId}`);
   const [res] = await sql.query(
-    `INSERT INTO edition (id, artwork_id, description)
-        VALUES (?, ?, ?)`,
-    [newId, createParam.artworkId, JSON.stringify(createParam.description)],
+    `INSERT INTO edition (id, artwork_id, name, description)
+        VALUES (?, ?, ?, ?)`,
+    [newId, createParam.artworkId,
+      createParam.name, JSON.stringify(createParam.description),
+    ],
   );
   if (res.affectedRows !== 1) {
     throw new TechnicalError(

@@ -21,7 +21,7 @@ describe('Edition tests', async () => {
     );
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].artwork_id, 2);
-    // assert.strictEqual(rows[0].name, 'Another edition');
+    assert.strictEqual(rows[0].name, 'Another edition');
     const desc = JSON.parse(rows[0].description);
     assert.strictEqual(desc.fr, 'Edition en français');
     assert.strictEqual(desc.en, 'English edition');
