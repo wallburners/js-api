@@ -66,7 +66,9 @@ async function createCollector(createParam) {
     ],
   );
   if (res.affectedRows !== 1) {
-    throw new Error(`Unable to insert collector for ${createParam.ethAddr}`);
+    throw new TechnicalError(
+      `Unable to insert collector for ${createParam.ethAddr}`,
+    );
   }
   const newCollectorInfo = await getCollectorById(newId);
   return newCollectorInfo;
