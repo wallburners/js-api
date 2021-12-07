@@ -2,6 +2,7 @@ import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 
+import Burn from '../models/Burn.js';
 import collectorSvc from '../services/CollectorService.js';
 
 async function createOrUpdateBurn(tokenId, editionId, rank, collectorId) {
@@ -27,8 +28,7 @@ async function createOrUpdateBurn(tokenId, editionId, rank, collectorId) {
 }
 
 async function syncBurn(tokenId, ownerId) {
-  const rank = parseInt(tokenId.slice(-8), 16);
-  const editionId = parseInt(tokenId.slice(2, -8), 16);
+  const { editionId, rank } = Burn.fromBurnId(tokenId);
   logger.debug(`Sync burn ${editionId}/${rank}=${tokenId}@${ownerId}`);
   const [rows] = await sql.query(
     `SELECT id FROM collector WHERE eth_addr = ${ownerId}`,
@@ -50,9 +50,9 @@ async function syncBurn(tokenId, ownerId) {
 }
 
 async function syncTokenByIndex(idx) {
-  const tokenId = web3.utils.padLeft(web3.utils.numberToHex(
+  const tokenId = Burn.toBurnId(
     await web3.WBR.methods.tokenByIndex(idx).call(),
-  ), 64);
+  );
   const owner = await web3.WBR.methods.ownerOf(tokenId).call();
   logger.debug(`${idx} : ${tokenId} owned by ${owner}`);
   await syncBurn(tokenId, owner);
@@ -60,11 +60,10 @@ async function syncTokenByIndex(idx) {
 
 (async () => {
   const tokenCount = await web3.WBR.methods.totalSupply().call();
-  const oneSync = new Array(tokenCount);
   for (let i = 0; i < tokenCount; i++) {
-    oneSync[i] = syncTokenByIndex(i);
+    // eslint-disable-next-line no-await-in-loop
+    await syncTokenByIndex(i);
   }
-  await Promise.all(oneSync);
   sql.end();
   web3.currentProvider.disconnect();
 })(process.argv);
