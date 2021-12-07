@@ -32,7 +32,7 @@ async function uploadFile(editionId, fileName, defaultAsset) {
   const editionId = await editionSvc.createEdition({
     artworkId: parseInt(argv[2], 10),
     name: argv[3],
-    description: JSON.stringify({ fr: argv[4], en: argv[5] }),
+    description: { fr: argv[4], en: argv[5] },
   });
   logger.info(`Successfully created edition ${editionId}`);
   logger.info('Setting images.');

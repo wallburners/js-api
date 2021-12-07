@@ -1,19 +1,12 @@
+import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import TechnicalError from '../utils/TechnicalError.js';
 
-async function getId(tableName) {
-  const [rows] = await sql.query(
-    `SELECT IFNULL(MAX(id), 0) + 1 id FROM ${tableName}`,
-  );
-  // type is BIGINT which does not fint into a Number.
-  if (tableName === 'edition') {
-    return rows[0].id.toString();
-  }
-  return parseInt(rows[0].id, 10);
-}
+import idSvc from './IDService.js';
 
 async function createEdition(createParam) {
-  const newId = await getId('edition');
+  const newId = await idSvc.getId('edition');
+  logger.debug(`Creating edition with id ${newId}`);
   const [res] = await sql.query(
     `INSERT INTO edition (id, artwork_id, description)
         VALUES (?, ?, ?)`,
