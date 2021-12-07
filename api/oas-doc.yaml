@@ -982,6 +982,18 @@ paths:
                   signature:
                     type: string
                     pattern: '^0x[A-Fa-f0-9]{130}$'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: No valid Authentication header provided
+        '404':
+          description: No burn found
+        '409':
+          description: This burn is not for sale
   '/burntransfer/{id}':
     get:
       summary: |

@@ -76,6 +76,42 @@ describe('Purchase a burn', () => {
     assert.strictEqual(rows[0].wei_price, null);
   });
 
+  it('buy a burn not on sale', async () => {
+    const buyer = (await web3.eth.getAccounts())[1];
+    await ensureWalletCollector(buyer);
+    const [rows] = await sql.query(
+      'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
+    );
+    assert.strictEqual(rows.length, 1);
+    const newRank = rows[0].rank;
+    let [res] = await sql.query(
+      'INSERT INTO burn (edition_id, rank) VALUES (2, ?)',
+      [newRank],
+    );
+    assert.strictEqual(res.affectedRows, 1);
+
+    const { authHeader } = await login(buyer);
+    res = await fetch(
+      `${testConfig.server}/burn/2/${newRank}/purchasetoken`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 409);
+    const body = await res.json();
+    assert.strictEqual(body.message, `Burn 2/${newRank} is not for sale.`);
+  });
+
+  it('buy a non-existing burn', async () => {
+    const buyer = (await web3.eth.getAccounts())[1];
+    const { authHeader } = await login(buyer);
+    const res = await fetch(
+      `${testConfig.server}/burn/2/404/purchasetoken`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 404);
+    const body = await res.json();
+    assert.strictEqual(body.message, 'No burn for 2/404');
+  });
+
   it('put a burn on sale and buy it without minting', async () => {
     const contractOwner = (await web3.eth.getAccounts())[0];
     const buyer = (await web3.eth.getAccounts())[1];
