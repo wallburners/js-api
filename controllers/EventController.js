@@ -4,14 +4,11 @@ import web3 from '../utils/web3.js';
 import TechnicalError from '../utils/TechnicalError.js';
 
 import burnSvc from '../services/BurnService.js';
-
-function toBurnId(tokenId) {
-  return web3.utils.padLeft(web3.utils.numberToHex(tokenId), 64);
-}
+import Burn from '../models/Burn.js';
 
 async function handleTransfer(evt) {
-  const burnId = toBurnId(evt.tokenId);
-  logger.info(`Handling ${burnId} move ${evt.from} -> ${evt.to}`);
+  const burnId = Burn.toBurnId(evt.tokenId);
+  logger.info(`Handling ${evt.tokenId}/${burnId} mv ${evt.from} -> ${evt.to}`);
   try {
     await burnSvc.setOwner(burnId, evt.to);
   } catch (err) {
@@ -21,13 +18,8 @@ async function handleTransfer(evt) {
 }
 
 async function handleMint(evt) {
-  const burnId = toBurnId(evt.tokenId);
-  const editionId = parseInt(evt.editionId.toString(), 10);
-  if (Number.isNaN(editionId)) {
-    const msg = `Invalid editionId on mint : ${evt.editionId}`;
-    logger.error(msg);
-    throw new TechnicalError(msg);
-  }
+  const burnId = Burn.toBurnId(evt.tokenId);
+  const editionId = evt.editionId.toString();
   const rank = parseInt(evt.rank.toString(), 10);
   if (Number.isNaN(rank)) {
     const msg = `Invalid rank on mint : ${evt.rank}`;

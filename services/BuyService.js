@@ -4,6 +4,7 @@ import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
+import Burn from '../models/Burn.js';
 
 class NotForSaleError extends Error {}
 
@@ -59,10 +60,7 @@ async function purchaseToken(editionId, rank) {
   if (price === null) {
     throw new NotForSaleError(`Burn ${editionId}/${rank} is not for sale.`);
   }
-  const tokenId = web3.utils.padLeft(
-    web3.utils.numberToHex(editionId * 2 ** 32 + rank),
-    64,
-  );
+  const tokenId = Burn.toBurnId(editionId, rank);
   let owner;
   if (rows[0].nft_id === null) {
     logger.info(`Selling non-minted burn : ${editionId}/${rank}`);

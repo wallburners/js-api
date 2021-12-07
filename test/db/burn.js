@@ -2,7 +2,8 @@ import assert from 'assert';
 
 import burnSvc from '../../services/BurnService.js';
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
+
+import Burn from '../../models/Burn.js';
 
 import data from '../helpers/data.js';
 
@@ -45,8 +46,8 @@ describe('BurnService - sale', () => {
 
 describe('BurnService - create', () => {
   it('creates entry in mint', async () => {
-    const rnd = 1e9 + Math.floor(Math.random() * 1000);
-    const randomMintId = web3.utils.padLeft(web3.utils.numberToHex(rnd), 64);
+    const rnd = Math.floor(Math.random() * 1000);
+    const randomMintId = Burn.toBurnId(1e3, rnd);
     await burnSvc.createOrUpdateBurn(randomMintId, 2, rnd);
     const artwork = await burnSvc.getBurnInfo(2, rnd);
     assert.strictEqual(artwork.editions[0].burns[0].id, randomMintId);

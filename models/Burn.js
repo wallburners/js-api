@@ -1,7 +1,12 @@
+import BN from 'bn.js';
+
+import TechnicalError from '../utils/TechnicalError.js';
+import web3 from '../utils/web3.js';
+
 class Burn {
   constructor(row) {
     if (row.nft_id !== null) {
-      this.id = `0x${row.nft_id.toString('hex')}`;
+      this.id = this.constructor.toBurnId(row.nft_id);
     }
     if (row.wei_price) {
       this.status = 'for-sale';
@@ -13,6 +18,49 @@ class Burn {
     if (row.collector !== null) {
       [this.collector] = JSON.parse(row.collector);
     }
+  }
+
+  static toBurnId(o1, o2) {
+    if (o2 !== undefined) {
+      //  Two numbers : editionId and rank.
+      const rank = parseInt(o2, 10);
+      const editionId = new BN(o1);
+      const tokenId = editionId.iushln(32).addn(rank);
+      return web3.utils.padLeft(web3.utils.numberToHex(tokenId), 64);
+    }
+    if (typeof o1 === 'number') {
+      return web3.utils.padLeft(web3.utils.numberToHex(o1), 64);
+    }
+    if (o1 instanceof Buffer) {
+      return web3.utils.padLeft(web3.utils.toHex(o1), 64);
+    }
+    if (typeof o1 === 'string') {
+      if (o1.match(/^0x[0-9a-fA-F]*$/)) {
+        return web3.utils.padLeft(o1, 64);
+      }
+      if (o1.match(/^[0-9]*$/)) {
+        return web3.utils.padLeft(web3.utils.numberToHex(o1), 64);
+      }
+    }
+    throw new TechnicalError(
+      `Cannot convert ${o1}/${o2} (${typeof o1}/${typeof o2}) to BurnId`,
+    );
+  }
+
+  static fromBurnId(o) {
+    if (typeof o === 'number') {
+      // eslint-disable-next-line no-bitwise
+      return { editionId: (o << 32).toString(), rank: o & 0xffffffff };
+    }
+    if (typeof o === 'string') {
+      if (o.match(/^0x[0-9a-fA-F]*$/)) {
+        return {
+          editionId: web3.utils.hexToNumberString(o.slice(0, -8)),
+          rank: parseInt(o.slice(-8), 16),
+        };
+      }
+    }
+    throw new TechnicalError(`Cannot interpret ${o} (${typeof o}) as BurnId`);
   }
 }
 

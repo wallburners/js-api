@@ -8,6 +8,7 @@ import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import config from '../config.js';
 import collectorSvc from '../services/CollectorService.js';
+import Burn from '../models/Burn.js';
 
 const mnemonicPhrase = 'tip carry zebra fury fitness reason hamster squeeze clerk comic idea change';
 const provider = new HDWalletProvider({
@@ -65,9 +66,7 @@ async function sendBurn(req, res) {
       receipt = await web3.eth.getTransactionReceipt(mintTx.transactionHash);
     }
     res.write('Minting done !\n');
-    const tokenId = web3.utils.padLeft(
-      web3.utils.numberToHex(editionId * 2 ** 32 + parseInt(newRank, 10)), 64,
-    );
+    const tokenId = Burn.toBurnId(editionId, parseInt(newRank, 10));
     res.write(`Transfering ${editionId}/${newRank}=${tokenId} to ${account}\n`);
     const xferInvocation = web3.WBR.methods.transferFrom(
       burnOp, account, tokenId,
