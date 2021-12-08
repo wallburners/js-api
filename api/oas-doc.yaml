@@ -1031,7 +1031,6 @@ paths:
             application/json:
               schema:
                 allOf:
-                  - $ref: '#/components/schemas/AssetStatus'
                   - type: object
                     properties:
                       hostnonce:

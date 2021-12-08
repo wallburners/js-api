@@ -26,6 +26,7 @@ describe('Call Transfer then host', () => {
     assert.strictEqual(res.status, 200);
     let body = await res.json();
     assert.ok(body.hostnonce.startsWith('0x'));
+    assert.strictEqual(body.status, undefined);
     const nonce = body.hostnonce;
     const signed = await web3.eth.sign(nonce, account);
     const ecdh = crypto.createECDH('secp256k1');
