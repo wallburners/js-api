@@ -1,3 +1,5 @@
+import NotFoundError from '../utils/NotFoundError.js';
+
 import burnSvc from '../services/BurnService.js';
 
 async function putOnSale(req, res) {
@@ -5,8 +7,18 @@ async function putOnSale(req, res) {
   const rank = parseInt(req.swagger.params.rank.value, 10);
   const { price } = req.swagger.params.body.value;
   const userId = req.authInfo.id;
-  const newPrice = await burnSvc.onSale(edId, rank, price, userId);
-  res.send({ price: newPrice });
+  try {
+    const newPrice = await burnSvc.onSale(edId, rank, price, userId);
+    res.send({ price: newPrice });
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      res.status(404).send([{ message: err.message }]);
+    } else if (err instanceof burnSvc.NotOwnerError) {
+      res.status(403).send([{ message: 'Only owner can put on sale' }]);
+    } else {
+      res.status(500).send([{ message: err.message }]);
+    }
+  }
 }
 
 export default putOnSale;

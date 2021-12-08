@@ -2,7 +2,6 @@ import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
-import TechnicalError from '../utils/TechnicalError.js';
 
 import { Artwork } from '../models/Artwork.js';
 import Edition from '../models/Edition.js';
@@ -66,7 +65,7 @@ async function setOwner(burnId, ownerAddr) {
                          wei_price=NULL
                      WHERE nft_id=${burnId}`;
   logger.debug(`Setting burn owner with ${queryBurn}`);
-  const [res] = await sql.query(queryBurn);
+  await sql.query(queryBurn);
 }
 
 async function createOrUpdateBurn(burnId, editionId, rank) {
@@ -94,7 +93,7 @@ async function setPrice(editionId, rank, salePrice) {
   const query = 'UPDATE burn SET wei_price=? WHERE edition_id=? AND rank=?';
   logger.debug(`Setting burn price with ${query}
                 and values : ${salePrice}, ${editionId}, ${rank}`);
-  const [res] = await sql.query(query, [salePrice, editionId, rank]);
+  await sql.query(query, [salePrice, editionId, rank]);
 }
 
 async function onSale(editionId, rank, salePrice, userId) {

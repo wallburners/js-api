@@ -36,11 +36,11 @@ describe('BurnService - sale', () => {
     await burnSvc.setOwner(data.banksyBurn, data.founderAccount);
     await burnSvc.onSale(data.banksyEdition, data.banksyRank, 3000000000000, 1);
     await burnSvc.onSale(data.banksyEdition, data.banksyRank, 3000000000000, 1);
-    let balloonArtwork = await burnSvc.getBurnInfo(
+    const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
     );
-    let burnBalloon = balloonArtwork.editions[0].burns[0];
+    const burnBalloon = balloonArtwork.editions[0].burns[0];
     assert.strictEqual(burnBalloon.status, 'for-sale');
     assert.strictEqual(burnBalloon.price, '3000000000000');
     await burnSvc.stopSale(data.banksyEdition, data.banksyRank, 1);
