@@ -4,7 +4,7 @@ import buySvc from '../services/BuyService.js';
 
 async function purchaseToken(req, res) {
   if (req.authInfo && req.authInfo.id === undefined) {
-    res.status(403).send({ message: 'No user for this wallet' });
+    res.status(403).send([{ message: 'No user for this wallet' }]);
   } else {
     const edId = req.swagger.params.editionId.value;
     const rank = parseInt(req.swagger.params.rank.value, 10);
@@ -14,11 +14,11 @@ async function purchaseToken(req, res) {
       return;
     } catch (err) {
       if (err instanceof NotFoundError) {
-        res.status(404).send({ message: err.message });
+        res.status(404).send([{ message: err.message }]);
       } else if (err instanceof buySvc.NotForSaleError) {
-        res.status(409).send({ message: err.message });
+        res.status(409).send([{ message: err.message }]);
       } else {
-        res.status(500).send({ message: err.message });
+        res.status(500).send([{ message: err.message }]);
       }
     }
   }

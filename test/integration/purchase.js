@@ -97,7 +97,7 @@ describe('Purchase a burn', () => {
     );
     assert.strictEqual(res.status, 409);
     const body = await res.json();
-    assert.strictEqual(body.message, `Burn 2/${newRank} is not for sale.`);
+    assert.strictEqual(body[0].message, `Burn 2/${newRank} is not for sale.`);
   });
 
   it('buy a non-existing burn', async () => {
@@ -109,7 +109,7 @@ describe('Purchase a burn', () => {
     );
     assert.strictEqual(res.status, 404);
     const body = await res.json();
-    assert.strictEqual(body.message, 'No burn for 2/404');
+    assert.strictEqual(body[0].message, 'No burn for 2/404');
   });
 
   it('put a burn on sale and buy it without minting', async () => {

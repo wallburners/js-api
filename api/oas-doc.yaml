@@ -981,10 +981,22 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           description: No valid Authentication header provided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: No burn found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
           description: This burn is not for sale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/burntransfer/{id}':
     get:
       summary: |
