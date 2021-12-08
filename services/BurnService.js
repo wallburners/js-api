@@ -67,9 +67,6 @@ async function setOwner(burnId, ownerAddr) {
                      WHERE nft_id=${burnId}`;
   logger.debug(`Setting burn owner with ${queryBurn}`);
   const [res] = await sql.query(queryBurn);
-  if (res.changedRows !== 1) {
-    throw new TechnicalError(`Cannot set owner ${ownerAddr} for ${burnId}`);
-  }
 }
 
 async function createOrUpdateBurn(burnId, editionId, rank) {
@@ -98,11 +95,6 @@ async function setPrice(editionId, rank, salePrice) {
   logger.debug(`Setting burn price with ${query}
                 and values : ${salePrice}, ${editionId}, ${rank}`);
   const [res] = await sql.query(query, [salePrice, editionId, rank]);
-  if (res.changedRows !== 1) {
-    throw new TechnicalError(
-      `Cannot set price ${salePrice} for ${editionId}/${rank}`,
-    );
-  }
 }
 
 async function onSale(editionId, rank, salePrice, userId) {

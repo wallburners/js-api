@@ -19,6 +19,37 @@ describe('BurnService - sale', () => {
                      WHERE nft_id=${data.banksyBurn}`);
   });
 
+  it('sets owner twice', async () => {
+    await burnSvc.setOwner(data.banksyBurn, data.founderAccount);
+    await burnSvc.setOwner(data.banksyBurn, data.founderAccount);
+    const balloonArtwork = await burnSvc.getBurnInfo(
+      data.banksyEdition,
+      data.banksyRank,
+    );
+    assert.strictEqual(balloonArtwork.editions[0].burns[0].collector.id, 1);
+    await sql.query(`UPDATE burn SET owner_id=NULL
+                     WHERE nft_id=${data.banksyBurn}`);
+  });
+
+  it('put on sale twice at same price', async () => {
+    //  Must be owner to put on sale and stop sale
+    await burnSvc.setOwner(data.banksyBurn, data.founderAccount);
+    await burnSvc.onSale(data.banksyEdition, data.banksyRank, 3000000000000, 1);
+    await burnSvc.onSale(data.banksyEdition, data.banksyRank, 3000000000000, 1);
+    let balloonArtwork = await burnSvc.getBurnInfo(
+      data.banksyEdition,
+      data.banksyRank,
+    );
+    let burnBalloon = balloonArtwork.editions[0].burns[0];
+    assert.strictEqual(burnBalloon.status, 'for-sale');
+    assert.strictEqual(burnBalloon.price, '3000000000000');
+    await burnSvc.stopSale(data.banksyEdition, data.banksyRank, 1);
+    // Put is back to original value
+    await burnSvc.onSale(data.banksyEdition, data.banksyRank, 2000000000000, 1);
+    await sql.query(`UPDATE burn SET owner_id=NULL
+                     WHERE nft_id=${data.banksyBurn}`);
+  });
+
   it('put on sale and stops', async () => {
     //  Must be owner to put on sale and stop sale
     await burnSvc.setOwner(data.banksyBurn, data.founderAccount);
