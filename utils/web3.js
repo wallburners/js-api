@@ -18,7 +18,9 @@ const options = {
     auto: true, delay: 5000, maxAttempts: 5, onTimeout: false,
   },
 };
-const web3 = new Web3(config.eth.provider, options);
+
+const wsP = new Web3.providers.WebsocketProvider(config.eth.provider, options);
+const web3 = new Web3(wsP);
 web3.WBR = new web3.eth.Contract(Wallburners.abi, config.eth.WB_address);
 
 // Clean up if running in test context
