@@ -18,7 +18,12 @@ describe('Call Transfer then host', () => {
       `UPDATE burn SET public_key=NULL WHERE nft_id=${data.banksyBurn}`,
     );
     const account = (await web3.eth.getAccounts())[0];
-    const { authHeader } = await login(account);
+    const { id, authHeader } = await login(account);
+    // Collector 1 is not always in dev blockchain, so we force it temporarily
+    await sql.query(
+      `UPDATE burn SET owner_id=? WHERE nft_id=${data.banksyBurn}`,
+      [id],
+    );
     let res = await fetch(
       `${testConfig.server}/burntransfer/${data.banksyBurn}`,
       { method: 'put', headers: { Authorization: authHeader } },
@@ -87,5 +92,9 @@ describe('Call Transfer then host', () => {
         assert.match(content.url, /.*shred-balloon.mp4$/);
       }
     });
+    // Put stuff back in place
+    await sql.query(
+      `UPDATE burn SET owner_id=NULL WHERE nft_id=${data.banksyBurn}`,
+    );
   });
 });
