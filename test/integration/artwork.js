@@ -4,12 +4,20 @@ import assert from 'assert';
 import testConf from '../config.js';
 
 describe('Artwork', () => {
-  describe('Get public info', () => {
-    it('gets info for Banksy artwork wihtout being logged', async () => {
-      const response = await fetch(`${testConf.server}/work/1`);
-      const data = await response.json();
-      assert.strictEqual(response.ok, true);
-      assert.strictEqual(data.name, 'Girl with Balloon');
-    });
+  it('gets info for Banksy artwork wihtout being logged', async () => {
+    const response = await fetch(`${testConf.server}/work/1`);
+    const data = await response.json();
+    assert.strictEqual(response.ok, true);
+    assert.strictEqual(data.name, 'Girl with Balloon');
+  });
+
+  it('gets info for sold out artwork', async () => {
+    const response = await fetch(`${testConf.server}/work/2`);
+    const artwork = await response.json();
+    assert.strictEqual(response.ok, true);
+    //  Always last because we keep adding burns to edition 2.
+    const edition = artwork.editions.at(-1);
+    assert.strictEqual(edition.id, '3');
+    assert.strictEqual(edition.left, 0);
   });
 });
