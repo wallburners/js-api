@@ -76,6 +76,18 @@ async function createOrUpdateBurn(burnId, editionId, rank) {
   await sql.query(query, [editionId, rank]);
 }
 
+async function getOwner(burnId) {
+  const query = `SELECT owner_id FROM burn WHERE nft_id=${burnId}`;
+  logger.debug(`Getting burn owner with ${query}`);
+  const [rows] = await sql.query(query);
+  if (rows.length === 0) {
+    throw new NotFoundError(`No burn found for ${burnId}`);
+  } else if (rows.length !== 1) {
+    logger.error(`Found too many burns for ${burnId}. Using first`);
+  }
+  return rows[0].owner_id;
+}
+
 async function getOwnerAndPrice(editionId, rank) {
   const query = `SELECT owner_id, wei_price
                  FROM burn WHERE edition_id=? AND rank=?`;
@@ -122,6 +134,7 @@ export default {
   NotOnSaleError,
   getBurnInfo,
   setOwner,
+  getOwner,
   createOrUpdateBurn,
   stopSale,
   onSale,

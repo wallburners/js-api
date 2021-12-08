@@ -6,7 +6,10 @@ import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 
+import NotFoundError from '../utils/NotFoundError.js';
+
 import assetSvc from './AssetService.js';
+import burnSvc from './BurnService.js';
 
 const nonceAlgorithm = 'aes-256-ctr';
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
@@ -21,19 +24,32 @@ class TransferExpiredError extends Error {}
  */
 class WrongNonceError extends Error {}
 
+class NotOwnerError extends Error {}
+
 async function transferStatus(burnId) {
   const [rows] = await sql.query(
     `SELECT encryption_status, public_key FROM burn WHERE nft_id = ${burnId}`,
   );
+  if (rows.length === 0) {
+    throw new NotFoundError(`No burn for ${burnId}`);
+  }
+  if (rows.length > 1) {
+    logger.error(`Too many rows (${rows.length}) for ${burnId}. Using first`);
+  }
   const encStatus = rows[0].encryption_status;
   const hasKey = rows[0].public_key !== undefined;
   if (!hasKey) {
     return 'keys-not-provided';
   }
-  return encStatus ? 'accessible' : 'encryption-in-progress';
+  return encStatus === null ? 'accessible' : 'encryption-in-progress';
 }
 
-async function initTransfer(burnId) {
+async function initTransfer(burnId, userId) {
+  const ownerId = await burnSvc.getOwner(burnId);
+  logger.debug(`Does ${userId} owns ${burnId} ? ${ownerId} does.`);
+  if (ownerId !== userId) {
+    throw new NotOwnerError(`${userId} does not own ${burnId}`);
+  }
   const iv = crypto.randomBytes(16);
   logger.debug(`iv: ${iv.toString('hex')}`);
   const cipher = crypto.createCipheriv(nonceAlgorithm, XFER_SECRET, iv);
@@ -78,4 +94,9 @@ async function host(burnId, signednonce, publicKey) {
   return 'encryption-in-progress';
 }
 
-export default { initTransfer, transferStatus, host };
+export default {
+  initTransfer,
+  transferStatus,
+  host,
+  NotOwnerError,
+};

@@ -1016,12 +1016,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetStatus'
-        '401':
-          description: No valid Authentication header provided
-        '403':
-          description: You do not own this burn
         '404':
           description: No burn with this ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     put:
       summary: >
         Initiates a transfer. The user must be the owner of the burn. to call
@@ -1057,19 +1057,25 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: |
-                      Additional debug info about which param is wrong
+                $ref: '#/components/schemas/Error'
         '401':
           description: No valid Authentication header provided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: You do not own this burn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: No burn with this ID.
-        '409':
-          description: |
-            This burn cannot be transferred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /ethrate:
     get:
       summary: Current ETH exchange rate.

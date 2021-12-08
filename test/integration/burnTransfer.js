@@ -1,0 +1,46 @@
+import assert from 'assert';
+import fetch from 'node-fetch';
+
+import web3 from '../../utils/web3.js';
+
+import data from '../helpers/data.js';
+import login from '../helpers/login.js';
+import testConfig from '../config.js';
+
+describe('Burn Transfer', () => {
+  it('get status', async () => {
+    const res = await fetch(
+      `${testConfig.server}/burntransfer/${data.banksyBurn}`,
+    );
+    assert.strictEqual(res.status, 200);
+    const encStatus = (await res.json()).status;
+    assert.strictEqual(encStatus, 'accessible');
+  });
+
+  it('burn not found', async () => {
+    const res = await fetch(
+      `${testConfig.server}/burntransfer/0x1111111111111111111111111111111111111111111111111111111111111111`,
+    );
+    assert.strictEqual(res.status, 404);
+  });
+
+  it('cannot init transfer for burn you don\'t own', async () => {
+    const account = (await web3.eth.getAccounts())[1];
+    const { authHeader } = await login(account);
+    const res = await fetch(
+      `${testConfig.server}/burntransfer/${data.banksyBurn}`,
+      { method: 'put', headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 403);
+  });
+
+  it('cannot init transfer for burn not found', async () => {
+    const account = (await web3.eth.getAccounts())[0];
+    const { authHeader } = await login(account);
+    const res = await fetch(
+      `${testConfig.server}/burntransfer/0x1111111111111111111111111111111111111111111111111111111111111111`,
+      { method: 'put', headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 404);
+  });
+});

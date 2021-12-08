@@ -1,15 +1,39 @@
+import NotFoundError from '../utils/NotFoundError.js';
+
 import transferSvc from '../services/BurnTransferService.js';
 
 async function transferStatus(req, res) {
-  const encryptionStatus = await transferSvc.transferStatus(
-    req.swagger.params.id.value,
-  );
-  res.send({ status: encryptionStatus });
+  try {
+    const encryptionStatus = await transferSvc.transferStatus(
+      req.swagger.params.id.value,
+    );
+    res.send({ status: encryptionStatus });
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      res.status(404).send([{ message: err.message }]);
+    } else {
+      res.status(500).send([{ message: err.message }]);
+    }
+  }
 }
 
 async function initTransfer(req, res) {
-  const nonce = await transferSvc.initTransfer(req.swagger.params.id.value);
-  res.send(nonce);
+  try {
+    const userId = req.authInfo.id;
+    const nonce = await transferSvc.initTransfer(
+      req.swagger.params.id.value,
+      userId,
+    );
+    res.send(nonce);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      res.status(404).send([{ message: err.message }]);
+    } else if (err instanceof transferSvc.NotOwnerError) {
+      res.status(403).send([{ message: err.message }]);
+    } else {
+      res.status(500).send([{ message: err.message }]);
+    }
+  }
 }
 
 export { transferStatus, initTransfer };
