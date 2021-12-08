@@ -4,6 +4,7 @@ class Edition {
   constructor(row) {
     this.id = `${row.edition_id}`;
     this.img = assetSvc.editionImg(row.edition_id);
+    this.name = row.edition_name;
     this.techdetails = JSON.parse(row.edition_description);
     this.total = row.total;
     this.left = row.burnleft;

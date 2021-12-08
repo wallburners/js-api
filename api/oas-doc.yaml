@@ -150,12 +150,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: |
-                      Additional message to explain why it's not authorized.
+                $ref: '#/components/schemas/Error'
   '/collector/{id}':
     get:
       summary: Information about a collector.
@@ -183,6 +178,10 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: Unknown collector
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     put:
       summary: Update collector profile picture.
       operationId: updateCollectorAvatar
@@ -226,14 +225,13 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: |
-                      Additional message to explain why it's not authorized.
+                $ref: '#/components/schemas/Error'
         '404':
           description: Unknown collector
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     patch:
       summary: Update information about collector.
       operationId: updateCollector
@@ -278,13 +276,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: >
-                      Additional debug info about which param is wrong (invalid
-                      file type, email, etc.)
+                $ref: '#/components/schemas/Error'
         '403':
           description: >
             The identity provided in the Authentication header is not authorized
@@ -292,14 +284,13 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: |
-                      Additional message to explain why it's not authorized.
+                $ref: '#/components/schemas/Error'
         '404':
           description: Unknown collector
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/collector/{id}/social/{media}':
     put:
       summary: |
@@ -1360,6 +1351,9 @@ components:
         img:
           type: string
           description: Url of the image for this edition
+        name:
+          type: string
+          description: Name of the edition (no translation).
         total:
           type: integer
           minimum: 1

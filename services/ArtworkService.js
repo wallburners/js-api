@@ -37,12 +37,12 @@ class ArtworkInfo extends Artwork {
 async function getArtworkById(artworkId) {
   const queryArtwork = `SELECT nft_id, rank, wei_price,
         encryption_status, edition_id, edition_description, artwork_id,
-        charity_pct, charity_name,
+        edition_name, charity_pct, charity_name,
         artwork_description, artwork_name,
         latitude, longitude, like_count, artists, galleries, tags, birth, stats,
         ( ${sqlSnippet.collectorForBurn} ) collector
       FROM burn,
-        ( SELECT edition.id, artwork_id,
+        ( SELECT edition.id, artwork_id, edition.name edition_name,
             description edition_description, charity.name charity_name,
             charity_pct
           FROM edition
