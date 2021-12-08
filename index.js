@@ -31,6 +31,11 @@ if (process.env.NODE_ENV !== 'prod') {
   app.get('/cheat/sendburn/:wallet', sendBurn);
 }
 
+const imgPath = path.join(config.asset.folder, 'img');
+app.use('/img', express.static(imgPath));
+const exclusivePath = path.join(config.asset.folder, 'exclusive');
+app.use('/exclusive', express.static(exclusivePath));
+
 const serverPort = 8080;
 
 const thisDirname = path.dirname(fileURLToPath(import.meta.url));
