@@ -1,5 +1,4 @@
-name: Docker Image CI
-
+name: Build js-api docker iamge
 on:
   push:
     branches: [ master ]
