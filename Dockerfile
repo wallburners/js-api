@@ -2,9 +2,10 @@
 FROM node:current-alpine
 # Install the packages
 RUN mkdir /app
-RUN mkdir -p /app/sample-assets/{exclusive,private,img}
-RUN mkdir -p /app/sample-assets/img/{collector,edition,artist,gallery,artwork}
-RUN mkdir -p /app/sample-assets/private/{1,2,3}
+RUN for d in exclusive private img/collector img/edition img/artist \
+         img/curator img/artwork private/1 private/2 private/3; do \
+      mkdir -p /app/sample-assets/$d; \
+    done
 WORKDIR /app
 COPY Wallburners.json config.js index.js package.json /app/
 COPY api/ /app/api/
@@ -13,9 +14,7 @@ COPY services/ /app/services/
 COPY utils/ /app/utils/
 COPY scripts/ /app/scripts/
 COPY models/ /app/models/
-COPY sample-assets/private/1 /app/sample-assets/private/1
-COPY sample-assets/private/2 /app/sample-assets/private/2
-COPY sample-assets/private/3 /app/sample-assets/private/3
+COPY sample-assets/ /app/sample-assets/
 RUN find /app/ -type f -exec chmod a-x {} \; 
 RUN apk add git
 RUN npm install --legacy-peer-deps --production
