@@ -1,0 +1,118 @@
+CREATE DATABASE wallburners;
+
+USE wallburners;
+
+CREATE TABLE artist (
+    id INT UNSIGNED NOT NULL PRIMARY KEY,
+    name VARCHAR(128) NOT NULL,
+    eth_addr BINARY(20),
+    description JSON NOT NULL COMMENT 'Markdown (one per language)'
+       CHECK( JSON_VALID(description) ),
+    social_json JSON COMMENT 'Hashmap of social medias'
+       CHECK( social_json IS NULL OR JSON_VALID(social_json) ),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP() );
+
+CREATE TABLE artist_tag (
+    tag VARCHAR(128) NOT NULL,
+    artist_id INT UNSIGNED NOT NULL REFERENCES artist (id),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+    PRIMARY KEY (tag, artist_id));
+
+CREATE TABLE gallery (
+    id INT UNSIGNED NOT NULL PRIMARY KEY,
+    name VARCHAR(128) NOT NULL,
+    description JSON NOT NULL COMMENT 'Markdown (one per language)'
+       CHECK( JSON_VALID(description) ),
+    social_json JSON COMMENT 'Hashmap of social medias',
+       CHECK( social_json IS NULL OR JSON_VALID(social_json) ),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP() );
+
+CREATE TABLE gallery_tag (
+    tag VARCHAR(128) NOT NULL,
+    gallery_id INT UNSIGNED NOT NULL REFERENCES gallery (id),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+    PRIMARY KEY (tag, gallery_id));
+
+CREATE TABLE collector (
+    id INT UNSIGNED NOT NULL PRIMARY KEY COMMENT 'Collectors are our users',
+    eth_addr BINARY(20) NOT NULL COMMENT 'Wallet is mandatory',
+    name VARCHAR(128) NOT NULL,
+    email VARCHAR(320) NOT NULL,
+    description JSON NOT NULL COMMENT 'Markdown (one per language)'
+       CHECK( JSON_VALID(description) ),
+    social_json JSON COMMENT 'Hashmap of social medias',
+       CHECK( social_json IS NULL OR JSON_VALID(social_json) ),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP() );
+
+CREATE UNIQUE INDEX collector_eth_addr ON collector (eth_addr);
+
+CREATE TABLE collector_tag (
+    tag VARCHAR(128) NOT NULL,
+    collector_id INT UNSIGNED NOT NULL REFERENCES collector (id),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+    PRIMARY KEY (tag, collector_id));
+
+CREATE TABLE artwork (
+    id INT UNSIGNED NOT NULL PRIMARY KEY,
+    name VARCHAR(128) NOT NULL,
+    description JSON NOT NULL COMMENT 'Markdown (one per language)'
+       CHECK( JSON_VALID(description) ),
+    latitude INT COMMENT 'Deg*10000000',
+    longitude INT COMMENT 'Deg*10000000',
+    birth TIMESTAMP NOT NULL,
+    gallery_id INT UNSIGNED REFERENCES gallery (id),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP());
+
+CREATE TABLE artwork_tag (
+    tag VARCHAR(128) NOT NULL,
+    artwork_id INT UNSIGNED NOT NULL REFERENCES artwork (id),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+    PRIMARY KEY (tag, artwork_id));
+
+CREATE TABLE artwork_like (
+    liker_id INT UNSIGNED NOT NULL REFERENCES collector (id),
+    artwork_id INT UNSIGNED NOT NULL REFERENCES artwork (id),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+    PRIMARY KEY (liker_id, artwork_id));
+
+CREATE TABLE creator (
+    artwork_id INT UNSIGNED NOT NULL REFERENCES artwork (id),
+    artist_id INT UNSIGNED NOT NULL REFERENCES artist (id),
+    PRIMARY KEY (artist_id, artwork_id));
+
+CREATE TABLE artwork_stats (
+    artwork_id INT UNSIGNED NOT NULL REFERENCES artwork (id),
+    day DATE NOT NULL COMMENT 'UTC day',
+    views INT UNSIGNED NOT NULL,
+    PRIMARY KEY (artwork_id, day));
+
+CREATE TABLE charity (
+    id INT UNSIGNED NOT NULL PRIMARY KEY,
+    name VARCHAR(128) NOT NULL);
+
+CREATE TABLE edition (
+    id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    artwork_id INT UNSIGNED NOT NULL REFERENCES artwork (id),
+    name VARCHAR(128),
+    description JSON NOT NULL COMMENT 'Markdown (one per language)'
+       CHECK( JSON_VALID(description) ),
+    visible BOOLEAN NOT NULL DEFAULT TRUE,
+    charity_id INT UNSIGNED REFERENCES charity (id),
+    charity_pct TINYINT UNSIGNED);
+
+CREATE TABLE asset (
+    edition_id BIGINT UNSIGNED NOT NULL REFERENCES edition(id),
+    type ENUM('default-img', 'img', 'video', 'certificate'),
+    name VARCHAR(128) NOT NULL COMMENT 'Unique in edition, eg : makingof.mp4',
+    PRIMARY KEY (edition_id, name));
+
+CREATE TABLE burn (
+    nft_id BINARY(32) UNIQUE KEY COMMENT 'ID from ETH',
+    edition_id BIGINT UNSIGNED NOT NULL REFERENCES edition (id),
+    rank INT UNSIGNED NOT NULL COMMENT 'Rank in edition, starting at 1',
+    wei_price VARCHAR(78) COMMENT 'This is uint256 in solidity',
+    owner_id INT UNSIGNED NULL REFERENCES collector(id),
+    encryption_status ENUM('in-progress', 'pending'),
+    public_key BINARY(65) COMMENT 'secp256k1 public key',
+    old_public_key BINARY(65) COMMENT 'secp256k1 public key',
+    PRIMARY KEY (edition_id, rank));

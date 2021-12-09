@@ -1,0 +1,22 @@
+# Node image
+FROM node:latest
+# Install the packages
+RUN npm install -g truffle
+RUN apt update && apt install -y vim mariadb-server
+RUN echo 'source $VIMRUNTIME/defaults.vim\n\
+set mouse-=a\n\
+set expandtab\n\
+set shiftwidth=2\n\
+set softtabstop=2' >~/.vimrc
+COPY sql/ /sql
+RUN echo "CREATE USER 'wb'@'%' IDENTIFIED BY 'wb'; GRANT ALL ON wallburners.* to 'wb'@'%';" > /sql/999-create-user.sql
+RUN /bin/bash -c "/usr/bin/mysqld_safe &" && \
+  sleep 5 && \
+  mysql < /sql/000-create.sql && \
+  mysql < /sql/001-test-data.sql && \
+  mysql < /sql/999-create-user.sql
+RUN mkdir /code /var/share
+ENV NODE_OPTIONS=--openssl-legacy-provider
+WORKDIR /code
+
+ENTRYPOINT ["/usr/bin/mysqld_safe"]

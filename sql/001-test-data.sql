@@ -1,0 +1,74 @@
+USE wallburners;
+
+INSERT INTO artist (id, name, description)
+VALUES (1, 'Banksy', '{"en":"Banksy is a pseudonymous England-based street artist, political activist, and film director whose real name and identity remain unconfirmed and the subject of speculation. Active since the 1990s, his satirical street art and subversive epigrams combine dark humour with graffiti executed in a distinctive stenciling technique."}');
+
+INSERT INTO artist_tag (tag, artist_id) VALUES ('england', 1);
+INSERT INTO artist_tag (tag, artist_id) VALUES ('anonymous', 1);
+
+INSERT INTO artwork (id, name, description, latitude, longitude, birth)
+VALUES (1, 'Girl with Balloon', '{"en":"The original 2002 London stencil mural by the graffiti artist Banksy, depicting a young girl with her hand extended toward a red heart-shaped balloon carried away by the wind. This is the first of a series of painting located at Waterloo Bridge in London. It does no exist anymore."}', 515086000, 1169000, '2002-10-10');
+
+INSERT INTO creator VALUES (1, 1);
+
+INSERT INTO artwork_tag (tag, artwork_id) VALUES ('red', 1);
+INSERT INTO artwork_tag (tag, artwork_id) VALUES ('balloon', 1);
+
+INSERT INTO charity (id, name) VALUES (1, 'Samu social');
+
+INSERT INTO edition (id, artwork_id, description, charity_id, charity_pct, name)
+VALUES (1, 1, '{"en":"The picture was taken by the artist himself. The makingof was produced in 2021 especially for Wallburners."}', 1, 12, 'Mega hyper top rare');
+
+INSERT INTO burn (nft_id, edition_id, rank, wei_price)
+VALUES (0x0000000000000000000000000000000000000000000000000000000100000001,
+	1, 1, 2000000000000);
+
+INSERT INTO collector (id, eth_addr, name, description, email, social_json)
+VALUES (1, 0xF4e0C82E8EF18F6217d8589135fa4c671142dA61, 'Antoine',
+        '{"en":"Highly-available, fault-tolerant low-latency technology exec", "fr":"Geek repenti mais pas totalement"}',
+        'antoine@wallburners.art', '[{"type":"insta","profile":"ab_rtfm"}]');
+
+INSERT INTO collector_tag (tag, collector_id) VALUES ('corsica', 1);
+INSERT INTO collector_tag (tag, collector_id) VALUES ('founder', 1);
+INSERT INTO collector_tag (tag, collector_id) VALUES ('geek', 1);
+
+INSERT INTO asset (edition_id, type, name)
+VALUES (1, 'default-img', 'balloon.jpg');
+INSERT INTO asset (edition_id, type, name)
+VALUES (1, 'video', 'shred-balloon.mp4');
+
+INSERT INTO artwork_like (liker_id, artwork_id) VALUES (1, 1);
+
+INSERT INTO artwork_stats (artwork_id, day, views) VALUES (1, '2021-01-01', 3);
+INSERT INTO artwork_stats (artwork_id, day, views) VALUES (1, '2020-12-31', 5);
+INSERT INTO artwork_stats (artwork_id, day, views) VALUES (1, '2021-05-24', 66);
+
+INSERT INTO artist (id, name, description)
+VALUES (2, 'Lady K.', '{"fr":"Artiste de street art francaise."}');
+
+INSERT INTO artist_tag (tag, artist_id) VALUES ('ladyK', 2);
+
+INSERT INTO artwork (id, name, description, latitude, longitude, birth)
+VALUES (2, 'LadyK on wall', '{"fr":"Premi√re oeuvre, burn√e par Fede"}', 495086000, 1169000, '2002-10-10');
+
+INSERT INTO creator VALUES (2, 2);
+
+INSERT INTO edition (id, artwork_id, description)
+VALUES (2, 2,
+	'{"en":"A test edition.","fr":"Edition de test"}');
+INSERT INTO asset (edition_id, type, name)
+VALUES (2, 'default-img', 'ladyk-v0-full.jpg');
+INSERT INTO asset (edition_id, type, name)
+VALUES (2, 'video', 'ladyk-peint.mp4');
+
+INSERT INTO edition (id, artwork_id, description)
+VALUES (3, 2,
+	'{"en":"Another test edition.","fr":"Edition de test 2"}');
+INSERT INTO asset (edition_id, type, name)
+VALUES (3, 'default-img', 'ladyk-assise.jpg');
+INSERT INTO asset (edition_id, type, name)
+VALUES (3, 'img', 'ladyk-arrow.mp4');
+
+INSERT INTO burn (nft_id, edition_id, rank, owner_id)
+VALUES (0x0000000000000000000000000000000000000000000000000000000300000001,
+	3, 1, 1);
