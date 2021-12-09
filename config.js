@@ -29,9 +29,9 @@ const dev = {
   rootURL: 'http://localhost:8080',
   cors: true,
   db: {
-    host: 'mysql',
-    user: 'root',
-    password: '',
+    host: 'localhost',
+    user: 'wb',
+    password: 'wb',
     name: 'wallburners',
   },
   auth: {
