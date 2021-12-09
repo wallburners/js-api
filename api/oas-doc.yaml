@@ -1219,6 +1219,15 @@ components:
           type: array
           items:
             type: string
+    ArtistShort:
+      allOf:
+        - $ref: '#/components/schemas/AuthorityShort'
+        - type: object
+          description: Number or works made by this artist on burn pages.
+          properties:
+            worksCount:
+              type: integer
+              minimum: 0
     Authority:
       allOf:
         - $ref: '#/components/schemas/AuthorityShort'
@@ -1314,7 +1323,7 @@ components:
         artists:
           type: array
           items:
-            $ref: '#/components/schemas/AuthorityShort'
+            $ref: '#/components/schemas/ArtistShort'
         galleries:
           type: array
           items:
