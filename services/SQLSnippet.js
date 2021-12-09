@@ -18,13 +18,18 @@ function tagFor(mainTable) {
  *                  of the associated tags. It does not include the
  *                  JOIN needed to limit info.
  */
-function entityWithTag(mainTable) {
+function entityWithTag(mainTable, optionalField = '') {
   return `SELECT JSON_ARRAYAGG(JSON_OBJECT("id", ${mainTable}.id,
                                            "name", ${mainTable}.name,
+                                           ${optionalField}
                                            "tags", ( ${tagFor(mainTable)} )))
           FROM ${mainTable}`;
 }
-const artistsForArtwork = ` ${entityWithTag('artist')}, creator
+const artistsSelect = entityWithTag(
+  'artist',
+  '"worksCount", (SELECT COUNT(*) FROM creator c WHERE c.artist_id=artist.id),',
+);
+const artistsForArtwork = ` ${artistsSelect}, creator
       WHERE creator.artist_id = artist.id
       AND creator.artwork_id = artwork.id`;
 const collectorForBurn = ` ${entityWithTag('collector')}

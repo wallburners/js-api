@@ -20,8 +20,12 @@ class ArtworkShort {
     this.lat = row.latitude / 10000000;
     this.long = row.longitude / 10000000;
     this.timestamp = row.birth.getTime() / 1000;
-    this.likeCount = row.like_count;
+    this.likeCount = parseInt(row.like_count, 10);
     this.artists = JSON.parse(row.artists);
+    this.artists.forEach((artist) => {
+      // eslint-disable-next-line no-param-reassign
+      artist.worksCount = parseInt(artist.worksCount, 10);
+    });
     if (row.galleries === null) {
       this.galleries = [];
     } else {
