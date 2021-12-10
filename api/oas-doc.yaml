@@ -1186,8 +1186,16 @@ paths:
                         the burn on this device.
         '400':
           description: Invalid parameter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
-          description: No burn with this ID.
+          description: No burn with this ID and this pubKey.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     wbrAuth:

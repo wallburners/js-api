@@ -10,10 +10,10 @@ async function getExclusiveContent(req, res) {
     res.status(200).send(exclContent);
   } catch (err) {
     if (err instanceof NotFoundError) {
-      res.status(404).send({ message: `No content for ${burnId}/${pubKey}` });
-      return;
+      res.status(404).send([{ message: err.message }]);
+    } else {
+      res.status(500).send([{ message: err.message }]);
     }
-    throw err;
   }
 }
 
