@@ -68,13 +68,20 @@ async function host(burnId, signednonce, publicKey) {
   logger.debug(`nonce: ${hostnonce}`);
   const iv = Buffer.from(hostnonce.substr(2, 32), 'hex');
   const content = Buffer.from(hostnonce.substr(34), 'hex');
-  const decipher = crypto.createDecipheriv(nonceAlgorithm, XFER_SECRET, iv);
+  let genTime;
+  let xferBurnId;
+  try {
+    const decipher = crypto.createDecipheriv(nonceAlgorithm, XFER_SECRET, iv);
 
-  const decrypted = Buffer.concat([
-    decipher.update(content),
-    decipher.final(),
-  ]).toString('utf8');
-  const [genTime, xferBurnId] = decrypted.split('-');
+    const decrypted = Buffer.concat([
+      decipher.update(content),
+      decipher.final(),
+    ]).toString('utf8');
+    [genTime, xferBurnId] = decrypted.split('-');
+  } catch (err) {
+    logger.error(err);
+    throw new WrongNonceError(err.message);
+  }
   if (Date.now() - genTime > EXPIRE_HOST_DELAY_MS) {
     logger.error(`Tranfer nonce generated at ${genTime} expired.`);
     throw new TransferExpiredError('Transfer nonce not valid anymore');
@@ -83,7 +90,13 @@ async function host(burnId, signednonce, publicKey) {
     logger.error(`Tranfer for ${xferBurnId} invalid to host burn ${burnId}`);
     throw new WrongNonceError('Transfer nonce not for this burn');
   }
-  const nonceAccount = web3.eth.accounts.recover(hostnonce, signature);
+  let nonceAccount;
+  try {
+    nonceAccount = web3.eth.accounts.recover(hostnonce, signature);
+  } catch (err) {
+    logger.error(err);
+    throw new WrongNonceError(err.message);
+  }
   logger.debug(`account from nonce : ${nonceAccount}`);
   const ethOwner = await web3.WBR.methods.ownerOf(burnId).call();
   logger.debug(`owner from blockchain : ${ethOwner}`);
@@ -99,4 +112,6 @@ export default {
   transferStatus,
   host,
   NotOwnerError,
+  WrongNonceError,
+  TransferExpiredError,
 };

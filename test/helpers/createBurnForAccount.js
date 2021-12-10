@@ -1,0 +1,44 @@
+import assert from 'assert';
+
+import sql from '../../utils/db.js';
+import web3 from '../../utils/web3.js';
+
+import Burn from '../../models/Burn.js';
+
+async function createBurnForAccount(account, editionId = 2) {
+  const [contractOwner] = await web3.eth.getAccounts();
+  let [rows] = await sql.query(
+    'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=?',
+    [editionId],
+  );
+  assert.strictEqual(rows.length, 1);
+  const newRank = rows[0].rank;
+  const mintInvocation = web3.WBR.methods.mint(editionId, newRank);
+  let gasEstimate = await mintInvocation.estimateGas({ from: contractOwner });
+  const mintTx = await mintInvocation.send({
+    from: contractOwner, gas: gasEstimate,
+  });
+  let receipt = null;
+  while (receipt === null) {
+    // eslint-disable-next-line no-await-in-loop
+    receipt = await web3.eth.getTransactionReceipt(mintTx.transactionHash);
+  }
+  const tokenId = Burn.toBurnId(editionId, parseInt(newRank, 10));
+  const xferInvocation = web3.WBR.methods.transferFrom(
+    contractOwner, account, tokenId,
+  );
+  gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
+  await xferInvocation.send({ from: contractOwner, gas: gasEstimate });
+  rows = { length: 0 };
+  while (rows.length !== 1 || rows[0].owner_id === null) {
+    // eslint-disable-next-line no-await-in-loop
+    [rows] = await sql.query(
+      `SELECT owner_id FROM burn WHERE nft_id=${tokenId}`,
+    );
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((res) => setTimeout(res, 10));
+  }
+  return tokenId;
+}
+
+export default createBurnForAccount;
