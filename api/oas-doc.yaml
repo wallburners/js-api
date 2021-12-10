@@ -1299,6 +1299,9 @@ components:
         timestamp:
           type: integer
           description: When the artwork was created/performed
+        droptimestamp:
+          type: integer
+          description: When the artwork will be available on sale.
         pricetag:
           type: string
           description: >
@@ -1439,6 +1442,7 @@ components:
               status:
                 type: string
                 enum:
+                  - not-for-sale-yet
                   - not-for-sale
                   - for-sale
     AssetStatus:

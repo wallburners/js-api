@@ -14,6 +14,9 @@ class Burn {
     } else {
       this.status = 'not-for-sale';
     }
+    if (row.drop_date && row.drop_date.getTime() > (new Date()).getTime()) {
+      this.status = 'not-for-sale-yet';
+    }
     this.rank = row.rank;
     if (row.collector !== null) {
       [this.collector] = JSON.parse(row.collector);

@@ -38,7 +38,7 @@ async function getArtworkById(artworkId) {
   const queryArtwork = `SELECT nft_id, rank, wei_price,
         encryption_status, edition_id, edition_description, artwork_id,
         edition_name, charity_pct, charity_name,
-        artwork_description, artwork_name,
+        artwork_description, artwork_name, drop_date,
         latitude, longitude, like_count, artists, galleries, tags, birth, stats,
         ( ${sqlSnippet.collectorForBurn} ) collector
       FROM burn,
@@ -48,7 +48,7 @@ async function getArtworkById(artworkId) {
           FROM edition
           LEFT JOIN charity ON edition.charity_id=charity.id ) richedition,
         ( SELECT id, description artwork_description,
-            name artwork_name, latitude, longitude, birth,
+            name artwork_name, latitude, longitude, birth, drop_date,
             (SELECT count(*) FROM artwork_like
              WHERE artwork_like.artwork_id=artwork.id) like_count,
             ( ${sqlSnippet.artistsForArtwork} ) artists,

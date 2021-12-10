@@ -59,7 +59,9 @@ CREATE TABLE artwork (
        CHECK( JSON_VALID(description) ),
     latitude INT COMMENT 'Deg*10000000',
     longitude INT COMMENT 'Deg*10000000',
-    birth TIMESTAMP NOT NULL,
+    -- Disable changes on update. See MariaDB doc on timestamp
+    birth TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP(),
+    drop_date TIMESTAMP NULL,
     gallery_id INT UNSIGNED REFERENCES gallery (id),
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP());
 
