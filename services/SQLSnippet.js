@@ -1,5 +1,5 @@
 /**
- * @params {string} mainTable (artist, artwork, collector, gallery)
+ * @params {string} mainTable (artist, artwork, collector, curator)
  * @return {string} SQL snippet to retrieve tags for this entity as a
  *                  JSON array.
  */
@@ -12,7 +12,7 @@ function tagFor(mainTable) {
 }
 
 /**
- * @params {string} mainTable (artist, collector, gallery)
+ * @params {string} mainTable (artist, collector, curator)
  * @return {string} SQL snippet to retrieve an array of JSON objectsn
  *                  each representing an entity and including an array
  *                  of the associated tags. It does not include the
@@ -34,8 +34,8 @@ const artistsForArtwork = ` ${artistsSelect}, creator
       AND creator.artwork_id = artwork.id`;
 const collectorForBurn = ` ${entityWithTag('collector')}
       WHERE burn.owner_id = collector.id `;
-const galleriesForArtwork = ` ${entityWithTag('gallery')}
-      WHERE artwork.gallery_id = gallery.id `;
+const curatorsForArtwork = ` ${entityWithTag('curator')}
+      WHERE artwork.curator_id = curator.id `;
 const collectorsForArtwork = `
         ${entityWithTag('collector')}, edition, burn
         WHERE burn.owner_id = collector.id
@@ -53,7 +53,7 @@ const statsForArtwork = `SELECT
 export default {
   artistsForArtwork,
   collectorForBurn,
-  galleriesForArtwork,
+  curatorsForArtwork,
   collectorsForArtwork,
   tagsForCollector,
   tagsForArtwork,

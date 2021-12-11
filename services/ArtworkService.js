@@ -39,7 +39,7 @@ async function getArtworkById(artworkId) {
         encryption_status, edition_id, edition_description, artwork_id,
         edition_name, charity_pct, charity_name,
         artwork_description, artwork_name, drop_date,
-        latitude, longitude, like_count, artists, galleries, tags, birth, stats,
+        latitude, longitude, like_count, artists, curators, tags, birth, stats,
         ( ${sqlSnippet.collectorForBurn} ) collector
       FROM burn,
         ( SELECT edition.id, artwork_id, edition.name edition_name,
@@ -52,7 +52,7 @@ async function getArtworkById(artworkId) {
             (SELECT count(*) FROM artwork_like
              WHERE artwork_like.artwork_id=artwork.id) like_count,
             ( ${sqlSnippet.artistsForArtwork} ) artists,
-            ( ${sqlSnippet.galleriesForArtwork} ) galleries,
+            ( ${sqlSnippet.curatorsForArtwork} ) curators,
             ( ${sqlSnippet.tagsForArtwork} ) tags,
             ( ${sqlSnippet.statsForArtwork} ) stats
           FROM artwork ) richartwork

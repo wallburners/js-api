@@ -38,7 +38,7 @@ async function getBurnInfo(editionId, rank) {
         (SELECT count(*) FROM burn b2
          WHERE b2.edition_id=burn.edition_id AND b2.owner_id IS NULL) burnleft,
         ( ${sqlSnippet.artistsForArtwork} ) artists,
-        ( ${sqlSnippet.galleriesForArtwork} ) galleries,
+        ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
         ( ${sqlSnippet.statsForArtwork} ) stats,
         ( ${sqlSnippet.collectorForBurn} ) collector

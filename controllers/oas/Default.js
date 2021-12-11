@@ -125,17 +125,17 @@ async function getETHRate(req, res, next) {
 }
 module.exports.getETHRate = getETHRate;
 
-async function findWorkByGallery(req, res, next) {
-  const esm = await import('../gallerygalleryIdworksController.js');
+async function findWorkByCurator(req, res, next) {
+  const esm = await import('../curatorcuratorIdworksController.js');
   esm.default(req, res, next);
 }
-module.exports.findWorkByGallery = findWorkByGallery;
+module.exports.findWorkByCurator = findWorkByCurator;
 
-async function getGalleryById(req, res, next) {
-  const esm = await import('../galleryidController.js');
+async function getCuratorById(req, res, next) {
+  const esm = await import('../curatoridController.js');
   esm.default(req, res, next);
 }
-module.exports.getGalleryById = getGalleryById;
+module.exports.getCuratorById = getCuratorById;
 
 async function findWorkByTag(req, res, next) {
   const esm = await import('../tagstagworksController.js');

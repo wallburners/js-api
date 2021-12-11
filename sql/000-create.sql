@@ -18,7 +18,7 @@ CREATE TABLE artist_tag (
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
     PRIMARY KEY (tag, artist_id));
 
-CREATE TABLE gallery (
+CREATE TABLE curator (
     id INT UNSIGNED NOT NULL PRIMARY KEY,
     name VARCHAR(128) NOT NULL,
     description JSON NOT NULL COMMENT 'Markdown (one per language)'
@@ -27,11 +27,11 @@ CREATE TABLE gallery (
        CHECK( social_json IS NULL OR JSON_VALID(social_json) ),
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP() );
 
-CREATE TABLE gallery_tag (
+CREATE TABLE curator_tag (
     tag VARCHAR(128) NOT NULL,
-    gallery_id INT UNSIGNED NOT NULL REFERENCES gallery (id),
+    curator_id INT UNSIGNED NOT NULL REFERENCES curator (id),
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
-    PRIMARY KEY (tag, gallery_id));
+    PRIMARY KEY (tag, curator_id));
 
 CREATE TABLE collector (
     id INT UNSIGNED NOT NULL PRIMARY KEY COMMENT 'Collectors are our users',
@@ -62,7 +62,7 @@ CREATE TABLE artwork (
     -- Disable changes on update. See MariaDB doc on timestamp
     birth TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP(),
     drop_date TIMESTAMP NULL,
-    gallery_id INT UNSIGNED REFERENCES gallery (id),
+    curator_id INT UNSIGNED REFERENCES curator (id),
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP());
 
 CREATE TABLE artwork_tag (

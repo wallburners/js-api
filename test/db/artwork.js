@@ -16,7 +16,7 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(artwork.timestamp, 1034208000);
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
     assert.strictEqual(artwork.likeCount, 1);
-    assert.strictEqual(artwork.galleries.length, 0);
+    assert.strictEqual(artwork.curators.length, 0);
     assert.strictEqual(artwork.collectors, undefined);
     assert.strictEqual(artwork.artists.length, 1);
     assert.strictEqual(artwork.artists[0].name, 'Banksy');

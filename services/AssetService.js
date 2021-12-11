@@ -48,8 +48,8 @@ function editionImg(editionId) {
   return `${config.rootURL}/img/edition/${editionId}.jpg`;
 }
 
-function galleryImg(galleryId) {
-  return `${config.rootURL}/img/gallery/${galleryId}.jpg`;
+function curatorImg(curatorId) {
+  return `${config.rootURL}/img/curator/${curatorId}.jpg`;
 }
 
 function artistImg(artistId) {
@@ -233,7 +233,7 @@ export default {
   ASSET_TYPE,
   artworkImg,
   editionImg,
-  galleryImg,
+  curatorImg,
   artistImg,
   collectorImg,
   setEditionAsset,

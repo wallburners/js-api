@@ -3,7 +3,7 @@ info:
   description: >
     This is the API to burn walls, a major step forward in the evolution of
     humanity.
-  version: 2.2.0
+  version: 2.3.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -433,12 +433,20 @@ paths:
                   $ref: '#/components/schemas/WorkOfArtShort'
         '400':
           description: Invalid collector ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Unknown collector
-  '/gallery/{id}':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  '/curator/{id}':
     get:
-      summary: Information about a gallery.
-      operationId: getGalleryById
+      summary: Information about a curator.
+      operationId: getCuratorById
       parameters:
         - in: path
           name: id
@@ -453,16 +461,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/Authority'
         '400':
-          description: Invalid gallery ID
+          description: Invalid curator ID
         '404':
-          description: Unknown gallery
-  '/gallery/{galleryId}/works':
+          description: Unknown curator
+  '/curator/{curatorId}/works':
     get:
-      summary: Lists works of art represented by a gallery.
-      operationId: findWorkByGallery
+      summary: Lists works of art represented by a curator.
+      operationId: findWorkByCurator
       parameters:
         - in: path
-          name: galleryId
+          name: curatorId
           schema:
             type: integer
           required: true
@@ -489,9 +497,9 @@ paths:
                 items:
                   $ref: '#/components/schemas/WorkOfArtShort'
         '400':
-          description: Invalid gallery ID
+          description: Invalid curator ID
         '404':
-          description: Unknown gallery
+          description: Unknown curator
   '/tags/{tag}/works':
     get:
       summary: Lists works of art tagged with a given tag.
@@ -525,9 +533,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/WorkOfArtShort'
         '400':
-          description: Invalid gallery ID
-        '404':
-          description: Unknown gallery
+          description: Invalid tag
   '/work/{id}':
     get:
       summary: Information about a work of art.
@@ -1236,7 +1242,7 @@ components:
         - type: object
           description: >
             An authority is a real or fictional physical or moral person. In our
-            case, it's an artist, a collector or a gallery.
+            case, it's an artist, a collector or a curator.
           properties:
             description:
               type: string

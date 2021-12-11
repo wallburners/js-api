@@ -29,10 +29,10 @@ class ArtworkShort {
       // eslint-disable-next-line no-param-reassign
       artist.worksCount = parseInt(artist.worksCount, 10);
     });
-    if (row.galleries === null) {
-      this.galleries = [];
+    if (row.curators === null) {
+      this.curators = [];
     } else {
-      this.galleries = JSON.parse(row.galleries);
+      this.curators = JSON.parse(row.curators);
     }
     if (row.tags === null) {
       this.tags = [];

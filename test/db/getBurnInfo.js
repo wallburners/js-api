@@ -22,7 +22,7 @@ describe('getBurnInfo', () => {
     assert.strictEqual(burnBalloon.timestamp, 1034208000);
     assert.strictEqual(burnBalloon.pricetag, '0.000002 ETH');
     assert.strictEqual(burnBalloon.likeCount, 1);
-    assert.strictEqual(burnBalloon.galleries.length, 0);
+    assert.strictEqual(burnBalloon.curators.length, 0);
     assert.strictEqual(burnBalloon.collectors, undefined);
     assert.strictEqual(burnBalloon.droptimestamp, undefined);
     assert.strictEqual(burnBalloon.artists.length, 1);
@@ -69,7 +69,8 @@ describe('getBurnInfo', () => {
 
   it('drop dates affect status', async () => {
     await sql.query(
-      'UPDATE artwork SET drop_date=CURRENT_TIMESTAMP()+10 WHERE id=1',
+      `UPDATE artwork SET drop_date=CURRENT_TIMESTAMP() + INTERVAL 10 SECOND
+       WHERE id=1`,
     );
     let burnBalloon = await burnSvc.getBurnInfo(
       data.banksyEdition,
@@ -78,7 +79,8 @@ describe('getBurnInfo', () => {
     let burn = burnBalloon.editions[0].burns[0];
     assert.strictEqual(burn.status, 'not-for-sale-yet');
     await sql.query(
-      'UPDATE artwork SET drop_date=CURRENT_TIMESTAMP()-10 WHERE id=1',
+      `UPDATE artwork SET drop_date=CURRENT_TIMESTAMP() - INTERVAL 10 SECOND
+       WHERE id=1`,
     );
     burnBalloon = await burnSvc.getBurnInfo(
       data.banksyEdition,
