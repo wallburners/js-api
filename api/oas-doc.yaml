@@ -422,9 +422,15 @@ paths:
             type: integer
             minimum: 0
             default: 0
+      security:
+        - wbrAuth: [weak, public]
       responses:
         '200':
-          description: successful operation
+          description: |
+            successful operation. This includes returning an empty list for
+            collectors that don't exist. If authentified, you will see that
+            you own artworks even if you required your ownership to be
+            invisible. Obviously, others won't...
           content:
             application/json:
               schema:
@@ -433,12 +439,6 @@ paths:
                   $ref: '#/components/schemas/WorkOfArtShort'
         '400':
           description: Invalid collector ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Unknown collector
           content:
             application/json:
               schema:
@@ -1316,14 +1316,6 @@ components:
         droptimestamp:
           type: integer
           description: When the artwork will be available on sale.
-        pricetag:
-          type: string
-          description: >
-            Price string (shows ETH and USD/EUR equivalent). If empty, this
-            means no burn is "for sale", but you can still contact current
-            owners via the app.
-          example:
-            - 0.0023 ETH ($6.90)
         likeCount:
           type: integer
           description: Number of likes for this work of art.
@@ -1335,7 +1327,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ArtistShort'
-        galleries:
+        curators:
           type: array
           items:
             $ref: '#/components/schemas/AuthorityShort'

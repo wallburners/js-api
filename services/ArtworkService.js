@@ -2,7 +2,7 @@ import sql from '../utils/db.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import logger from '../utils/logger.js';
 
-import { Artwork } from '../models/Artwork.js';
+import { Artwork, ArtworkShort } from '../models/Artwork.js';
 import Edition from '../models/Edition.js';
 import Burn from '../models/Burn.js';
 
@@ -34,6 +34,8 @@ class ArtworkInfo extends Artwork {
   }
 }
 
+const sqlLikeCount = `(SELECT count(*) FROM artwork_like
+                       WHERE artwork_like.artwork_id=artwork.id) like_count`;
 async function getArtworkById(artworkId) {
   const queryArtwork = `SELECT nft_id, rank, wei_price,
         encryption_status, edition_id, edition_description, artwork_id,
@@ -49,8 +51,7 @@ async function getArtworkById(artworkId) {
           LEFT JOIN charity ON edition.charity_id=charity.id ) richedition,
         ( SELECT id, description artwork_description,
             name artwork_name, latitude, longitude, birth, drop_date,
-            (SELECT count(*) FROM artwork_like
-             WHERE artwork_like.artwork_id=artwork.id) like_count,
+            ${sqlLikeCount},
             ( ${sqlSnippet.artistsForArtwork} ) artists,
             ( ${sqlSnippet.curatorsForArtwork} ) curators,
             ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -68,4 +69,30 @@ async function getArtworkById(artworkId) {
   return new ArtworkInfo(artworkRows);
 }
 
-export default { getArtworkById };
+async function getArtworkShortByCollector(collectorId) {
+  const query = `SELECT artwork_id, artwork.name artwork_name,
+        latitude, longitude, birth, drop_date,
+        ( SELECT MIN(wei_price) FROM edition, burn
+          WHERE edition.artwork_id = artwork.id
+          AND burn.edition_id = edition.id ) min_price,
+        ( SELECT MAX(wei_price) FROM edition, burn
+          WHERE edition.artwork_id = artwork.id
+          AND burn.edition_id = edition.id ) max_price,
+        ${sqlLikeCount},
+        ( ${sqlSnippet.artistsForArtwork} ) artists,
+        ( ${sqlSnippet.curatorsForArtwork} ) curators,
+        ( ${sqlSnippet.tagsForArtwork} ) tags,
+        ( ${sqlSnippet.collectorsForArtwork} ) collectors
+      FROM artwork,
+           ( SELECT artwork_id
+             FROM edition, burn
+             WHERE burn.owner_id=?
+             AND burn.edition_id=edition.id
+             GROUP BY artwork_id ) owned_work
+      WHERE owned_work.artwork_id=artwork.id`;
+  logger.debug(`Getting list of artworks with ${query} and ${collectorId}`);
+  const [rows] = await sql.query(query, [collectorId]);
+  return rows.map((oneRow) => new ArtworkShort(oneRow));
+}
+
+export default { getArtworkById, getArtworkShortByCollector };

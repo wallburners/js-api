@@ -42,7 +42,7 @@ describe('getArtworkInfo', () => {
     const edition = artwork.editions[0];
     assert.strictEqual(edition.total, 1);
     assert.strictEqual(edition.name, 'Mega hyper top rare');
-    assert.strictEqual(edition.left, 1);
+    assert.strictEqual(edition.left, 0);
     assert.strictEqual(edition.pricetag, '0.000002 ETH');
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);
@@ -69,5 +69,39 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(artwork.editions[1].id, '3');
     assert.strictEqual(artwork.editions[1].burns.length, 1);
     assert.strictEqual(artwork.editions[1].burns[0].collector.id, 1);
+  });
+});
+
+describe('findArtworkByCollector', () => {
+  it('gets short info about collector 1', async () => {
+    const artworkArray = await artworkSvc.getArtworkShortByCollector(1);
+    assert.strictEqual(artworkArray.length, 2);
+    let artwork;
+    if (artworkArray[0].id === 1) {
+      [artwork] = artworkArray;
+      assert.strictEqual(artworkArray[1].id, 2);
+    } else {
+      [, artwork] = artworkArray;
+      assert.strictEqual(artworkArray[0].id, 2);
+    }
+    assert.match(artwork.img, /^http.*/);
+    assert.match(artwork.img, /^.*img\/artwork\/1.jpg/);
+    assert.strictEqual(artwork.name, 'Girl with Balloon');
+    assert.strictEqual(artwork.lat, 51.5086);
+    assert.strictEqual(artwork.long, 0.1169);
+    assert.strictEqual(artwork.timestamp, 1034208000);
+    assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.strictEqual(artwork.likeCount, 1);
+    assert.strictEqual(artwork.curators.length, 0);
+    assert.strictEqual(artwork.collectors, undefined);
+    assert.strictEqual(artwork.artists.length, 1);
+    assert.strictEqual(artwork.artists[0].name, 'Banksy');
+    assert.strictEqual(artwork.artists[0].tags.length, 2);
+    assert.strictEqual(artwork.artists[0].worksCount, 1);
+    assert.ok(artwork.artists[0].tags.includes('england'));
+    assert.ok(artwork.artists[0].tags.includes('anonymous'));
+    assert.strictEqual(artwork.tags.length, 2);
+    assert.ok(artwork.tags.includes('balloon'));
+    assert.ok(artwork.tags.includes('red'));
   });
 });

@@ -39,6 +39,25 @@ class ArtworkShort {
     } else {
       this.tags = JSON.parse(row.tags);
     }
+    if (row.min_price !== undefined && row.min_price !== null) {
+      // If there is a min, there is a max.
+      this.pricetag = priceTag(
+        web3.utils.toBN(row.min_price),
+        web3.utils.toBN(row.max_price),
+      );
+    }
+  }
+}
+
+class Artwork extends ArtworkShort {
+  constructor(row) {
+    super(row);
+    this.description = JSON.parse(row.artwork_description);
+    if (row.stats === null) {
+      this.stats = [];
+    } else {
+      this.stats = JSON.parse(row.stats);
+    }
   }
 
   setPriceTags() {
@@ -75,18 +94,6 @@ class ArtworkShort {
     }
     if (artworkMinPrice) {
       this.pricetag = priceTag(artworkMinPrice, artworkMaxPrice);
-    }
-  }
-}
-
-class Artwork extends ArtworkShort {
-  constructor(row) {
-    super(row);
-    this.description = JSON.parse(row.artwork_description);
-    if (row.stats === null) {
-      this.stats = [];
-    } else {
-      this.stats = JSON.parse(row.stats);
     }
   }
 }
