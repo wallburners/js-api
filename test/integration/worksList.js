@@ -16,4 +16,16 @@ describe('Artworks for collector', () => {
       assert.strictEqual(data[0].id, 2);
     }
   });
+
+  it('Invalid collectorId', async () => {
+    const response = await fetch(`${testConf.server}/collector/gerard/works`);
+    assert.strictEqual(response.status, 400);
+  });
+
+  it('Collector ID does not exist', async () => {
+    const response = await fetch(`${testConf.server}/collector/99999999/works`);
+    assert.strictEqual(response.status, 200);
+    const data = await response.json();
+    assert.strictEqual(data.length, 0);
+  });
 });
