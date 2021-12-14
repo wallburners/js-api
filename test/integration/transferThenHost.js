@@ -14,7 +14,7 @@ import testConfig from '../config.js';
 describe('Call Transfer then host', () => {
   it('get nonce and send it', async () => {
     const [owner] = await web3.eth.getAccounts();
-    const burnId = await createBurnForAccount(owner);
+    const burnId = (await createBurnForAccount(owner)).tokenId;
     const ownerLogin = await login(owner);
     let res = await fetch(
       `${testConfig.server}/burntransfer/${burnId}`,

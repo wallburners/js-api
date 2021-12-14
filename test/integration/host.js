@@ -19,7 +19,7 @@ let nonce;
 describe('Burn host', () => {
   before(async () => {
     [owner] = await web3.eth.getAccounts();
-    burnId = await createBurnForAccount(owner);
+    burnId = (await createBurnForAccount(owner)).tokenId;
     ownerLogin = await login(owner);
     const res = await fetch(
       `${testConfig.server}/burntransfer/${burnId}`,

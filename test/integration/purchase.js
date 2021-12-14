@@ -7,6 +7,7 @@ import web3 from '../../utils/web3.js';
 import config from '../../config.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
+import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import login from '../helpers/login.js';
 
 import testConfig from '../config.js';
@@ -202,5 +203,32 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.status, 200);
     body = await res.json();
     assert.strictEqual(body.price, '4000000000000');
+  });
+
+  it('Burn owned by someone, put on sale and purchase', async () => {
+    const [, , owner, buyer] = await web3.eth.getAccounts();
+    const { editionId, newRank } = await createBurnForAccount(owner);
+    const { authHeader: authHeaderOwner } = await login(owner);
+    let res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${newRank}/putonsale`,
+      {
+        method: 'put',
+        headers: {
+          Authorization: authHeaderOwner,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ price: '4000000000000' }),
+      },
+    );
+    assert.strictEqual(res.status, 200);
+    const { authHeader: authHeaderBuyer } = await login(buyer);
+    res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${newRank}/purchasetoken`,
+      { headers: { Authorization: authHeaderBuyer } },
+    );
+    assert.strictEqual(res.status, 200);
+    const { deadline, signature } = await res.json();
+    assert.match(signature, /0x[0-9a-fA-F]*/);
+    assert.ok(deadline > (new Date()).getTime());
   });
 });

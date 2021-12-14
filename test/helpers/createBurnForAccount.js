@@ -38,7 +38,7 @@ async function createBurnForAccount(account, editionId = 2) {
     // eslint-disable-next-line no-await-in-loop
     await new Promise((res) => setTimeout(res, 10));
   }
-  return tokenId;
+  return { tokenId, editionId, newRank };
 }
 
 export default createBurnForAccount;
