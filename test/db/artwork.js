@@ -42,7 +42,7 @@ describe('getArtworkInfo', () => {
     const edition = artwork.editions[0];
     assert.strictEqual(edition.total, 1);
     assert.strictEqual(edition.name, 'Mega hyper top rare');
-    assert.strictEqual(edition.left, 0);
+    assert.strictEqual(edition.left, 1);
     assert.strictEqual(edition.pricetag, '0.000002 ETH');
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);

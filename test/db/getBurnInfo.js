@@ -48,7 +48,7 @@ describe('getBurnInfo', () => {
     assert.strictEqual(burnBalloon.editions.length, 1);
     const edition = burnBalloon.editions[0];
     assert.strictEqual(edition.total, 1);
-    assert.strictEqual(edition.left, 0);
+    assert.strictEqual(edition.left, 1);
     assert.strictEqual(edition.pricetag, '0.000002 ETH');
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);

@@ -25,7 +25,7 @@ class ArtworkInfo extends Artwork {
       }
       const burn = new Burn(row);
       edition.total += 1;
-      if (row.collector === null) {
+      if (row.wei_price !== null) {
         edition.left += 1;
       }
       edition.burns.push(burn);
