@@ -443,6 +443,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          description: No burn with this ID and this pubKey.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/curator/{id}':
     get:
       summary: Information about a curator.
@@ -751,6 +757,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          description: No burn with this ID and this pubKey.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/burn/{editionId}/{rank}/stopsale':
     put:
       summary: |
@@ -1034,6 +1046,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          description: No burn with this ID and this pubKey.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     put:
       summary: >
         Initiates a transfer. The user must be the owner of the burn. to call
@@ -1084,6 +1102,12 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: No burn with this ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: No burn with this ID and this pubKey.
           content:
             application/json:
               schema:
@@ -1154,6 +1178,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          description: No burn with this ID and this pubKey.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/burncontent/{id}/{devicePubKey}':
     get:
       summary: |
@@ -1203,6 +1233,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
+          description: No burn with this ID and this pubKey.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
           description: No burn with this ID and this pubKey.
           content:
             application/json:

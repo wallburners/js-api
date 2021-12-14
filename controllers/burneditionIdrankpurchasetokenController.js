@@ -1,3 +1,4 @@
+import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
 import buySvc from '../services/BuyService.js';
@@ -18,6 +19,7 @@ async function purchaseToken(req, res) {
       } else if (err instanceof buySvc.NotForSaleError) {
         res.status(409).send([{ message: err.message }]);
       } else {
+        logger.error(err.stack);
         res.status(500).send([{ message: err.message }]);
       }
     }

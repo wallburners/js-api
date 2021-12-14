@@ -1,3 +1,5 @@
+import logger from '../utils/logger.js';
+
 import NotFoundError from '../utils/NotFoundError.js';
 
 import transferSvc from '../services/BurnTransferService.js';
@@ -12,6 +14,7 @@ async function transferStatus(req, res) {
     if (err instanceof NotFoundError) {
       res.status(404).send([{ message: err.message }]);
     } else {
+      logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);
     }
   }
@@ -31,6 +34,7 @@ async function initTransfer(req, res) {
     } else if (err instanceof transferSvc.NotOwnerError) {
       res.status(403).send([{ message: err.message }]);
     } else {
+      logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);
     }
   }

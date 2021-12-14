@@ -1,3 +1,5 @@
+import logger from '../utils/logger.js';
+
 import xferSvc from '../services/BurnTransferService.js';
 
 async function host(req, res) {
@@ -16,6 +18,7 @@ async function host(req, res) {
     } else if (err instanceof xferSvc.NotOwnerError) {
       res.status(409).send([{ message: 'You don\'t own this burn.' }]);
     } else {
+      logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);
     }
   }

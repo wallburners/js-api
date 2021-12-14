@@ -1,3 +1,4 @@
+import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
 import burnSvc from '../services/BurnService.js';
@@ -16,6 +17,7 @@ async function putOnSale(req, res) {
     } else if (err instanceof burnSvc.NotOwnerError) {
       res.status(403).send([{ message: 'Only owner can put on sale' }]);
     } else {
+      logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);
     }
   }
