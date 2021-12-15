@@ -31,8 +31,7 @@ async function getBurnInfo(editionId, rank) {
         artwork.name artwork_name, edition.name edition_name,
         edition.description edition_description, latitude, longitude,
         birth, charity_pct, charity.name charity_name,
-        (SELECT count(*) FROM artwork_like
-         WHERE artwork_like.artwork_id=artwork.id) like_count,
+        ${sqlSnippet.likeCount},
         (SELECT count(*) FROM burn b1
          WHERE b1.edition_id=burn.edition_id) total,
         (SELECT count(*) FROM burn b2
