@@ -586,13 +586,31 @@ paths:
                 description: New like count for this work
         '400':
           description: Invalid ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           description: >
             No valid Authentication header provided. As soon as one is
             presented, the operation is OK (anybody can like). But we don't want
             anonymous users to like (no spamming).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized. Must create a collector to like.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
-          description: No work with this ID.
+          description: No artwork for this ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     delete:
       summary: |
         Remove a previous like from a user to a work of art.
@@ -613,18 +631,29 @@ paths:
             application/json:
               schema:
                 type: integer
-                minimum: 1
+                minimum: 0
                 description: New like count for this work
         '400':
           description: Invalid ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
-          description: No valid Authentication header provided.
-        '403':
           description: >
-            No like from this user to this work. Therefore current user is not
-            allowed to remove the like.
-        '404':
-          description: No work with this ID.
+            No valid Authentication header provided. As soon as one is
+            presented, the operation is OK (anybody can like). But we don't want
+            anonymous users to like (no spamming).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized. Must create a collector to like.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/edition/{id}':
     get:
       summary: |

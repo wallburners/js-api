@@ -1,0 +1,94 @@
+import assert from 'assert';
+import fetch from 'node-fetch';
+
+import sql from '../../utils/db.js';
+import web3 from '../../utils/web3.js';
+
+import login from '../helpers/login.js';
+import data from '../helpers/data.js';
+
+import testConf from '../config.js';
+
+describe('Like/Unlike artwork', () => {
+  it('Add one like to Banksy burn and get it back', async () => {
+    const [account] = await web3.eth.getAccounts();
+    const { authHeader } = await login(account);
+    let res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
+      method: 'put',
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    let body = await res.text();
+    assert.strictEqual(body, '2');
+    res = await fetch(
+      `${testConf.server}/burn/${data.banksyEdition}/${data.banksyRank}`,
+    );
+    let work = await res.json();
+    assert.strictEqual(work.likeCount, 2);
+    res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
+      method: 'delete',
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    body = await res.text();
+    assert.strictEqual(body, '1');
+    res = await fetch(
+      `${testConf.server}/burn/${data.banksyEdition}/${data.banksyRank}`,
+    );
+    work = await res.json();
+    assert.strictEqual(work.likeCount, 1);
+  });
+
+  it('Double like', async () => {
+    const [account] = await web3.eth.getAccounts();
+    const { authHeader } = await login(account);
+    let res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
+      method: 'put',
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    let body = await res.text();
+    assert.strictEqual(body, '2');
+    res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
+      method: 'put',
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    body = await res.text();
+    assert.strictEqual(body, '2');
+  });
+
+  it('Double unlike', async () => {
+    const [account] = await web3.eth.getAccounts();
+    const { authHeader } = await login(account);
+    let res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
+      method: 'delete',
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    let body = await res.text();
+    assert.strictEqual(body, '1');
+    res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
+      method: 'delete',
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    body = await res.text();
+    assert.strictEqual(body, '1');
+  });
+
+  it('Like non-existing work', async () => {
+    const [account] = await web3.eth.getAccounts();
+    const { authHeader } = await login(account);
+    const res = await fetch(`${testConf.server}/work/99999999/like`, {
+      method: 'put',
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 404);
+  });
+
+  after(async () => {
+    sql.query(`DELETE FROM artwork_like WHERE artwork_id=${data.banksyWork}
+               AND liker_id != 1`);
+  });
+});

@@ -1,0 +1,47 @@
+import sql from '../utils/db.js';
+import logger from '../utils/logger.js';
+import NotFoundError from '../utils/NotFoundError.js';
+
+async function likeCount(artworkId) {
+  const [rows] = await sql.query(
+    'SELECT COUNT(*) cnt FROM artwork_like WHERE artwork_id=?',
+    [artworkId],
+  );
+  if (rows.length !== 1) {
+    logger.error(`SELECT count on artwork_like returned ${rows.length} lines`);
+  }
+  return rows[0].cnt;
+}
+
+async function like(artworkId, collectorId) {
+  try {
+    const [res] = await sql.query(
+      'INSERT INTO artwork_like (artwork_id, liker_id) VALUES (?, ?)',
+      [artworkId, collectorId],
+    );
+    logger.debug(`Like query result: ${res.changedRows}/${res.affectedRows}`);
+  } catch (err) {
+    //  Duuplicate entry is fine: like already present : keep it.
+    if (err.message.startsWith('Duplicate entry')) {
+      logger.warn(`${artworkId} already liked by ${collectorId}`);
+    } else if (err.message.match(/foreign key constraint fails.*artwork_id/)) {
+      throw new NotFoundError(`No artwork for ${artworkId}`);
+    } else {
+      throw err;
+    }
+  }
+  const newCount = await likeCount(artworkId);
+  return newCount;
+}
+
+async function unlike(artworkId, collectorId) {
+  const [res] = await sql.query(
+    'DELETE FROM artwork_like WHERE artwork_id=? AND liker_id=?',
+    [artworkId, collectorId],
+  );
+  logger.debug(`Unlike query result: ${res.changedRows}/${res.affectedRows}`);
+  const newCount = await likeCount(artworkId);
+  return newCount;
+}
+
+export default { like, unlike };
