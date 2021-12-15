@@ -34,8 +34,6 @@ class ArtworkInfo extends Artwork {
   }
 }
 
-const sqlLikeCount = `(SELECT count(*) FROM artwork_like
-                       WHERE artwork_like.artwork_id=artwork.id) like_count`;
 async function getArtworkById(artworkId) {
   const queryArtwork = `SELECT nft_id, rank, wei_price,
         encryption_status, edition_id, edition_description, artwork_id,
@@ -51,7 +49,7 @@ async function getArtworkById(artworkId) {
           LEFT JOIN charity ON edition.charity_id=charity.id ) richedition,
         ( SELECT id, description artwork_description,
             name artwork_name, latitude, longitude, birth, drop_date,
-            ${sqlLikeCount},
+            ${sqlSnippet.likeCount},
             ( ${sqlSnippet.artistsForArtwork} ) artists,
             ( ${sqlSnippet.curatorsForArtwork} ) curators,
             ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -78,7 +76,7 @@ async function getArtworkShortByCollector(collectorId) {
         ( SELECT MAX(wei_price) FROM edition, burn
           WHERE edition.artwork_id = artwork.id
           AND burn.edition_id = edition.id ) max_price,
-        ${sqlLikeCount},
+        ${sqlSnippet.likeCount},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,

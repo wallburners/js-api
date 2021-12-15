@@ -625,6 +625,39 @@ paths:
             allowed to remove the like.
         '404':
           description: No work with this ID.
+  '/edition/{id}':
+    get:
+      summary: |
+        Gives information about an edition, its artwork and all its burns.
+      operationId: getEditionInfo
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^\d{1,20}$'
+          required: true
+      security:
+        - wbrAuth: [weak, public]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOfArt'
+        '404':
+          description: No edtion with this ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/burnshowowner/{id}':
     put:
       summary: >

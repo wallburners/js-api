@@ -1,0 +1,24 @@
+import logger from '../utils/logger.js';
+import ln from '../utils/LanguageNegotiator.js';
+import NotFoundError from '../utils/NotFoundError.js';
+
+import editionSvc from '../services/EditionService.js';
+
+async function getEditionInfo(req, res) {
+  const edId = req.swagger.params.id.value;
+  try {
+    const work = await editionSvc.getEditionInfo(edId);
+    work.description = ln(req, work.description);
+    work.editions[0].techdetails = ln(req, work.editions[0].techdetails);
+    res.send(work);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      res.status(404).send([{ message: err.message }]);
+    } else {
+      logger.error(err.stack);
+      res.status(500).send([{ message: err.message }]);
+    }
+  }
+}
+
+export default getEditionInfo;

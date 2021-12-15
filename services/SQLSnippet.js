@@ -49,13 +49,16 @@ const statsForArtwork = `SELECT
                       ORDER BY day DESC LIMIT 30)
       FROM artwork_stats
       WHERE artwork_stats.artwork_id=artwork.id`;
+const likeCount = `( SELECT count(*) FROM artwork_like
+                     WHERE artwork_like.artwork_id=artwork.id) like_count`;
 
 export default {
   artistsForArtwork,
   collectorForBurn,
-  curatorsForArtwork,
   collectorsForArtwork,
+  curatorsForArtwork,
+  likeCount,
+  statsForArtwork,
   tagsForCollector,
   tagsForArtwork,
-  statsForArtwork,
 };
