@@ -56,7 +56,7 @@ const int = {
   rootURL: 'http://int.wallburners.art',
   cors: true,
   db: {
-    host: process.env.HOSTNAME ? process.env.HOSTNAME : 'mysql',
+    host: 'mysql',
     user: 'wb',
     password: 'wb',
     name: 'wallburners',
