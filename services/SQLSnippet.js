@@ -52,6 +52,12 @@ const statsForArtwork = `SELECT
 const likeCount = `( SELECT count(*) FROM artwork_like
                      WHERE artwork_like.artwork_id=artwork.id) like_count`;
 
+const exclPreviewForEdition = `SELECT
+        JSON_ARRAYAGG(JSON_OBJECT("name", asset.name, "type", asset.type))
+        FROM asset
+        WHERE asset.edition_id=edition.id
+        AND asset.type IN ("img", "video")`;
+
 export default {
   artistsForArtwork,
   collectorForBurn,
@@ -61,4 +67,5 @@ export default {
   statsForArtwork,
   tagsForCollector,
   tagsForArtwork,
+  exclPreviewForEdition,
 };

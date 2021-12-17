@@ -83,5 +83,15 @@ describe('Edition tests', async () => {
     assert.strictEqual(burn.status, 'for-sale');
     assert.strictEqual(burn.pricetag, '0.000002 ETH');
     assert.strictEqual(burn.price, '2000000000000');
+    assert.strictEqual(edition.exclusivepreviews.length, 1);
+    const excl = edition.exclusivepreviews[0];
+    assert.strictEqual(excl.type, 'video');
+    assert.match(excl.thumburl, /^http.*/);
+    assert.match(excl.thumburl, /^.*img\/edition\/1-shred-balloon.jpg/);
+    assert.match(excl.trailerurl, /^http.*/);
+    assert.match(
+      excl.trailerurl,
+      /^.*img\/edition\/1-shred-balloon-trailer.mp4/,
+    );
   });
 });

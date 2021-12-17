@@ -15,7 +15,7 @@ describe('AssetService', () => {
     await sql.query('DELETE FROM edition WHERE id = 4');
     await sql.query(`INSERT INTO edition (id, artwork_id, description)
                      VALUES (4, 1, '{"en":"description for edition"}')`);
-    await exec(`rm ${config.asset.folder}/img/edition/4.jpg`);
+    await exec(`rm ${config.asset.folder}/img/edition/4.*`);
     await exec(`rm ${config.asset.folder}/private/4/*`);
   });
 
@@ -31,11 +31,13 @@ describe('AssetService', () => {
     const clearAsset = path.join(config.asset.folder, 'private/4/balloon.jpg');
     const copiedFileHash = await hashfile(clearAsset);
     assert.strictEqual(sourceFileHash, copiedFileHash);
-    try {
-      await fs.promises.access(`${config.asset.folder}/img/edition/4.jpg`);
-    } catch (err) {
-      assert.fail('No default image created.');
-    }
+    const mainImageFile = path.join(config.asset.folder, 'img/edition/4.jpg');
+    const mainImageHash = await hashfile(mainImageFile);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      mainImageHash,
+      '857cc8f9d351a7fd51e5c10b1ec4ed099827990767b896426e8e73e61f949063',
+    );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="balloon.jpg"',
     );
@@ -45,11 +47,44 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].name, 'balloon.jpg');
   });
 
+  it('set non-default image', async () => {
+    const src = path.join(config.asset.folder, 'private/1', 'balloon.jpg');
+    await assetSvc.setEditionAsset(
+      4,
+      'another-balloon',
+      fs.createReadStream(src),
+    );
+    const sourceFileHash = await hashfile(src);
+    const clearAsset = path.join(
+      config.asset.folder, 'private', '4', 'another-balloon.jpg',
+    );
+    const copiedFileHash = await hashfile(clearAsset);
+    assert.strictEqual(sourceFileHash, copiedFileHash);
+    const thumbnailFile = path.join(
+      config.asset.folder, 'img', 'edition', '4-another-balloon.jpg',
+    );
+    const thumbnailHash = await hashfile(thumbnailFile);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      thumbnailHash,
+      '8b37f50050de7cf417e7d5a697a057256add75a8fb0e3a1e7f356bee294519c5',
+    );
+    const [row] = await sql.query(
+      'SELECT * FROM asset WHERE edition_id=4 AND name="another-balloon.jpg"',
+    );
+    assert.strictEqual(row.length, 1);
+    assert.strictEqual(row[0].edition_id, 4);
+    assert.strictEqual(row[0].type, 'img');
+    assert.strictEqual(row[0].name, 'another-balloon.jpg');
+  });
+
   it('set video', async () => {
     const src = path.join(config.asset.folder, 'private/1/shred-balloon.mp4');
     await assetSvc.setEditionAsset(
       4,
       'shred-balloon',
+      fs.createReadStream(src),
+      false,
       fs.createReadStream(src),
     );
     const sourceFileHash = await hashfile(src);
@@ -59,6 +94,23 @@ describe('AssetService', () => {
     );
     const copiedFileHash = await hashfile(clearAsset);
     assert.strictEqual(sourceFileHash, copiedFileHash);
+    const trailerFile = path.join(
+      config.asset.folder,
+      'img/edition/4-shred-balloon-trailer.mp4',
+    );
+    // Used the same file
+    const copiedTrailerHash = await hashfile(trailerFile);
+    assert.strictEqual(sourceFileHash, copiedTrailerHash);
+    const thumbnailFile = path.join(
+      config.asset.folder,
+      'img/edition/4-shred-balloon.jpg',
+    );
+    const thumbnailHash = await hashfile(thumbnailFile);
+    // Expected value was calculated after visualizing thumbnail once.
+    assert.strictEqual(
+      thumbnailHash,
+      'cc4b5bbb530a8ee5d1f29a250f68d592d079bf09e0a2d305d6266ff89bd05d6a',
+    );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="shred-balloon.mp4"',
     );

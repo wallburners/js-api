@@ -17,6 +17,7 @@ COPY models/ /app/models/
 COPY sample-assets/ /app/sample-assets/
 RUN find /app/ -type f -exec chmod a-x {} \; 
 RUN apk add git
+RUN apk add ffmpeg
 RUN npm install --legacy-peer-deps --production
 ENV NODE_OPTIONS=--openssl-legacy-provider
 

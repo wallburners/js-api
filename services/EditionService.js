@@ -42,6 +42,7 @@ async function getEditionInfo(editionId) {
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
         ( ${sqlSnippet.statsForArtwork} ) stats,
+        ( ${sqlSnippet.exclPreviewForEdition} ) previews,
         ( ${sqlSnippet.collectorForBurn} ) collector
       FROM burn, artwork, edition
       LEFT JOIN charity ON edition.charity_id = charity.id

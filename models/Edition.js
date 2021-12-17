@@ -1,3 +1,7 @@
+import path from 'path';
+
+import logger from '../utils/logger.js';
+
 import assetSvc from '../services/AssetService.js';
 
 class Edition {
@@ -15,6 +19,22 @@ class Edition {
         percentage: row.charity_pct,
         name: row.charity_name,
       };
+    }
+    if (row.previews) {
+      this.exclusivepreviews = JSON.parse(row.previews).map((excl) => {
+        const { name } = path.parse(excl.name);
+        if (excl.type === assetSvc.ASSET_TYPE.VIDEO) {
+          return {
+            type: 'video',
+            thumburl: assetSvc.thumbnail(this.id, name),
+            trailerurl: assetSvc.trailer(this.id, name),
+          };
+        }
+        if (excl.type !== assetSvc.ASSET_TYPE.IMG) {
+          logger.error(`Unexpected ${excl.type} for preview. Assuming image.`);
+        }
+        return { type: 'image', thumburl: assetSvc.thumbnail(this.id, name) };
+      });
     }
   }
 }

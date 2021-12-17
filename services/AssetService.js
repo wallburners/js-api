@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { exec } from 'child_process';
 import sharp from 'sharp';
 import fileType from 'file-type';
+import ffmpeg from 'fluent-ffmpeg';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -48,6 +49,14 @@ function editionImg(editionId) {
   return `${config.rootURL}/img/edition/${editionId}.jpg`;
 }
 
+function thumbnail(editionId, nameNoExt) {
+  return `${config.rootURL}/img/edition/${editionId}-${nameNoExt}.jpg`;
+}
+
+function trailer(editionId, nameNoExt) {
+  return `${config.rootURL}/img/edition/${editionId}-${nameNoExt}-trailer.mp4`;
+}
+
 function curatorImg(curatorId) {
   return `${config.rootURL}/img/curator/${curatorId}.jpg`;
 }
@@ -60,61 +69,116 @@ function collectorImg(collectorId) {
   return `${config.rootURL}/img/collector/${collectorId}.jpg`;
 }
 
+function resizeImgTask(stream, resizeSpec, noExtFileName) {
+  const fileName = path.join(
+    config.asset.folder,
+    'img/edition',
+    `${noExtFileName}.jpg`,
+  );
+  logger.debug(`Resizing and converting to jpg ${fileName}`);
+  const resizer = sharp().resize(resizeSpec).jpeg();
+  return new Promise((resolve) => {
+    const writeStream = fs.createWriteStream(fileName);
+    writeStream.on('finish', () => { resolve(); });
+    stream.pipe(resizer).pipe(writeStream);
+  });
+}
+
+function copyFileTask(stream, destFolder, destName) {
+  const fileName = path.join(config.asset.folder, destFolder, destName);
+  logger.debug(`Copying file to ${fileName}`);
+  return new Promise((resolve) => {
+    const writeStream = fs.createWriteStream(fileName);
+    writeStream.on('finish', () => { resolve(); });
+    stream.pipe(writeStream);
+  });
+}
+
+function trailerTask(stream, editionId, name, trailerFormat) {
+  const folder = path.join(config.asset.folder, 'img', 'edition');
+  const fileName = path.join(
+    folder,
+    `${editionId}-${name}-trailer.${trailerFormat}`,
+  );
+  const thumbName = `${editionId}-${name}.jpg`;
+  logger.debug(`Copying trailer to ${fileName}`);
+  return new Promise((resolve) => {
+    const writeStream = fs.createWriteStream(fileName);
+    writeStream.on('finish', () => {
+      logger.debug(`Thumbnail to ${folder}/${thumbName}`);
+      ffmpeg(fileName).on('end', () => { resolve(); }).screenshots({
+        timestamps: [0.05],
+        filename: thumbName,
+        folder,
+        size: '150x?',
+      });
+    });
+    stream.pipe(writeStream);
+  });
+}
+
 async function setEditionAsset(
   editionId,
   name,
   fileStream,
   defaultAsset = false,
+  trailerFileStream = null,
 ) {
   const mainStream = await fileType.stream(fileStream);
   const { ext: format } = mainStream.fileType;
-  let type;
-  if (defaultAsset) {
-    if (!IMG_FORMATS.includes(format)) {
-      throw new UnsupportedFormatError('Only images for default asset.');
-    }
-    type = ASSET_TYPE.DEFAULT_IMG;
-  } else if (IMG_FORMATS.includes(format)) {
-    type = ASSET_TYPE.IMG;
-  } else if (VIDEO_FORMATS.includes(format)) {
-    type = ASSET_TYPE.VIDEO;
-  } else if (CERTIFICATE_FORMATS.includes(format)) {
-    type = ASSET_TYPE.CERTIFICATE;
-  } else {
-    throw new UnsupportedFormatError(`${format} not supported for asset.`);
+  let trailerStream = null;
+  if (trailerFileStream !== null) {
+    trailerStream = await fileType.stream(trailerFileStream);
   }
-  const nameWithExt = `${name}.${format}`;
   const privateDir = path.join(
     config.asset.folder,
     'private',
     editionId.toString(),
   );
   await fs.promises.mkdir(privateDir, { recursive: true });
+  // No await call before all tasks are built or copy gets corrupted.
+  let type;
   const tasks = [];
-  if (type === ASSET_TYPE.DEFAULT_IMG) {
-    const fileName = path.join(
-      config.asset.folder,
-      'img/edition',
-      `${editionId}.jpg`,
-    );
-    logger.debug(`Resizing and converting to jpg ${fileName}`);
-    const resizer = sharp().resize({ width: 450, height: 450 }).jpeg();
-    mainStream.pipe(resizer).pipe(fs.createWriteStream(fileName));
-    tasks.push(new Promise((resolve) => {
-      mainStream.on('end', () => { resolve(); });
-    }));
+  if (defaultAsset) {
+    if (!IMG_FORMATS.includes(format)) {
+      throw new UnsupportedFormatError('Only images for default asset.');
+    }
+    type = ASSET_TYPE.DEFAULT_IMG;
+    //  Prepares cover edition pic
+    tasks.push(resizeImgTask(mainStream, { width: 475 }, editionId));
+  } else if (IMG_FORMATS.includes(format)) {
+    type = ASSET_TYPE.IMG;
+    //  Prepares thumbnail
+    tasks.push(resizeImgTask(
+      mainStream, { width: 150 }, `${editionId}-${name}`,
+    ));
+  } else if (VIDEO_FORMATS.includes(format)) {
+    type = ASSET_TYPE.VIDEO;
+    if (trailerFileStream === null) {
+      throw new UnsupportedFormatError('Video trailer must be provided');
+    }
+    const { ext: trailerFormat } = trailerStream.fileType;
+    if (!VIDEO_FORMATS.includes(trailerFormat)) {
+      throw new UnsupportedFormatError(
+        `${trailerFormat} is not a valid Video trailer`,
+      );
+    }
+    // Copy trailer + extract thumbnail
+    tasks.push(trailerTask(trailerStream, editionId, name, trailerFormat));
+  } else if (CERTIFICATE_FORMATS.includes(format)) {
+    type = ASSET_TYPE.CERTIFICATE;
+  } else {
+    throw new UnsupportedFormatError(`${format} not supported for asset.`);
   }
-  const privateFileName = path.join(privateDir, nameWithExt);
-  logger.debug(`Copying file to ${privateFileName}`);
-  mainStream.pipe(fs.createWriteStream(privateFileName));
-  tasks.push(new Promise((resolve) => {
-    mainStream.on('end', () => { resolve(); });
-  }));
+  const nameWithExt = `${name}.${format}`;
+  tasks.push(copyFileTask(mainStream, `private/${editionId}`, nameWithExt));
+  // await allowed only beyond this point
   await Promise.all(tasks);
   const [res] = await sql.query(
     'INSERT INTO asset (edition_id, type, name) VALUES (?, ?, ?)',
     [editionId, type, nameWithExt],
   );
+  logger.debug(`Added asset: ${editionId}/${type}/${name}`);
   if (res.affectedRows !== 1) {
     throw new TechnicalError(`Not one ASSET inserted ${editionId}/${name}`);
   }
@@ -236,6 +300,8 @@ export default {
   curatorImg,
   artistImg,
   collectorImg,
+  thumbnail,
+  trailer,
   setEditionAsset,
   getExclusiveContent,
   changeBurnDevice,

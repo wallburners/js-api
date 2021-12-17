@@ -2,7 +2,7 @@
 FROM node:latest
 # Install the packages
 RUN npm install -g truffle
-RUN apt update && apt install -y vim mariadb-server
+RUN apt-get update && apt-get install -y vim mariadb-server ffmpeg
 RUN echo 'source $VIMRUNTIME/defaults.vim\n\
 set mouse-=a\n\
 set expandtab\n\

@@ -1524,6 +1524,21 @@ components:
             name:
               type: string
               description: 'If empty, use a generic term. Only use if '
+        exclusivepreviews:
+          type: array
+          items:
+            type: object
+            properties:
+              thumburl:
+                type: string
+              type:
+                type: string
+                enum:
+                  - image
+                  - video
+              trailerurl:
+                description: only if type video for the trailer
+                type: string
         burns:
           type: array
           items:
