@@ -67,7 +67,7 @@ VALUES (3, 2,
 INSERT INTO asset (edition_id, type, name)
 VALUES (3, 'default-img', 'ladyk-assise.jpg');
 INSERT INTO asset (edition_id, type, name)
-VALUES (3, 'img', 'ladyk-arrow.mp4');
+VALUES (3, 'img', 'ladyk-arrow.jpg');
 
 INSERT INTO burn (nft_id, edition_id, rank, owner_id)
 VALUES (0x0000000000000000000000000000000000000000000000000000000300000001,
