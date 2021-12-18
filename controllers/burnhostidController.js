@@ -7,7 +7,7 @@ async function host(req, res) {
     const assetStatus = await xferSvc.host(
       req.swagger.params.id.value,
       req.swagger.params.body.value.signednonce,
-      req.swagger.params.body.value.publicKey,
+      req.swagger.params.body.value.publickey,
     );
     res.send({ status: assetStatus });
   } catch (err) {

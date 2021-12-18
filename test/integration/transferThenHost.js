@@ -33,7 +33,7 @@ describe('Call Transfer then host', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         signednonce: `${nonce}-${signed}`,
-        publicKey: `0x${pubKey}`,
+        publickey: `0x${pubKey}`,
       }),
     });
     assert.strictEqual(res.status, 200);

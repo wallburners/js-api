@@ -41,7 +41,7 @@ describe('Burn host', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         signednonce: `${nonce}-${signedNonce}`,
-        publicKey: `0x${pubKey}`,
+        publickey: `0x${pubKey}`,
       }),
     });
     assert.strictEqual(res.status, 409);
@@ -55,7 +55,7 @@ describe('Burn host', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         signednonce: `${nonce}-invalid-${signedNonce}`,
-        publicKey: `0x${pubKey}`,
+        publickey: `0x${pubKey}`,
       }),
     });
     assert.strictEqual(res.status, 409);
@@ -69,7 +69,7 @@ describe('Burn host', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         signednonce: `0xbad101ce-${signedNonce}`,
-        publicKey: `0x${pubKey}`,
+        publickey: `0x${pubKey}`,
       }),
     });
     assert.strictEqual(res.status, 409);
@@ -99,7 +99,7 @@ describe('Burn host', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         signednonce: `${nonce}-${signedNonce}`,
-        publicKey: `0x${pubKey}`,
+        publickey: `0x${pubKey}`,
       }),
     });
     assert.strictEqual(res.status, 409);

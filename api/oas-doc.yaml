@@ -1214,6 +1214,7 @@ paths:
           application/json:
             schema:
               type: object
+              required: [publickey, signednonce]
               properties:
                 publickey:
                   type: string
