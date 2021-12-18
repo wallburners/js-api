@@ -7,10 +7,12 @@ import editionSvc from '../services/EditionService.js';
 import assetSvc from '../services/AssetService.js';
 
 function help() {
-  process.stdout.write('node scripts/createEdition.js artworkId name desc_fr desc_en defaultImgFile [imgFile|videoFile]*');
+  process.stdout.write('node scripts/createEdition.js artworkId name desc_fr desc_en defaultImgFile [imgFile|videoFile,trailerFile]*');
 }
 
-async function uploadFile(editionId, fileName, defaultAsset) {
+async function uploadFile(
+  editionId, fileName, defaultAsset, trailerFileName = null,
+) {
   const nameWithExt = path.basename(fileName);
   const ext = path.extname(nameWithExt);
   const name = nameWithExt.slice(0, -ext.length);
@@ -20,6 +22,7 @@ async function uploadFile(editionId, fileName, defaultAsset) {
     name,
     fs.createReadStream(fileName),
     defaultAsset,
+    trailerFileName !== null ? fs.createReadStream(trailerFileName) : undefined,
   );
 }
 
@@ -37,9 +40,16 @@ async function uploadFile(editionId, fileName, defaultAsset) {
   logger.info(`Successfully created edition ${editionId}`);
   logger.info('Setting images.');
   await uploadFile(editionId, argv[6], true);
-  await Promise.all(argv.slice(7).map(
-    (file) => uploadFile(editionId, file, false),
-  ));
+  await Promise.all(argv.slice(7).map((file) => {
+    const oneOrTwoFiles = file.split(',');
+    if (oneOrTwoFiles.length === 1) {
+      return uploadFile(editionId, file, false);
+    }
+    if (oneOrTwoFiles.length !== 2) {
+      logger.error(`Not 2 files in ${oneOrTwoFiles}. Using first 2.`);
+    }
+    return uploadFile(editionId, oneOrTwoFiles[0], false, oneOrTwoFiles[1]);
+  }));
 
   logger.info('Edition created.');
   sql.end();
