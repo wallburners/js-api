@@ -13,7 +13,7 @@ import burnSvc from './BurnService.js';
 
 const nonceAlgorithm = 'aes-256-ctr';
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
-const EXPIRE_HOST_DELAY_MS = 120000;
+const EXPIRE_HOST_DELAY_MS = 60 * 24 * 3600 * 1000;
 
 /**
  * Transfer was generated more than EXPIRE_HOST_DELAY_MS
