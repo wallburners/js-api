@@ -98,9 +98,9 @@ CREATE TABLE edition (
     name VARCHAR(128),
     description JSON NOT NULL COMMENT 'Markdown (one per language)'
        CHECK( JSON_VALID(description) ),
-    visible BOOLEAN NOT NULL DEFAULT TRUE,
     charity_id INT UNSIGNED REFERENCES charity (id),
-    charity_pct TINYINT UNSIGNED);
+    charity_pct TINYINT UNSIGNED,
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP());
 
 CREATE TABLE asset (
     edition_id BIGINT UNSIGNED NOT NULL REFERENCES edition(id),
@@ -117,4 +117,12 @@ CREATE TABLE burn (
     encryption_status ENUM('in-progress', 'pending'),
     public_key BINARY(65) COMMENT 'secp256k1 public key',
     old_public_key BINARY(65) COMMENT 'secp256k1 public key',
+    visible BOOLEAN NOT NULL DEFAULT TRUE,
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
     PRIMARY KEY (edition_id, rank));
+
+CREATE TABLE prospect (
+    artwork_id INT UNSIGNED NOT NULL REFERENCES artwork (id),
+    email VARCHAR(320) NOT NULL,
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP())
+  COMMENT 'Email expressed interest before the drop date of artwork.';

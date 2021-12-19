@@ -155,6 +155,12 @@ async function getWOAById(req, res, next) {
 }
 module.exports.getWOAById = getWOAById;
 
+async function registerEmailForWork(req, res, next) {
+  const esm = await import('../workidemailController.js');
+  esm.default(req, res, next);
+}
+module.exports.registerEmailForWork = registerEmailForWork;
+
 async function likeWork(req, res, next) {
   const esm = await import('../workidlikeController.js');
   esm.likeWork(req, res, next);
