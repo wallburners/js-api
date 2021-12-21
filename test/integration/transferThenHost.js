@@ -1,13 +1,15 @@
 import assert from 'assert';
-import { execSync } from 'child_process';
 import crypto from 'crypto';
 import path from 'path';
+import fs from 'fs';
 import fetch from 'node-fetch';
+import { pipeline } from 'stream/promises';
 
 import web3 from '../../utils/web3.js';
 import config from '../../config.js';
 
 import login from '../helpers/login.js';
+import hashfile from '../helpers/hashfile.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import testConfig from '../config.js';
 
@@ -47,31 +49,14 @@ describe('Call Transfer then host', () => {
       // eslint-disable-next-line no-await-in-loop
       encStatus = (await res.json()).status;
     }
-    // This is not cheating : just getting the WB pub key.
-    const wbPubKey = crypto.createECDH('secp256k1').setPrivateKey(
-      config.asset.private_key_hex,
-      'hex',
-    ).getPublicKey();
-    const secret = ecdh.computeSecret(wbPubKey).toString('hex');
-    const md5Orig = execSync(
-      `cat ${config.asset.folder}/private/2/ladyk-v0-full.jpg | md5sum`,
-    );
-    const fileName = path.join(
-      config.asset.folder, 'exclusive', burnId,
-      `0x${pubKey}`, 'ladyk-v0-full.jpg',
-    );
-    const md5EncAfterDec = execSync(
-      `openssl enc -aes256 -d -iter 1000 -k ${secret} -in ${fileName} | md5sum`,
-    );
-    assert.strictEqual(md5EncAfterDec.toString(), md5Orig.toString());
     res = await fetch(
       `${testConfig.server}/burncontent/${burnId}/0x${pubKey}`,
     );
     assert.strictEqual(res.status, 200);
     body = await res.json();
-    assert.strictEqual(body.length, 2);
+    assert.strictEqual(body.exclusivecontents.length, 2);
     const re = new RegExp(`^.*/exclusive/${burnId}/0x${pubKey}/.*`);
-    body.forEach((content) => {
+    body.exclusivecontents.forEach((content) => {
       assert.match(content.url, /^http.*/, 'Starts with http.');
       assert.match(
         content.url,
@@ -84,5 +69,27 @@ describe('Call Transfer then host', () => {
         assert.match(content.url, /.*ladyk-peint.mp4$/);
       }
     });
-  });
+    // This is not cheating : just getting the WB pub key.
+    const wbPubKey = crypto.createECDH('secp256k1').setPrivateKey(
+      config.asset.private_key_hex,
+      'hex',
+    ).getPublicKey();
+    const secret = ecdh.computeSecret(wbPubKey);
+    const iv = Buffer.from(body.iv.slice(2), 'hex');
+    const hashOrigF = await hashfile(
+      `${config.asset.folder}/private/2/ladyk-v0-full.jpg`,
+    );
+    const fileName = path.join(
+      config.asset.folder, 'exclusive', burnId,
+      `0x${pubKey}`, 'ladyk-v0-full.jpg',
+    );
+    const input = fs.createReadStream(fileName);
+    const tmpFile = path.join(config.asset.folder, 'tmp');
+    const output = fs.createWriteStream(tmpFile);
+    const decipher = crypto.createDecipheriv('aes-256-cbc', secret, iv);
+    await pipeline(input, decipher, output);
+    const hashAfterDec = await hashfile(tmpFile);
+    await fs.promises.unlink(tmpFile);
+    assert.strictEqual(hashAfterDec, hashOrigF);
+  }).timeout(3000);
 });

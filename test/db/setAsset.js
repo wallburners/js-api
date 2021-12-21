@@ -116,5 +116,5 @@ describe('AssetService', () => {
     );
     assert.strictEqual(row.length, 1);
     assert.strictEqual(row[0].type, 'video');
-  });
+  }).timeout(3000);
 });

@@ -1,10 +1,10 @@
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
-import { exec } from 'child_process';
 import sharp from 'sharp';
 import fileType from 'file-type';
 import ffmpeg from 'fluent-ffmpeg';
+import { pipeline } from 'stream/promises';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -185,6 +185,7 @@ async function setEditionAsset(
 }
 
 const ELLIPTIC_CURVE = 'secp256k1';
+const ALGORITHM = 'aes-256-cbc';
 
 function encryptOneFile(
   burnId,
@@ -194,30 +195,39 @@ function encryptOneFile(
   oldPubKey,
   secret,
   oldSecret,
+  iv,
+  oldIv,
 ) {
-  let cmd = `openssl enc -aes256 -k ${secret.toString('hex')} -e -iter 1000 \
-      -out ${config.asset.folder}/exclusive/${burnId}/${pubKey}/${fileName}`;
-  if (oldSecret) {
-    cmd = `openssl enc -aes256 -k ${oldSecret.toString('hex')} -d -iter 1000 \
-      -in ${config.asset.folder}/exclusive/${burnId}/${oldPubKey}/${fileName} \
-      | ${cmd}`;
-  } else {
-    cmd += ` -in ${config.asset.folder}/private/${editionId}/${fileName}`;
+  const cipher = crypto.createCipheriv(ALGORITHM, secret, iv);
+
+  const outFile = path.join(
+    config.asset.folder,
+    'exclusive',
+    burnId,
+    pubKey,
+    fileName,
+  );
+  const output = fs.createWriteStream(outFile);
+  if (oldPubKey) {
+    const inFile = path.join(
+      config.asset.folder,
+      'exclusive',
+      burnId,
+      oldPubKey,
+      fileName,
+    );
+    const decipher = crypto.createDecipheriv(ALGORITHM, oldSecret, oldIv);
+    const input = fs.createReadStream(inFile);
+    return pipeline(input, decipher, cipher, output);
   }
-  logger.debug(cmd.replaceAll(/-k [0-9a-fA-F]* -/g, '-k SECRET -'));
-  return new Promise((resolve, reject) => {
-    exec(cmd, {}, (err, stdout, stderr) => {
-      if (err) {
-        logger.error(err);
-        logger.info(stdout);
-        logger.error(stderr);
-        reject(err);
-      } else {
-        logger.debug(`Encryption complete for ${burnId}/${fileName}`);
-        resolve();
-      }
-    });
-  });
+  const inFile = path.join(
+    config.asset.folder,
+    'private',
+    editionId.toString(),
+    fileName,
+  );
+  const input = fs.createReadStream(inFile);
+  return pipeline(input, cipher, output);
 }
 
 /**
@@ -227,16 +237,23 @@ function encryptOneFile(
  */
 async function changeBurnDevice(burnId, newPubKey) {
   let [rows] = await sql.query(
-    `SELECT edition_id, public_key FROM burn WHERE nft_id = ${burnId}`,
+    `SELECT edition_id, public_key, iv FROM burn WHERE nft_id = ${burnId}`,
   );
   const dbPubKey = rows[0].public_key;
   const oldPubKey = dbPubKey ? `0x${dbPubKey.toString('hex')}` : undefined;
   const editionId = rows[0].edition_id;
+  const oldIv = rows[0].iv;
+  const iv = Buffer.alloc(16);
+  crypto.randomFillSync(iv);
   logger.debug(`oldPubKey : ${oldPubKey}`);
   logger.debug(`newPubKey : ${newPubKey}`);
+  logger.debug(`oldIv : ${oldIv}`);
+  const dbIv = `0x${iv.toString('hex')}`;
+  logger.debug(`iv : ${dbIv}`);
   let [res] = await sql.query(
     `UPDATE burn SET old_public_key=public_key, public_key=${newPubKey},
-     encryption_status='in-progress' WHERE nft_id=${burnId}`,
+                     old_iv=iv, iv=${dbIv}, encryption_status='in-progress'
+     WHERE nft_id=${burnId}`,
   );
   if (res.affectedRows !== 1 || res.changedRows !== 1) {
     const msg = `Problem setting pub key ${newPubKey} to burn ${burnId}`;
@@ -257,11 +274,11 @@ async function changeBurnDevice(burnId, newPubKey) {
   logger.debug(`Making folder ${newFolder}`);
   await fs.promises.mkdir(newFolder, { recursive: true });
   const tasks = rows.map(({ name }) => encryptOneFile(
-    burnId, editionId, name, newPubKey, oldPubKey, secret, oldSecret,
+    burnId, editionId, name, newPubKey, oldPubKey, secret, oldSecret, iv, oldIv,
   ));
   Promise.all(tasks).then(async () => {
     [res] = await sql.query(
-      `UPDATE burn SET old_public_key=NULL, encryption_status=NULL
+      `UPDATE burn SET old_public_key=NULL, encryption_status=NULL, old_iv=NULL
        WHERE nft_id =${burnId}`,
     );
     if (res.affectedRows !== 1 || res.changedRows !== 1) {
@@ -279,16 +296,18 @@ EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 
 async function getExclusiveContent(burnId, pubKey) {
   const [rows] = await sql.query(
-    `SELECT type, name FROM asset, burn WHERE asset.edition_id=burn.edition_id
+    `SELECT type, name, iv FROM asset, burn
+     WHERE asset.edition_id=burn.edition_id
      AND nft_id=${burnId} AND public_key=${pubKey}`,
   );
   if (rows.length === 0) {
     throw new NotFoundError(`No burn/asset for ${burnId}/${pubKey}`);
   }
-  return rows.map((row) => ({
+  const exclusivecontents = rows.map((row) => ({
     url: `${config.rootURL}/exclusive/${burnId}/${pubKey}/${row.name}`,
     type: `${EXTERNAL_TYPE[row.type]}`,
   }));
+  return { iv: `0x${rows[0].iv.toString('hex')}`, exclusivecontents };
 }
 
 export default {

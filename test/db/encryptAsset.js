@@ -2,7 +2,7 @@ import assert from 'assert';
 import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
-import { execSync } from 'child_process';
+import { pipeline } from 'stream/promises';
 
 import sql from '../../utils/db.js';
 
@@ -34,14 +34,19 @@ async function waitForEncryptionToComplete() {
 }
 
 async function checkEncryption(clearFile, encryptedFile, secret) {
-  const hashOrigF = await hashfile(clearFile);
-  execSync(
-    `openssl enc -aes256 -d -iter 1000 -k ${secret} -in ${encryptedFile} \
-     -out ${config.asset.folder}/tmp`,
+  const [rows] = await sql.query(
+    `SELECT iv FROM burn WHERE nft_id=${data.banksyBurn}`,
   );
-  const hashAfterDec = await hashfile(`${config.asset.folder}/tmp`);
-  await fs.promises.unlink(`${config.asset.folder}/tmp`);
-  assert.equal(hashAfterDec, hashOrigF);
+  const { iv } = rows[0];
+  const hashOrigF = await hashfile(clearFile);
+  const tmpFile = path.join(config.asset.folder, 'tmp');
+  const input = fs.createReadStream(encryptedFile);
+  const output = fs.createWriteStream(tmpFile);
+  const decipher = crypto.createDecipheriv('aes-256-cbc', secret, iv);
+  await pipeline(input, decipher, output);
+  const hashAfterDec = await hashfile(tmpFile);
+  await fs.promises.unlink(tmpFile);
+  assert.strictEqual(hashAfterDec, hashOrigF);
 }
 
 describe('Encryption when changing burn device', () => {
@@ -54,7 +59,7 @@ describe('Encryption when changing burn device', () => {
 
     await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`);
     await waitForEncryptionToComplete();
-    const secret = keyPair.computeSecret(WB_PUB_KEY).toString('hex');
+    const secret = keyPair.computeSecret(WB_PUB_KEY);
     const origFolder = path.join(
       config.asset.folder, 'private', data.banksyEdition.toString(),
     );
@@ -80,7 +85,7 @@ describe('Encryption when changing burn device', () => {
 
     await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`);
     await waitForEncryptionToComplete();
-    const secret = keyPair.computeSecret(WB_PUB_KEY).toString('hex');
+    const secret = keyPair.computeSecret(WB_PUB_KEY);
     const origFolder = path.join(
       config.asset.folder, 'private', data.banksyEdition.toString(),
     );

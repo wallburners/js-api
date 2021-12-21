@@ -116,7 +116,9 @@ CREATE TABLE burn (
     owner_id INT UNSIGNED NULL REFERENCES collector(id),
     encryption_status ENUM('in-progress', 'pending'),
     public_key BINARY(65) COMMENT 'secp256k1 public key',
+    iv BINARY(16),
     old_public_key BINARY(65) COMMENT 'secp256k1 public key',
+    old_iv BINARY(16),
     visible BOOLEAN NOT NULL DEFAULT TRUE,
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
     PRIMARY KEY (edition_id, rank));
