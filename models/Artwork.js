@@ -9,7 +9,7 @@ function priceTag(minPriceBN, maxPriceBN) {
   if (minPriceBN.eq(maxPriceBN)) {
     return `${min} ETH`;
   }
-  return `${min} - ${web3.utils.fromWei(minPriceBN)} ETH`;
+  return `${min} - ${web3.utils.fromWei(maxPriceBN)} ETH`;
 }
 
 class ArtworkShort {
