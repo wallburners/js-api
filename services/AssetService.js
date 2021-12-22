@@ -218,7 +218,9 @@ function encryptOneFile(
     );
     const decipher = crypto.createDecipheriv(ALGORITHM, oldSecret, oldIv);
     const input = fs.createReadStream(inFile);
-    return pipeline(input, decipher, cipher, output);
+    // return pipeline(input, decipher, cipher, output);
+    logger.debug(decipher);
+    return pipeline(input, output);
   }
   const inFile = path.join(
     config.asset.folder,
@@ -227,7 +229,9 @@ function encryptOneFile(
     fileName,
   );
   const input = fs.createReadStream(inFile);
-  return pipeline(input, cipher, output);
+  // return pipeline(input, cipher, output);
+  logger.debug(cipher);
+  return pipeline(input, output);
 }
 
 /**
