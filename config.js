@@ -76,6 +76,7 @@ const int = {
     // To get it from file: openssl asn1parse -in wb.priv.key -inform pem -dump
     private_key_hex: 'aed7c8cf7cc6a7bd284aea15513f515ae109fa0d06fee689a469693b918a5d85',
     folder: 'sample-assets',
+    donotencrypt: true,
   },
 };
 
