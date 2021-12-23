@@ -4,8 +4,6 @@ import crypto from 'crypto';
 import sharp from 'sharp';
 import fileType from 'file-type';
 import ffmpeg from 'fluent-ffmpeg';
-import { PassThrough } from 'stream';
-import { pipeline } from 'stream/promises';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -201,13 +199,8 @@ function encryptOneFile(
 ) {
   const cipher = crypto.createCipheriv(ALGORITHM, secret, iv);
 
-  const outFile = path.join(
-    config.asset.folder,
-    'exclusive',
-    burnId,
-    pubKey,
-    fileName,
-  );
+  const outFolder = path.join('exclusive', burnId, pubKey);
+  const outFile = path.join(outFolder, fileName);
   const output = fs.createWriteStream(outFile);
   if (oldPubKey) {
     const inFile = path.join(
@@ -220,8 +213,9 @@ function encryptOneFile(
     const decipher = crypto.createDecipheriv(ALGORITHM, oldSecret, oldIv);
     const input = fs.createReadStream(inFile);
     // return pipeline(input, decipher, cipher, output);
-    logger.debug(decipher);
-    return pipeline(input, new PassThrough(), output);
+    logger.debug(input, decipher, output);
+    logger.debug('REcopy');
+    return copyFileTask(input, outFolder, fileName);
   }
   const inFile = path.join(
     config.asset.folder,
@@ -231,8 +225,9 @@ function encryptOneFile(
   );
   const input = fs.createReadStream(inFile);
   // return pipeline(input, cipher, output);
-  logger.debug(cipher);
-  return pipeline(input, new PassThrough(), output);
+  logger.debug(input, cipher, output);
+  logger.debug('DIRECT copy');
+  return copyFileTask(input, outFolder, fileName);
 }
 
 /**
@@ -282,6 +277,7 @@ async function changeBurnDevice(burnId, newPubKey) {
     burnId, editionId, name, newPubKey, oldPubKey, secret, oldSecret, iv, oldIv,
   ));
   Promise.all(tasks).then(async () => {
+    logger.debug('All files encrypted');
     [res] = await sql.query(
       `UPDATE burn SET old_public_key=NULL, encryption_status=NULL, old_iv=NULL
        WHERE nft_id =${burnId}`,
