@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import sharp from 'sharp';
 import fileType from 'file-type';
 import ffmpeg from 'fluent-ffmpeg';
+import { PassThrough } from 'stream';
 import { pipeline } from 'stream/promises';
 
 import logger from '../utils/logger.js';
@@ -220,7 +221,7 @@ function encryptOneFile(
     const input = fs.createReadStream(inFile);
     // return pipeline(input, decipher, cipher, output);
     logger.debug(decipher);
-    return pipeline(input, output);
+    return pipeline(input, new PassThrough(), output);
   }
   const inFile = path.join(
     config.asset.folder,
@@ -231,7 +232,7 @@ function encryptOneFile(
   const input = fs.createReadStream(inFile);
   // return pipeline(input, cipher, output);
   logger.debug(cipher);
-  return pipeline(input, output);
+  return pipeline(input, new PassThrough(), output);
 }
 
 /**
