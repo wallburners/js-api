@@ -12,6 +12,8 @@ async function getWOAById(req, res) {
       const edition = workInfo.editions[i];
       edition.techdetails = ln(req, edition.techdetails);
     }
+    const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
+    workInfo.hideInvisibleCollectors(collectorId);
     res.send(workInfo);
   } catch (err) {
     if (err instanceof NotFoundError) {

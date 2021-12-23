@@ -12,7 +12,7 @@ function priceTag(minPriceBN, maxPriceBN) {
   return `${min} - ${web3.utils.fromWei(maxPriceBN)} ETH`;
 }
 
-class ArtworkShort {
+class ArtworkCommon {
   constructor(row) {
     this.id = row.artwork_id;
     this.img = assetSvc.artworkImg(row.artwork_id);
@@ -39,7 +39,21 @@ class ArtworkShort {
     } else {
       this.tags = JSON.parse(row.tags);
     }
-    if (row.min_price !== undefined && row.min_price !== null) {
+  }
+}
+
+class ArtworkShort extends ArtworkCommon {
+  constructor(row) {
+    super(row);
+    if (row.collectors === null) {
+      this.collectors = [];
+    } else {
+      this.collectors = JSON.parse(row.collectors);
+    }
+    if (row.visibleCount !== undefined && row.visibleCount !== null) {
+      this.visibleCount = row.visibleCount;
+    }
+    if (row.min_price !== null) {
       // If there is a min, there is a max.
       this.pricetag = priceTag(
         web3.utils.toBN(row.min_price),
@@ -47,9 +61,15 @@ class ArtworkShort {
       );
     }
   }
+
+  hideInvisibleCollectors(collectorId) {
+    this.collectors = this.collectors.filter(
+      (coll) => coll.visible === 1 || coll.id === collectorId,
+    );
+  }
 }
 
-class Artwork extends ArtworkShort {
+class Artwork extends ArtworkCommon {
   constructor(row) {
     super(row);
     this.description = JSON.parse(row.artwork_description);
@@ -58,6 +78,23 @@ class Artwork extends ArtworkShort {
     } else {
       this.stats = JSON.parse(row.stats);
     }
+  }
+
+  hideInvisibleCollectors(collectorId) {
+    this.editions.forEach((edition) => {
+      edition.burns.forEach((burn) => {
+        if (burn.collector !== undefined) {
+          if (burn.collector.visible === 0
+              && burn.collector.id !== collectorId) {
+            // eslint-disable-next-line no-param-reassign
+            delete burn.collector;
+          } else {
+            // eslint-disable-next-line no-param-reassign
+            delete burn.collector.visible;
+          }
+        }
+      });
+    });
   }
 
   setPriceTags() {

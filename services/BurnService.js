@@ -129,6 +129,34 @@ async function stopSale(editionId, rank, userId) {
   await setPrice(editionId, rank, null);
 }
 
+async function setVisibility(burnId, userId, visibility) {
+  const ownerId = await getOwner(burnId);
+  if (ownerId !== userId) {
+    throw new NotOwnerError(`Visibility : ${userId} does not own ${burnId}.`);
+  }
+  const [r] = await sql.query(
+    `UPDATE burn SET visible=? WHERE nft_id=${burnId}`,
+    [visibility],
+  );
+  if (r.changedRows !== 1 || r.affectedRows !== 1) {
+    logger.warn(
+      `Upd ${burnId}, vis=${visibility} : ${r.changedRows}/${r.affectedRows}`,
+    );
+  }
+  const [rows] = await sql.query(
+    `SELECT visible FROM burn WHERE nft_id=${burnId}`,
+  );
+  if (rows.length === 0) {
+    logger.error(`Cannot get visibility for ${burnId}`);
+    throw new NotFoundError(`No burn after vis update for ${burnId}`);
+  }
+  if (rows.length > 1) {
+    logger.error(`More than one visibility for ${burnId}. Using first.`);
+  }
+  // Transform to boolean
+  return rows[0].visible === 1;
+}
+
 export default {
   NotOwnerError,
   NotOnSaleError,
@@ -138,4 +166,5 @@ export default {
   createOrUpdateBurn,
   stopSale,
   onSale,
+  setVisibility,
 };

@@ -69,7 +69,7 @@ async function getArtworkById(artworkId) {
 
 async function getArtworkShortByCollector(collectorId) {
   const query = `SELECT artwork_id, artwork.name artwork_name,
-        latitude, longitude, birth, drop_date,
+        latitude, longitude, birth, drop_date, visibleCount,
         ( SELECT MIN(wei_price) FROM edition, burn
           WHERE edition.artwork_id = artwork.id
           AND burn.edition_id = edition.id ) min_price,
@@ -82,7 +82,7 @@ async function getArtworkShortByCollector(collectorId) {
         ( ${sqlSnippet.tagsForArtwork} ) tags,
         ( ${sqlSnippet.collectorsForArtwork} ) collectors
       FROM artwork,
-           ( SELECT artwork_id
+           ( SELECT artwork_id, SUM(visible) visibleCount
              FROM edition, burn
              WHERE burn.owner_id=?
              AND burn.edition_id=edition.id

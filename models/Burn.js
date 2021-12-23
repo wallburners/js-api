@@ -18,6 +18,7 @@ class Burn {
       this.status = 'not-for-sale-yet';
     }
     this.rank = row.rank;
+    this.visible = row.visible;
     if (row.collector !== null) {
       [this.collector] = JSON.parse(row.collector);
     }

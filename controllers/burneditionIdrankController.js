@@ -12,6 +12,8 @@ async function getBurnInfo(req, res) {
     for (let i = 0; i < burn.editions.length; i += 1) {
       burn.editions[i].techdetails = ln(req, burn.editions[i].techdetails);
     }
+    const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
+    burn.hideInvisibleCollectors(collectorId);
     res.send(burn);
   } catch (err) {
     if (err instanceof NotFoundError) {

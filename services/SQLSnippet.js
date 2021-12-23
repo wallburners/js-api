@@ -32,12 +32,16 @@ const artistsSelect = entityWithTag(
 const artistsForArtwork = ` ${artistsSelect}, creator
       WHERE creator.artist_id = artist.id
       AND creator.artwork_id = artwork.id`;
-const collectorForBurn = ` ${entityWithTag('collector')}
+const collectorBurnSelect = entityWithTag(
+  'collector',
+  '"visible", burn.visible,',
+);
+const collectorForBurn = ` ${collectorBurnSelect}
       WHERE burn.owner_id = collector.id `;
 const curatorsForArtwork = ` ${entityWithTag('curator')}
       WHERE artwork.curator_id = curator.id `;
 const collectorsForArtwork = `
-        ${entityWithTag('collector')}, edition, burn
+        ${collectorBurnSelect}, edition, burn
         WHERE burn.owner_id = collector.id
         AND edition.id = burn.edition_id
         AND artwork.id = edition.artwork_id`;

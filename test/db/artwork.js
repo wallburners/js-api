@@ -93,7 +93,8 @@ describe('findArtworkByCollector', () => {
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
     assert.strictEqual(artwork.likeCount, 1);
     assert.strictEqual(artwork.curators.length, 0);
-    assert.strictEqual(artwork.collectors, undefined);
+    assert.strictEqual(artwork.collectors.length, 1);
+    assert.strictEqual(artwork.collectors[0].id, 1);
     assert.strictEqual(artwork.artists.length, 1);
     assert.strictEqual(artwork.artists[0].name, 'Banksy');
     assert.strictEqual(artwork.artists[0].tags.length, 2);

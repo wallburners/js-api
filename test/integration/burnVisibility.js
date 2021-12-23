@@ -1,0 +1,122 @@
+import assert from 'assert';
+import fetch from 'node-fetch';
+
+import web3 from '../../utils/web3.js';
+import sql from '../../utils/db.js';
+
+import login from '../helpers/login.js';
+import createBurnForAccount from '../helpers/createBurnForAccount.js';
+
+import testConf from '../config.js';
+
+let owner;
+let tokenId;
+let editionId;
+let newRank;
+
+describe('Invisible owner of burn', () => {
+  before(async () => {
+    [, , owner] = await web3.eth.getAccounts();
+    const burnInfo = await createBurnForAccount(owner);
+    tokenId = burnInfo.tokenId;
+    editionId = burnInfo.editionId;
+    newRank = parseInt(burnInfo.newRank, 10);
+  });
+
+  it('Setting invisibility', async () => {
+    const { authHeader } = await login(owner);
+    const res = await fetch(`${testConf.server}/burnshowowner/${tokenId}`, {
+      method: 'put',
+      headers: {
+        Authorization: authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(false),
+    });
+    assert.strictEqual(res.status, 200);
+    const visible = await res.json();
+    assert.strictEqual(visible, false);
+  });
+
+  it('Not owner', async () => {
+    const [, notOwner] = await web3.eth.getAccounts();
+    const { authHeader } = await login(notOwner);
+    const res = await fetch(`${testConf.server}/burnshowowner/${tokenId}`, {
+      method: 'put',
+      headers: {
+        Authorization: authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(false),
+    });
+    assert.strictEqual(res.status, 403);
+  });
+
+  it('Burn not found', async () => {
+    const { authHeader } = await login(owner);
+    const noSuchBurn = '0x0000000000000000000000000000001111111111111111111111111111111111';
+    const res = await fetch(`${testConf.server}/burnshowowner/${noSuchBurn}`, {
+      method: 'put',
+      headers: {
+        Authorization: authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(false),
+    });
+    assert.strictEqual(res.status, 404);
+  });
+
+  it('Check invisibility impacts', async () => {
+    const { authHeader, id: ownerId } = await login(owner);
+    // Ensure all his burns are invisible
+    await sql.query(
+      'UPDATE burn SET visible=0 WHERE owner_id=? AND edition_id=?',
+      [ownerId, editionId],
+    );
+    // Info available when user logged.
+    let res = await fetch(`${testConf.server}/burn/${editionId}/${newRank}`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    let work = await res.json();
+    assert.strictEqual(
+      work.editions[0].burns[0].collector.name,
+      `Mr Robot ${owner}`,
+    );
+    res = await fetch(`${testConf.server}/collector/${ownerId}/works`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    let workArray = await res.json();
+    assert.strictEqual(workArray.length, 1);
+    // Info not available to public.
+    res = await fetch(`${testConf.server}/burn/${editionId}/${newRank}`);
+    assert.strictEqual(res.status, 200);
+    work = await res.json();
+    assert.strictEqual(work.editions[0].burns[0].collector, undefined);
+    res = await fetch(`${testConf.server}/edition/${editionId}`);
+    assert.strictEqual(res.status, 200);
+    work = await res.json();
+    work.editions[0].burns.forEach((burn) => {
+      if (burn.rank === newRank) {
+        assert.strictEqual(burn.collector, undefined);
+      }
+    });
+    res = await fetch(`${testConf.server}/work/${work.id}`);
+    assert.strictEqual(res.status, 200);
+    work = await res.json();
+    work.editions.forEach((edition) => {
+      if (edition.id === editionId.toString()) {
+        edition.burns.forEach((burn) => {
+          if (burn.rank === newRank) {
+            assert.strictEqual(burn.collector, undefined);
+          }
+        });
+      }
+    });
+    res = await fetch(`${testConf.server}/collector/${ownerId}/works`);
+    assert.strictEqual(res.status, 200);
+    workArray = await res.json();
+    assert.strictEqual(workArray.length, 0);
+  });
+});

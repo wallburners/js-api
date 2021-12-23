@@ -8,7 +8,13 @@ async function findWorkByCollector(req, res) {
   try {
     const id = req.swagger.params.collectorId.value;
     const artworkArray = await artworkSvc.getArtworkShortByCollector(id);
-    res.send(artworkArray);
+    const userId = req.authInfo === undefined ? null : req.authInfo.id;
+    artworkArray.forEach((work) => {
+      work.hideInvisibleCollectors(userId);
+    });
+    res.send(artworkArray.filter(
+      (work) => work.visibleCount > 0 || id === userId,
+    ));
   } catch (err) {
     if (err instanceof NotFoundError) {
       res.status(404).send([{ message: err.message }]);

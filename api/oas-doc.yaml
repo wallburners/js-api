@@ -763,39 +763,38 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  isVisible:
-                    type: boolean
+                type: boolean
         '400':
           description: Invalid ID or request parameter
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: |
-                      Additional debug info about which param is wrong
+                $ref: '#/components/schemas/Error'
         '401':
           description: No valid Authentication header provided
-        '403':
-          description: >
-            The identity provided in the Authentication header is not authorized
-            to change the visibility of this burn.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: >
-                      Additional message to explain why it's not authorized (not
-                      owner).
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: |
+            Not authorized to change this burn's ownership visibility
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: No burn with this ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/burn/{editionId}/{rank}/putonsale':
     put:
       summary: >

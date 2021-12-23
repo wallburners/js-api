@@ -10,6 +10,8 @@ async function getEditionInfo(req, res) {
     const work = await editionSvc.getEditionInfo(edId);
     work.description = ln(req, work.description);
     work.editions[0].techdetails = ln(req, work.editions[0].techdetails);
+    const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
+    work.hideInvisibleCollectors(collectorId);
     res.send(work);
   } catch (err) {
     if (err instanceof NotFoundError) {
