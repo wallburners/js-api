@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import sharp from 'sharp';
 import fileType from 'file-type';
 import ffmpeg from 'fluent-ffmpeg';
+import { pipeline } from 'stream/promises';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -199,11 +200,20 @@ function encryptOneFile(
 ) {
   const cipher = crypto.createCipheriv(ALGORITHM, secret, iv);
 
-  const outFolder = path.join('exclusive', burnId, pubKey);
+  const outFolder = path.join(config.asset.folder, 'exclusive', burnId, pubKey);
   const outFile = path.join(outFolder, fileName);
   const output = fs.createWriteStream(outFile);
+  const originalFile = path.join(
+    config.asset.folder,
+    'private',
+    editionId.toString(),
+    fileName,
+  );
+  if (config.asset.donotencrypt) {
+    return pipeline(fs.createReadStream(originalFile), output);
+  }
   if (oldPubKey) {
-    const inFile = path.join(
+    const encryptedFile = path.join(
       config.asset.folder,
       'exclusive',
       burnId,
@@ -211,23 +221,10 @@ function encryptOneFile(
       fileName,
     );
     const decipher = crypto.createDecipheriv(ALGORITHM, oldSecret, oldIv);
-    const input = fs.createReadStream(inFile);
-    // return pipeline(input, decipher, cipher, output);
-    logger.debug(input, decipher, output);
-    logger.debug('REcopy');
-    return copyFileTask(input, outFolder, fileName);
+    const encryptedStream = fs.createReadStream(encryptedFile);
+    return pipeline(encryptedStream, decipher, cipher, output);
   }
-  const inFile = path.join(
-    config.asset.folder,
-    'private',
-    editionId.toString(),
-    fileName,
-  );
-  const input = fs.createReadStream(inFile);
-  // return pipeline(input, cipher, output);
-  logger.debug(input, cipher, output);
-  logger.debug('DIRECT copy');
-  return copyFileTask(input, outFolder, fileName);
+  return pipeline(fs.createReadStream(originalFile), cipher, output);
 }
 
 /**
