@@ -25,6 +25,7 @@ function entityWithTag(mainTable, optionalField = '') {
                                            "tags", ( ${tagFor(mainTable)} )))
           FROM ${mainTable}`;
 }
+
 const artistsSelect = entityWithTag(
   'artist',
   '"worksCount", (SELECT COUNT(*) FROM creator c WHERE c.artist_id=artist.id),',
@@ -55,12 +56,23 @@ const statsForArtwork = `SELECT
       WHERE artwork_stats.artwork_id=artwork.id`;
 const likeCount = `( SELECT count(*) FROM artwork_like
                      WHERE artwork_like.artwork_id=artwork.id) like_count`;
-
 const exclPreviewForEdition = `SELECT
         JSON_ARRAYAGG(JSON_OBJECT("name", asset.name, "type", asset.type))
         FROM asset
         WHERE asset.edition_id=edition.id
         AND asset.type IN ("img", "video")`;
+const shortArtworkFields = `artwork_id, artwork.name artwork_name,
+          latitude, longitude, birth, drop_date,`;
+
+function workEditionBurnFields(artworkTableName) {
+  return `artwork_id, ${artworkTableName}.name artwork_name,
+        latitude, longitude, birth, drop_date,
+        ${artworkTableName}.description artwork_description,
+        edition_id, edition.name edition_name,
+        edition.description edition_description,
+        charity_pct, charity.name charity_name,
+        nft_id, rank, wei_price, encryption_status,`;
+}
 
 export default {
   artistsForArtwork,
@@ -72,4 +84,6 @@ export default {
   tagsForCollector,
   tagsForArtwork,
   exclPreviewForEdition,
+  shortArtworkFields,
+  workEditionBurnFields,
 };

@@ -25,12 +25,7 @@ class NotOwnerError extends Error {}
 class NotOnSaleError extends Error {}
 
 async function getBurnInfo(editionId, rank) {
-  const queryBurn = `SELECT nft_id, rank, wei_price,
-        encryption_status, edition_id, artwork_id,
-        artwork.description artwork_description, visible, drop_date,
-        artwork.name artwork_name, edition.name edition_name,
-        edition.description edition_description, latitude, longitude,
-        birth, charity_pct, charity.name charity_name,
+  const queryBurn = `SELECT ${sqlSnippet.workEditionBurnFields('artwork')}
         ${sqlSnippet.likeCount},
         (SELECT count(*) FROM burn b1
          WHERE b1.edition_id=burn.edition_id) total,

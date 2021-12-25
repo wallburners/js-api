@@ -35,29 +35,23 @@ class ArtworkInfo extends Artwork {
 }
 
 async function getArtworkById(artworkId) {
-  const queryArtwork = `SELECT nft_id, rank, wei_price,
-        encryption_status, edition_id, edition_description, artwork_id,
-        edition_name, charity_pct, charity_name,
-        artwork_description, artwork_name, drop_date,
-        latitude, longitude, like_count, artists, curators, tags, birth, stats,
+  const queryArtwork = `SELECT ${sqlSnippet.workEditionBurnFields('a')}
+        like_count, artists, curators, tags, stats,
         ( ${sqlSnippet.collectorForBurn} ) collector
       FROM burn,
-        ( SELECT edition.id, artwork_id, edition.name edition_name,
-            description edition_description, charity.name charity_name,
-            charity_pct
-          FROM edition
-          LEFT JOIN charity ON edition.charity_id=charity.id ) richedition,
-        ( SELECT id, description artwork_description,
-            name artwork_name, latitude, longitude, birth, drop_date,
+        ( SELECT id, description,
+            name, latitude, longitude, birth, drop_date,
             ${sqlSnippet.likeCount},
             ( ${sqlSnippet.artistsForArtwork} ) artists,
             ( ${sqlSnippet.curatorsForArtwork} ) curators,
             ( ${sqlSnippet.tagsForArtwork} ) tags,
             ( ${sqlSnippet.statsForArtwork} ) stats
-          FROM artwork ) richartwork
-      WHERE burn.edition_id=richedition.id
-      AND richedition.artwork_id = richartwork.id
-      AND richartwork.id=?
+          FROM artwork ) a,
+        edition
+      LEFT JOIN charity ON edition.charity_id = charity.id
+      WHERE burn.edition_id = edition.id
+      AND edition.artwork_id = a.id
+      AND a.id=?
       ORDER BY edition_id`;
   logger.debug(`Getting artwork info with ${queryArtwork}`);
   const [artworkRows] = await sql.query(queryArtwork, [artworkId]);
@@ -68,8 +62,8 @@ async function getArtworkById(artworkId) {
 }
 
 async function getArtworkShortByCollector(collectorId) {
-  const query = `SELECT artwork_id, artwork.name artwork_name,
-        latitude, longitude, birth, drop_date, visibleCount,
+  const query = `SELECT ${sqlSnippet.shortArtworkFields}
+        visibleCount,
         ( SELECT MIN(wei_price) FROM edition, burn
           WHERE edition.artwork_id = artwork.id
           AND burn.edition_id = edition.id ) min_price,
