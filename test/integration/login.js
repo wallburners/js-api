@@ -7,27 +7,25 @@ import testConf from '../config.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
 
 describe('login and authorization headers', () => {
-  describe('basic case', () => {
-    it('get challenge and sign it', async () => {
-      let res = await fetch(`${testConf.server}/login`);
-      assert.equal(res.status, 401);
-      const authenticateHdr = res.headers.get('www-authenticate');
-      // Needed during dev. Not in prod.
-      const acExposeHdr = res.headers.get('access-control-expose-headers');
-      assert.strictEqual(acExposeHdr, 'WWW-Authenticate');
-      const bearerStart = 'Bearer realm="wbr", challenge="';
-      assert.ok(authenticateHdr.startsWith(bearerStart));
-      const account = (await web3.eth.getAccounts())[0];
-      const collectorId = await ensureWalletCollector(account);
-      const challenge = authenticateHdr.slice(bearerStart.length, -1);
-      const signed = await web3.eth.sign(challenge, account);
-      res = await fetch(`${testConf.server}/login`, {
-        headers: { Authorization: `Bearer wbr.${challenge}.${signed}` },
-      });
-      assert.equal(res.status, 200);
-      const body = await res.json();
-      assert.equal(body.level, 'strong');
-      assert.equal(body.collectorId, collectorId);
+  it('get challenge and sign it', async () => {
+    let res = await fetch(`${testConf.server}/login`);
+    assert.equal(res.status, 401);
+    const authenticateHdr = res.headers.get('www-authenticate');
+    // Needed during dev. Not in prod.
+    const acExposeHdr = res.headers.get('access-control-expose-headers');
+    assert.strictEqual(acExposeHdr, 'WWW-Authenticate');
+    const bearerStart = 'Bearer realm="wbr", challenge="';
+    assert.ok(authenticateHdr.startsWith(bearerStart));
+    const account = (await web3.eth.getAccounts())[0];
+    const collectorId = await ensureWalletCollector(account);
+    const challenge = authenticateHdr.slice(bearerStart.length, -1);
+    const signed = await web3.eth.sign(challenge, account);
+    res = await fetch(`${testConf.server}/login`, {
+      headers: { Authorization: `Bearer wbr.${challenge}.${signed}` },
     });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.level, 'strong');
+    assert.equal(body.collectorId, collectorId);
   });
 });
