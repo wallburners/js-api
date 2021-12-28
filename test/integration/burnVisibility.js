@@ -14,6 +14,15 @@ let tokenId;
 let editionId;
 let newRank;
 
+function ownerInList(ownerId, collectors) {
+  for (let i = 0; i < collectors.length; i++) {
+    if (collectors[i].id === ownerId) {
+      return true;
+    }
+  }
+  return false;
+}
+
 describe('Invisible owner of burn', () => {
   before(async () => {
     [, , owner] = await web3.eth.getAccounts();
@@ -83,12 +92,27 @@ describe('Invisible owner of burn', () => {
       work.editions[0].burns[0].collector.name,
       `Mr Robot ${owner}`,
     );
+    assert.strictEqual(work.collectors, undefined);
     res = await fetch(`${testConf.server}/collector/${ownerId}/works`, {
       headers: { Authorization: authHeader },
     });
     assert.strictEqual(res.status, 200);
     let workArray = await res.json();
     assert.strictEqual(workArray.length, 1);
+    assert.ok(
+      ownerInList(ownerId, workArray[0].collectors),
+      'Must find collector in list from collector works.',
+    );
+    res = await fetch(`${testConf.server}/curator/2/works`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    workArray = await res.json();
+    assert.strictEqual(workArray.length, 1);
+    assert.ok(
+      ownerInList(ownerId, workArray[0].collectors),
+      'Must find collector in list from curator works.',
+    );
     // Info not available to public.
     res = await fetch(`${testConf.server}/burn/${editionId}/${newRank}`);
     assert.strictEqual(res.status, 200);
@@ -118,5 +142,13 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
     assert.strictEqual(workArray.length, 0);
+    res = await fetch(`${testConf.server}/curator/2/works`);
+    assert.strictEqual(res.status, 200);
+    workArray = await res.json();
+    assert.strictEqual(workArray.length, 1);
+    assert.ok(
+      !ownerInList(ownerId, workArray[0].collectors),
+      'Should not find collector in list from curator works.',
+    );
   });
 });

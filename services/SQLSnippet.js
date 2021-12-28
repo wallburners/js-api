@@ -61,8 +61,14 @@ const exclPreviewForEdition = `SELECT
         FROM asset
         WHERE asset.edition_id=edition.id
         AND asset.type IN ("img", "video")`;
-const shortArtworkFields = `artwork_id, artwork.name artwork_name,
-          latitude, longitude, birth, drop_date,`;
+const shortArtworkFields = `artwork.id artwork_id, artwork.name artwork_name,
+        latitude, longitude, birth, drop_date,
+        ( SELECT MIN(wei_price) FROM edition, burn
+          WHERE edition.artwork_id = artwork.id
+          AND burn.edition_id = edition.id ) min_price,
+        ( SELECT MAX(wei_price) FROM edition, burn
+          WHERE edition.artwork_id = artwork.id
+          AND burn.edition_id = edition.id ) max_price,`;
 
 function workEditionBurnFields(artworkTableName) {
   return `artwork_id, ${artworkTableName}.name artwork_name,

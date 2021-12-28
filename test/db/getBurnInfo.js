@@ -22,7 +22,8 @@ describe('getBurnInfo', () => {
     assert.strictEqual(burnBalloon.timestamp, 1034208000);
     assert.strictEqual(burnBalloon.pricetag, '0.000002 ETH');
     assert.strictEqual(burnBalloon.likeCount, 1);
-    assert.strictEqual(burnBalloon.curators.length, 0);
+    assert.strictEqual(burnBalloon.curators.length, 1);
+    assert.strictEqual(burnBalloon.curators[0].name, 'Pest control');
     assert.strictEqual(burnBalloon.collectors, undefined);
     assert.strictEqual(burnBalloon.droptimestamp, undefined);
     assert.strictEqual(burnBalloon.artists.length, 1);

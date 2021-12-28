@@ -3,11 +3,16 @@ USE wallburners;
 INSERT INTO artist (id, name, description)
 VALUES (1, 'Banksy', '{"en":"Banksy is a pseudonymous England-based street artist, political activist, and film director whose real name and identity remain unconfirmed and the subject of speculation. Active since the 1990s, his satirical street art and subversive epigrams combine dark humour with graffiti executed in a distinctive stenciling technique."}');
 
+INSERT INTO curator (id, name, description)
+VALUES (1, 'Pest control', '{"en":"The only organisation allowed to cure Banksy work"}');
+INSERT INTO curator (id, name, description)
+VALUES (2, 'Women in street art', '{"en":"Promoting artwork of women in the street"}');
+
 INSERT INTO artist_tag (tag, artist_id) VALUES ('england', 1);
 INSERT INTO artist_tag (tag, artist_id) VALUES ('anonymous', 1);
 
-INSERT INTO artwork (id, name, description, latitude, longitude, birth)
-VALUES (1, 'Girl with Balloon', '{"en":"The original 2002 London stencil mural by the graffiti artist Banksy, depicting a young girl with her hand extended toward a red heart-shaped balloon carried away by the wind. This is the first of a series of painting located at Waterloo Bridge in London. It does no exist anymore."}', 515086000, 1169000, '2002-10-10');
+INSERT INTO artwork (id, name, description, latitude, longitude, birth, curator_id)
+VALUES (1, 'Girl with Balloon', '{"en":"The original 2002 London stencil mural by the graffiti artist Banksy, depicting a young girl with her hand extended toward a red heart-shaped balloon carried away by the wind. This is the first of a series of painting located at Waterloo Bridge in London. It does no exist anymore."}', 515086000, 1169000, '2002-10-10', 1);
 
 INSERT INTO creator VALUES (1, 1);
 
@@ -48,8 +53,10 @@ VALUES (2, 'Lady K.', '{"fr":"Artiste de street art francaise."}');
 
 INSERT INTO artist_tag (tag, artist_id) VALUES ('ladyK', 2);
 
-INSERT INTO artwork (id, name, description, latitude, longitude, birth)
-VALUES (2, 'LadyK on wall', '{"fr":"Premi√re oeuvre, burn√e par Fede"}', 495086000, 1169000, '2002-10-10');
+INSERT INTO artwork (id, name, description, latitude, longitude, birth, curator_id)
+VALUES (2, 'LadyK on wall', '{"fr":"Premi√re oeuvre, burn√e par Fede"}', 495086000, 1169000, '2002-10-10', 2);
+
+INSERT INTO artwork_tag (tag, artwork_id) VALUES ('ladyK', 2);
 
 INSERT INTO creator VALUES (2, 2);
 

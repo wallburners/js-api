@@ -493,9 +493,12 @@ paths:
             type: integer
             minimum: 0
             default: 0
+      security:
+        - wbrAuth: [weak, public]
       responses:
         '200':
-          description: successful operation
+          description: >
+            Successful operation. Returns empty arry if curator does not exist.
           content:
             application/json:
               schema:
@@ -503,9 +506,17 @@ paths:
                 items:
                   $ref: '#/components/schemas/WorkOfArtShort'
         '400':
-          description: Invalid curator ID
-        '404':
-          description: Unknown curator
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/tags/{tag}/works':
     get:
       summary: Lists works of art tagged with a given tag.
@@ -529,6 +540,8 @@ paths:
             type: integer
             minimum: 0
             default: 0
+      security:
+        - wbrAuth: [weak, public]
       responses:
         '200':
           description: successful operation

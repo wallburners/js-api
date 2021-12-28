@@ -64,12 +64,6 @@ async function getArtworkById(artworkId) {
 async function getArtworkShortByCollector(collectorId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         visibleCount,
-        ( SELECT MIN(wei_price) FROM edition, burn
-          WHERE edition.artwork_id = artwork.id
-          AND burn.edition_id = edition.id ) min_price,
-        ( SELECT MAX(wei_price) FROM edition, burn
-          WHERE edition.artwork_id = artwork.id
-          AND burn.edition_id = edition.id ) max_price,
         ${sqlSnippet.likeCount},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
@@ -82,9 +76,27 @@ async function getArtworkShortByCollector(collectorId) {
              AND burn.edition_id=edition.id
              GROUP BY artwork_id ) owned_work
       WHERE owned_work.artwork_id=artwork.id`;
-  logger.debug(`Getting list of artworks with ${query} and ${collectorId}`);
+  logger.debug(`Get list of artworks owned by ${collectorId} with ${query}`);
   const [rows] = await sql.query(query, [collectorId]);
   return rows.map((oneRow) => new ArtworkShort(oneRow));
 }
 
-export default { getArtworkById, getArtworkShortByCollector };
+async function getArtworkShortByCurator(curatorId) {
+  const query = `SELECT ${sqlSnippet.shortArtworkFields}
+        ${sqlSnippet.likeCount},
+        ( ${sqlSnippet.artistsForArtwork} ) artists,
+        ( ${sqlSnippet.curatorsForArtwork} ) curators,
+        ( ${sqlSnippet.tagsForArtwork} ) tags,
+        ( ${sqlSnippet.collectorsForArtwork} ) collectors
+      FROM artwork
+      WHERE curator_id=?`;
+  logger.debug(`Get list of artworks curated by ${curatorId} with ${query}`);
+  const [rows] = await sql.query(query, [curatorId]);
+  return rows.map((oneRow) => new ArtworkShort(oneRow));
+}
+
+export default {
+  getArtworkById,
+  getArtworkShortByCollector,
+  getArtworkShortByCurator,
+};
