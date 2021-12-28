@@ -189,7 +189,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.status, 200);
     body = await res.json();
     assert.strictEqual(body.price, '4000000000000');
-  });
+  }).timeout(3000);
 
   it('Burn owned by someone, put on sale and purchase', async () => {
     const [, , owner, buyer] = await web3.eth.getAccounts();
