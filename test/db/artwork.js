@@ -136,3 +136,32 @@ describe('findArtworkByCurator', () => {
     assert.ok(artwork.tags.includes('red'));
   });
 });
+
+describe('findArtworkByTag', () => {
+  it('gets short info for tag red', async () => {
+    const artworkArray = await artworkSvc.getArtworkShortByTag('red');
+    assert.strictEqual(artworkArray.length, 1);
+    const [artwork] = artworkArray;
+    assert.strictEqual(artwork.id, 1);
+    assert.match(artwork.img, /^http.*/);
+    assert.match(artwork.img, /^.*img\/artwork\/1.jpg/);
+    assert.strictEqual(artwork.name, 'Girl with Balloon');
+    assert.strictEqual(artwork.lat, 51.5086);
+    assert.strictEqual(artwork.long, 0.1169);
+    assert.strictEqual(artwork.timestamp, 1034208000);
+    assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.strictEqual(artwork.likeCount, 1);
+    assert.strictEqual(artwork.curators.length, 1);
+    assert.strictEqual(artwork.collectors.length, 1);
+    assert.strictEqual(artwork.collectors[0].id, 1);
+    assert.strictEqual(artwork.artists.length, 1);
+    assert.strictEqual(artwork.artists[0].name, 'Banksy');
+    assert.strictEqual(artwork.artists[0].tags.length, 2);
+    assert.strictEqual(artwork.artists[0].worksCount, 1);
+    assert.ok(artwork.artists[0].tags.includes('england'));
+    assert.ok(artwork.artists[0].tags.includes('anonymous'));
+    assert.strictEqual(artwork.tags.length, 2);
+    assert.ok(artwork.tags.includes('balloon'));
+    assert.ok(artwork.tags.includes('red'));
+  });
+});

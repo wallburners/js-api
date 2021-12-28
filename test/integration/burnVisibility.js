@@ -113,6 +113,16 @@ describe('Invisible owner of burn', () => {
       ownerInList(ownerId, workArray[0].collectors),
       'Must find collector in list from curator works.',
     );
+    res = await fetch(`${testConf.server}/tags/ladyK/works`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    workArray = await res.json();
+    assert.strictEqual(workArray.length, 1);
+    assert.ok(
+      ownerInList(ownerId, workArray[0].collectors),
+      'Must find collector in list for tag ladyK.',
+    );
     // Info not available to public.
     res = await fetch(`${testConf.server}/burn/${editionId}/${newRank}`);
     assert.strictEqual(res.status, 200);
@@ -149,6 +159,14 @@ describe('Invisible owner of burn', () => {
     assert.ok(
       !ownerInList(ownerId, workArray[0].collectors),
       'Should not find collector in list from curator works.',
+    );
+    res = await fetch(`${testConf.server}/tags/ladyK/works`);
+    assert.strictEqual(res.status, 200);
+    workArray = await res.json();
+    assert.strictEqual(workArray.length, 1);
+    assert.ok(
+      !ownerInList(ownerId, workArray[0].collectors),
+      'Should not find collector in list for tag ladyK.',
     );
   });
 });

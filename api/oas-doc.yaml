@@ -552,7 +552,17 @@ paths:
                 items:
                   $ref: '#/components/schemas/WorkOfArtShort'
         '400':
-          description: Invalid tag
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/work/{id}':
     get:
       summary: Information about a work of art.
