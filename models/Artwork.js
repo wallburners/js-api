@@ -66,6 +66,10 @@ class ArtworkShort extends ArtworkCommon {
     this.collectors = this.collectors.filter(
       (coll) => coll.visible === 1 || coll.id === collectorId,
     );
+    this.collectors.forEach((collector) => {
+      // eslint-disable-next-line no-param-reassign
+      delete collector.visible;
+    });
   }
 }
 

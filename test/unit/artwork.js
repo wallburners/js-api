@@ -1,45 +1,137 @@
 import assert from 'assert';
 
-import { Artwork } from '../../models/Artwork.js';
+import { Artwork, ArtworkShort } from '../../models/Artwork.js';
 import Edition from '../../models/Edition.js';
 import Burn from '../../models/Burn.js';
 
+import data from '../helpers/data.js';
+
+function getBaseArtwork() {
+  const artwork = new Artwork({
+    artwork_id: 1,
+    name: 'artwork1',
+    latitude: 123456,
+    longitude: 345678,
+    birth: new Date(),
+    like_count: 3,
+    artists: '[{"name": "gerard", "worksCount": "3", "id": 7}]',
+    curators: null,
+    tags: null,
+    artwork_description: '{"en": "description in english"}',
+    stats: null,
+    drop_date: null,
+  });
+  const edition = new Edition({
+    edition_id: 1,
+    edition_name: null,
+    edition_description: '{"en": "tech details in english"}',
+  });
+  artwork.editions = [edition];
+  return artwork;
+}
+
+function getShortArtworkRow() {
+  return {
+    artwork_id: 1,
+    artwork_name: 'artwork1',
+    latitude: 123456,
+    longitude: 345678,
+    birth: new Date(),
+    drop_date: null,
+    min_price: '10000000000000',
+    max_price: '20000000000000',
+    like_count: 3,
+    artists: '[{"name": "gerard", "worksCount": "3", "id": 7}]',
+    curators: null,
+    tags: null,
+    artwork_description: '{"en": "description in english"}',
+    stats: null,
+    collectors: null,
+  };
+}
+
 describe('Artwork', () => {
   it('price tags on burns', () => {
-    const artwork = new Artwork({
-      artwork_id: 1,
-      name: 'artwork1',
-      latitude: 123456,
-      longitude: 345678,
-      birth: new Date(),
-      like_count: 3,
-      artists: '[{"name": "gerard", "worksCount": "3", "id": 7}]',
-      curators: null,
-      tags: null,
-      artwork_description: '{"en": "description in english"}',
-      stats: null,
-      drop_date: null,
-    });
-    const edition = new Edition({
-      edition_id: 1,
-      edition_name: null,
-      edition_description: '{"en": "tech details in english"}',
-    });
+    const artwork = getBaseArtwork();
     const burn1 = new Burn({
-      nft_id: '0x0000000000000000000000000000000000000000000000000000000100000001',
+      nft_id: data.banksyBurn,
       wei_price: '200000000000000',
       rank: 1,
       collector: null,
     });
     const burn2 = new Burn({
-      nft_id: '0x0000000000000000000000000000000000000000000000000000000100000002',
+      nft_id: data.banksyBurn,
       wei_price: '10000000000000',
       rank: 2,
       collector: null,
     });
-    artwork.editions = [edition];
-    edition.burns = [burn1, burn2];
+    artwork.editions[0].burns = [burn1, burn2];
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.00001 - 0.0002 ETH');
+  });
+
+  it('owner sees his/her burns', () => {
+    const artwork = getBaseArtwork();
+    const burn = new Burn({
+      nft_id: data.banksyBurn,
+      wei_price: '10000000000000',
+      rank: 2,
+      collector: '[{"id": 1, "name": "Mr foo", "visible": 0}]',
+    });
+    artwork.editions[0].burns = [burn];
+    artwork.hideInvisibleCollectors(1);
+    assert.strictEqual(burn.collector.name, 'Mr foo');
+    assert.strictEqual(burn.collector.visible, undefined);
+  });
+
+  it('non-owner does not see invisible burns', () => {
+    const artwork = getBaseArtwork();
+    const burn = new Burn({
+      nft_id: data.banksyBurn,
+      wei_price: '10000000000000',
+      rank: 2,
+      collector: '[{"id": 1, "name": "Mr foo", "visible": 0}]',
+    });
+    artwork.editions[0].burns = [burn];
+    artwork.hideInvisibleCollectors(2);
+    assert.strictEqual(burn.collector, undefined);
+  });
+
+  it('public does not see invisible burns', () => {
+    const artwork = getBaseArtwork();
+    const burn = new Burn({
+      nft_id: data.banksyBurn,
+      wei_price: '10000000000000',
+      rank: 2,
+      collector: '[{"id": 1, "name": "Mr foo", "visible": 0}]',
+    });
+    artwork.editions[0].burns = [burn];
+    artwork.hideInvisibleCollectors(null);
+    assert.strictEqual(burn.collector, undefined);
+  });
+
+  it('owner appears in collectors in short artworks', () => {
+    const row = getShortArtworkRow();
+    row.collectors = '[{"id": 1, "name": "Mr foo", "visible": 0}]';
+    const artwork = new ArtworkShort(row);
+    artwork.hideInvisibleCollectors(1);
+    assert.strictEqual(artwork.collectors[0].name, 'Mr foo');
+    assert.strictEqual(artwork.collectors[0].visible, undefined);
+  });
+
+  it('non-owner does not appear in short artworks', () => {
+    const row = getShortArtworkRow();
+    row.collectors = '[{"id": 1, "name": "Mr foo", "visible": 0}]';
+    const artwork = new ArtworkShort(row);
+    artwork.hideInvisibleCollectors(2);
+    assert.strictEqual(artwork.collectors.length, 0);
+  });
+
+  it('public does not appear in short artworks', () => {
+    const row = getShortArtworkRow();
+    row.collectors = '[{"id": 1, "name": "Mr foo", "visible": 0}]';
+    const artwork = new ArtworkShort(row);
+    artwork.hideInvisibleCollectors(null);
+    assert.strictEqual(artwork.collectors.length, 0);
   });
 });
