@@ -99,6 +99,8 @@ paths:
             type: integer
             minimum: 0
             default: 0
+      security:
+        - wbrAuth: [weak, public]
       responses:
         '200':
           description: successful operation
@@ -107,9 +109,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/ListOfWorks'
         '400':
-          description: Invalid artist ID
-        '404':
-          description: Unknown artist
+          description: Invalid collector ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: No burn with this ID and this pubKey.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/collector':
     post:
       summary: Creates collector.
@@ -434,9 +444,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/WorkOfArtShort'
+                $ref: '#/components/schemas/ListOfWorks'
         '400':
           description: Invalid collector ID
           content:
@@ -502,9 +510,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/WorkOfArtShort'
+                $ref: '#/components/schemas/ListOfWorks'
         '400':
           description: Invalid query parameters
           content:
@@ -548,9 +554,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/WorkOfArtShort'
+                $ref: '#/components/schemas/ListOfWorks'
         '400':
           description: Invalid query parameters
           content:

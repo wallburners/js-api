@@ -98,9 +98,9 @@ describe('Invisible owner of burn', () => {
     });
     assert.strictEqual(res.status, 200);
     let workArray = await res.json();
-    assert.strictEqual(workArray.length, 1);
+    assert.strictEqual(workArray.works.length, 1);
     assert.ok(
-      ownerInList(ownerId, workArray[0].collectors),
+      ownerInList(ownerId, workArray.works[0].collectors),
       'Must find collector in list from collector works.',
     );
     res = await fetch(`${testConf.server}/curator/2/works`, {
@@ -108,9 +108,9 @@ describe('Invisible owner of burn', () => {
     });
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
-    assert.strictEqual(workArray.length, 1);
+    assert.strictEqual(workArray.works.length, 1);
     assert.ok(
-      ownerInList(ownerId, workArray[0].collectors),
+      ownerInList(ownerId, workArray.works[0].collectors),
       'Must find collector in list from curator works.',
     );
     res = await fetch(`${testConf.server}/tags/ladyK/works`, {
@@ -118,10 +118,20 @@ describe('Invisible owner of burn', () => {
     });
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
-    assert.strictEqual(workArray.length, 1);
+    assert.strictEqual(workArray.works.length, 1);
     assert.ok(
-      ownerInList(ownerId, workArray[0].collectors),
+      ownerInList(ownerId, workArray.works[0].collectors),
       'Must find collector in list for tag ladyK.',
+    );
+    res = await fetch(`${testConf.server}/artist/2/works`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    workArray = await res.json();
+    assert.strictEqual(workArray.works.length, 1);
+    assert.ok(
+      ownerInList(ownerId, workArray.works[0].collectors),
+      'Must find collector in artworks created by Lady K.',
     );
     // Info not available to public.
     res = await fetch(`${testConf.server}/burn/${editionId}/${newRank}`);
@@ -151,22 +161,30 @@ describe('Invisible owner of burn', () => {
     res = await fetch(`${testConf.server}/collector/${ownerId}/works`);
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
-    assert.strictEqual(workArray.length, 0);
+    assert.strictEqual(workArray.works.length, 0);
     res = await fetch(`${testConf.server}/curator/2/works`);
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
-    assert.strictEqual(workArray.length, 1);
+    assert.strictEqual(workArray.works.length, 1);
     assert.ok(
-      !ownerInList(ownerId, workArray[0].collectors),
+      !ownerInList(ownerId, workArray.works[0].collectors),
       'Should not find collector in list from curator works.',
     );
     res = await fetch(`${testConf.server}/tags/ladyK/works`);
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
-    assert.strictEqual(workArray.length, 1);
+    assert.strictEqual(workArray.works.length, 1);
     assert.ok(
-      !ownerInList(ownerId, workArray[0].collectors),
+      !ownerInList(ownerId, workArray.works[0].collectors),
       'Should not find collector in list for tag ladyK.',
+    );
+    res = await fetch(`${testConf.server}/artist/2/works`);
+    assert.strictEqual(res.status, 200);
+    workArray = await res.json();
+    assert.strictEqual(workArray.works.length, 1);
+    assert.ok(
+      !ownerInList(ownerId, workArray.works[0].collectors),
+      'Should not find collector in artworks created by Lady K.',
     );
   });
 });

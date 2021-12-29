@@ -10,7 +10,7 @@ async function findWorkByTag(req, res) {
     artworkArray.forEach((work) => {
       work.hideInvisibleCollectors(userId);
     });
-    res.send(artworkArray);
+    res.send({ moreavailable: false, works: artworkArray });
   } catch (err) {
     logger.error(err.stack);
     res.status(500).send([{ message: err.message }]);

@@ -12,9 +12,10 @@ async function findWorkByCollector(req, res) {
     artworkArray.forEach((work) => {
       work.hideInvisibleCollectors(userId);
     });
-    res.send(artworkArray.filter(
+    const visibleArtworks = artworkArray.filter(
       (work) => work.visibleCount > 0 || id === userId,
-    ));
+    );
+    res.send({ moreavailable: false, works: visibleArtworks });
   } catch (err) {
     if (err instanceof NotFoundError) {
       res.status(404).send([{ message: err.message }]);

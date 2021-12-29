@@ -110,9 +110,25 @@ async function getArtworkShortByTag(tag) {
   return rows.map((oneRow) => new ArtworkShort(oneRow));
 }
 
+async function getArtworkShortByArtist(artistId) {
+  const query = `SELECT ${sqlSnippet.shortArtworkFields}
+        ${sqlSnippet.likeCount},
+        ( ${sqlSnippet.artistsForArtwork} ) artists,
+        ( ${sqlSnippet.curatorsForArtwork} ) curators,
+        ( ${sqlSnippet.tagsForArtwork} ) tags,
+        ( ${sqlSnippet.collectorsForArtwork} ) collectors
+      FROM artwork, creator
+      WHERE creator.artwork_id=artwork.id
+      AND creator.artist_id=?`;
+  logger.debug(`Get list of artworks for artist ${artistId} with ${query}`);
+  const [rows] = await sql.query(query, [artistId]);
+  return rows.map((oneRow) => new ArtworkShort(oneRow));
+}
+
 export default {
   getArtworkById,
   getArtworkShortByCollector,
   getArtworkShortByCurator,
   getArtworkShortByTag,
+  getArtworkShortByArtist,
 };
