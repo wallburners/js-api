@@ -48,6 +48,7 @@ const collectorsForArtwork = `
         AND artwork.id = edition.artwork_id`;
 const tagsForCollector = tagFor('collector');
 const tagsForArtwork = tagFor('artwork');
+const tagsForArtist = tagFor('artist');
 const statsForArtwork = `SELECT
         JSON_ARRAYAGG(JSON_OBJECT("day", artwork_stats.day,
                                   "views", artwork_stats.views)
@@ -89,6 +90,7 @@ export default {
   statsForArtwork,
   tagsForCollector,
   tagsForArtwork,
+  tagsForArtist,
   exclPreviewForEdition,
   shortArtworkFields,
   workEditionBurnFields,
