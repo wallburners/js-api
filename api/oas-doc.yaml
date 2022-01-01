@@ -74,8 +74,22 @@ paths:
                 $ref: '#/components/schemas/Authority'
         '400':
           description: Invalid artist ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Unknown artist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/artist/{artistId}/works':
     get:
       summary: Lists works of art authored by an artist.
@@ -188,6 +202,12 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: Unknown collector
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
           content:
             application/json:
               schema:
@@ -476,8 +496,22 @@ paths:
                 $ref: '#/components/schemas/Authority'
         '400':
           description: Invalid curator ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Unknown curator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/curator/{curatorId}/works':
     get:
       summary: Lists works of art represented by a curator.
