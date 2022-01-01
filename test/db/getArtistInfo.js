@@ -12,7 +12,7 @@ describe('getArtistInfo', () => {
       artist.description.en,
       /Banksy is a pseudonymous England-based.*stenciling technique./,
     );
-    assert.strictEqual(artist.social.length, 0);
+    assert.deepStrictEqual(artist.social, {});
     assert.strictEqual(artist.tags.length, 2);
     assert.ok(artist.tags.includes('anonymous'), 'missing tag anonymous');
     assert.ok(artist.tags.includes('england'), 'missing tag england');

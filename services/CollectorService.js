@@ -14,7 +14,7 @@ class CollectorInfo {
     this.name = oneRow.name;
     this.email = oneRow.email;
     this.description = JSON.parse(oneRow.description);
-    this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : [];
+    this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
     if (oneRow.tags === null) {
       this.tags = [];
     } else {
@@ -100,9 +100,48 @@ async function updateCollector(id, param) {
   return collectorInfo;
 }
 
+async function updateSocialJson(collectorId, media, profile) {
+  const [rows] = await sql.query(
+    'SELECT social_json FROM collector WHERE id=?',
+    [collectorId],
+  );
+  if (rows.length === 0) {
+    throw new NotFoundError(`No collector for id ${collectorId}`);
+  }
+  if (rows.length !== 1) {
+    logger.error(`Too many social_json for collector ${collectorId}`);
+  }
+  const sjf = rows[0].social_json;
+  const social = sjf === null ? {} : JSON.parse(sjf);
+  if (profile === null) {
+    delete social[media];
+  } else {
+    social[media] = profile;
+  }
+  const updQuery = 'UPDATE collector SET social_json=? WHERE id=?';
+  const [res] = await sql.query(
+    updQuery,
+    [JSON.stringify(social), collectorId],
+  );
+  if (res.affectedRows !== 1 || res.changedRows !== 1) {
+    logger.warn(`Unexpected res ${res.affectedRows}/${res.changedRows} for ${updQuery} with ${JSON.stringify(social)}, ${collectorId}`);
+  }
+  return getCollectorById(collectorId);
+}
+
+async function setSocialMedia(collectorId, media, profile) {
+  return updateSocialJson(collectorId, media, profile);
+}
+
+async function removeSocialMedia(collectorId, media) {
+  return updateSocialJson(collectorId, media, null);
+}
+
 export default {
   getCollectorById,
   getCollectorIdByWallet,
   createCollector,
   updateCollector,
+  setSocialMedia,
+  removeSocialMedia,
 };

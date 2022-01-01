@@ -27,7 +27,7 @@ VALUES (1, 1, '{"en":"The picture was taken by the artist himself. The makingof 
 INSERT INTO collector (id, eth_addr, name, description, email, social_json)
 VALUES (1, 0xF4e0C82E8EF18F6217d8589135fa4c671142dA61, 'Antoine',
         '{"en":"Highly-available, fault-tolerant low-latency technology exec", "fr":"Geek repenti mais pas totalement"}',
-        'antoine@wallburners.art', '[{"type":"insta","profile":"ab_rtfm"}]');
+        'antoine@wallburners.art', '{"instagram":"ab_rtfm"}');
 
 INSERT INTO burn (nft_id, edition_id, rank, wei_price, owner_id)
 VALUES (0x0000000000000000000000000000000000000000000000000000000100000001,

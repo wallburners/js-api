@@ -10,7 +10,7 @@ class ArtistInfo {
     this.img = assetSvc.artistImg(oneRow.id);
     this.name = oneRow.name;
     this.description = JSON.parse(oneRow.description);
-    this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : [];
+    this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
     this.worksCount = oneRow.worksCount;
     if (oneRow.tags === null) {
       this.tags = [];

@@ -17,8 +17,7 @@ describe('getCollectorInfo', () => {
       collector.description.en,
       'Highly-available, fault-tolerant low-latency technology exec',
     );
-    assert.strictEqual(collector.social[0].type, 'insta');
-    assert.strictEqual(collector.social[0].profile, 'ab_rtfm');
+    assert.strictEqual(collector.social.instagram, 'ab_rtfm');
     assert.strictEqual(collector.tags.length, 3);
     assert.ok(collector.tags.includes('corsica'), 'missing tag corsica');
     assert.ok(collector.tags.includes('geek'), 'missing tag geek');

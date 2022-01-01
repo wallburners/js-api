@@ -165,8 +165,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Collector'
-        '400':
-          description: Invalid ID
         '403':
           description: >
             The identity provided in the Authentication header is not authorized
@@ -337,7 +335,8 @@ paths:
           schema:
             type: string
             enum:
-              - insta
+              - instagram
+              - discord
               - facebook
               - twitter
               - linkedin
@@ -366,23 +365,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/Authority'
         '400':
-          description: 'Invalid ID, media or request parameter'
+          description: Invalid ID or request parameter
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: >
-                      Additional debug info about which param is wrong (invalid
-                      ID, media, profile or proof)
+                $ref: '#/components/schemas/Error'
         '403':
           description: >
             The identity provided in the Authentication header is not authorized
-            to change the collector information.
-        '404':
-          description: Unknown collector or media
+            to change the collector information. Trying to
+            update info for an account that does not exist will trigger this
+            as there is no valid authentication for a non-existing account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     delete:
       summary: |
         Removes a social media account from this collector profile.
@@ -398,7 +401,8 @@ paths:
           schema:
             type: string
             enum:
-              - insta
+              - instagram
+              - discord
               - facebook
               - twitter
               - linkedin
@@ -413,22 +417,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/Authority'
         '400':
-          description: 'Invalid ID, media or request parameter'
+          description: Invalid ID or request parameter
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: |
-                      Additional debug info about which param is wrong
+                $ref: '#/components/schemas/Error'
         '403':
           description: >
             The identity provided in the Authentication header is not authorized
-            to change the collector information.
-        '404':
-          description: Unknown collector or media
+            to change the collector information. Trying to
+            update info for an account that does not exist will trigger this
+            as there is no valid authentication for a non-existing account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/collector/{collectorId}/works':
     get:
       summary: Lists works of art owned by a collector.
@@ -1469,21 +1478,12 @@ components:
                 A description of the authority (might be long, uses basic
                 formatting).
             social:
-              type: array
-              items:
-                type: object
-                properties:
-                  media:
-                    type: string
-                    enum:
-                      - insta
-                      - facebook
-                      - twitter
-                      - linkedin
-                  profile:
-                    type: string
+              type: object
+              additionalProperties:
+                type: string
               description: |
-                "A list of profiles on social media."
+                A list of profiles on social media. Possible keys are instagram,
+                discord, facebook, twitter, linkedin
     Collector:
       allOf:
         - $ref: '#/components/schemas/Authority'

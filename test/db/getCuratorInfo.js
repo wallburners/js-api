@@ -12,7 +12,7 @@ describe('getCuratorInfo', () => {
       curator.description.en,
       'The only organisation allowed to cure Banksy work',
     );
-    assert.strictEqual(curator.social.length, 0);
+    assert.deepStrictEqual(curator.social, {});
     assert.strictEqual(curator.tags.length, 0);
     assert.match(curator.img, /^http.*\/img\/curator\/1.jpg/);
     assert.strictEqual(curator.worksCount, 1);

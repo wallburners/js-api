@@ -190,5 +190,53 @@ describe('Collector', () => {
       );
       assert.strictEqual(newFileH, redFileH);
     });
+
+    it('logs in, inserts and delete social media', async () => {
+      const [account] = await web3.eth.getAccounts();
+      const { id, authHeader } = await login(account);
+      let res = await fetch(
+        `${testConf.server}/collector/${id}/social/instagram`,
+        {
+          method: 'put',
+          body: JSON.stringify({ profile: account, proof: 'trustme' }),
+          headers: {
+            Authorization: authHeader,
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+      assert.strictEqual(res.status, 200);
+      let body = await res.json();
+      assert.strictEqual(body.id, id);
+      assert.strictEqual(body.social.instagram, account);
+      res = await fetch(
+        `${testConf.server}/collector/${id}/social/instagram`,
+        {
+          method: 'delete',
+          headers: { Authorization: authHeader },
+        },
+      );
+      assert.strictEqual(res.status, 200);
+      body = await res.json();
+      assert.strictEqual(body.id, id);
+      assert.strictEqual(body.social.instagram, undefined);
+    });
+
+    it('Cannot set Social media of someone else', async () => {
+      const [account] = await web3.eth.getAccounts();
+      const { authHeader } = await login(account);
+      const res = await fetch(
+        `${testConf.server}/collector/1/social/instagram`,
+        {
+          method: 'put',
+          body: JSON.stringify({ profile: account, proof: 'trustme' }),
+          headers: {
+            Authorization: authHeader,
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+      assert.strictEqual(res.status, 403);
+    });
   });
 });
