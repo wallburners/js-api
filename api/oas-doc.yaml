@@ -984,14 +984,15 @@ paths:
         '409':
           description: |
             This burn is not on sale.
-  '/burnsignedcopy/{id}':
+  '/signedcopy/{burnId}':
     get:
       summary: |
-        Gives the status of the order.
-      operationId: signedCopyStatus
+        Available formats and their prices (in WEI). Can only request it for
+        a burn you own.
+      operationId: getSignedCopyOffers
       parameters:
         - in: path
-          name: id
+          name: burnId
           schema:
             type: string
             pattern: '^0x[A-Fa-f0-9]{64}$'
@@ -1004,30 +1005,76 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    enum:
-                      - in-progress
-                      - rejected
-                      - shipped
-                      - received
-                  message:
-                    type: string
-                    description: Additional info about the order
+                type: array
+                items:
+                  type: object
+                  properties:
+                    width:
+                      type: integer
+                      minimum: 20
+                      maximum: 2000
+                      description: width in centimeters
+                    height:
+                      type: integer
+                      minimum: 20
+                      maximum: 2000
+                      description: height in centimeters
+                    price:
+                      type: string
+                      description: price in wei
+                      pattern: '^\d{1,78}$'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
         '401':
-          description: No valid Authentication header provided
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
-          description: Not authorized (not your burn).
+          $ref: '#/components/responses/NotAuthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn found or not owner
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/signedcopy/order/{txHash}':
+    get:
+      summary: |
+        Gives the status of the order.
+      operationId: getSignedCopy
+      parameters:
+        - in: path
+          name: txHash
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedCopyOrder'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No order found or not submitter of order
+        '500':
+          $ref: '#/components/responses/UncaughtException'
     put:
       summary: >
-        Order a signed copy of the burn. For now, we authorize only one such
-        order in progress at the time (first one has to be delivered)
+        Order a signed copy of a burn. The WEI transfer must have been
+        submitted already (not necessarily mined) and this is to notify
+        Wallburners of what the money was for.
       operationId: orderSignedCopy
       parameters:
         - in: path
-          name: id
+          name: txHash
           schema:
             type: string
             pattern: '^0x[A-Fa-f0-9]{64}$'
@@ -1040,6 +1087,9 @@ paths:
             schema:
               type: object
               properties:
+                burnid:
+                  type: string
+                  pattern: '^0x[A-Fa-f0-9]{64}$'
                 address:
                   type: object
                   properties:
@@ -1061,8 +1111,12 @@ paths:
                   type: integer
                   minimum: 20
                   maximum: 2000
-                  description: |
-                    Size in centimeters.
+                  description: Size in centimeters.
+                height:
+                  type: integer
+                  minimum: 20
+                  maximum: 2000
+                  description: Size in centimeters.
                 comment:
                   type: string
                   description: |
@@ -1071,32 +1125,32 @@ paths:
         - wbrAuth: [weak]
       responses:
         '200':
-          description: order accepted
+          description: order accepted or updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedCopyOrder'
         '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  msg:
-                    type: string
-                    description: |
-                      Additional debug info about which param is wrong
+          $ref: '#/components/responses/InvalidParameter'
         '401':
-          description: No valid Authentication header provided
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not owner of the burn
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn found
+        '409':
           description: |
-            Not authorized to order a signed copy.
+            Invalid change for the current order status. For example,
+            changing address is not allowed after copy is shipped. Height
+            and width cannot be changed at all because they define the price.
           content:
             application/json:
               schema:
-                type: string
-                description: >
-                  Additional message to explain why it's not authorized (not
-                  owner, ordered too many, order already in progress, etc.).
-        '404':
-          description: No burn with this ID.
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}':
     get:
       summary: |
@@ -1291,26 +1345,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /ethrate:
-    get:
-      summary: Current ETH exchange rate.
-      operationId: getETHRate
-      responses:
-        '200':
-          description: successul operation
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  USD:
-                    type: string
-                    example: 2855.47
-                  EUR:
-                    type: string
-                    description: How many EUR do I get for 1 ETH ?
-                  GBP:
-                    type: string
   '/burnhost/{id}':
     put:
       summary: >
@@ -1431,6 +1465,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 components:
+  responses:
+    InvalidParameter:
+      description: Invalid parameter.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InvalidAuthentication:
+      description: >
+        Must provide a valid authentication token in Authorization header.
+        Challenge is in WWW-Authenticate header. More info about the
+        authentication sequence is available in the login description.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotAuthorized:
+      description: >
+        Either there is no collector associated with the provided
+        authentication header (it is a first attempt at connecting and
+        the collector should be created) or the currently authenticated
+        user is not allowed to perform the operation (e.g. does not own
+        the burn).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: The object was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UncaughtException:
+      description: Internal server error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   securitySchemes:
     wbrAuth:
       type: http
@@ -1695,6 +1768,54 @@ components:
             - encryption-in-progress
             - accessible
           description: The status of the burn assets.
+    SignedCopyOrder:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - accepted
+            - in-progress
+            - rejected
+            - shipped
+            - delivered
+        message:
+          type: string
+          description: Additional info about the order processing
+        burnid:
+          type: string
+          pattern: '^0x[A-Fa-f0-9]{64}$'
+        address:
+          type: object
+          properties:
+            fullname:
+              type: string
+            street1:
+              type: string
+            street2:
+              type: string
+            postalcode:
+              type: string
+            city:
+              type: string
+            country:
+              type: string
+              description: iso3166 2-letter code
+              pattern: '^[A-Z]{2}'
+        width:
+          type: integer
+          minimum: 20
+          maximum: 2000
+          description: Size in centimeters.
+        height:
+          type: integer
+          minimum: 20
+          maximum: 2000
+          description: Size in centimeters.
+        comment:
+          type: string
+          description: |
+            Free (unformatted) text from the owner.
     Error:
       type: array
       items:

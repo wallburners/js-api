@@ -128,3 +128,20 @@ CREATE TABLE prospect (
     email VARCHAR(320) NOT NULL,
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP())
   COMMENT 'Email expressed interest before the drop date of artwork.';
+
+CREATE TABLE signed_copy (
+    tx_hash BINARY(32) NOT NULL PRIMARY KEY,
+    nft_id BINARY(32) NOT NULL REFERENCES burn (nft_id),
+    collector_id INT UNSIGNED NOT NULL REFERENCES collector (id),
+    full_name VARCHAR(320) NOT NULL,
+    street1 VARCHAR(200) NOT NULL,
+    street2 VARCHAR(200),
+    postal_code VARCHAR(10) NOT NULL,
+    city VARCHAR(200) NOT NULL,
+    country CHAR(2) NOT NULL,
+    height SMALLINT UNSIGNED NOT NULL,
+    width SMALLINT UNSIGNED NOT NULL,
+    order_comment VARCHAR(1000),
+    processing_comment VARCHAR(1000),
+    status ENUM('accepted','in-progress', 'rejected', 'shipped', 'delivered'),
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP());

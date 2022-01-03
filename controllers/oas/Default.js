@@ -64,16 +64,22 @@ async function changeShowOwner(req, res, next) {
 }
 module.exports.changeShowOwner = changeShowOwner;
 
-async function signedCopyStatus(req, res, next) {
-  const esm = await import('../burnsignedcopyidController.js');
-  esm.signedCopyStatus(req, res, next);
+async function getSignedCopyOffers(req, res, next) {
+  const esm = await import('../signedcopyburnIdController.js');
+  esm.default(req, res, next);
+}
+module.exports.getSignedCopyOffers = getSignedCopyOffers;
+
+async function getSignedCopy(req, res, next) {
+  const esm = await import('../signedcopyordertxHashController.js');
+  esm.getSignedCopy(req, res, next);
 }
 async function orderSignedCopy(req, res, next) {
-  const esm = await import('../burnsignedcopyidController.js');
+  const esm = await import('../signedcopyordertxHashController.js');
   esm.orderSignedCopy(req, res, next);
 }
 module.exports.orderSignedCopy = orderSignedCopy;
-module.exports.signedCopyStatus = signedCopyStatus;
+module.exports.getSignedCopy = getSignedCopy;
 
 async function transferStatus(req, res, next) {
   const esm = await import('../burntransferidController.js');
@@ -124,12 +130,6 @@ async function deleteSocialMedia(req, res, next) {
 }
 module.exports.addSocialMedia = addSocialMedia;
 module.exports.deleteSocialMedia = deleteSocialMedia;
-
-async function getETHRate(req, res, next) {
-  const esm = await import('../ethrateController.js');
-  esm.default(req, res, next);
-}
-module.exports.getETHRate = getETHRate;
 
 async function findWorkByCurator(req, res, next) {
   const esm = await import('../curatorcuratorIdworksController.js');
