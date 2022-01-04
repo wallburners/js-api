@@ -5,6 +5,7 @@ import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
 
 import login from '../helpers/login.js';
+import ensureWalletCollector from '../helpers/setupAccount.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 
 import testConf from '../config.js';
@@ -26,6 +27,7 @@ function ownerInList(ownerId, collectors) {
 describe('Invisible owner of burn', () => {
   before(async () => {
     [, , owner] = await web3.eth.getAccounts();
+    await ensureWalletCollector(owner);
     const burnInfo = await createBurnForAccount(owner);
     tokenId = burnInfo.tokenId;
     editionId = burnInfo.editionId;

@@ -13,9 +13,21 @@ import login from '../helpers/login.js';
 import testConfig from '../config.js';
 
 describe('Purchase a burn', () => {
+  before(async () => {
+    const [contractOwner] = await web3.eth.getAccounts();
+    const BURN_OP_ROLE = await web3.WBR.methods.BURN_OPERATOR_ROLE().call();
+    const burnOp = await web3.eth.accounts.privateKeyToAccount(
+      config.eth.burn_op_private_key_hex,
+    );
+    await web3.WBR.methods.grantRole(BURN_OP_ROLE, burnOp.address).send({
+      from: contractOwner,
+    });
+  });
+
   it('mints a burn and buys it from another account', async () => {
-    const seller = (await web3.eth.getAccounts())[0];
-    const buyer = (await web3.eth.getAccounts())[1];
+    const [seller, buyer] = await web3.eth.getAccounts();
+    await ensureWalletCollector(buyer);
+    await ensureWalletCollector(seller);
     const cnt1 = await web3.WBR.methods.totalSupply().call();
     const { tokenId, editionId, newRank } = await createBurnForAccount(seller);
     const cnt2 = await web3.WBR.methods.totalSupply().call();
@@ -61,7 +73,7 @@ describe('Purchase a burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, buyer.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
-  }).timeout(3000);
+  });
 
   it('buy a burn not on sale', async () => {
     const buyer = (await web3.eth.getAccounts())[1];
@@ -100,15 +112,7 @@ describe('Purchase a burn', () => {
   });
 
   it('put a burn on sale and buy it without minting', async () => {
-    const contractOwner = (await web3.eth.getAccounts())[0];
-    const buyer = (await web3.eth.getAccounts())[1];
-    const burnOp = await web3.eth.accounts.privateKeyToAccount(
-      config.eth.burn_op_private_key_hex,
-    );
-    const BURN_OP_ROLE = await web3.WBR.methods.BURN_OPERATOR_ROLE().call();
-    await web3.WBR.methods.grantRole(BURN_OP_ROLE, burnOp.address).send({
-      from: contractOwner,
-    });
+    const [, buyer] = await web3.eth.getAccounts();
     await ensureWalletCollector(buyer);
     let [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
@@ -193,8 +197,8 @@ describe('Purchase a burn', () => {
 
   it('Burn owned by someone, put on sale and purchase', async () => {
     const [, , owner, buyer] = await web3.eth.getAccounts();
-    const { editionId, newRank } = await createBurnForAccount(owner);
     const { authHeader: authHeaderOwner } = await login(owner);
+    const { editionId, newRank } = await createBurnForAccount(owner);
     let res = await fetch(
       `${testConfig.server}/burn/${editionId}/${newRank}/putonsale`,
       {
