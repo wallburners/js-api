@@ -57,7 +57,7 @@ describe('Encryption when changing burn device', () => {
     const keyPair = crypto.createECDH('secp256k1');
     const pubKey = keyPair.generateKeys('hex');
 
-    await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`);
+    await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`, 'WBR7');
     await waitForEncryptionToComplete();
     const secret = keyPair.computeSecret(WB_PUB_KEY);
     const origFolder = path.join(
@@ -83,7 +83,7 @@ describe('Encryption when changing burn device', () => {
     const keyPair = crypto.createECDH('secp256k1');
     const pubKey = keyPair.generateKeys('hex');
 
-    await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`);
+    await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`, 'ABO2');
     await waitForEncryptionToComplete();
     const secret = keyPair.computeSecret(WB_PUB_KEY);
     const origFolder = path.join(

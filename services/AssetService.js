@@ -252,7 +252,7 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
                      old_iv=iv, iv=${dbIv}, encryption_status='in-progress',
                      device_name = ?
      WHERE nft_id=${burnId}`,
-    [deviceName.slice(0, 254)]
+    [deviceName.slice(0, 254)],
   );
   if (res.affectedRows !== 1 || res.changedRows !== 1) {
     const msg = `Problem setting pub key ${newPubKey} to burn ${burnId}`;

@@ -105,7 +105,7 @@ describe('Call Transfer then host', () => {
       { method: 'put', headers: { Authorization: ownerLogin.authHeader } },
     );
     assert.strictEqual(res.status, 200);
-    let body = await res.json();
+    const body = await res.json();
     assert.ok(body.hostnonce.startsWith('0x'));
     const nonce = body.hostnonce;
     const signed = await web3.eth.sign(nonce, owner);
