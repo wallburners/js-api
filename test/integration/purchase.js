@@ -28,10 +28,7 @@ describe('Purchase a burn', () => {
     const [seller, buyer] = await web3.eth.getAccounts();
     await ensureWalletCollector(buyer);
     await ensureWalletCollector(seller);
-    const cnt1 = await web3.WBR.methods.totalSupply().call();
     const { tokenId, editionId, newRank } = await createBurnForAccount(seller);
-    const cnt2 = await web3.WBR.methods.totalSupply().call();
-    assert.strictEqual(parseInt(cnt2, 10), parseInt(cnt1, 10) + 1);
     await sql.query(
       'UPDATE burn SET wei_price=2000000000000 WHERE edition_id=? and rank=?',
       [editionId, newRank],
