@@ -62,7 +62,7 @@ async function initTransfer(burnId, userId) {
   return { hostnonce };
 }
 
-async function host(burnId, signednonce, publicKey) {
+async function host(burnId, signednonce, publicKey, deviceName) {
   logger.debug(`signednonce: ${signednonce}`);
   const [hostnonce, signature] = signednonce.split('-');
   logger.debug(`nonce: ${hostnonce}`);
@@ -103,7 +103,7 @@ async function host(burnId, signednonce, publicKey) {
   if (ethOwner.toUpperCase() !== nonceAccount.toUpperCase()) {
     throw new WrongNonceError('Transfer nonce not from burn owner');
   }
-  await assetSvc.changeBurnDevice(burnId, publicKey);
+  await assetSvc.changeBurnDevice(burnId, publicKey, deviceName);
   return 'encryption-in-progress';
 }
 

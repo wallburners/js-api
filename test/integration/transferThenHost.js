@@ -6,6 +6,7 @@ import fetch from 'node-fetch';
 import { pipeline } from 'stream/promises';
 
 import web3 from '../../utils/web3.js';
+import sql from '../../utils/db.js';
 import config from '../../config.js';
 
 import login from '../helpers/login.js';
@@ -13,11 +14,12 @@ import hashfile from '../helpers/hashfile.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import testConfig from '../config.js';
 
+const [owner] = await web3.eth.getAccounts();
+const ownerLogin = await login(owner);
+const burnId = (await createBurnForAccount(owner)).tokenId;
+
 describe('Call Transfer then host', () => {
   it('get nonce and send it', async () => {
-    const [owner] = await web3.eth.getAccounts();
-    const burnId = (await createBurnForAccount(owner)).tokenId;
-    const ownerLogin = await login(owner);
     let res = await fetch(
       `${testConfig.server}/burntransfer/${burnId}`,
       { method: 'put', headers: { Authorization: ownerLogin.authHeader } },
@@ -36,6 +38,7 @@ describe('Call Transfer then host', () => {
       body: JSON.stringify({
         signednonce: `${nonce}-${signed}`,
         publickey: `0x${pubKey}`,
+        devicename: 'iPhone de Gerard',
       }),
     });
     assert.strictEqual(res.status, 200);
@@ -69,6 +72,9 @@ describe('Call Transfer then host', () => {
         assert.match(content.url, /.*ladyk-peint.mp4$/);
       }
     });
+    const [rows] = await sql.query(`SELECT * FROM burn WHERE nft_id=${burnId}`);
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(rows[0].device_name, 'iPhone de Gerard');
     // This is not cheating : just getting the WB pub key.
     const wbPubKey = crypto.createECDH('secp256k1').setPrivateKey(
       config.asset.private_key_hex,
@@ -91,5 +97,31 @@ describe('Call Transfer then host', () => {
     const hashAfterDec = await hashfile(tmpFile);
     await fs.promises.unlink(tmpFile);
     assert.strictEqual(hashAfterDec, hashOrigF);
-  }).timeout(3000);
+  });
+
+  it('default devicename in french', async () => {
+    let res = await fetch(
+      `${testConfig.server}/burntransfer/${burnId}`,
+      { method: 'put', headers: { Authorization: ownerLogin.authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    let body = await res.json();
+    assert.ok(body.hostnonce.startsWith('0x'));
+    const nonce = body.hostnonce;
+    const signed = await web3.eth.sign(nonce, owner);
+    const ecdh = crypto.createECDH('secp256k1');
+    const pubKey = ecdh.generateKeys('hex');
+    res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
+      method: 'put',
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': 'fr' },
+      body: JSON.stringify({
+        signednonce: `${nonce}-${signed}`,
+        publickey: `0x${pubKey}`,
+      }),
+    });
+    assert.strictEqual(res.status, 200);
+    const [rows] = await sql.query(`SELECT * FROM burn WHERE nft_id=${burnId}`);
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(rows[0].device_name, 'Inconnu');
+  });
 });

@@ -232,7 +232,7 @@ function encryptOneFile(
  *  @param {string} burnId starting with 0x
  *  @param {string} newPubKey provided by new device starting with 0x
  */
-async function changeBurnDevice(burnId, newPubKey) {
+async function changeBurnDevice(burnId, newPubKey, deviceName) {
   let [rows] = await sql.query(
     `SELECT edition_id, public_key, iv FROM burn WHERE nft_id = ${burnId}`,
   );
@@ -249,8 +249,10 @@ async function changeBurnDevice(burnId, newPubKey) {
   logger.debug(`iv : ${dbIv}`);
   let [res] = await sql.query(
     `UPDATE burn SET old_public_key=public_key, public_key=${newPubKey},
-                     old_iv=iv, iv=${dbIv}, encryption_status='in-progress'
+                     old_iv=iv, iv=${dbIv}, encryption_status='in-progress',
+                     device_name = ?
      WHERE nft_id=${burnId}`,
+    [deviceName.slice(0, 254)]
   );
   if (res.affectedRows !== 1 || res.changedRows !== 1) {
     const msg = `Problem setting pub key ${newPubKey} to burn ${burnId}`;
