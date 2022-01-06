@@ -76,8 +76,7 @@ function workEditionBurnFields(artworkTableName) {
   return `artwork_id, ${artworkTableName}.name artwork_name,
         latitude, longitude, birth, drop_date,
         ${artworkTableName}.description artwork_description,
-        edition_id, edition.name edition_name,
-        edition.description edition_description,
+        edition_id, edition.description edition_description,
         charity_pct, charity.name charity_name,
         nft_id, rank, wei_price, encryption_status,`;
 }

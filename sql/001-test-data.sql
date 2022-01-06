@@ -21,8 +21,8 @@ INSERT INTO artwork_tag (tag, artwork_id) VALUES ('balloon', 1);
 
 INSERT INTO charity (id, name) VALUES (1, 'Samu social');
 
-INSERT INTO edition (id, artwork_id, description, charity_id, charity_pct, name)
-VALUES (1, 1, '{"en":"The picture was taken by the artist himself. The makingof was produced in 2021 especially for Wallburners."}', 1, 12, 'Mega hyper top rare');
+INSERT INTO edition (id, artwork_id, description, charity_id, charity_pct)
+VALUES (1, 1, '{"en":"The picture was taken by the artist himself. The makingof was produced in 2021 especially for Wallburners."}', 1, 12);
 
 INSERT INTO collector (id, eth_addr, name, description, email, social_json)
 VALUES (1, 0xF4e0C82E8EF18F6217d8589135fa4c671142dA61, 'Antoine',

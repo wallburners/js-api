@@ -23,7 +23,6 @@ function getBaseArtwork() {
   });
   const edition = new Edition({
     edition_id: 1,
-    edition_name: null,
     edition_description: '{"en": "tech details in english"}',
   });
   artwork.editions = [edition];

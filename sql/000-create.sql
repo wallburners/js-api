@@ -95,7 +95,6 @@ CREATE TABLE charity (
 CREATE TABLE edition (
     id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
     artwork_id INT UNSIGNED NOT NULL REFERENCES artwork (id),
-    name VARCHAR(128),
     description JSON NOT NULL COMMENT 'Markdown (one per language)'
        CHECK( JSON_VALID(description) ),
     charity_id INT UNSIGNED REFERENCES charity (id),
