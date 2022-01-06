@@ -252,7 +252,7 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
                      old_iv=iv, iv=${dbIv}, encryption_status='in-progress',
                      device_name = ?
      WHERE nft_id=${burnId}`,
-    [deviceName.slice(0, 254)],
+    [deviceName === null ? null : deviceName.slice(0, 254)],
   );
   if (res.affectedRows !== 1 || res.changedRows !== 1) {
     const msg = `Problem setting pub key ${newPubKey} to burn ${burnId}`;
@@ -276,7 +276,7 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
     burnId, editionId, name, newPubKey, oldPubKey, secret, oldSecret, iv, oldIv,
   ));
   Promise.all(tasks).then(async () => {
-    logger.debug('All files encrypted');
+    logger.debug(`All files encrypted for ${burnId}/${newPubKey}`);
     [res] = await sql.query(
       `UPDATE burn SET old_public_key=NULL, encryption_status=NULL, old_iv=NULL
        WHERE nft_id =${burnId}`,
@@ -285,6 +285,12 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
       const msg = `Problem marking encryption complete for burn ${burnId}`;
       logger.error(msg);
     }
+    const oldFolder = path.join(
+      config.asset.folder, 'exclusive', burnId, oldPubKey,
+    );
+    logger.debug(`Cleaning up folder ${oldFolder}`);
+    await fs.promises.rm(oldFolder, { recursive: true, force: true });
+    logger.debug(`Cleaned up folder ${oldFolder}`);
   });
 }
 

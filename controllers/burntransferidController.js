@@ -40,4 +40,23 @@ async function initTransfer(req, res) {
   }
 }
 
-export { transferStatus, initTransfer };
+async function unhost(req, res) {
+  try {
+    const encryptionStatus = await transferSvc.unhost(
+      req.swagger.params.id.value,
+      req.authInfo.id,
+    );
+    res.send({ status: encryptionStatus });
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      res.status(404).send([{ message: err.message }]);
+    } else if (err instanceof transferSvc.NotOwnerError) {
+      res.status(403).send([{ message: err.message }]);
+    } else {
+      logger.error(err.stack);
+      res.status(500).send([{ message: err.message }]);
+    }
+  }
+}
+
+export { transferStatus, initTransfer, unhost };

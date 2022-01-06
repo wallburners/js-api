@@ -89,8 +89,13 @@ async function initTransfer(req, res, next) {
   const esm = await import('../burntransferidController.js');
   esm.initTransfer(req, res, next);
 }
+async function unhost(req, res, next) {
+  const esm = await import('../burntransferidController.js');
+  esm.unhost(req, res, next);
+}
 module.exports.transferStatus = transferStatus;
 module.exports.initTransfer = initTransfer;
+module.exports.unhost = unhost;
 
 async function createCollector(req, res, next) {
   const esm = await import('../collectorController.js');

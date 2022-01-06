@@ -72,29 +72,60 @@ describe('Call Transfer then host', () => {
         assert.match(content.url, /.*ladyk-peint.mp4$/);
       }
     });
-    const [rows] = await sql.query(`SELECT * FROM burn WHERE nft_id=${burnId}`);
+    let [rows] = await sql.query(`SELECT * FROM burn WHERE nft_id=${burnId}`);
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].device_name, 'iPhone de Gerard');
     // This is not cheating : just getting the WB pub key.
-    const wbPubKey = crypto.createECDH('secp256k1').setPrivateKey(
+    const wbECDH = crypto.createECDH('secp256k1').setPrivateKey(
       config.asset.private_key_hex,
       'hex',
-    ).getPublicKey();
+    );
+    const wbPubKey = wbECDH.getPublicKey();
     const secret = ecdh.computeSecret(wbPubKey);
     const iv = Buffer.from(body.iv.slice(2), 'hex');
     const hashOrigF = await hashfile(
       `${config.asset.folder}/private/2/ladyk-v0-full.jpg`,
     );
-    const fileName = path.join(
+    let fileName = path.join(
       config.asset.folder, 'exclusive', burnId,
       `0x${pubKey}`, 'ladyk-v0-full.jpg',
     );
-    const input = fs.createReadStream(fileName);
-    const tmpFile = path.join(config.asset.folder, 'tmp');
-    const output = fs.createWriteStream(tmpFile);
-    const decipher = crypto.createDecipheriv('aes-256-cbc', secret, iv);
+    let input = fs.createReadStream(fileName);
+    let tmpFile = path.join(config.asset.folder, 'tmp');
+    let output = fs.createWriteStream(tmpFile);
+    let decipher = crypto.createDecipheriv('aes-256-cbc', secret, iv);
     await pipeline(input, decipher, output);
-    const hashAfterDec = await hashfile(tmpFile);
+    let hashAfterDec = await hashfile(tmpFile);
+    await fs.promises.unlink(tmpFile);
+    assert.strictEqual(hashAfterDec, hashOrigF);
+    // Now unhost it...
+    res = await fetch(
+      `${testConfig.server}/burntransfer/${burnId}`,
+      { method: 'delete', headers: { Authorization: ownerLogin.authHeader } },
+    );
+    encStatus = '';
+    while (encStatus !== 'accessible') {
+      // eslint-disable-next-line no-await-in-loop
+      res = await fetch(
+        `${testConfig.server}/burntransfer/${burnId}`,
+      );
+      assert.strictEqual(res.status, 200);
+      // eslint-disable-next-line no-await-in-loop
+      encStatus = (await res.json()).status;
+    }
+    fileName = path.join(
+      config.asset.folder, 'exclusive', burnId,
+      `0x${wbPubKey.toString('hex')}`, 'ladyk-v0-full.jpg',
+    );
+    input = fs.createReadStream(fileName);
+    tmpFile = path.join(config.asset.folder, 'tmp');
+    output = fs.createWriteStream(tmpFile);
+    [rows] = await sql.query(`SELECT iv FROM burn WHERE nft_id=${burnId}`);
+    assert.strictEqual(rows.length, 1);
+    const wbSecret = wbECDH.computeSecret(wbPubKey, 'hex');
+    decipher = crypto.createDecipheriv('aes-256-cbc', wbSecret, rows[0].iv);
+    await pipeline(input, decipher, output);
+    hashAfterDec = await hashfile(tmpFile);
     await fs.promises.unlink(tmpFile);
     assert.strictEqual(hashAfterDec, hashOrigF);
   });

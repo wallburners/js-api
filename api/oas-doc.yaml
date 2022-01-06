@@ -1345,6 +1345,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    delete:
+      summary: >
+        Called from the marketplace to remove rights from the device currently
+        holding them. De facto will return the asset to its original state
+        (before first sale).
+      operationId: unhost
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: unhosting accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetStatus'
+        '400':
+          description: Invalid ID or request parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized (not owner).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: No burn with this ID and this pubKey.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   '/burnhost/{id}':
     put:
       summary: >

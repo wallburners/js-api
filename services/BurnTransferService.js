@@ -62,6 +62,21 @@ async function initTransfer(burnId, userId) {
   return { hostnonce };
 }
 
+async function unhost(burnId, userId) {
+  logger.debug(`${userId} requested to unhosting burn ${burnId}`);
+  const ownerId = await burnSvc.getOwner(burnId);
+  if (ownerId !== userId) {
+    throw new NotOwnerError(`${userId} does not own ${burnId}`);
+  }
+  // Use our own public key to encrypt contents
+  const wbPubKey = crypto.createECDH('secp256k1').setPrivateKey(
+    config.asset.private_key_hex,
+    'hex',
+  ).getPublicKey('hex');
+  await assetSvc.changeBurnDevice(burnId, `0x${wbPubKey}`, null);
+  return 'encryption-in-progress';
+}
+
 async function host(burnId, signednonce, publicKey, deviceName) {
   logger.debug(`signednonce: ${signednonce}`);
   const [hostnonce, signature] = signednonce.split('-');
@@ -111,6 +126,7 @@ export default {
   initTransfer,
   transferStatus,
   host,
+  unhost,
   NotOwnerError,
   WrongNonceError,
   TransferExpiredError,
