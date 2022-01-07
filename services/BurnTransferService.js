@@ -46,7 +46,7 @@ async function transferStatus(burnId) {
 
 async function initTransfer(burnId, userId) {
   const ownerId = await burnSvc.getOwner(burnId);
-  logger.debug(`Does ${userId} owns ${burnId} ? ${ownerId} does.`);
+  logger.debug(`Does ${userId} own ${burnId} ? ${ownerId} does.`);
   if (ownerId !== userId) {
     throw new NotOwnerError(`${userId} does not own ${burnId}`);
   }
