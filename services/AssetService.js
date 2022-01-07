@@ -282,15 +282,19 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
        WHERE nft_id =${burnId}`,
     );
     if (res.affectedRows !== 1 || res.changedRows !== 1) {
-      const msg = `Problem marking encryption complete for burn ${burnId}`;
+      const msg = `Marking encryption complete for burn ${burnId}/${newPubKey}`;
       logger.error(msg);
     }
-    const oldFolder = path.join(
-      config.asset.folder, 'exclusive', burnId, oldPubKey,
-    );
-    logger.debug(`Cleaning up folder ${oldFolder}`);
-    await fs.promises.rm(oldFolder, { recursive: true, force: true });
-    logger.debug(`Cleaned up folder ${oldFolder}`);
+    if (oldPubKey) {
+      const oldFolder = path.join(
+        config.asset.folder, 'exclusive', burnId, oldPubKey,
+      );
+      logger.debug(`Cleaning up folder ${oldFolder}`);
+      await fs.promises.rm(oldFolder, { recursive: true, force: true });
+      logger.debug(`Cleaned up folder ${oldFolder}`);
+    } else {
+      logger.debug(`No clean up needed for ${burnId}. oldPubKey was null`);
+    }
   });
 }
 
