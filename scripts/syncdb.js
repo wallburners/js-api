@@ -49,20 +49,36 @@ async function syncBurn(tokenId, ownerId) {
   await createOrUpdateBurn(tokenId, editionId, rank, collectorId);
 }
 
-async function syncTokenByIndex(idx) {
-  const tokenId = Burn.toBurnId(
-    await web3.WBR.methods.tokenByIndex(idx).call(),
-  );
-  const owner = await web3.WBR.methods.ownerOf(tokenId).call();
-  logger.debug(`${idx} : ${tokenId} owned by ${owner}`);
-  await syncBurn(tokenId, owner);
+async function syncToken(burn) {
+  const tokenId = Burn.toBurnId(burn.editionId, burn.rank);
+  try {
+    const owner = await web3.WBR.methods.ownerOf(tokenId).call();
+    logger.debug(`${burn.editionId}/${burn.rank} : ${tokenId} owned by ${owner}`);
+    await syncBurn(tokenId, owner);
+    return true;
+  } catch (err) {
+    logger.debug(`${burn.editionId}/${burn.rank} : ${tokenId} does not exist`);
+    return false;
+  }
 }
 
 (async () => {
-  const tokenCount = await web3.WBR.methods.totalSupply().call();
-  for (let i = 0; i < tokenCount; i++) {
+  const currentToken = { editionId: 1, rank: 1 };
+  let holes = 0;
+  while (holes < 10) {
     // eslint-disable-next-line no-await-in-loop
-    await syncTokenByIndex(i);
+    if (await syncToken(currentToken)) {
+      holes = 0;
+      currentToken.rank += 1;
+    } else {
+      holes += 1;
+      if (holes === 3) {
+        currentToken.editionId += 1;
+        currentToken.rank = 1;
+      } else {
+        currentToken.rank += 1;
+      }
+    }
   }
   sql.end();
   web3.currentProvider.disconnect();
