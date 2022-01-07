@@ -16,32 +16,32 @@ describe('BurnService - visibility', () => {
   });
 
   it('change visibility back and forth', async () => {
-    let visible = await burnSvc.setVisibility(data.banksyBurn, ownerId, false);
-    assert.strictEqual(visible, false);
+    let showOwner = await burnSvc.setShowOwner(data.banksyBurn, ownerId, false);
+    assert.strictEqual(showOwner, false);
     const [rows] = await sql.query(
-      `SELECT visible FROM burn WHERE nft_id=${data.banksyBurn}`,
+      `SELECT show_owner FROM burn WHERE nft_id=${data.banksyBurn}`,
     );
     assert.strictEqual(rows.length, 1);
-    assert.strictEqual(rows[0].visible, 0);
-    visible = await burnSvc.setVisibility(data.banksyBurn, ownerId, true);
-    assert.strictEqual(visible, true);
+    assert.strictEqual(rows[0].show_owner, 0);
+    showOwner = await burnSvc.setShowOwner(data.banksyBurn, ownerId, true);
+    assert.strictEqual(showOwner, true);
   });
 
   it('sets visibility twice', async () => {
-    let visible = await burnSvc.setVisibility(data.banksyBurn, ownerId, false);
-    assert.strictEqual(visible, false);
-    visible = await burnSvc.setVisibility(data.banksyBurn, ownerId, false);
-    assert.strictEqual(visible, false);
+    let showOwner = await burnSvc.setShowOwner(data.banksyBurn, ownerId, false);
+    assert.strictEqual(showOwner, false);
+    showOwner = await burnSvc.setShowOwner(data.banksyBurn, ownerId, false);
+    assert.strictEqual(showOwner, false);
     const [rows] = await sql.query(
-      `SELECT visible FROM burn WHERE nft_id=${data.banksyBurn}`,
+      `SELECT show_owner FROM burn WHERE nft_id=${data.banksyBurn}`,
     );
     assert.strictEqual(rows.length, 1);
-    assert.strictEqual(rows[0].visible, 0);
+    assert.strictEqual(rows[0].show_owner, 0);
   });
 
   after(async () => {
     await sql.query(
-      `UPDATE burn SET visible=1 WHERE nft_id=${data.banksyBurn}`,
+      `UPDATE burn SET show_owner=1 WHERE nft_id=${data.banksyBurn}`,
     );
   });
 });

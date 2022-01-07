@@ -112,6 +112,7 @@ CREATE TABLE burn (
     edition_id BIGINT UNSIGNED NOT NULL REFERENCES edition (id),
     rank INT UNSIGNED NOT NULL COMMENT 'Rank in edition, starting at 1',
     wei_price VARCHAR(78) COMMENT 'This is uint256 in solidity',
+    last_purchase_price VARCHAR(78) COMMENT 'in wei => uint256',
     owner_id INT UNSIGNED NULL REFERENCES collector(id),
     encryption_status ENUM('in-progress', 'pending'),
     public_key BINARY(65) COMMENT 'secp256k1 public key',
@@ -119,8 +120,10 @@ CREATE TABLE burn (
     device_name VARCHAR(255),
     old_public_key BINARY(65) COMMENT 'secp256k1 public key',
     old_iv BINARY(16),
-    visible BOOLEAN NOT NULL DEFAULT TRUE,
+    show_owner BOOLEAN NOT NULL DEFAULT TRUE,
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+    -- Do not move higher or it gets updated by MariaDB
+    putonsale_date TIMESTAMP NULL,
     PRIMARY KEY (edition_id, rank));
 
 CREATE TABLE prospect (

@@ -6,10 +6,10 @@ import burnSvc from '../services/BurnService.js';
 async function changeShowOwner(req, res) {
   const burnId = req.swagger.params.id.value;
   const userId = req.authInfo.id;
-  const visible = req.swagger.params.body.value;
+  const showOwner = req.swagger.params.body.value;
   try {
-    const newVisible = await burnSvc.setVisibility(burnId, userId, visible);
-    res.send(newVisible);
+    const newShowOwner = await burnSvc.setShowOwner(burnId, userId, showOwner);
+    res.send(newShowOwner);
   } catch (err) {
     if (err instanceof NotFoundError) {
       res.status(404).send([{ message: err.message }]);

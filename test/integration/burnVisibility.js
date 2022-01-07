@@ -45,8 +45,8 @@ describe('Invisible owner of burn', () => {
       body: JSON.stringify(false),
     });
     assert.strictEqual(res.status, 200);
-    const visible = await res.json();
-    assert.strictEqual(visible, false);
+    const showOwner = await res.json();
+    assert.strictEqual(showOwner, false);
   });
 
   it('Not owner', async () => {
@@ -77,11 +77,11 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 404);
   });
 
-  it('Check invisibility impacts', async () => {
+  it('Check owner invisibility impacts', async () => {
     const { authHeader, id: ownerId } = await login(owner);
-    // Ensure all his burns are invisible
+    // Ensure s.he does not want to be seen on any of his.er burns
     await sql.query(
-      'UPDATE burn SET visible=0 WHERE owner_id=? AND edition_id=?',
+      'UPDATE burn SET show_owner=0 WHERE owner_id=? AND edition_id=?',
       [ownerId, editionId],
     );
     // Info available when user logged.
@@ -105,6 +105,16 @@ describe('Invisible owner of burn', () => {
       ownerInList(ownerId, workArray.works[0].collectors),
       'Must find collector in list from collector works.',
     );
+    res = await fetch(`${testConf.server}/myburns`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    workArray = await res.json();
+    const arr = workArray.works.filter(
+      (w) => w.editions[0].id === editionId.toString()
+        && w.editions[0].burns[0].rank === newRank,
+    );
+    assert.strictEqual(arr.length, 1);
     res = await fetch(`${testConf.server}/curator/2/works`, {
       headers: { Authorization: authHeader },
     });

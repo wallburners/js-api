@@ -3,7 +3,7 @@ import logger from '../utils/logger.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 
-import { Artwork } from '../models/Artwork.js';
+import { Artwork, ArtworkShort } from '../models/Artwork.js';
 import Edition from '../models/Edition.js';
 import Burn from '../models/Burn.js';
 
@@ -124,42 +124,84 @@ async function stopSale(editionId, rank, userId) {
   await setPrice(editionId, rank, null);
 }
 
-async function setVisibility(burnId, userId, visibility) {
+async function setShowOwner(burnId, userId, showOwner) {
   const ownerId = await getOwner(burnId);
   if (ownerId !== userId) {
-    throw new NotOwnerError(`Visibility : ${userId} does not own ${burnId}.`);
+    throw new NotOwnerError(`ShowOwner : ${userId} does not own ${burnId}.`);
   }
   const [r] = await sql.query(
-    `UPDATE burn SET visible=? WHERE nft_id=${burnId}`,
-    [visibility],
+    `UPDATE burn SET show_owner=? WHERE nft_id=${burnId}`,
+    [showOwner],
   );
   if (r.changedRows !== 1 || r.affectedRows !== 1) {
     logger.warn(
-      `Upd ${burnId}, vis=${visibility} : ${r.changedRows}/${r.affectedRows}`,
+      `Upd ${burnId}, vis=${showOwner} : ${r.changedRows}/${r.affectedRows}`,
     );
   }
   const [rows] = await sql.query(
-    `SELECT visible FROM burn WHERE nft_id=${burnId}`,
+    `SELECT show_owner FROM burn WHERE nft_id=${burnId}`,
   );
   if (rows.length === 0) {
-    logger.error(`Cannot get visibility for ${burnId}`);
+    logger.error(`Cannot get showOwner for ${burnId}`);
     throw new NotFoundError(`No burn after vis update for ${burnId}`);
   }
   if (rows.length > 1) {
-    logger.error(`More than one visibility for ${burnId}. Using first.`);
+    logger.error(`More than one showOwner for ${burnId}. Using first.`);
   }
   // Transform to boolean
-  return rows[0].visible === 1;
+  return rows[0].show_owner === 1;
+}
+
+class MyBurn extends Burn {
+  constructor(row) {
+    super(row);
+    if (row.last_purchase_price) {
+      this.purchaseprice = row.last_purchase_price;
+    }
+    if (row.putonsale_date !== null) {
+      this.putonsaletimestamp = row.putonsale_date.getTime() / 1000;
+    }
+    if (row.device_name) {
+      this.devicename = row.device_name;
+    }
+  }
+}
+
+class MyBurnInfo extends ArtworkShort {
+  constructor(burnRow) {
+    super(burnRow);
+    const edition = new Edition(burnRow);
+    const burn = new MyBurn(burnRow);
+    edition.burns = [burn];
+    this.editions = [edition];
+  }
+}
+
+async function getMyBurns(collectorId) {
+  const query = `SELECT artwork_id, artwork.name artwork_name,
+        latitude, longitude, birth, edition_id, drop_date,
+        nft_id, rank, wei_price, encryption_status,
+        last_purchase_price, putonsale_date, device_name,
+        ( ${sqlSnippet.artistsForArtwork} ) artists
+      FROM artwork, burn, edition
+      LEFT JOIN charity ON edition.charity_id = charity.id
+      WHERE burn.edition_id=edition.id
+      AND edition.artwork_id = artwork.id
+      AND burn.owner_id=?`;
+  logger.debug(`Get list of burns owned by ${collectorId} with ${query}`);
+  const [rows] = await sql.query(query, [collectorId]);
+  return rows.map((oneRow) => new MyBurnInfo(oneRow));
 }
 
 export default {
   NotOwnerError,
   NotOnSaleError,
   getBurnInfo,
+  getMyBurns,
   setOwner,
   getOwner,
   createOrUpdateBurn,
   stopSale,
   onSale,
-  setVisibility,
+  setShowOwner,
 };

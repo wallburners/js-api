@@ -12,8 +12,10 @@ async function findWorkByCollector(req, res) {
     artworkArray.forEach((work) => {
       work.hideInvisibleCollectors(userId);
     });
+    //  If owner does not want to be seen, we should hide the artworks when
+    // listing his/her artworks, except if it's him/her asking for it
     const visibleArtworks = artworkArray.filter(
-      (work) => work.visibleCount > 0 || id === userId,
+      (work) => work.showOwnerCount > 0 || id === userId,
     );
     res.send({ moreavailable: false, works: visibleArtworks });
   } catch (err) {

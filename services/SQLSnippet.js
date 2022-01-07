@@ -35,7 +35,7 @@ const artistsForArtwork = ` ${artistsSelect}, creator
       AND creator.artwork_id = artwork.id`;
 const collectorBurnSelect = entityWithTag(
   'collector',
-  '"visible", burn.visible,',
+  '"showowner", burn.show_owner,',
 );
 const collectorForBurn = ` ${collectorBurnSelect}
       WHERE burn.owner_id = collector.id `;

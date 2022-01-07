@@ -12,7 +12,6 @@ describe('Edition tests', async () => {
     const countBefore = await rowCount('edition');
     const editionId = await editionSvc.createEdition({
       artworkId: 2,
-      name: 'Another edition',
       description: { fr: 'Edition en français', en: 'English edition' },
     });
     const countAfter = await rowCount('edition');
@@ -22,7 +21,6 @@ describe('Edition tests', async () => {
     );
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].artwork_id, 2);
-    assert.strictEqual(rows[0].name, 'Another edition');
     const desc = JSON.parse(rows[0].description);
     assert.strictEqual(desc.fr, 'Edition en français');
     assert.strictEqual(desc.en, 'English edition');

@@ -99,4 +99,12 @@ describe('Encryption when changing burn device', () => {
     encryptedFileName = path.join(encryptFolder, 'shred-balloon.mp4');
     await checkEncryption(origFileName, encryptedFileName, secret);
   });
+
+  after(async () => {
+    // Reset data back to original name
+    await sql.query(
+      `UPDATE burn SET device_name='Nokia 9110'
+       WHERE nft_id=${data.banksyBurn}`,
+    );
+  });
 });

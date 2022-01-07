@@ -23,21 +23,27 @@ class ArtworkCommon {
     if (row.drop_date !== null) {
       this.droptimestamp = row.drop_date.getTime() / 1000;
     }
-    this.likeCount = parseInt(row.like_count, 10);
+    if (row.like_count !== undefined) {
+      this.likeCount = parseInt(row.like_count, 10);
+    }
     this.artists = JSON.parse(row.artists);
     this.artists.forEach((artist) => {
       // eslint-disable-next-line no-param-reassign
       artist.worksCount = parseInt(artist.worksCount, 10);
     });
-    if (row.curators === null) {
-      this.curators = [];
-    } else {
-      this.curators = JSON.parse(row.curators);
+    if (row.curators !== undefined) {
+      if (row.curators === null) {
+        this.curators = [];
+      } else {
+        this.curators = JSON.parse(row.curators);
+      }
     }
-    if (row.tags === null) {
-      this.tags = [];
-    } else {
-      this.tags = JSON.parse(row.tags);
+    if (row.tags !== undefined) {
+      if (row.tags === null) {
+        this.tags = [];
+      } else {
+        this.tags = JSON.parse(row.tags);
+      }
     }
   }
 }
@@ -45,15 +51,17 @@ class ArtworkCommon {
 class ArtworkShort extends ArtworkCommon {
   constructor(row) {
     super(row);
-    if (row.collectors === null) {
-      this.collectors = [];
-    } else {
-      this.collectors = JSON.parse(row.collectors);
+    if (row.collectors !== undefined) {
+      if (row.collectors === null) {
+        this.collectors = [];
+      } else {
+        this.collectors = JSON.parse(row.collectors);
+      }
     }
-    if (row.visibleCount !== undefined && row.visibleCount !== null) {
-      this.visibleCount = row.visibleCount;
+    if (row.showOwnerCount) {
+      this.showOwnerCount = row.showOwnerCount;
     }
-    if (row.min_price !== null) {
+    if (row.min_price) {
       // If there is a min, there is a max.
       this.pricetag = priceTag(
         web3.utils.toBN(row.min_price),
@@ -64,11 +72,11 @@ class ArtworkShort extends ArtworkCommon {
 
   hideInvisibleCollectors(collectorId) {
     this.collectors = this.collectors.filter(
-      (coll) => coll.visible === 1 || coll.id === collectorId,
+      (coll) => coll.showowner === 1 || coll.id === collectorId,
     );
     this.collectors.forEach((collector) => {
       // eslint-disable-next-line no-param-reassign
-      delete collector.visible;
+      delete collector.showowner;
     });
   }
 }
@@ -77,10 +85,12 @@ class Artwork extends ArtworkCommon {
   constructor(row) {
     super(row);
     this.description = JSON.parse(row.artwork_description);
-    if (row.stats === null) {
-      this.stats = [];
-    } else {
-      this.stats = JSON.parse(row.stats);
+    if (row.stats !== undefined) {
+      if (row.stats === null) {
+        this.stats = [];
+      } else {
+        this.stats = JSON.parse(row.stats);
+      }
     }
   }
 
@@ -88,13 +98,13 @@ class Artwork extends ArtworkCommon {
     this.editions.forEach((edition) => {
       edition.burns.forEach((burn) => {
         if (burn.collector !== undefined) {
-          if (burn.collector.visible === 0
+          if (burn.collector.showowner === 0
               && burn.collector.id !== collectorId) {
             // eslint-disable-next-line no-param-reassign
             delete burn.collector;
           } else {
             // eslint-disable-next-line no-param-reassign
-            delete burn.collector.visible;
+            delete burn.collector.showowner;
           }
         }
       });

@@ -63,14 +63,14 @@ async function getArtworkById(artworkId) {
 
 async function getArtworkShortByCollector(collectorId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
-        visibleCount,
+        showOwnerCount,
         ${sqlSnippet.likeCount},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
         ( ${sqlSnippet.collectorsForArtwork} ) collectors
       FROM artwork,
-           ( SELECT artwork_id, SUM(visible) visibleCount
+           ( SELECT artwork_id, SUM(show_owner) showOwnerCount
              FROM edition, burn
              WHERE burn.owner_id=?
              AND burn.edition_id=edition.id

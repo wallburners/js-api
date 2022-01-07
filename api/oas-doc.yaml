@@ -1207,6 +1207,22 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/myburns':
+    get:
+      summary: |
+        Gets specific information about the burns you own
+      operationId: getMyBurns
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyBurns'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}/purchasetoken':
     get:
       summary: |
@@ -1748,9 +1764,6 @@ components:
         img:
           type: string
           description: Url of the image for this edition
-        name:
-          type: string
-          description: Name of the edition (no translation).
         total:
           type: integer
           minimum: 1
@@ -1888,6 +1901,99 @@ components:
           type: string
           description: |
             Free (unformatted) text from the owner.
+    MyBurns:
+      type: object
+      properties:
+        moreavailable:
+          type: boolean
+          description: Was the list limited due to the limit parameter
+        works:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              img:
+                type: string
+                description: Url of the image representing the work of art
+              name:
+                type: string
+                description: Name of the work of art
+              lat:
+                type: number
+                minimum: -90
+                maximum: 90
+                description: Latitude of the art work.
+                example:
+                  - 38.889722
+              long:
+                type: number
+                minimum: -180
+                maximum: 180
+                description: Longitude of the art work.
+                example:
+                  - -77.008889
+              timestamp:
+                type: integer
+                description: When the artwork was created/performed
+              artists:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistShort'
+              editions:
+                type: array
+                description: always one item but kept plural for uniformity
+                items:
+                  type: object
+                  required:
+                    - id
+                    - img
+                  properties:
+                    id:
+                      type: string
+                      description: Unique ID of the edition.
+                      pattern: '^\d{1,20}$'
+                    img:
+                      type: string
+                      description: Url of the image for this edition
+                    burns:
+                      type: array
+                      description: Kept plural for uniformity but only one.
+                      items:
+                        type: object
+                        properties:
+                          tokenId:
+                            type: string
+                            pattern: '^0x[A-Fa-f0-9]{64}$'
+                          price:
+                            type: string
+                            description: Real price in wei
+                            pattern: '^\d{1,78}$'
+                          purchaseprice:
+                            type: string
+                            description: Price of latest purchase in wei
+                            pattern: '^\d{1,78}$'
+                          putonsaletimestamp:
+                            type: integer
+                            description: when it was put on sale
+                          rank:
+                            type: integer
+                            minimum: 1
+                            description: Rank of this burn in a limited edition.
+                          devicename:
+                            type: string
+                            description: not set if not transferred (yet)
+                          showowner:
+                            type: boolean
+                            description: do others see you as owner ?
+                          status:
+                            type: string
+                            enum:
+                              - not-for-sale-yet
+                              - not-for-sale
+                              - for-sale
     Error:
       type: array
       items:

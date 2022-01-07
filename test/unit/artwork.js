@@ -75,34 +75,34 @@ describe('Artwork', () => {
       nft_id: data.banksyBurn,
       wei_price: '10000000000000',
       rank: 2,
-      collector: '[{"id": 1, "name": "Mr foo", "visible": 0}]',
+      collector: '[{"id": 1, "name": "Mr foo", "showowner": 0}]',
     });
     artwork.editions[0].burns = [burn];
     artwork.hideInvisibleCollectors(1);
     assert.strictEqual(burn.collector.name, 'Mr foo');
-    assert.strictEqual(burn.collector.visible, undefined);
+    assert.strictEqual(burn.collector.showowner, undefined);
   });
 
-  it('non-owner does not see invisible burns', () => {
+  it('non-owner does not see invisible owners', () => {
     const artwork = getBaseArtwork();
     const burn = new Burn({
       nft_id: data.banksyBurn,
       wei_price: '10000000000000',
       rank: 2,
-      collector: '[{"id": 1, "name": "Mr foo", "visible": 0}]',
+      collector: '[{"id": 1, "name": "Mr foo", "showowner": 0}]',
     });
     artwork.editions[0].burns = [burn];
     artwork.hideInvisibleCollectors(2);
     assert.strictEqual(burn.collector, undefined);
   });
 
-  it('public does not see invisible burns', () => {
+  it('public does not see invisible owners', () => {
     const artwork = getBaseArtwork();
     const burn = new Burn({
       nft_id: data.banksyBurn,
       wei_price: '10000000000000',
       rank: 2,
-      collector: '[{"id": 1, "name": "Mr foo", "visible": 0}]',
+      collector: '[{"id": 1, "name": "Mr foo", "showowner": 0}]',
     });
     artwork.editions[0].burns = [burn];
     artwork.hideInvisibleCollectors(null);
@@ -111,16 +111,16 @@ describe('Artwork', () => {
 
   it('owner appears in collectors in short artworks', () => {
     const row = getShortArtworkRow();
-    row.collectors = '[{"id": 1, "name": "Mr foo", "visible": 0}]';
+    row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
     const artwork = new ArtworkShort(row);
     artwork.hideInvisibleCollectors(1);
     assert.strictEqual(artwork.collectors[0].name, 'Mr foo');
-    assert.strictEqual(artwork.collectors[0].visible, undefined);
+    assert.strictEqual(artwork.collectors[0].showowner, undefined);
   });
 
   it('non-owner does not appear in short artworks', () => {
     const row = getShortArtworkRow();
-    row.collectors = '[{"id": 1, "name": "Mr foo", "visible": 0}]';
+    row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
     const artwork = new ArtworkShort(row);
     artwork.hideInvisibleCollectors(2);
     assert.strictEqual(artwork.collectors.length, 0);
@@ -128,7 +128,7 @@ describe('Artwork', () => {
 
   it('public does not appear in short artworks', () => {
     const row = getShortArtworkRow();
-    row.collectors = '[{"id": 1, "name": "Mr foo", "visible": 0}]';
+    row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
     const artwork = new ArtworkShort(row);
     artwork.hideInvisibleCollectors(null);
     assert.strictEqual(artwork.collectors.length, 0);
