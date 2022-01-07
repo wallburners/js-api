@@ -43,8 +43,10 @@ allEvents.on('connected', (subscriptionId) => {
 }).on('error', (error, receipt) => {
   logger.debug(`Rejected transaction: ${JSON.stringify(error)}
     ${JSON.stringify(receipt)}`);
-}).on('data', (log) => {
+}).on('data', async (log) => {
   logger.debug(`Got ${log.event} from blockchain: ${JSON.stringify(log)}`);
+  const txReceipt = await web3.eth.getTransaction(log.transactionHash);
+  logger.debug(`Tx ${log.transactionHash} was ${JSON.stringify(txReceipt)}`);
   if (log.event === 'Transfer') {
     handleTransfer(log.returnValues);
   } else if (log.event === 'Mint') {

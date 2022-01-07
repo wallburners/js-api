@@ -30,10 +30,12 @@ async function createBurnForAccount(account, editionId = 2) {
   gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
   await xferInvocation.send({ from: contractOwner, gas: gasEstimate });
   rows = { length: 0 };
-  while (rows.length !== 1 || rows[0].owner_id === null) {
+  while (rows.length !== 1) {
     // eslint-disable-next-line no-await-in-loop
     [rows] = await sql.query(
-      `SELECT owner_id FROM burn WHERE nft_id=${tokenId}`,
+      `SELECT owner_id FROM burn, collector
+       WHERE nft_id=${tokenId} AND collector.id=burn.owner_id
+       AND collector.eth_addr=${account}`,
     );
     // eslint-disable-next-line no-await-in-loop
     await new Promise((res) => setTimeout(res, 10));

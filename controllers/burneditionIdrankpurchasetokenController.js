@@ -15,8 +15,10 @@ async function purchaseToken(req, res) {
       return;
     } catch (err) {
       if (err instanceof NotFoundError) {
+        logger.warn(err.stack);
         res.status(404).send([{ message: err.message }]);
       } else if (err instanceof buySvc.NotForSaleError) {
+        logger.warn(err.stack);
         res.status(409).send([{ message: err.message }]);
       } else {
         logger.error(err.stack);

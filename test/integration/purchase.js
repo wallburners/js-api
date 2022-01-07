@@ -25,7 +25,7 @@ describe('Purchase a burn', () => {
   });
 
   it('mints a burn and buys it from another account', async () => {
-    const [seller, buyer] = await web3.eth.getAccounts();
+    const [, , seller, buyer] = await web3.eth.getAccounts();
     await ensureWalletCollector(buyer);
     await ensureWalletCollector(seller);
     const { tokenId, editionId, newRank } = await createBurnForAccount(seller);
