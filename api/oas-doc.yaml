@@ -1178,6 +1178,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WorkOfArt'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/burn/{id}':
+    get:
+      summary: |
+        Gives information about a burn, its edition and its artwork.
+      operationId: getBurnInfoById
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - wbrAuth: [weak, public]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOfArt'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}/purchasetoken':
     get:
       summary: |

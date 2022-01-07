@@ -28,6 +28,12 @@ async function getBurnInfo(req, res, next) {
 }
 module.exports.getBurnInfo = getBurnInfo;
 
+async function getBurnInfoById(req, res, next) {
+  const esm = await import('../burnidController.js');
+  esm.default(req, res, next);
+}
+module.exports.getBurnInfoById = getBurnInfoById;
+
 async function getEditionInfo(req, res, next) {
   const esm = await import('../editionidController.js');
   esm.default(req, res, next);

@@ -1,3 +1,4 @@
+import logger from '../utils/logger.js';
 import ln from '../utils/LanguageNegotiator.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
@@ -17,9 +18,11 @@ async function getBurnInfo(req, res) {
     res.send(burn);
   } catch (err) {
     if (err instanceof NotFoundError) {
-      res.status(404).send(`No burn for ${edId}/${rank}`);
+      logger.warn(err.stack);
+      res.status(404).send([{ message: err.message }]);
     } else {
-      throw err;
+      logger.warn(err.stack);
+      res.status(500).send([{ message: err.message }]);
     }
   }
 }

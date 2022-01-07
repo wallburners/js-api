@@ -14,4 +14,27 @@ describe('Burn', () => {
     const body = await response.json();
     assert.strictEqual(body.name, 'Girl with Balloon');
   });
+
+  it('gets info for Banksy by burnId', async () => {
+    const response = await fetch(
+      `${testConf.server}/burn/${data.banksyBurn}`,
+    );
+    assert.strictEqual(response.status, 200);
+    const body = await response.json();
+    assert.strictEqual(body.name, 'Girl with Balloon');
+  });
+
+  it('gets non-existing burnId', async () => {
+    const response = await fetch(
+      `${testConf.server}/burn/0x1111111111111111111111111111111122222222222222222222222222222222`,
+    );
+    assert.strictEqual(response.status, 404);
+  });
+
+  it('gets invalid burnId', async () => {
+    const response = await fetch(
+      `${testConf.server}/burn/OxFirstBurnEver`,
+    );
+    assert.strictEqual(response.status, 400);
+  });
 });
