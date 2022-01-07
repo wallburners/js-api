@@ -7,7 +7,7 @@ import editionSvc from '../services/EditionService.js';
 import assetSvc from '../services/AssetService.js';
 
 function help() {
-  process.stdout.write('node scripts/createEdition.js artworkId name desc_fr desc_en defaultImgFile [imgFile|videoFile,trailerFile]*');
+  process.stdout.write('node scripts/createEdition.js artworkId desc_fr desc_en defaultImgFile [imgFile|videoFile,trailerFile]*');
 }
 
 async function uploadFile(
@@ -34,13 +34,12 @@ async function uploadFile(
 
   const editionId = await editionSvc.createEdition({
     artworkId: parseInt(argv[2], 10),
-    name: argv[3],
-    description: { fr: argv[4], en: argv[5] },
+    description: { fr: argv[3], en: argv[4] },
   });
   logger.info(`Successfully created edition ${editionId}`);
   logger.info('Setting images.');
-  await uploadFile(editionId, argv[6], true);
-  await Promise.all(argv.slice(7).map((file) => {
+  await uploadFile(editionId, argv[5], true);
+  await Promise.all(argv.slice(6).map((file) => {
     const oneOrTwoFiles = file.split(',');
     if (oneOrTwoFiles.length === 1) {
       return uploadFile(editionId, file, false);
