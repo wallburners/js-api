@@ -112,7 +112,6 @@ CREATE TABLE burn (
     edition_id BIGINT UNSIGNED NOT NULL REFERENCES edition (id),
     rank INT UNSIGNED NOT NULL COMMENT 'Rank in edition, starting at 1',
     wei_price VARCHAR(78) COMMENT 'This is uint256 in solidity',
-    last_purchase_price VARCHAR(78) COMMENT 'in wei => uint256',
     owner_id INT UNSIGNED NULL REFERENCES collector(id),
     encryption_status ENUM('in-progress', 'pending'),
     public_key BINARY(65) COMMENT 'secp256k1 public key',
@@ -125,6 +124,13 @@ CREATE TABLE burn (
     -- Do not move higher or it gets updated by MariaDB
     putonsale_date TIMESTAMP NULL,
     PRIMARY KEY (edition_id, rank));
+
+CREATE TABLE burn_purchase (
+    transaction_hash BINARY(32) PRIMARY KEY,
+    nft_id BINARY(32) NOT NULL REFERENCES burn(nft_id),
+    transaction_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+    wei_price VARCHAR(78) COMMENT 'This is uint256 in solidity',
+    eur_cent_price BIGINT UNSIGNED COMMENT 'cents of euros : 233 is 2.33 EUR');
 
 CREATE TABLE prospect (
     artwork_id INT UNSIGNED NOT NULL REFERENCES artwork (id),

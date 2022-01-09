@@ -30,9 +30,14 @@ VALUES (1, 0xF4e0C82E8EF18F6217d8589135fa4c671142dA61, 'Antoine',
         'antoine@wallburners.art', '{"instagram":"ab_rtfm"}');
 
 INSERT INTO burn (nft_id, edition_id, rank, wei_price, putonsale_date,
-                  owner_id, last_purchase_price, device_name)
+                  owner_id, device_name)
 VALUES (0x0000000000000000000000000000000000000000000000000000000100000001,
-	1, 1, 2000000000000, '1970-05-24', 1, 1000000000000, 'Nokia 9110');
+	1, 1, 2000000000000, '1970-05-24', 1, 'Nokia 9110');
+INSERT INTO burn_purchase (transaction_hash, nft_id, transaction_date,
+                           wei_price, eur_cent_price)
+VALUES (0xdeadbeefcafe11111111122222222222223333333330deadbeefc0ffee15cafe,
+        0x0000000000000000000000000000000000000000000000000000000100000001,
+        '1970-05-24', 1000000000000, 233);
 
 INSERT INTO collector_tag (tag, collector_id) VALUES ('corsica', 1);
 INSERT INTO collector_tag (tag, collector_id) VALUES ('founder', 1);

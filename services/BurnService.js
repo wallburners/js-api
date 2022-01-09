@@ -181,7 +181,10 @@ async function getMyBurns(collectorId) {
   const query = `SELECT artwork_id, artwork.name artwork_name,
         latitude, longitude, birth, edition_id, drop_date,
         nft_id, rank, wei_price, encryption_status,
-        last_purchase_price, putonsale_date, device_name,
+        ( SELECT wei_price FROM burn_purchase
+          WHERE burn_purchase.nft_id=burn.nft_id
+          ORDER BY transaction_date DESC LIMIT 1) last_purchase_price,
+        putonsale_date, device_name,
         ( ${sqlSnippet.artistsForArtwork} ) artists
       FROM artwork, burn, edition
       LEFT JOIN charity ON edition.charity_id = charity.id
