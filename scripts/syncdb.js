@@ -38,7 +38,7 @@ async function syncBurn(tokenId, ownerId) {
     logger.debug(`Creating collector ${ownerId}`);
     const collectorInfo = await collectorSvc.createCollector({
       ethAddr: ownerId,
-      name: `Mr ${ownerId}`,
+      name: `Mr Robot ${ownerId}`,
       description: { en: `I am ${ownerId} and I am a noob.` },
       email: `${ownerId}@wallburners.art`,
     });
