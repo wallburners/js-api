@@ -1,4 +1,5 @@
 USE wallburners;
+SET CHARSET utf8;
 
 INSERT INTO artist (id, name, description)
 VALUES (1, 'Banksy', '{"en":"Banksy is a pseudonymous England-based street artist, political activist, and film director whose real name and identity remain unconfirmed and the subject of speculation. Active since the 1990s, his satirical street art and subversive epigrams combine dark humour with graffiti executed in a distinctive stenciling technique."}');
@@ -60,7 +61,7 @@ VALUES (2, 'Lady K.', '{"fr":"Artiste de street art francaise."}');
 INSERT INTO artist_tag (tag, artist_id) VALUES ('ladyK', 2);
 
 INSERT INTO artwork (id, name, description, latitude, longitude, birth, curator_id)
-VALUES (2, 'LadyK on wall', '{"fr":"Premi√re oeuvre, burn√e par Fede"}', 495086000, 1169000, '2002-10-10', 2);
+VALUES (2, 'LadyK on wall', '{"fr":"Premi√®re oeuvre, burn√©e par Fede"}', 495086000, 1169000, '2002-10-10', 2);
 
 INSERT INTO artwork_tag (tag, artwork_id) VALUES ('ladyK', 2);
 
