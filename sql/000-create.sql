@@ -101,12 +101,6 @@ CREATE TABLE edition (
     charity_pct TINYINT UNSIGNED,
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP());
 
-CREATE TABLE asset (
-    edition_id BIGINT UNSIGNED NOT NULL REFERENCES edition(id),
-    type ENUM('default-img', 'img', 'video', 'certificate'),
-    name VARCHAR(128) NOT NULL COMMENT 'Unique in edition, eg : makingof.mp4',
-    PRIMARY KEY (edition_id, name));
-
 CREATE TABLE burn (
     nft_id BINARY(32) UNIQUE KEY COMMENT 'ID from ETH',
     edition_id BIGINT UNSIGNED NOT NULL REFERENCES edition (id),
@@ -124,6 +118,15 @@ CREATE TABLE burn (
     -- Do not move higher or it gets updated by MariaDB
     putonsale_date TIMESTAMP NULL,
     PRIMARY KEY (edition_id, rank));
+
+CREATE TABLE asset (
+    edition_id BIGINT UNSIGNED NOT NULL REFERENCES edition(id),
+    rank INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Rank only for certificate',
+    type ENUM('default-img', 'img', 'video', 'certificate'),
+    name VARCHAR(128) NOT NULL COMMENT 'Unique in edition, eg : makingof.mp4',
+    -- This is not permitted but I would love to have this IF rank<>0:
+    -- FOREIGN KEY (edition_id, rank) REFERENCES burn (edition_id, rank),
+    PRIMARY KEY (edition_id, rank, name));
 
 CREATE TABLE burn_purchase (
     transaction_hash BINARY(32) PRIMARY KEY,

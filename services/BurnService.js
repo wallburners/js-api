@@ -2,6 +2,7 @@ import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
+import TechnicalError from '../utils/TechnicalError.js';
 
 import { Artwork, ArtworkShort } from '../models/Artwork.js';
 import Edition from '../models/Edition.js';
@@ -69,6 +70,23 @@ async function createOrUpdateBurn(burnId, editionId, rank) {
                  ON DUPLICATE KEY UPDATE nft_id=${burnId}`;
   logger.debug(`Creating burn with ${query}`);
   await sql.query(query, [editionId, rank]);
+}
+
+async function createBurn(editionId) {
+  const [rows] = await sql.query(
+    'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=?',
+    [editionId],
+  );
+  if (rows.length === 0) {
+    throw new TechnicalError(`Unable to assign new rank to ${editionId}`);
+  } else if (rows.length > 1) {
+    logger.error(`Too many ranks : ${JSON.stringify(rows)}. Use first.`);
+  }
+  const newRank = rows[0].rank;
+  const query = 'INSERT INTO burn (edition_id, rank) VALUES (?, ?)';
+  logger.debug(`Creating burn with ${query}, ${editionId}/${newRank}`);
+  await sql.query(query, [editionId, newRank]);
+  return newRank;
 }
 
 async function getOwner(burnId) {
@@ -204,6 +222,7 @@ export default {
   setOwner,
   getOwner,
   createOrUpdateBurn,
+  createBurn,
   stopSale,
   onSale,
   setShowOwner,

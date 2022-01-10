@@ -16,7 +16,7 @@ import testConfig from '../config.js';
 
 const [owner] = await web3.eth.getAccounts();
 const ownerLogin = await login(owner);
-const burnId = (await createBurnForAccount(owner)).tokenId;
+const { tokenId: burnId, newRank } = await createBurnForAccount(owner);
 
 describe('Call Transfer then host', () => {
   it('get nonce and send it', async () => {
@@ -57,7 +57,7 @@ describe('Call Transfer then host', () => {
     );
     assert.strictEqual(res.status, 200);
     body = await res.json();
-    assert.strictEqual(body.exclusivecontents.length, 2);
+    assert.strictEqual(body.exclusivecontents.length, 3);
     const re = new RegExp(`^.*/exclusive/${burnId}/0x${pubKey}/.*`);
     body.exclusivecontents.forEach((content) => {
       assert.match(content.url, /^http.*/, 'Starts with http.');
@@ -70,6 +70,9 @@ describe('Call Transfer then host', () => {
         assert.match(content.url, /.*ladyk-v0-full.jpg$/);
       } else if (content.type === 'video') {
         assert.match(content.url, /.*ladyk-peint.mp4$/);
+      } else if (content.type === 'certificate') {
+        const recert = new RegExp(`^.*${newRank}-certificat-authent.pdf$`);
+        assert.match(content.url, recert);
       }
     });
     let [rows] = await sql.query(`SELECT * FROM burn WHERE nft_id=${burnId}`);

@@ -11,17 +11,14 @@ import hashfile from '../helpers/hashfile.js';
 
 describe('AssetService', () => {
   before(async () => {
-    await sql.query('DELETE FROM asset WHERE edition_id = 4');
-    await sql.query('DELETE FROM edition WHERE id = 4');
     await sql.query(`INSERT INTO edition (id, artwork_id, description)
                      VALUES (4, 1, '{"en":"description for edition"}')`);
-    await exec(`rm ${config.asset.folder}/img/edition/4.*`);
-    await exec(`rm ${config.asset.folder}/private/4/*`);
+    await sql.query('INSERT INTO burn (edition_id, rank) VALUES (4, 1)');
   });
 
   it('set default image', async () => {
     const src = path.join(config.asset.folder, 'private/1', 'balloon.jpg');
-    await assetSvc.setEditionAsset(
+    await assetSvc.setAsset(
       4,
       'balloon',
       fs.createReadStream(src),
@@ -45,11 +42,12 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].edition_id, 4);
     assert.strictEqual(row[0].type, 'default-img');
     assert.strictEqual(row[0].name, 'balloon.jpg');
+    assert.strictEqual(row[0].rank, 0);
   });
 
   it('set non-default image', async () => {
     const src = path.join(config.asset.folder, 'private/1', 'balloon.jpg');
-    await assetSvc.setEditionAsset(
+    await assetSvc.setAsset(
       4,
       'another-balloon',
       fs.createReadStream(src),
@@ -76,11 +74,12 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].edition_id, 4);
     assert.strictEqual(row[0].type, 'img');
     assert.strictEqual(row[0].name, 'another-balloon.jpg');
+    assert.strictEqual(row[0].rank, 0);
   });
 
   it('set video', async () => {
     const src = path.join(config.asset.folder, 'private/1/shred-balloon.mp4');
-    await assetSvc.setEditionAsset(
+    await assetSvc.setAsset(
       4,
       'shred-balloon',
       fs.createReadStream(src),
@@ -115,6 +114,45 @@ describe('AssetService', () => {
       'SELECT * FROM asset WHERE edition_id=4 AND name="shred-balloon.mp4"',
     );
     assert.strictEqual(row.length, 1);
+    assert.strictEqual(row[0].rank, 0);
     assert.strictEqual(row[0].type, 'video');
-  }).timeout(3000);
+  });
+
+  it('set certificate', async () => {
+    const src = path.join(
+      config.asset.folder,
+      'private/2/1-certificat-authent.pdf',
+    );
+    await assetSvc.setAsset(
+      4,
+      'certificat-auth',
+      fs.createReadStream(src),
+      false,
+      undefined,
+      1,
+    );
+    const sourceFileHash = await hashfile(src);
+    const clearAsset = path.join(
+      config.asset.folder,
+      'private/4/1-certificat-auth.pdf',
+    );
+    const copiedFileHash = await hashfile(clearAsset);
+    assert.strictEqual(sourceFileHash, copiedFileHash);
+    const [row] = await sql.query(
+      'SELECT * FROM asset WHERE edition_id=4 AND type="certificate"',
+    );
+    assert.strictEqual(row.length, 1);
+    assert.strictEqual(row[0].type, 'certificate');
+    assert.strictEqual(row[0].edition_id, 4);
+    assert.strictEqual(row[0].rank, 1);
+    assert.strictEqual(row[0].name, 'certificat-auth.pdf');
+  });
+
+  after(async () => {
+    await sql.query('DELETE FROM asset WHERE edition_id = 4');
+    await sql.query('DELETE FROM burn WHERE edition_id = 4');
+    await sql.query('DELETE FROM edition WHERE id = 4');
+    await exec(`rm ${config.asset.folder}/img/edition/4.*`);
+    await exec(`rm ${config.asset.folder}/private/4/*`);
+  });
 });

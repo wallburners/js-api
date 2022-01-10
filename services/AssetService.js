@@ -117,12 +117,13 @@ function trailerTask(stream, editionId, name, trailerFormat) {
   });
 }
 
-async function setEditionAsset(
+async function setAsset(
   editionId,
   name,
   fileStream,
   defaultAsset = false,
   trailerFileStream = null,
+  rank,
 ) {
   const mainStream = await fileType.stream(fileStream);
   const { ext: format } = mainStream.fileType;
@@ -139,6 +140,8 @@ async function setEditionAsset(
   // No await call before all tasks are built or copy gets corrupted.
   let type;
   const tasks = [];
+  const nameWithExt = `${name}.${format}`;
+  let fileName = nameWithExt;
   if (defaultAsset) {
     if (!IMG_FORMATS.includes(format)) {
       throw new UnsupportedFormatError('Only images for default asset.');
@@ -166,19 +169,30 @@ async function setEditionAsset(
     // Copy trailer + extract thumbnail
     tasks.push(trailerTask(trailerStream, editionId, name, trailerFormat));
   } else if (CERTIFICATE_FORMATS.includes(format)) {
+    if (rank === undefined) {
+      throw new TechnicalError(`Certificates MUST have a rank. Got: ${rank}`);
+    }
     type = ASSET_TYPE.CERTIFICATE;
+    fileName = `${rank}-${nameWithExt}`;
+    const [rows] = await sql.query(
+      'SELECT edition_id, rank FROM burn WHERE edition_id=? AND rank=?',
+      [editionId, rank],
+    );
+    //  Poor man's foreign key but cannot enforce at DB level (see SQL)
+    if (rows.length !== 1) {
+      throw new TechnicalError(`No burn for ${editionId}/${rank} => no cert`);
+    }
   } else {
     throw new UnsupportedFormatError(`${format} not supported for asset.`);
   }
-  const nameWithExt = `${name}.${format}`;
-  tasks.push(copyFileTask(mainStream, `private/${editionId}`, nameWithExt));
+  tasks.push(copyFileTask(mainStream, `private/${editionId}`, fileName));
   // await allowed only beyond this point
   await Promise.all(tasks);
   const [res] = await sql.query(
-    'INSERT INTO asset (edition_id, type, name) VALUES (?, ?, ?)',
-    [editionId, type, nameWithExt],
+    'INSERT INTO asset (edition_id, type, rank, name) VALUES (?, ?, ?, ?)',
+    [editionId, type, rank === undefined ? 0 : rank, nameWithExt],
   );
-  logger.debug(`Added asset: ${editionId}/${type}/${name}`);
+  logger.debug(`Added asset: ${editionId}/${type}/${rank}/${name}`);
   if (res.affectedRows !== 1) {
     throw new TechnicalError(`Not one ASSET inserted ${editionId}/${name}`);
   }
@@ -210,6 +224,7 @@ function encryptOneFile(
     fileName,
   );
   if (config.asset.donotencrypt) {
+    logger.debug(`Copy ${originalFile} to ${outFile}`);
     return pipeline(fs.createReadStream(originalFile), output);
   }
   if (oldPubKey) {
@@ -222,8 +237,10 @@ function encryptOneFile(
     );
     const decipher = crypto.createDecipheriv(ALGORITHM, oldSecret, oldIv);
     const encryptedStream = fs.createReadStream(encryptedFile);
+    logger.debug(`Re-encrypt ${encryptedFile} to ${outFile}`);
     return pipeline(encryptedStream, decipher, cipher, output);
   }
+  logger.debug(`Encrypt ${originalFile} to ${outFile}`);
   return pipeline(fs.createReadStream(originalFile), cipher, output);
 }
 
@@ -234,17 +251,19 @@ function encryptOneFile(
  */
 async function changeBurnDevice(burnId, newPubKey, deviceName) {
   let [rows] = await sql.query(
-    `SELECT edition_id, public_key, iv FROM burn WHERE nft_id = ${burnId}`,
+    `SELECT edition_id, rank, public_key, iv FROM burn
+     WHERE nft_id = ${burnId}`,
   );
   const dbPubKey = rows[0].public_key;
   const oldPubKey = dbPubKey ? `0x${dbPubKey.toString('hex')}` : undefined;
   const editionId = rows[0].edition_id;
   const oldIv = rows[0].iv;
   const iv = Buffer.alloc(16);
+  const burnRank = rows[0].rank;
   crypto.randomFillSync(iv);
   logger.debug(`oldPubKey : ${oldPubKey}`);
   logger.debug(`newPubKey : ${newPubKey}`);
-  logger.debug(`oldIv : ${oldIv}`);
+  logger.debug(`oldIv : ${oldIv === null ? 'null' : oldIv.toString('hex')}`);
   const dbIv = `0x${iv.toString('hex')}`;
   logger.debug(`iv : ${dbIv}`);
   let [res] = await sql.query(
@@ -264,16 +283,24 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
   const secret = ecdh.computeSecret(newPubKey.substr(2), 'hex');
   const oldSecret = dbPubKey ? ecdh.computeSecret(dbPubKey) : undefined;
   [rows] = await sql.query(
-    'SELECT name FROM asset WHERE edition_id = ?',
-    [editionId],
+    'SELECT rank, name FROM asset WHERE edition_id = ? AND rank in (0, ?)',
+    [editionId, burnRank],
   );
   const newFolder = path.join(
     config.asset.folder, 'exclusive', burnId, newPubKey,
   );
   logger.debug(`Making folder ${newFolder}`);
   await fs.promises.mkdir(newFolder, { recursive: true });
-  const tasks = rows.map(({ name }) => encryptOneFile(
-    burnId, editionId, name, newPubKey, oldPubKey, secret, oldSecret, iv, oldIv,
+  const tasks = rows.map(({ rank, name }) => encryptOneFile(
+    burnId,
+    editionId,
+    rank === 0 ? name : `${rank}-${name}`,
+    newPubKey,
+    oldPubKey,
+    secret,
+    oldSecret,
+    iv,
+    oldIv,
   ));
   Promise.all(tasks).then(async () => {
     logger.debug(`All files encrypted for ${burnId}/${newPubKey}`);
@@ -306,17 +333,21 @@ EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 
 async function getExclusiveContent(burnId, pubKey) {
   const [rows] = await sql.query(
-    `SELECT type, name, iv FROM asset, burn
+    `SELECT type, name, asset.rank, iv FROM asset, burn
      WHERE asset.edition_id=burn.edition_id
+     AND (asset.rank=0 OR asset.rank=burn.rank)
      AND nft_id=${burnId} AND public_key=${pubKey}`,
   );
   if (rows.length === 0) {
     throw new NotFoundError(`No burn/asset for ${burnId}/${pubKey}`);
   }
-  const exclusivecontents = rows.map((row) => ({
-    url: `${config.rootURL}/exclusive/${burnId}/${pubKey}/${row.name}`,
-    type: `${EXTERNAL_TYPE[row.type]}`,
-  }));
+  const exclusivecontents = rows.map((row) => {
+    const name = row.rank === 0 ? row.name : `${row.rank}-${row.name}`;
+    return {
+      url: `${config.rootURL}/exclusive/${burnId}/${pubKey}/${name}`,
+      type: `${EXTERNAL_TYPE[row.type]}`,
+    };
+  });
   return { iv: `0x${rows[0].iv.toString('hex')}`, exclusivecontents };
 }
 
@@ -331,7 +362,7 @@ export default {
   collectorImg,
   thumbnail,
   trailer,
-  setEditionAsset,
+  setAsset,
   getExclusiveContent,
   changeBurnDevice,
 };

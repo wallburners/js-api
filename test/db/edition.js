@@ -24,6 +24,7 @@ describe('Edition tests', async () => {
     const desc = JSON.parse(rows[0].description);
     assert.strictEqual(desc.fr, 'Edition en français');
     assert.strictEqual(desc.en, 'English edition');
+    await sql.query('DELETE FROM edition WHERE id=?', [editionId]);
   });
 
   it('Gets edition info', async () => {

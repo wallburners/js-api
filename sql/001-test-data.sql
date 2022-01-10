@@ -43,6 +43,8 @@ VALUES (0xdeadbeefcafe11111111122222222222223333333330deadbeefc0ffee15cafe,
 INSERT INTO collector_tag (tag, collector_id) VALUES ('corsica', 1);
 INSERT INTO collector_tag (tag, collector_id) VALUES ('founder', 1);
 INSERT INTO collector_tag (tag, collector_id) VALUES ('geek', 1);
+INSERT INTO asset (edition_id, type, rank, name)
+VALUES (1, 'certificate', 1, 'certificat-authent.pdf');
 
 INSERT INTO asset (edition_id, type, name)
 VALUES (1, 'default-img', 'balloon.jpg');
@@ -89,3 +91,5 @@ VALUES (0x0000000000000000000000000000000000000000000000000000000300000001,
 INSERT INTO burn (nft_id, edition_id, rank)
 VALUES (0x0000000000000000000000000000000000000000000000000000000200000001,
 	2, 1);
+INSERT INTO asset (edition_id, type, rank, name)
+VALUES (2, 'certificate', 1, 'certificat-authent.pdf');

@@ -1,3 +1,4 @@
+import fs from 'fs';
 import assert from 'assert';
 
 import sql from '../../utils/db.js';
@@ -30,6 +31,10 @@ async function createBurnForAccount(account, editionId = 2) {
   gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
   await xferInvocation.send({ from: contractOwner, gas: gasEstimate });
   rows = { length: 0 };
+  const copyProm = fs.promises.copyFile(
+    'sample-assets/private/1/1-certificat-authent.pdf',
+    `sample-assets/private/${editionId}/${newRank}-certificat-authent.pdf`,
+  );
   while (rows.length !== 1) {
     // eslint-disable-next-line no-await-in-loop
     [rows] = await sql.query(
@@ -40,6 +45,12 @@ async function createBurnForAccount(account, editionId = 2) {
     // eslint-disable-next-line no-await-in-loop
     await new Promise((res) => setTimeout(res, 10));
   }
+  await copyProm;
+  await sql.query(
+    `INSERT INTO asset (edition_id, rank, type, name)
+     VALUES (?, ?, 'certificate', 'certificat-authent.pdf')`,
+    [editionId, newRank],
+  );
   return { tokenId, editionId, newRank };
 }
 

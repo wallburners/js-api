@@ -3,6 +3,7 @@ import fs from 'fs';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
+import web3 from '../utils/web3.js';
 import editionSvc from '../services/EditionService.js';
 import assetSvc from '../services/AssetService.js';
 
@@ -17,7 +18,7 @@ async function uploadFile(
   const ext = path.extname(nameWithExt);
   const name = nameWithExt.slice(0, -ext.length);
   logger.debug(`${nameWithExt} = ${name} + ${ext}`);
-  await assetSvc.setEditionAsset(
+  await assetSvc.setAsset(
     editionId,
     name,
     fs.createReadStream(fileName),
@@ -52,4 +53,5 @@ async function uploadFile(
 
   logger.info('Edition created.');
   sql.end();
+  web3.currentProvider.disconnect();
 })(process.argv);
