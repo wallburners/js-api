@@ -70,7 +70,7 @@ describe('Purchase a burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, buyer.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
-  });
+  }).timeout(3000);
 
   it('buy a burn not on sale', async () => {
     const buyer = (await web3.eth.getAccounts())[1];

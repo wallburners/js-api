@@ -43,7 +43,7 @@ const dev = {
   eth: {
     provider: 'ws://localhost:9545',
     WB_address: WBAddress,
-    burn_op_private_key_hex: '0x1f29aec6411dbef3501667d0bb065cf93f5908953bb0e6dd16a0a7dcc6f222eb',
+    burn_op_private_key_hex: '0x04dd9186899094df72e2fad034ef030bdb6380e953490686fd54ae03f97cb853',
   },
   asset: {
     // To get it from file: openssl asn1parse -in wb.priv.key -inform pem -dump
@@ -113,5 +113,7 @@ const config = {
   prod,
   int,
 };
+
+config[env].env = env;
 
 export default config[env];

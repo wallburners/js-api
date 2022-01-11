@@ -116,7 +116,7 @@ describe('AssetService', () => {
     assert.strictEqual(row.length, 1);
     assert.strictEqual(row[0].rank, 0);
     assert.strictEqual(row[0].type, 'video');
-  });
+  }).timeout(3000);
 
   it('set certificate', async () => {
     const src = path.join(

@@ -55,10 +55,19 @@ async function sendBurn(req, res) {
     const mintInvocation = web3.WBR.methods.mint(editionId, newRank);
     let gasEstimate = await mintInvocation.estimateGas({ from: burnOp });
     res.write(`Start minting ${editionId}/${newRank}\n`);
-    const mintTx = await mintInvocation.send({
+    const tx = {
       from: burnOp,
+      to: config.eth.WB_address,
       gas: gasEstimate,
-    });
+      data: mintInvocation.encodeABI(),
+    };
+    const signedMintTx = await web3.eth.accounts.signTransaction(
+      tx, config.eth.burn_op_private_key_hex,
+    );
+    logger.debug(`Start minting ${editionId}/${newRank}`);
+    const mintTx = await web3.eth.sendSignedTransaction(
+      signedMintTx.rawTransaction,
+    );
     res.write(`Minting tx is ${mintTx.transactionHash}\n`);
     let receipt = null;
     while (receipt === null) {
@@ -72,6 +81,7 @@ async function sendBurn(req, res) {
       burnOp, account, tokenId,
     );
     gasEstimate = await xferInvocation.estimateGas({ from: burnOp });
+    logger.debug(`Start transfer to ${account}`);
     const xferTx = await xferInvocation.send({
       from: burnOp, gas: gasEstimate,
     });
@@ -84,6 +94,7 @@ async function sendBurn(req, res) {
     res.write('Transfer done !\n');
   } catch (err) {
     logger.error(err);
+    logger.error(`Error stack: ${err.stack}`);
     res.write(err.toString());
   }
   res.write('Done. See you soon.\n');

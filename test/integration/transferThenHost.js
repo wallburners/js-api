@@ -131,7 +131,7 @@ describe('Call Transfer then host', () => {
     hashAfterDec = await hashfile(tmpFile);
     await fs.promises.unlink(tmpFile);
     assert.strictEqual(hashAfterDec, hashOrigF);
-  });
+  }).timeout(3500);
 
   it('default devicename in french', async () => {
     let res = await fetch(
