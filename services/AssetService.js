@@ -227,7 +227,7 @@ function encryptOneFile(
     logger.debug(`Copy ${originalFile} to ${outFile}`);
     return pipeline(fs.createReadStream(originalFile), output);
   }
-  if (oldPubKey) {
+  if (oldPubKey && oldPubKey !== pubKey) {
     const encryptedFile = path.join(
       config.asset.folder,
       'exclusive',
