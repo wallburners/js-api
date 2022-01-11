@@ -227,7 +227,7 @@ function encryptOneFile(
     logger.debug(`Copy ${originalFile} to ${outFile}`);
     return pipeline(fs.createReadStream(originalFile), output);
   }
-  if (oldPubKey && oldPubKey !== pubKey) {
+  if (oldPubKey) {
     const encryptedFile = path.join(
       config.asset.folder,
       'exclusive',
@@ -312,7 +312,7 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
       const msg = `Marking encryption complete for burn ${burnId}/${newPubKey}`;
       logger.error(msg);
     }
-    if (oldPubKey) {
+    if (oldPubKey && oldPubKey !== newPubKey) {
       const oldFolder = path.join(
         config.asset.folder, 'exclusive', burnId, oldPubKey,
       );
@@ -320,7 +320,7 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
       await fs.promises.rm(oldFolder, { recursive: true, force: true });
       logger.debug(`Cleaned up folder ${oldFolder}`);
     } else {
-      logger.debug(`No clean up needed for ${burnId}. oldPubKey was null`);
+      logger.debug(`No clean up needed for ${burnId}. oldPubKey=${oldPubKey}`);
     }
   });
 }
