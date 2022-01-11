@@ -1,6 +1,7 @@
 import fs from 'fs';
 
-const env = process.env.NODE_ENV ? process.env.NODE_ENV : 'dev';
+const nodeEnv = process.env.NODE_ENV ? process.env.NODE_ENV : 'dev';
+const env = process.env.APP_ENV ? process.env.APP_ENV : nodeEnv;
 
 let WBAddress;
 if (process.env.WB_ADDRESS) {
@@ -11,17 +12,6 @@ if (process.env.WB_ADDRESS) {
     WBAddress = fs.readFileSync('/var/share/wb.addr', 'utf8');
   } catch (err) {
     WBAddress = '0xDEADBEEFCAFEF00DDADCACA0C0FFEEB0A7B1OFAC';
-  }
-}
-
-let burnOpPrivateKeyHex;
-if (process.env.BURN_OP_PRIVATE_KEY) {
-  burnOpPrivateKeyHex = process.env.BURN_OP_PRIVATE_KEY;
-} else {
-  try {
-    burnOpPrivateKeyHex = fs.readFileSync('/var/share/burnop.privk', 'utf8');
-  } catch (err) {
-    burnOpPrivateKeyHex = '0x1f29aec6411dbef3501667d0bb065cf93f5908953bb0e6dd16a0a7dcc6f222eb';
   }
 }
 
@@ -90,20 +80,25 @@ const prod = {
     name: process.env.DB_NAME ? process.env.DB_NAME : 'wallburners',
   },
   auth: {
-    secret_b64: process.env.AUTH_SECRET_B64 ? process.env.AUTH_SECRET_B64 : 'W0H5sl359fIuG4Kvy+OY2ScWp2tUzon8sHj4ZtJs1Ek=',
+    secret_b64: process.env.AUTH_SECRET_B64 ? process.env.AUTH_SECRET_B64
+      : 'use ENV AUTH_SECRET_B64',
   },
   xfer: {
-    secret_b64: process.env.XFER_SECRET_B64 ? process.env.XFER_SECRET_B64 : 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
+    secret_b64: process.env.XFER_SECRET_B64 ? process.env.XFER_SECRET_B64
+      : 'use ENV XFER_SECRET_B64',
   },
   eth: {
-    provider: process.env.WEB3_PROVIDER ? process.env.WEB3_PROVIDER : 'ws://localhost:8545',
+    provider: process.env.WEB3_PROVIDER ? process.env.WEB3_PROVIDER
+      : 'ws://localhost:8545',
     WB_address: WBAddress,
-    burn_op_private_key_hex: burnOpPrivateKeyHex,
+    burn_op_private_key_hex: process.env.BURN_OP_PRIVATE_KEY
+      ? process.env.BURN_OP_PRIVATE_KEY
+      : 'use BURN_OP_PRIVATE_KEY',
   },
   asset: {
     private_key_hex: process.env.ASSET_PRIV_KEY_HEX
       ? process.env.ASSET_PRIV_KEY_HEX
-      : 'aed7c8cf7cc6a7bd284aea15513f515ae109fa0d06fee689a469693b918a5d85',
+      : 'use ENV ASSET_PRIV_KEY_HEX',
     folder: process.env.ASSET_FOLDER ? process.env.ASSET_FOLDER : 'assets',
   },
 };
