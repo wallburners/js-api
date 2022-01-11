@@ -7,8 +7,8 @@ import collectorSvc from '../../services/CollectorService.js';
  */
 async function ensureWalletCollector(eth) {
   try {
-    const collId = await collectorSvc.getCollectorIdByWallet(eth);
-    return collId;
+    const coll = await collectorSvc.getCollectorByWallet(eth);
+    return coll.id;
   } catch (err) {
     if (err instanceof NotFoundError) {
       const collInfo = await collectorSvc.createCollector({

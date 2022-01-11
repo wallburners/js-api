@@ -38,6 +38,8 @@ CREATE TABLE collector (
     eth_addr BINARY(20) NOT NULL COMMENT 'Wallet is mandatory',
     name VARCHAR(128) NOT NULL,
     email VARCHAR(320) NOT NULL,
+    email_valid BOOLEAN NOT NULL DEFAULT FALSE,
+    language CHAR(2) NOT NULL DEFAULT 'en' COMMENT 'For email communication',
     description JSON NOT NULL COMMENT 'Markdown (one per language)'
        CHECK( JSON_VALID(description) ),
     social_json JSON COMMENT 'Hashmap of social medias',

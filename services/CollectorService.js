@@ -13,6 +13,8 @@ class CollectorInfo {
     this.ethAddr = `0x${oneRow.eth_addr.toString('hex')}`;
     this.name = oneRow.name;
     this.email = oneRow.email;
+    this.language = oneRow.language;
+    this.emailvalid = (oneRow.email_valid === 1);
     this.description = JSON.parse(oneRow.description);
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
     if (oneRow.tags === null) {
@@ -23,12 +25,12 @@ class CollectorInfo {
   }
 }
 
+const SELECT_FIELDS = `SELECT id, eth_addr, name, description, email,
+                              email_valid, language, social_json,
+                              ( ${sqlSnippet.tagsForCollector} ) tags`;
 async function getCollectorById(collectorId) {
   const [rows] = await sql.query(
-    `SELECT id, eth_addr, name, description, email, social_json,
-            ( ${sqlSnippet.tagsForCollector} ) tags
-     FROM collector
-     WHERE id = ?`,
+    `${SELECT_FIELDS} FROM collector WHERE id = ?`,
     [collectorId],
   );
   if (rows.length === 0) {
@@ -40,9 +42,9 @@ async function getCollectorById(collectorId) {
   return new CollectorInfo(rows[0]);
 }
 
-async function getCollectorIdByWallet(ethAddr) {
+async function getCollectorByWallet(ethAddr) {
   const [rows] = await sql.query(
-    `SELECT id FROM collector WHERE eth_addr = ${ethAddr}`,
+    `${SELECT_FIELDS} FROM collector WHERE eth_addr = ${ethAddr}`,
   );
   if (rows.length === 0) {
     const msg = `No collector found for ${ethAddr}`;
@@ -52,7 +54,7 @@ async function getCollectorIdByWallet(ethAddr) {
   if (rows.length > 1) {
     logger.error(`Too many collectors for ${ethAddr}. Using first one.`);
   }
-  return rows[0].id;
+  return new CollectorInfo(rows[0]);
 }
 
 async function createCollector(createParam) {
@@ -100,6 +102,16 @@ async function updateCollector(id, param) {
   return collectorInfo;
 }
 
+async function setLanguage(id, language) {
+  const [res] = await sql.query(
+    'UPDATE collector SET language=? WHERE id=?',
+    [language, id],
+  );
+  if (res.affectedRows !== 1 || res.changedRows !== 1) {
+    logger.warn(`Did not set one language: ${JSON.stringify(res)}`);
+  }
+}
+
 async function updateSocialJson(collectorId, media, profile) {
   const [rows] = await sql.query(
     'SELECT social_json FROM collector WHERE id=?',
@@ -139,9 +151,10 @@ async function removeSocialMedia(collectorId, media) {
 
 export default {
   getCollectorById,
-  getCollectorIdByWallet,
+  getCollectorByWallet,
   createCollector,
   updateCollector,
+  setLanguage,
   setSocialMedia,
   removeSocialMedia,
 };
