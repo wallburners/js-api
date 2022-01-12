@@ -1,6 +1,7 @@
 import assert from 'assert';
 
 import sql from '../../utils/db.js';
+import mail from '../../utils/mail.js';
 
 import signedCopySvc from '../../services/SignedCopyService.js';
 
@@ -31,7 +32,15 @@ describe('Signed copy', () => {
       width: 160,
       comment: 'Cadre en alu, svp',
     };
+    mail.history = [];
     const scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
+    assert.strictEqual(mail.history.length, 2);
+    assert.strictEqual(mail.history[0].from, 'support@wallburners.art');
+    assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
+    assert.strictEqual(mail.history[0].subject, 'Thank you for your order.');
+    assert.strictEqual(mail.history[1].from, 'support@wallburners.art');
+    assert.strictEqual(mail.history[1].to, 'support@wallburners.art');
+    assert.match(mail.history[1].html, /Cadre en alu, svp/);
     const scAfter = await rowCount('signed_copy');
     assert.strictEqual(scAfter, scBefore + 1);
     const [rows] = await sql.query(
@@ -81,7 +90,15 @@ describe('Signed copy', () => {
         'Refused to set height for the wrong reason',
       );
     }
+    mail.history = [];
     await signedCopySvc.startProduction(txHash);
+    assert.strictEqual(mail.history.length, 1);
+    assert.strictEqual(mail.history[0].from, 'support@wallburners.art');
+    assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
+    assert.strictEqual(
+      mail.history[0].subject,
+      'Your order is in preparation.',
+    );
     params = { comment: 'A comment after production.' };
     try {
       scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
@@ -97,7 +114,12 @@ describe('Signed copy', () => {
     assert.strictEqual(scInfo.address.fullname, params.address.fullname);
     assert.strictEqual(scInfo.comment, 'Please change size');
     assert.strictEqual(scInfo.status, 'in-progress');
+    mail.history = [];
     await signedCopySvc.ship(txHash);
+    assert.strictEqual(mail.history.length, 1);
+    assert.strictEqual(mail.history[0].from, 'support@wallburners.art');
+    assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
+    assert.strictEqual(mail.history[0].subject, 'Your order has been shipped.');
     params = { address: { fullname: 'Antoine Bonavita' } };
     try {
       scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);

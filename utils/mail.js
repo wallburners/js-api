@@ -1,0 +1,38 @@
+import nodemailer from 'nodemailer';
+
+import logger from './logger.js';
+import config from '../config.js';
+
+class Mail {
+  constructor() {
+    this.test = (config.mail.host === 'smtp.ethereal.email');
+    this.history = [];
+    this.SUPPORT_EMAIL = config.mail.support;
+    const conf = {
+      host: config.mail.host,
+      port: config.mail.port ? config.mail.port : 465,
+      secure: config.mail.secure === undefined ? true : config.mail.secure,
+      auth: { user: config.mail.user, pass: config.mail.password },
+    };
+    this.transport = nodemailer.createTransport(conf);
+  }
+
+  send(data) {
+    logger.info(`Sending email to ${data.to}`);
+    logger.debug(`Email data: ${JSON.stringify(data)}`);
+    if (this.test) {
+      this.history.push(data);
+    }
+    // Result is handled here and never propagated elsewhere.
+    this.transport.sendMail(data, (err, info) => {
+      if (err) {
+        logger.error(`Problem sending mail to ${data.to}: ${err.stack}`);
+        logger.error(`Email data was: ${JSON.stringify(data)}`);
+      } else {
+        logger.info(`Email ${info.messageId} sent to ${info.accepted}`);
+      }
+    });
+  }
+}
+
+export default new Mail();

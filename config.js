@@ -18,6 +18,14 @@ if (process.env.WB_ADDRESS) {
 const dev = {
   rootURL: 'http://localhost:8080',
   cors: true,
+  mail: {
+    host: 'smtp.ethereal.email',
+    port: 587,
+    secure: false,
+    user: 'kzx2so5od23w7drf@ethereal.email',
+    password: 'F6YRaPxw9cEgXV7GsG',
+    support: 'support@wallburners.art',
+  },
   db: {
     host: 'localhost',
     user: 'wb',
@@ -51,6 +59,12 @@ const int = {
     password: 'wb',
     name: 'wallburners',
   },
+  mail: {
+    host: 'smtp.mail.amazon',
+    user: 'xyz',
+    password: '1234',
+    support: 'support@wallburners.art',
+  },
   auth: {
     secret_b64: 'W0H5sl359fIuG4Kvy+OY2ScWp2tUzon8sHj4ZtJs1Ek=',
   },
@@ -78,6 +92,12 @@ const prod = {
     user: process.env.DB_USER ? process.env.DB_USER : 'wallburners',
     password: process.env.DB_PWD ? process.env.DB_PWD : 'use ENV DB_PWD!',
     name: process.env.DB_NAME ? process.env.DB_NAME : 'wallburners',
+  },
+  mail: {
+    host: process.env.MAIL_HOST ? process.env.MAIL_HOST : 'localhost',
+    user: process.env.MAIL_USER ? process.env.MAIL_USER : 'wallburners',
+    password: process.env.MAIL_PWD ? process.env.MAIL_PWD : 'use ENV MAIL_PWD',
+    support: 'support@wallburners.art',
   },
   auth: {
     secret_b64: process.env.AUTH_SECRET_B64 ? process.env.AUTH_SECRET_B64
