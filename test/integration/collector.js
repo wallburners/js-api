@@ -5,6 +5,7 @@ import { fileFromSync } from 'fetch-blob/from.js';
 
 import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
+import mail from '../../utils/mail.js';
 
 import config from '../../config.js';
 
@@ -106,13 +107,22 @@ describe('Collector', () => {
           'Content-Type': 'application/json',
         },
       });
+      assert.strictEqual(res.status, 200);
       const cntA = await rowCount('collector');
       assert.strictEqual(cntA, cntB + 1);
-      assert.strictEqual(res.status, 200);
       const body = await res.json();
       assert.strictEqual(body.name, name);
       assert.strictEqual(body.email, email);
       assert.strictEqual(body.description, description);
+      const [link] = /http[^ "]*checkmail[^ "]*/.exec(mail.savedEmail());
+      res = await fetch(link, { redirect: 'manual' });
+      assert.strictEqual(res.status, 302);
+      const [rows] = await sql.query(
+        'SELECT email_valid FROM collector WHERE id=?',
+        [body.id],
+      );
+      assert.strictEqual(rows.length, 1);
+      assert.strictEqual(rows[0].email_valid, 1);
     });
   });
 

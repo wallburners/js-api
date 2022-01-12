@@ -38,6 +38,9 @@ const dev = {
   xfer: {
     secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
   },
+  checkmail: {
+    secret_b64: 'q82is9OcTPIuG4Kvy+OY2ScWp2t6kSUghMPVn3qpvu8=',
+  },
   eth: {
     provider: 'ws://localhost:9545',
     WB_address: WBAddress,
@@ -70,6 +73,9 @@ const int = {
   },
   xfer: {
     secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
+  },
+  checkmail: {
+    secret_b64: 'q82is9OcTPIuG4Kvy+OY2ScWp2t6kSUghMPVn3qpvu8=',
   },
   eth: {
     provider: 'wss://rinkeby.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
@@ -106,6 +112,11 @@ const prod = {
   xfer: {
     secret_b64: process.env.XFER_SECRET_B64 ? process.env.XFER_SECRET_B64
       : 'use ENV XFER_SECRET_B64',
+  },
+  checkmail: {
+    secret_b64: process.env.CHECKMAIL_SECRET_B64
+      ? process.env.CHECKMAIL_SECRET_B64
+      : 'use ENV CHECKMAIL_SECRET_B64',
   },
   eth: {
     provider: process.env.WEB3_PROVIDER ? process.env.WEB3_PROVIDER
