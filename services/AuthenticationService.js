@@ -65,7 +65,7 @@ async function getAuthentication(authHeader, lang) {
     logger.debug(`Found collector ${coll.id} for ${signingAccount}`);
     if (lang !== coll.language) {
       logger.debug(`Updating language for collector ${coll.id} to ${lang}`);
-      collectorSvc.setLanguage(coll.id, lang);
+      await collectorSvc.setLanguage(coll.id, lang);
     }
     return { address: signingAccount, id: coll.id, level };
   } catch (err) {
