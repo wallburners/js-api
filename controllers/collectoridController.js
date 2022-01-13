@@ -1,3 +1,5 @@
+import { marked } from 'marked';
+
 import NotFoundError from '../utils/NotFoundError.js';
 
 import logger from '../utils/logger.js';
@@ -11,7 +13,10 @@ async function getCollectorById(req, res) {
   try {
     const collectorInfoP = collectorSvc.getCollectorById(collectorId);
     const collectorInfo = await collectorInfoP;
-    collectorInfo.description = ln(req, collectorInfo.description);
+    collectorInfo.description = marked.parse(ln(
+      req,
+      collectorInfo.description,
+    ));
     if (!(req.authInfo && req.authInfo.id === collectorInfo.id)) {
       delete collectorInfo.email;
     }

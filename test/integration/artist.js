@@ -10,7 +10,10 @@ describe('Artist', () => {
     const body = await res.json();
     assert.strictEqual(body.id, 1);
     assert.strictEqual(body.name, 'Banksy');
-    assert.match(body.description, /Banksy is a pseudonymous England-based.*/);
+    assert.match(
+      body.description,
+      new RegExp('<strong>Banksy</strong> is a pseudonymous England-based.*'),
+    );
   });
 
   it('gets invalid artist id', async () => {

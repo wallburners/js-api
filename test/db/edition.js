@@ -70,7 +70,7 @@ describe('Edition tests', async () => {
     assert.match(edition.img, /^.*img\/edition\/1.jpg/);
     assert.match(
       edition.techdetails.en,
-      /.*artist himself.*makingof was produced.*for Wallburners.$/,
+      /.*artist \*\*Banksy\*\* himself.*makingof .*in 2021.*for Wallburners.$/,
     );
     assert.strictEqual(edition.charity.name, 'Samu social');
     assert.strictEqual(edition.charity.percentage, 12);

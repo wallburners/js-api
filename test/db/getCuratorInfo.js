@@ -10,7 +10,7 @@ describe('getCuratorInfo', () => {
     assert.strictEqual(curator.name, 'Pest control');
     assert.strictEqual(
       curator.description.en,
-      'The only organisation allowed to cure Banksy work',
+      'The only organisation allowed to cure **Banksy** work',
     );
     assert.deepStrictEqual(curator.social, {});
     assert.strictEqual(curator.tags.length, 0);

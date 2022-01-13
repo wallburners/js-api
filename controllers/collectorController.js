@@ -1,3 +1,5 @@
+import { marked } from 'marked';
+
 import ln from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
 
@@ -27,7 +29,10 @@ async function createCollector(req, res) {
     let collectorInfo;
     try {
       collectorInfo = await collectorSvc.createCollector(createParam);
-      collectorInfo.description = ln(req, collectorInfo.description);
+      collectorInfo.description = marked.parse(ln(
+        req,
+        collectorInfo.description,
+      ));
       res.status(200).send(collectorInfo);
     } catch (err) {
       logger.error(err.stack);

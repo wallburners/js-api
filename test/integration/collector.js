@@ -33,7 +33,10 @@ describe('Collector', () => {
       const body = await res.json();
       assert.strictEqual(body.id, 1);
       assert.strictEqual(body.name, 'Antoine');
-      assert.strictEqual(body.description, 'Geek repenti mais pas totalement');
+      assert.strictEqual(
+        body.description,
+        '<p>Geek repenti mais <em>pas totalement</em></p>\n',
+      );
     });
     it('gets not-available language description  - collector 1', async () => {
       const res = await fetch(`${testConf.server}/collector/1`, {
@@ -44,7 +47,7 @@ describe('Collector', () => {
       assert.strictEqual(body.id, 1);
       assert.strictEqual(
         body.description,
-        'Highly-available, fault-tolerant low-latency technology exec',
+        '<p>Highly-available, fault-tolerant low-latency technology exec</p>\n',
       );
     });
   });
@@ -113,7 +116,7 @@ describe('Collector', () => {
       const body = await res.json();
       assert.strictEqual(body.name, name);
       assert.strictEqual(body.email, email);
-      assert.strictEqual(body.description, description);
+      assert.strictEqual(body.description, `<p>${description}</p>\n`);
       const [link] = /http[^ "]*checkmail[^ "]*/.exec(mail.savedEmail());
       res = await fetch(link, { redirect: 'manual' });
       assert.strictEqual(res.status, 302);

@@ -12,7 +12,7 @@ describe('Curator', () => {
     assert.strictEqual(body.name, 'Pest control');
     assert.strictEqual(
       body.description,
-      'The only organisation allowed to cure Banksy work',
+      '<p>The only organisation allowed to cure <strong>Banksy</strong> work</p>\n',
     );
   });
 
