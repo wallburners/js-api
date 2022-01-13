@@ -1,7 +1,5 @@
 import logger from '../utils/logger.js';
 
-import NotFoundError from '../utils/NotFoundError.js';
-
 import artworkSvc from '../services/ArtworkService.js';
 
 async function findWorkByCollector(req, res) {
@@ -19,12 +17,8 @@ async function findWorkByCollector(req, res) {
     );
     res.send({ moreavailable: false, works: visibleArtworks });
   } catch (err) {
-    if (err instanceof NotFoundError) {
-      res.status(404).send([{ message: err.message }]);
-    } else {
-      logger.error(err.stack);
-      res.status(500).send([{ message: err.message }]);
-    }
+    logger.error(err.stack);
+    res.status(500).send([{ message: err.message }]);
   }
 }
 

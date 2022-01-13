@@ -1,3 +1,4 @@
+import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import ln from '../utils/LanguageNegotiator.js';
 
@@ -17,10 +18,11 @@ async function getWOAById(req, res) {
     res.send(workInfo);
   } catch (err) {
     if (err instanceof NotFoundError) {
-      res.status(400).send({ message: err.message });
+      res.status(404).send([{ message: err.message }]);
       return;
     }
-    throw err;
+    logger.error(err.stack);
+    res.status(500).send([{ message: err.message }]);
   }
 }
 

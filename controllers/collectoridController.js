@@ -1,6 +1,8 @@
 import NotFoundError from '../utils/NotFoundError.js';
 
+import logger from '../utils/logger.js';
 import ln from '../utils/LanguageNegotiator.js';
+
 import collectorSvc from '../services/CollectorService.js';
 import assetSvc from '../services/AssetService.js';
 
@@ -16,7 +18,7 @@ async function getCollectorById(req, res) {
     res.send(collectorInfo);
   } catch (err) {
     if (err instanceof NotFoundError) {
-      res.status(404).send(`Unknown collector ${req.swagger.params.id.value}`);
+      res.status(404).send([{ message: err.message }]);
     }
   }
 }
@@ -44,33 +46,43 @@ class UpdateCollectorParam {
 async function updateCollector(req, res) {
   const collectorId = req.swagger.params.id.value;
   if (req.authInfo.id !== collectorId) {
-    res.status(403).send({
+    res.status(403).send([{
       message: `Not authorized for collector ${collectorId}.`,
-    });
+    }]);
     return;
   }
   const updateParam = new UpdateCollectorParam(req);
   if (updateParam.fieldsToUpdate === 0) {
-    res.status(400).send({ message: 'No value provided to update collector.' });
+    res.status(400).send([{
+      message: 'No value provided to update collector.',
+    }]);
     return;
   }
-  const collInfo = await collectorSvc.updateCollector(collectorId, updateParam);
-  collInfo.description = ln(req, collInfo.description);
-  res.send(collInfo);
+  try {
+    const collInfo = await collectorSvc.updateCollector(
+      collectorId,
+      updateParam,
+    );
+    collInfo.description = ln(req, collInfo.description);
+    res.send(collInfo);
+  } catch (err) {
+    logger.error(err.stack);
+    res.status(500).send([{ message: err.message }]);
+  }
 }
 
 async function updateCollectorAvatar(req, res) {
   const collectorId = req.swagger.params.id.value;
   if (req.authInfo.id !== collectorId) {
-    res.status(403).send({
+    res.status(403).send([{
       message: `Not authorized for collector ${collectorId}.`,
-    });
+    }]);
     return;
   }
   if (req.files.length !== 1) {
-    res.status(400).send({
+    res.status(400).send([{
       message: `Exactly ONE file expected, got ${req.files.length}.`,
-    });
+    }]);
     return;
   }
   let collInfo;
@@ -82,18 +94,19 @@ async function updateCollectorAvatar(req, res) {
     collInfo = await collectorSvc.getCollectorById(collectorId);
     collInfo.description = ln(req, collInfo.description);
     await writeProm;
+    res.send(collInfo);
   } catch (err) {
     if (err instanceof assetSvc.UnsupportedFormatError) {
-      res.status(400).send({ message: err.message });
+      res.status(400).send([{ message: err.message }]);
       return;
     }
     if (err instanceof NotFoundError) {
-      res.status(404).send({ message: err.message });
+      res.status(404).send([{ message: err.message }]);
       return;
     }
-    throw err;
+    logger.error(err.stack);
+    res.status(500).send([{ message: err.message }]);
   }
-  res.send(collInfo);
 }
 
 export { getCollectorById, updateCollectorAvatar, updateCollector };

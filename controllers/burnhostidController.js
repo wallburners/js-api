@@ -21,7 +21,7 @@ async function host(req, res) {
     } else if (err instanceof xferSvc.TransferExpiredError) {
       res.status(409).send([{ message: err.message }]);
     } else if (err instanceof xferSvc.NotOwnerError) {
-      res.status(409).send([{ message: 'You don\'t own this burn.' }]);
+      res.status(403).send([{ message: 'You don\'t own this burn.' }]);
     } else {
       logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);

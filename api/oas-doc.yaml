@@ -50,11 +50,15 @@ paths:
                       - weak
                       - strong
         '401':
+          $ref: '#/components/responses/InvalidAuthentication'
           description: Authorization is invalid. Challenge in WWW-Authenticate.
         '403':
+          $ref: '#/components/responses/NotAuthorized'
           description: >
             No collector associated with signing wallet. Should send user to
             profile page to create one.
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/artist/{id}':
     get:
       summary: Information about an artist.
@@ -73,23 +77,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Authority'
         '400':
+          $ref: '#/components/responses/InvalidParameter'
           description: Invalid artist ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':
+          $ref: '#/components/responses/NotFound'
           description: Unknown artist
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/artist/{artistId}/works':
     get:
       summary: Lists works of art authored by an artist.
@@ -123,17 +117,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/ListOfWorks'
         '400':
+          $ref: '#/components/responses/InvalidParameter'
           description: Invalid collector ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '500':
-          description: No burn with this ID and this pubKey.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/collector':
     post:
       summary: Creates collector.
@@ -165,14 +152,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Collector'
-        '403':
-          description: >
-            The identity provided in the Authentication header is not authorized
-            to change the collector information.
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '409':
+          description: There is already a collector for this wallet.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/collector/{id}':
     get:
       summary: Information about a collector.
@@ -193,23 +184,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/Collector'
         '400':
-          description: Invalid collector ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
         '404':
+          $ref: '#/components/responses/NotFound'
           description: Unknown collector
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
     put:
       summary: Update collector profile picture.
       operationId: updateCollectorAvatar
@@ -241,25 +223,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Collector'
         '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          $ref: '#/components/responses/NotAuthorized'
           description: >
             The identity provided in the Authentication header is not authorized
             to change the collector information.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':
+          $ref: '#/components/responses/NotFound'
           description: Unknown collector
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
     patch:
       summary: Update information about collector.
       operationId: updateCollector
@@ -300,25 +276,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Collector'
         '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          $ref: '#/components/responses/NotAuthorized'
           description: >
             The identity provided in the Authentication header is not authorized
             to change the collector information.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':
+          $ref: '#/components/responses/NotFound'
           description: Unknown collector
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/collector/{id}/social/{media}':
     put:
       summary: |
@@ -365,27 +335,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/Authority'
         '400':
+          $ref: '#/components/responses/InvalidParameter'
           description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          $ref: '#/components/responses/NotAuthorized'
           description: >
             The identity provided in the Authentication header is not authorized
             to change the collector information. Trying to
             update info for an account that does not exist will trigger this
             as there is no valid authentication for a non-existing account.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+            This might also be triggered by an invalid proof.
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
     delete:
       summary: |
         Removes a social media account from this collector profile.
@@ -417,27 +382,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Authority'
         '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          $ref: '#/components/responses/NotAuthorized'
           description: >
             The identity provided in the Authentication header is not authorized
-            to change the collector information. Trying to
-            update info for an account that does not exist will trigger this
-            as there is no valid authentication for a non-existing account.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+            to change the collector information.
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No collector found
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/collector/{collectorId}/works':
     get:
       summary: Lists works of art owned by a collector.
@@ -475,17 +432,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ListOfWorks'
         '400':
-          description: Invalid collector ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '500':
-          description: No burn with this ID and this pubKey.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/curator/{id}':
     get:
       summary: Information about a curator.
@@ -504,23 +453,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Authority'
         '400':
-          description: Invalid curator ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '404':
-          description: Unknown curator
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NotFound'
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/curator/{curatorId}/works':
     get:
       summary: Lists works of art represented by a curator.
@@ -555,17 +492,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ListOfWorks'
         '400':
-          description: Invalid query parameters
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/tags/{tag}/works':
     get:
       summary: Lists works of art tagged with a given tag.
@@ -599,17 +528,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ListOfWorks'
         '400':
-          description: Invalid query parameters
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/work/{id}':
     get:
       summary: Information about a work of art.
@@ -620,6 +541,8 @@ paths:
           schema:
             type: integer
           required: true
+      security:
+        - wbrAuth: [weak, public]
       responses:
         '200':
           description: successful operation
@@ -628,9 +551,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/WorkOfArt'
         '400':
-          description: Invalid work of art ID
+          $ref: '#/components/responses/InvalidParameter'
         '404':
-          description: Unknown work of art
+          $ref: '#/components/responses/NotFound'
+          description: No burn found or not owner
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/work/{id}/like':
     put:
       summary: |
@@ -655,32 +581,14 @@ paths:
                 minimum: 1
                 description: New like count for this work
         '400':
-          description: Invalid ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '401':
-          description: >
-            No valid Authentication header provided. As soon as one is
-            presented, the operation is OK (anybody can like). But we don't want
-            anonymous users to like (no spamming).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          $ref: '#/components/responses/NotAuthorized'
           description: Not authorized. Must create a collector to like.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: No artwork for this ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
     delete:
       summary: |
         Remove a previous like from a user to a work of art.
@@ -704,26 +612,14 @@ paths:
                 minimum: 0
                 description: New like count for this work
         '400':
-          description: Invalid ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '401':
-          description: >
-            No valid Authentication header provided. As soon as one is
-            presented, the operation is OK (anybody can like). But we don't want
-            anonymous users to like (no spamming).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          $ref: '#/components/responses/NotAuthorized'
           description: Not authorized. Must create a collector to like.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/work/{id}/email':
     put:
       summary: |
@@ -755,23 +651,12 @@ paths:
                 format: email
                 description: Email registered
         '400':
-          description: Invalid ID or email
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '404':
-          description: No artwork for this ID
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NotFound'
+          description: No work found
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/edition/{id}':
     get:
       summary: |
@@ -793,18 +678,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WorkOfArt'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
         '404':
+          $ref: '#/components/responses/NotFound'
           description: No edtion with this ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/burnshowowner/{id}':
     put:
       summary: >
@@ -835,36 +715,18 @@ paths:
               schema:
                 type: boolean
         '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '401':
-          description: No valid Authentication header provided
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          $ref: '#/components/responses/NotAuthorized'
           description: |
             Not authorized to change this burn's ownership visibility
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':
-          description: No burn with this ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NotFound'
+          description: No burn found
         '500':
-          description: Internal error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}/putonsale':
     put:
       summary: >
@@ -912,36 +774,17 @@ paths:
                     description: |
                       Current sell price (after this interaction).
         '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '401':
-          description: No valid Authentication header provided
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          $ref: '#/components/responses/NotAuthorized'
           description: |
             Not authorized to put this burn on sale.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':
-          description: No burn with this ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NotFound'
         '500':
-          description: No burn with this ID and this pubKey.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}/stopsale':
     put:
       summary: |
@@ -966,24 +809,17 @@ paths:
         '200':
           description: successfully changed
         '400':
-          description: Invalid ID
+          $ref: '#/components/responses/InvalidParameter'
         '401':
-          description: No valid Authentication header provided
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
-          description: |
-            Not authorized to stop this sale.
-          content:
-            application/json:
-              schema:
-                type: string
-                description: >
-                  Additional message to explain why it's not authorized (not
-                  owner).
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized to stop this sale.
         '404':
-          description: No burn with this ID.
-        '409':
-          description: |
-            This burn is not on sale.
+          $ref: '#/components/responses/NotFound'
+          description: No burn found
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/signedcopy/{burnId}':
     get:
       summary: |
@@ -1036,8 +872,7 @@ paths:
           $ref: '#/components/responses/UncaughtException'
   '/signedcopy/order/{txHash}':
     get:
-      summary: |
-        Gives the status of the order.
+      summary: Gives the status of the order.
       operationId: getSignedCopy
       parameters:
         - in: path
@@ -1221,6 +1056,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyBurns'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}/purchasetoken':
@@ -1270,35 +1109,22 @@ paths:
                     type: string
                     pattern: '^0x[A-Fa-f0-9]{130}$'
         '400':
-          description: Invalid request parameters
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '401':
-          description: No valid Authentication header provided
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
         '404':
+          $ref: '#/components/responses/NotFound'
           description: No burn found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '409':
-          description: This burn is not for sale
+          description: This burn is not for sale.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/burntransfer/{id}':
     get:
       summary: |
@@ -1318,18 +1144,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetStatus'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
         '404':
-          description: No burn with this ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NotFound'
         '500':
-          description: No burn with this ID and this pubKey.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
     put:
       summary: >
         Initiates a transfer. The user must be the owner of the burn. to call
@@ -1361,35 +1181,17 @@ paths:
                           transmitted to the app for it to be authorized to host
                           the burn
         '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '401':
-          description: No valid Authentication header provided
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
-          description: You do not own this burn
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NotAuthorized'
+          description: No user for wallet or not owner
         '404':
-          description: No burn with this ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NotFound'
+          description: No burn found
         '500':
-          description: No burn with this ID and this pubKey.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
     delete:
       summary: >
         Called from the marketplace to remove rights from the device currently
@@ -1413,23 +1215,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/AssetStatus'
         '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
         '403':
-          description: Not authorized (not owner).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NotAuthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn found or not owner
         '500':
-          description: No burn with this ID and this pubKey.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/burnhost/{id}':
     put:
       summary: >
@@ -1469,23 +1264,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/AssetStatus'
         '400':
-          description: Invalid ID or request parameter
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Hosting invalid (invalid nonce, expired, not owner, etc.)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Transfer nonce not signed by owner
         '500':
-          description: No burn with this ID and this pubKey.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
   '/burncontent/{id}/{devicePubKey}':
     get:
       summary: |
@@ -1515,6 +1299,9 @@ paths:
                   iv:
                     type: string
                     pattern: '^0x[A-Fa-f0-9]{32}$'
+                  wbpubkey:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{130}$'
                   exclusivecontents:
                     type: array
                     items:
@@ -1535,23 +1322,12 @@ paths:
                             public key provided by the owner when he/she
                             decided to host the burn on this device.
         '400':
-          description: Invalid parameter.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/InvalidParameter'
         '404':
-          description: No burn with this ID and this pubKey.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NotFound'
+          description: Not a valid burnId/pubKey combination
         '500':
-          description: No burn with this ID and this pubKey.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UncaughtException'
 components:
   responses:
     InvalidParameter:
@@ -1659,8 +1435,8 @@ components:
               description: language used when sending emails. Set automatically
                 from browser headers when user logged in
               type: string
-              format: [A-Za-z]{2}
-     ListOfWorks:
+              pattern: '^[A-Za-z]{2}$'
+    ListOfWorks:
       type: object
       properties:
         moreavailable:

@@ -26,6 +26,14 @@ const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
 const VIDEO_FORMATS = ['mp4'];
 const CERTIFICATE_FORMATS = ['pdf'];
 
+const ELLIPTIC_CURVE = 'secp256k1';
+const ALGORITHM = 'aes-256-cbc';
+
+const WB_PUB_KEY_HEX = crypto.createECDH(ELLIPTIC_CURVE).setPrivateKey(
+  config.asset.private_key_hex,
+  'hex',
+).getPublicKey('hex');
+
 async function setCollectorImg(collectorId, fileBuffer) {
   const input = sharp(fileBuffer);
   const { ext: format } = await fileType.fromBuffer(fileBuffer);
@@ -198,9 +206,6 @@ async function setAsset(
   }
 }
 
-const ELLIPTIC_CURVE = 'secp256k1';
-const ALGORITHM = 'aes-256-cbc';
-
 function encryptOneFile(
   burnId,
   editionId,
@@ -348,7 +353,8 @@ async function getExclusiveContent(burnId, pubKey) {
       type: `${EXTERNAL_TYPE[row.type]}`,
     };
   });
-  return { iv: `0x${rows[0].iv.toString('hex')}`, exclusivecontents };
+  const iv = `0x${rows[0].iv.toString('hex')}`;
+  return { iv, wbpubkey: `0x${WB_PUB_KEY_HEX}`, exclusivecontents };
 }
 
 export default {

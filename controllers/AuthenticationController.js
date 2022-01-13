@@ -22,7 +22,7 @@ async function wbrAuth(req, secDef, token, next) {
         'WWW-Authenticate',
         `Bearer realm="wbr", challenge="${challenge}"`,
       );
-      next(req.res.status(401).send({ error: err }));
+      next(req.res.status(401).send([{ error: err }]));
       return;
     }
     throw err;
@@ -36,7 +36,9 @@ async function wbrAuth(req, secDef, token, next) {
       'WWW-Authenticate',
       `Bearer realm="wbr", challenge="${challenge}"`,
     );
-    next(req.res.status(401).send({ error: 'strong authentication required' }));
+    next(req.res.status(401).send([{
+      error: 'strong authentication required',
+    }]));
     return;
   }
   next();

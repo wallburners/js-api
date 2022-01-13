@@ -1,6 +1,5 @@
 import ln from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
-import NotFoundError from '../utils/NotFoundError.js';
 
 import collectorSvc from '../services/CollectorService.js';
 
@@ -20,7 +19,9 @@ async function createCollector(req, res) {
   // create an account.
   logger.debug(`Creating collector - authentified ${req.authInfo.id}`);
   if (req.authInfo.id !== undefined) {
-    res.status(409).send(`Collector already exists : ${req.authInfo.id}`);
+    res.status(409).send([{
+      message: `Collector already exists : ${req.authInfo.id}`,
+    }]);
   } else {
     const createParam = new CreateCollectorParam(req.authInfo.address, req);
     let collectorInfo;
@@ -29,11 +30,8 @@ async function createCollector(req, res) {
       collectorInfo.description = ln(req, collectorInfo.description);
       res.status(200).send(collectorInfo);
     } catch (err) {
-      if (err instanceof NotFoundError) {
-        res.status(400).send({ message: err.message });
-      } else {
-        throw err;
-      }
+      logger.error(err.stack);
+      res.status(500).send({ message: err.message });
     }
   }
 }

@@ -78,12 +78,7 @@ describe('Call Transfer then host', () => {
     let [rows] = await sql.query(`SELECT * FROM burn WHERE nft_id=${burnId}`);
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].device_name, 'iPhone de Gerard');
-    // This is not cheating : just getting the WB pub key.
-    const wbECDH = crypto.createECDH('secp256k1').setPrivateKey(
-      config.asset.private_key_hex,
-      'hex',
-    );
-    const wbPubKey = wbECDH.getPublicKey();
+    const wbPubKey = Buffer.from(body.wbpubkey.slice(2), 'hex');
     const secret = ecdh.computeSecret(wbPubKey);
     const iv = Buffer.from(body.iv.slice(2), 'hex');
     const hashOrigF = await hashfile(
@@ -125,6 +120,11 @@ describe('Call Transfer then host', () => {
     output = fs.createWriteStream(tmpFile);
     [rows] = await sql.query(`SELECT iv FROM burn WHERE nft_id=${burnId}`);
     assert.strictEqual(rows.length, 1);
+    // After unhosting, files are encrypted with WB key-pair
+    const wbECDH = crypto.createECDH('secp256k1').setPrivateKey(
+      config.asset.private_key_hex,
+      'hex',
+    );
     const wbSecret = wbECDH.computeSecret(wbPubKey, 'hex');
     decipher = crypto.createDecipheriv('aes-256-cbc', wbSecret, rows[0].iv);
     await pipeline(input, decipher, output);
