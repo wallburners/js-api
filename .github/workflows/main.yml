@@ -37,7 +37,7 @@ jobs:
           local-image: wallburners/js-api:latest
           image: wallburners/js-api:latest
 
-      - run: docker build -f Dockerfile.dev --tag wallburners/sql:latest .
+      - run: docker build -f Dockerfile.sql --tag wallburners/sql:latest .
         name: builds sql image
 
       - name: Push SQL to ECR
