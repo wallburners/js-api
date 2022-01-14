@@ -19,6 +19,13 @@ class Edition {
         name: row.charity_name,
       };
     }
+    if (this.total === 1) {
+      this.rareness = 'Unique';
+    } else if (this.total < 10) {
+      this.rareness = 'Ultra-rare';
+    } else {
+      this.rareness = 'Rare';
+    }
     if (row.previews) {
       this.exclusivepreviews = JSON.parse(row.previews).map((excl) => {
         const { name } = path.parse(excl.name);

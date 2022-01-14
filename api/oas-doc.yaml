@@ -1571,6 +1571,9 @@ components:
           description: >
             How many burns are still on sale. If 0, pricetag is empty. If not,
             it represents the price of one of them (the cheapest usually).
+        rareness:
+          type: string
+          description: Unique/Ultra-rare/Rare depending on number of burns
         pricetag:
           type: string
           description: >
