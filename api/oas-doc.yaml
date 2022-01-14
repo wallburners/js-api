@@ -1505,6 +1505,20 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/AuthorityShort'
+            pricetag:
+              type: string
+              description: >
+                Price string (shows ETH and USD/EUR equivalent). If empty, this
+                means no burn is "for sale", but you can still contact current
+                owners via the app.
+              example:
+                - 0.0023 ETH ($6.90)
+            minprice:
+              type: string
+              pattern: '^\d{1,78}$'
+            maxprice:
+              type: string
+              pattern: '^\d{1,78}$'
     WorkOfArt:
       allOf:
         - $ref: '#/components/schemas/WorkOfArtCommon'

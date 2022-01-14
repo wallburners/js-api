@@ -67,6 +67,8 @@ class ArtworkShort extends ArtworkCommon {
         web3.utils.toBN(row.min_price),
         web3.utils.toBN(row.max_price),
       );
+      this.minprice = row.min_price;
+      this.maxprice = row.max_price;
     }
   }
 
@@ -78,6 +80,7 @@ class ArtworkShort extends ArtworkCommon {
       // eslint-disable-next-line no-param-reassign
       delete collector.showowner;
     });
+    delete this.showOwnerCount;
   }
 }
 
