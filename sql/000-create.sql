@@ -38,6 +38,8 @@ CREATE TABLE collector (
     eth_addr BINARY(20) NOT NULL COMMENT 'Wallet is mandatory',
     name VARCHAR(128) NOT NULL,
     email VARCHAR(320) NOT NULL,
+    email_valid BOOLEAN NOT NULL DEFAULT FALSE,
+    language CHAR(2) NOT NULL DEFAULT 'en' COMMENT 'For email communication',
     description JSON NOT NULL COMMENT 'Markdown (one per language)'
        CHECK( JSON_VALID(description) ),
     social_json JSON COMMENT 'Hashmap of social medias',
@@ -131,6 +133,8 @@ CREATE TABLE asset (
 CREATE TABLE burn_purchase (
     transaction_hash BINARY(32) PRIMARY KEY,
     nft_id BINARY(32) NOT NULL REFERENCES burn(nft_id),
+    seller_id INT UNSIGNED NULL COMMENT 'NULL on sales by Wallburners' REFERENCES collector(id),
+    buyer_eth_addr BINARY(20) NOT NULL,
     transaction_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
     wei_price VARCHAR(78) COMMENT 'This is uint256 in solidity',
     eur_cent_price BIGINT UNSIGNED COMMENT 'cents of euros : 233 is 2.33 EUR');

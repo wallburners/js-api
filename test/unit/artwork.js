@@ -23,6 +23,8 @@ function getBaseArtwork() {
   });
   const edition = new Edition({
     edition_id: 1,
+    total: 2,
+    left: 1,
     edition_description: '{"en": "tech details in english"}',
   });
   artwork.editions = [edition];
@@ -116,6 +118,8 @@ describe('Artwork', () => {
     artwork.hideInvisibleCollectors(1);
     assert.strictEqual(artwork.collectors[0].name, 'Mr foo');
     assert.strictEqual(artwork.collectors[0].showowner, undefined);
+    assert.strictEqual(artwork.minprice, '10000000000000');
+    assert.strictEqual(artwork.maxprice, '20000000000000');
   });
 
   it('non-owner does not appear in short artworks', () => {
@@ -132,5 +136,25 @@ describe('Artwork', () => {
     const artwork = new ArtworkShort(row);
     artwork.hideInvisibleCollectors(null);
     assert.strictEqual(artwork.collectors.length, 0);
+  });
+
+  it('rareness', () => {
+    const row = {
+      edition_id: 1,
+      total: 2,
+      left: 1,
+      edition_description: '{"en": "tech details in english"}',
+    };
+    let edition = new Edition(row);
+    assert.strictEqual(edition.rareness, 'Ultra-rare');
+    row.total = 1;
+    edition = new Edition(row);
+    assert.strictEqual(edition.rareness, 'Unique');
+    row.total = 9;
+    edition = new Edition(row);
+    assert.strictEqual(edition.rareness, 'Ultra-rare');
+    row.total = 10;
+    edition = new Edition(row);
+    assert.strictEqual(edition.rareness, 'Rare');
   });
 });

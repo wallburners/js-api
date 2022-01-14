@@ -95,7 +95,7 @@ async function sendBurn(req, res) {
   } catch (err) {
     logger.error(err);
     logger.error(`Error stack: ${err.stack}`);
-    res.write(err.toString());
+    res.write(`${err.message}\n`);
   }
   res.write('Done. See you soon.\n');
   res.end();

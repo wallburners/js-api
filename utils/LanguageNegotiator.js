@@ -1,6 +1,6 @@
 import accepts from 'accepts';
 
-function bestLanguage(req, polyglotSource) {
+function bestLanguageReq(req, polyglotSource) {
   if (polyglotSource !== undefined) {
     const availableLang = Object.keys(polyglotSource);
     let bestLang = req.acceptsLanguages(availableLang);
@@ -12,6 +12,20 @@ function bestLanguage(req, polyglotSource) {
   // If nothing provided, just return prefered language (default en)
   const lang = accepts(req).languages()[0];
   return lang === '*' ? 'en' : lang;
+}
+
+function bestLanguageString(lang, polyglotSource) {
+  if (polyglotSource !== undefined) {
+    return polyglotSource[lang];
+  }
+  return lang === '*' ? 'en' : lang;
+}
+
+function bestLanguage(o, polyglotSource) {
+  if (typeof o === 'string') {
+    return bestLanguageString(o, polyglotSource);
+  }
+  return bestLanguageReq(o, polyglotSource);
 }
 
 export default bestLanguage;

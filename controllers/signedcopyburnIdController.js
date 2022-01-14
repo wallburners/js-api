@@ -5,7 +5,10 @@ import signedCopySvc from '../services/SignedCopyService.js';
 async function getSignedCopyOffers(req, res) {
   const burnId = req.swagger.params.burnId.value;
   try {
-    const offers = await signedCopySvc.getSignedCopyOffers(burnId, req.authInfo.id);
+    const offers = await signedCopySvc.getSignedCopyOffers(
+      burnId,
+      req.authInfo.id,
+    );
     res.send(offers);
   } catch (err) {
     if (err instanceof signedCopySvc.NotOwnerError) {

@@ -5,7 +5,7 @@ import likeSvc from '../services/LikeService.js';
 
 async function likeWork(req, res) {
   if (req.authInfo && req.authInfo.id === undefined) {
-    res.status(403).send({ message: 'No user for this wallet' });
+    res.status(403).send([{ message: 'No user for this wallet' }]);
   } else {
     const artworkId = parseInt(req.swagger.params.id.value, 10);
     try {
@@ -24,7 +24,7 @@ async function likeWork(req, res) {
 
 async function unlikeWork(req, res) {
   if (req.authInfo && req.authInfo.id === undefined) {
-    res.status(403).send({ message: 'No user for this wallet' });
+    res.status(403).send([{ message: 'No user for this wallet' }]);
   } else {
     const artworkId = parseInt(req.swagger.params.id.value, 10);
     try {

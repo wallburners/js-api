@@ -10,7 +10,7 @@ describe('getArtistInfo', () => {
     assert.strictEqual(artist.name, 'Banksy');
     assert.match(
       artist.description.en,
-      /Banksy is a pseudonymous England-based.*stenciling technique./,
+      /\*\*Banksy\*\* is a pseudonymous England-based.*stenciling technique./,
     );
     assert.deepStrictEqual(artist.social, {});
     assert.strictEqual(artist.tags.length, 2);

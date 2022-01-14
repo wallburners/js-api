@@ -101,6 +101,7 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 200);
     let workArray = await res.json();
     assert.strictEqual(workArray.works.length, 1);
+    assert.strictEqual(workArray.works[0].showOwnerCount, undefined);
     assert.ok(
       ownerInList(ownerId, workArray.works[0].collectors),
       'Must find collector in list from collector works.',
@@ -110,6 +111,7 @@ describe('Invisible owner of burn', () => {
     });
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
+    assert.strictEqual(workArray.works[0].showOwnerCount, undefined);
     const arr = workArray.works.filter(
       (w) => w.editions[0].id === editionId.toString()
         && w.editions[0].burns[0].rank === newRank,
@@ -121,6 +123,7 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
     assert.strictEqual(workArray.works.length, 1);
+    assert.strictEqual(workArray.works[0].showOwnerCount, undefined);
     assert.ok(
       ownerInList(ownerId, workArray.works[0].collectors),
       'Must find collector in list from curator works.',
@@ -131,6 +134,7 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
     assert.strictEqual(workArray.works.length, 1);
+    assert.strictEqual(workArray.works[0].showOwnerCount, undefined);
     assert.ok(
       ownerInList(ownerId, workArray.works[0].collectors),
       'Must find collector in list for tag ladyK.',
@@ -141,6 +145,7 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
     assert.strictEqual(workArray.works.length, 1);
+    assert.strictEqual(workArray.works[0].showOwnerCount, undefined);
     assert.ok(
       ownerInList(ownerId, workArray.works[0].collectors),
       'Must find collector in artworks created by Lady K.',
@@ -178,6 +183,7 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
     assert.strictEqual(workArray.works.length, 1);
+    assert.strictEqual(workArray.works[0].showOwnerCount, undefined);
     assert.ok(
       !ownerInList(ownerId, workArray.works[0].collectors),
       'Should not find collector in list from curator works.',
@@ -186,6 +192,7 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
     assert.strictEqual(workArray.works.length, 1);
+    assert.strictEqual(workArray.works[0].showOwnerCount, undefined);
     assert.ok(
       !ownerInList(ownerId, workArray.works[0].collectors),
       'Should not find collector in list for tag ladyK.',
@@ -194,6 +201,7 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
     assert.strictEqual(workArray.works.length, 1);
+    assert.strictEqual(workArray.works[0].showOwnerCount, undefined);
     assert.ok(
       !ownerInList(ownerId, workArray.works[0].collectors),
       'Should not find collector in artworks created by Lady K.',

@@ -1,3 +1,5 @@
+import { marked } from 'marked';
+
 import NotFoundError from '../utils/NotFoundError.js';
 
 import ln from '../utils/LanguageNegotiator.js';
@@ -8,7 +10,7 @@ async function getArtistById(req, res) {
   const artistId = req.swagger.params.id.value;
   try {
     const artistInfo = await artistSvc.getArtistById(artistId);
-    artistInfo.description = ln(req, artistInfo.description);
+    artistInfo.description = marked.parse(ln(req, artistInfo.description));
     res.send(artistInfo);
   } catch (err) {
     if (err instanceof NotFoundError) {

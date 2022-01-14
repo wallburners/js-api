@@ -53,6 +53,18 @@ async function getBurnInfo(editionId, rank) {
   throw new NotFoundError(`Burn ${editionId}/${rank} not found`);
 }
 
+async function getBurnInfoById(burnId) {
+  let editionId;
+  let rank;
+  try {
+    ({ editionId, rank } = Burn.fromBurnId(burnId));
+  } catch (err) {
+    logger.err(`Problem decoding burnId ${burnId} : ${err.stack}`);
+    throw new NotFoundError(`Invalid Burn ID : ${burnId}`);
+  }
+  return getBurnInfo(editionId, rank);
+}
+
 async function setOwner(burnId, ownerAddr) {
   // nft_id is binary. parameters on query don't work with this.
   const queryBurn = `UPDATE burn
@@ -218,6 +230,7 @@ export default {
   NotOwnerError,
   NotOnSaleError,
   getBurnInfo,
+  getBurnInfoById,
   getMyBurns,
   setOwner,
   getOwner,

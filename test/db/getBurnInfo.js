@@ -56,7 +56,7 @@ describe('getBurnInfo', () => {
     assert.match(edition.img, /^.*img\/edition\/1.jpg/);
     assert.match(
       edition.techdetails.en,
-      /.*artist himself.*makingof was produced.*for Wallburners.$/,
+      /.*artist \*\*Banksy\*\* himself.*makingof .* produced.*Wallburners.$/,
     );
     assert.strictEqual(edition.charity.name, 'Samu social');
     assert.strictEqual(edition.charity.percentage, 12);

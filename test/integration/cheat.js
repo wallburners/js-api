@@ -18,5 +18,5 @@ describe('Cheat methods', () => {
         `Transfer not done:\n${body}`,
       );
     }
-  }).timeout(40000);
+  }).timeout(41000);
 });

@@ -28,7 +28,7 @@ class ExpiredHeaderError extends Error {}
  *                address of collector and id (if user in DB)
  * @throws {InvalidHeaderError, ExpiredHeaderError, NoCollectorForWalletError}
  */
-async function getAuthentication(authHeader) {
+async function getAuthentication(authHeader, lang) {
   logger.debug(`Analyzing auth header: ${authHeader}`);
   if (!(authHeader && authHeader.startsWith('Bearer '))) {
     throw new InvalidHeaderError();
@@ -61,9 +61,13 @@ async function getAuthentication(authHeader) {
   const signingAccount = web3.eth.accounts.recover(challenge, sign);
   logger.debug(`authentication challenge signed by: ${signingAccount}`);
   try {
-    const collId = await collectorSvc.getCollectorIdByWallet(signingAccount);
-    logger.debug(`Found collector ${collId} for ${signingAccount}`);
-    return { address: signingAccount, id: collId, level };
+    const coll = await collectorSvc.getCollectorByWallet(signingAccount);
+    logger.debug(`Found collector ${coll.id} for ${signingAccount}`);
+    if (lang !== coll.language) {
+      logger.debug(`Updating language for collector ${coll.id} to ${lang}`);
+      await collectorSvc.setLanguage(coll.id, lang);
+    }
+    return { address: signingAccount, id: coll.id, level };
   } catch (err) {
     if (err instanceof NotFoundError) {
       return { address: signingAccount, level };

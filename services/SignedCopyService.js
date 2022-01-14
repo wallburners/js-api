@@ -1,9 +1,12 @@
 import sql from '../utils/db.js';
+import mail from '../utils/mail.js';
+import ln from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
 
 import burnSvc from './BurnService.js';
+import collectorSvc from './CollectorService.js';
 
 const ACCEPTED = 'accepted';
 const IN_PROGRESS = 'in-progress';
@@ -82,6 +85,44 @@ function onlyAddressAndComment(signedCopyParam) {
   ).length === 0;
 }
 
+async function newOrderEmail(orderInfo) {
+  const burnInfo = await burnSvc.getBurnInfoById(orderInfo.burnid);
+  const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
+  const mailCustomer = ln(collInfo.language, {
+    en: {
+      subject: 'Thank you for your order.',
+      html: `<p>Hello ${collInfo.name},</p>
+             <p>Your order for a signed copy of ${burnInfo.name} is confirmed.
+             We will keep you updated when we start making it and when we ship
+             it.</p>
+             <p>Best regards,</p>`,
+    },
+    fr: {
+      subject: 'Merci pour votre commande.',
+      html: `<p>Bonjour ${collInfo.name},</p>
+             <p>Votre commande pout une &eacute;preuve sign&eacute;e
+             de ${burnInfo.name} est confirm&eacute;e. Nous vous tiendrons
+             inform&eacute; lors de sa mise en pr&eacute;paration et de son
+             exp&eacute;dition.</p>
+             <p>Cordialement,</p>`,
+    },
+  });
+  mail.send({
+    from: mail.SUPPORT_EMAIL,
+    to: collInfo.email,
+    subject: mailCustomer.subject,
+    html: mailCustomer.html,
+  });
+  mail.send({
+    from: mail.SUPPORT_EMAIL,
+    to: mail.SUPPORT_EMAIL,
+    subject: 'New signed copy order.',
+    html: `New order for burn
+           ${burnInfo.editions[0].id}/${burnInfo.editions[0].burns[0].rank}.
+           Order info: ${JSON.stringify(orderInfo)}.`,
+  });
+}
+
 async function insertSignedCopy(txHash, param) {
   const [res] = await sql.query(
     `INSERT INTO signed_copy (status, tx_hash, nft_id, collector_id, full_name,
@@ -99,6 +140,7 @@ async function insertSignedCopy(txHash, param) {
       `Failed signedCopy insert ${txHash}/${JSON.stringify(param)}`,
     );
   }
+  await newOrderEmail(param);
 }
 
 async function createOrUpdateSignedCopy(txHash, signedCopyParam) {
@@ -171,6 +213,11 @@ async function createOrUpdateSignedCopy(txHash, signedCopyParam) {
     if (!(err instanceof NotFoundError)) {
       throw err;
     }
+    if (signedCopyParam.burnid === undefined) {
+      throw new NotFoundError(
+        `Transaction ${txHash} does not exist and not creating (no burnid)`,
+      );
+    }
     const ownerId = await burnSvc.getOwner(signedCopyParam.burnid);
     if (ownerId !== signedCopyParam.collectorid) {
       throw new NotOwnerError(
@@ -197,6 +244,34 @@ async function updateStatus(txHash, newStatus) {
   }
 }
 
+async function startProdEmail(orderInfo) {
+  const burnInfo = await burnSvc.getBurnInfoById(orderInfo.burnid);
+  const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
+  const mailCustomer = ln(collInfo.language, {
+    en: {
+      subject: 'Your order is in preparation.',
+      html: `<p>Hello ${collInfo.name},</p>
+             <p>We started working on your signed copy of ${burnInfo.name}.
+             We will let you know when we ship it.</p>
+             <p>Best regards,</p>`,
+    },
+    fr: {
+      subject: 'Votre commande est en pr&eacute;paration.',
+      html: `<p>Bonjour ${collInfo.name},</p>
+             <p>Votre commande pout une &eacute;preuve sign&eacute;e
+             de ${burnInfo.name} est en cours de r&eacute;alisation.
+             Nous vous tiendrons inform&eacute; de son exp&eacute;dition.</p>
+             <p>Cordialement,</p>`,
+    },
+  });
+  mail.send({
+    from: mail.SUPPORT_EMAIL,
+    to: collInfo.email,
+    subject: mailCustomer.subject,
+    html: mailCustomer.html,
+  });
+}
+
 async function startProduction(txHash) {
   const order = await getSignedCopyByTxHash(txHash);
   if (order.status !== ACCEPTED) {
@@ -205,6 +280,43 @@ async function startProduction(txHash) {
     );
   }
   await updateStatus(txHash, IN_PROGRESS);
+  await startProdEmail(order);
+}
+
+async function shipEmail(orderInfo) {
+  const burnInfo = await burnSvc.getBurnInfoById(orderInfo.burnid);
+  const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
+  const addrArray = [orderInfo.fullname, orderInfo.street1];
+  if (orderInfo.street2) {
+    addrArray.push(orderInfo.street2);
+  }
+  addrArray.push(`${orderInfo.postalcode} ${orderInfo.country}`);
+  const htmlAddr = addrArray.join('<br />');
+  const mailCustomer = ln(collInfo.language, {
+    en: {
+      subject: 'Your order has been shipped.',
+      html: `<p>Hello ${collInfo.name},</p>
+             <p>We just shipped your signed copy of ${burnInfo.name} to:<br />
+             ${htmlAddr}<br />
+             </p>
+             <p>Best regards,</p>`,
+    },
+    fr: {
+      subject: 'Votre commande est en pr&eacute;paration.',
+      html: `<p>Bonjour ${collInfo.name},</p>
+             <p>Nous venons d'exp&eacute;dier votre &eacute;preuve
+             sign&eacute;e de ${burnInfo.name} &agrave;:<br />
+             ${htmlAddr}<br />
+             </p>
+             <p>Cordialement,</p>`,
+    },
+  });
+  mail.send({
+    from: mail.SUPPORT_EMAIL,
+    to: collInfo.email,
+    subject: mailCustomer.subject,
+    html: mailCustomer.html,
+  });
 }
 
 async function ship(txHash) {
@@ -213,6 +325,7 @@ async function ship(txHash) {
     throw new InvalidChangeForStatusError('Can ship only when in-progress.');
   }
   await updateStatus(txHash, SHIPPED);
+  await shipEmail(order);
 }
 
 async function delivered(txHash) {

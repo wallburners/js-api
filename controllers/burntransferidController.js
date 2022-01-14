@@ -23,6 +23,10 @@ async function transferStatus(req, res) {
 async function initTransfer(req, res) {
   try {
     const userId = req.authInfo.id;
+    if (userId === undefined) {
+      res.status(403).send([{ message: 'No user for this wallet' }]);
+      return;
+    }
     const nonce = await transferSvc.initTransfer(
       req.swagger.params.id.value,
       userId,
@@ -42,9 +46,14 @@ async function initTransfer(req, res) {
 
 async function unhost(req, res) {
   try {
+    const userId = req.authInfo.id;
+    if (userId === undefined) {
+      res.status(403).send([{ message: 'No user for this wallet' }]);
+      return;
+    }
     const encryptionStatus = await transferSvc.unhost(
       req.swagger.params.id.value,
-      req.authInfo.id,
+      userId,
     );
     res.send({ status: encryptionStatus });
   } catch (err) {

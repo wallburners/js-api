@@ -4,6 +4,8 @@ import { FormData } from 'formdata-polyfill/esm.min.js';
 import { fileFromSync } from 'fetch-blob/from.js';
 
 import web3 from '../../utils/web3.js';
+import sql from '../../utils/db.js';
+import mail from '../../utils/mail.js';
 
 import config from '../../config.js';
 
@@ -31,7 +33,10 @@ describe('Collector', () => {
       const body = await res.json();
       assert.strictEqual(body.id, 1);
       assert.strictEqual(body.name, 'Antoine');
-      assert.strictEqual(body.description, 'Geek repenti mais pas totalement');
+      assert.strictEqual(
+        body.description,
+        '<p>Geek repenti mais <em>pas totalement</em></p>\n',
+      );
     });
     it('gets not-available language description  - collector 1', async () => {
       const res = await fetch(`${testConf.server}/collector/1`, {
@@ -42,7 +47,7 @@ describe('Collector', () => {
       assert.strictEqual(body.id, 1);
       assert.strictEqual(
         body.description,
-        'Highly-available, fault-tolerant low-latency technology exec',
+        '<p>Highly-available, fault-tolerant low-latency technology exec</p>\n',
       );
     });
   });
@@ -58,6 +63,28 @@ describe('Collector', () => {
       const body = await res.json();
       assert.strictEqual(body.id, id);
       assert.strictEqual(body.email, `${account}@wallburners.art`);
+    });
+    it('when logged as oneself, language is set automatically', async () => {
+      const [account] = await web3.eth.getAccounts();
+      const { id, authHeader } = await login(account);
+      const [rows] = await sql.query(
+        'SELECT language FROM collector WHERE id=?',
+        [id],
+      );
+      assert.strictEqual(rows.length, 1);
+      assert.strictEqual(rows[0].language, 'en');
+      const res = await fetch(`${testConf.server}/collector/${id}`, {
+        headers: { Authorization: authHeader, 'Accept-Language': 'fr' },
+      });
+      assert.strictEqual(res.status, 200);
+      const body = await res.json();
+      assert.strictEqual(body.id, id);
+      assert.strictEqual(body.email, `${account}@wallburners.art`);
+      assert.strictEqual(body.language, 'fr');
+      await sql.query(
+        'UPDATE collector SET language=? WHERE id=?',
+        ['en', id],
+      );
     });
   });
 
@@ -83,13 +110,22 @@ describe('Collector', () => {
           'Content-Type': 'application/json',
         },
       });
+      assert.strictEqual(res.status, 200);
       const cntA = await rowCount('collector');
       assert.strictEqual(cntA, cntB + 1);
-      assert.strictEqual(res.status, 200);
       const body = await res.json();
       assert.strictEqual(body.name, name);
       assert.strictEqual(body.email, email);
-      assert.strictEqual(body.description, description);
+      assert.strictEqual(body.description, `<p>${description}</p>\n`);
+      const [link] = /http[^ "]*checkmail[^ "]*/.exec(mail.savedEmail());
+      res = await fetch(link, { redirect: 'manual' });
+      assert.strictEqual(res.status, 302);
+      const [rows] = await sql.query(
+        'SELECT email_valid FROM collector WHERE id=?',
+        [body.id],
+      );
+      assert.strictEqual(rows.length, 1);
+      assert.strictEqual(rows[0].email_valid, 1);
     });
   });
 

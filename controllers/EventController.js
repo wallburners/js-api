@@ -4,11 +4,30 @@ import web3 from '../utils/web3.js';
 import TechnicalError from '../utils/TechnicalError.js';
 
 import burnSvc from '../services/BurnService.js';
+import buySvc from '../services/BuyService.js';
 import Burn from '../models/Burn.js';
 
-async function handleTransfer(evt) {
+const [BUY_AT_PRICE] = web3.WBR.options.jsonInterface.filter(
+  (x) => x.name === 'buyAtPrice',
+);
+
+async function handleTransfer(evt, txHash) {
   const burnId = Burn.toBurnId(evt.tokenId);
+  const txReceipt = await web3.eth.getTransaction(txHash);
+  logger.debug(`Tx ${txHash} was ${JSON.stringify(txReceipt)}`);
   logger.info(`Handling ${evt.tokenId}/${burnId} mv ${evt.from} -> ${evt.to}`);
+  if (txReceipt.to === web3.WBR.options.address
+      && txReceipt.input.indexOf(BUY_AT_PRICE.signature) === 0) {
+    const { price } = web3.eth.abi.decodeParameters(
+      BUY_AT_PRICE.inputs,
+      txReceipt.input.slice(BUY_AT_PRICE.signature.length),
+    );
+    const { value } = txReceipt;
+    if (value !== price) {
+      logger.warn(`Different Value/Price (${value}/${price}) for ${txHash}.`);
+    }
+    await buySvc.recordPurchase(txHash, burnId, evt.from, evt.to, price);
+  }
   try {
     await burnSvc.setOwner(burnId, evt.to);
   } catch (err) {
@@ -45,10 +64,8 @@ allEvents.on('connected', (subscriptionId) => {
     ${JSON.stringify(receipt)}`);
 }).on('data', async (log) => {
   logger.debug(`Got ${log.event} from blockchain: ${JSON.stringify(log)}`);
-  const txReceipt = await web3.eth.getTransaction(log.transactionHash);
-  logger.debug(`Tx ${log.transactionHash} was ${JSON.stringify(txReceipt)}`);
   if (log.event === 'Transfer') {
-    handleTransfer(log.returnValues);
+    handleTransfer(log.returnValues, log.transactionHash);
   } else if (log.event === 'Mint') {
     handleMint(log.returnValues);
   } else {

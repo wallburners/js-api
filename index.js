@@ -16,6 +16,7 @@ import config from './config.js';
 import './controllers/EventController.js';
 import wbrAuth from './controllers/AuthenticationController.js';
 import sendBurn from './controllers/CheatController.js';
+import checkMail from './controllers/CheckMail.js';
 
 const app = express();
 const upload = multer();
@@ -27,9 +28,10 @@ if (config.cors) {
     exposedHeaders: 'WWW-Authenticate',
   }));
 }
-if (process.env.NODE_ENV !== 'prod') {
+if (config.env !== 'prod') {
   app.get('/cheat/sendburn/:wallet', sendBurn);
 }
+app.get('/checkmail/:token', checkMail);
 
 const imgPath = path.join(config.asset.folder, 'img');
 app.use('/img', express.static(imgPath));

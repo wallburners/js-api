@@ -12,6 +12,8 @@ describe('getCollectorInfo', () => {
       '0xf4e0c82e8ef18f6217d8589135fa4c671142da61',
     );
     assert.strictEqual(collector.name, 'Antoine');
+    assert.strictEqual(collector.language, 'en');
+    assert.strictEqual(collector.emailvalid, false);
     assert.strictEqual(collector.email, 'antoine@wallburners.art');
     assert.strictEqual(
       collector.description.en,
