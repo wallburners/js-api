@@ -36,15 +36,3 @@ jobs:
           region: eu-west-1
           local-image: wallburners/js-api:latest
           image: wallburners/js-api:latest
-
-      - run: docker build -f Dockerfile.sql --tag wallburners/sql:latest .
-        name: builds sql image
-
-      - name: Push SQL to ECR
-        uses: jwalton/gh-ecr-push@v1
-        with:
-          access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          region: eu-west-1
-          local-image: wallburners/sql:latest
-          image: wallburners/sql:latest
