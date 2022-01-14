@@ -86,4 +86,38 @@ async function purchaseToken(editionId, rank) {
   };
 }
 
-export default { NotForSaleError, purchaseToken };
+async function recordPurchase(txHash, tokenId, sellerAddr, buyerAddr, price) {
+  const query = `INSERT INTO burn_purchase
+                   (transaction_hash, nft_id, wei_price, buyer_eth_addr,
+                    seller_id)
+                 VALUES (${txHash}, ${tokenId}, ?, ${buyerAddr},
+                         (SELECT id FROM collector
+                          WHERE eth_addr=${sellerAddr}))`;
+  logger.debug(`Recording purchase with ${query}`);
+  const [res] = await sql.query(query, [price]);
+  sql.checkInsertNoDupResult(res, `record purchase ${txHash}`);
+}
+
+async function setPurchaseEuroPrice(txHash, ethToEurRate) {
+  const [rows] = await sql.query(
+    `SELECT wei_price FROM burn_purchase WHERE transaction_hash=${txHash}`,
+  );
+  if (rows.length !== 1) {
+    throw new NotFoundError(`No purchase for ${txHash}`);
+  }
+  const ethCentPrice = web3.utils.fromWei(`${rows[0].wei_price}00`);
+  const eurCentPrice = new web3.utils.BN(ethCentPrice).imuln(ethToEurRate);
+  const [res] = await sql.query(
+    `UPDATE burn_purchase SET eur_cent_price=?
+     WHERE transaction_hash=${txHash}`,
+    [eurCentPrice.toNumber()],
+  );
+  sql.checkUpdateResult(res, `set EUR ${eurCentPrice} for ${txHash}`);
+}
+
+export default {
+  NotForSaleError,
+  purchaseToken,
+  recordPurchase,
+  setPurchaseEuroPrice,
+};

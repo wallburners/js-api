@@ -133,6 +133,8 @@ CREATE TABLE asset (
 CREATE TABLE burn_purchase (
     transaction_hash BINARY(32) PRIMARY KEY,
     nft_id BINARY(32) NOT NULL REFERENCES burn(nft_id),
+    seller_id INT UNSIGNED NULL COMMENT 'NULL on sales by Wallburners' REFERENCES collector(id),
+    buyer_eth_addr BINARY(20) NOT NULL,
     transaction_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
     wei_price VARCHAR(78) COMMENT 'This is uint256 in solidity',
     eur_cent_price BIGINT UNSIGNED COMMENT 'cents of euros : 233 is 2.33 EUR');

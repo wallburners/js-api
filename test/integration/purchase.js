@@ -27,7 +27,7 @@ describe('Purchase a burn', () => {
   it('mints a burn and buys it from another account', async () => {
     const [, , seller, buyer] = await web3.eth.getAccounts();
     await ensureWalletCollector(buyer);
-    await ensureWalletCollector(seller);
+    const sellerId = await ensureWalletCollector(seller);
     const { tokenId, editionId, newRank } = await createBurnForAccount(seller);
     await sql.query(
       'UPDATE burn SET wei_price=2000000000000 WHERE edition_id=? and rank=?',
@@ -55,7 +55,11 @@ describe('Purchase a burn', () => {
       from: buyer,
       value: 2000000000000,
     });
-    await buyCall.send({ from: buyer, value: 2000000000000, gas: gasEstimate });
+    const tx = await buyCall.send({
+      from: buyer,
+      value: 2000000000000,
+      gas: gasEstimate,
+    });
     const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, buyer);
     let rows = { length: 0 };
@@ -70,6 +74,27 @@ describe('Purchase a burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, buyer.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
+    [rows] = await sql.query(
+      `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
+              wei_price
+       FROM burn_purchase WHERE nft_id = ${tokenId}
+       ORDER BY transaction_date DESC LIMIT 1`,
+    );
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(
+      rows[0].transaction_hash.toString('hex'),
+      tx.transactionHash.slice(2),
+    );
+    assert.strictEqual(rows[0].seller_id, sellerId);
+    assert.strictEqual(
+      `0x${rows[0].buyer_eth_addr.toString('hex')}`,
+      buyer.toLowerCase(),
+    );
+    assert.ok(
+      (rows[0].transaction_date - Date.now()) < 2000,
+      'Tx registered >2s ago',
+    );
+    assert.strictEqual(rows[0].wei_price, '2000000000000');
   }).timeout(3000);
 
   it('buy a burn not on sale', async () => {
@@ -147,8 +172,16 @@ describe('Purchase a burn', () => {
     await buyCall.send({ from: buyer, value: 2000000000000, gas: gasEstimate });
     const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, buyer);
-    // Wait 100ms to let data propagate through blockchain to DB.
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    // Wait to let data propagate through blockchain to DB.
+    rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT collector.eth_addr dbOwner, wei_price FROM burn, collector
+         WHERE burn.owner_id=collector.id AND nft_id=${tokenId}
+         AND wei_price IS NULL`,
+      );
+    }
     [rows] = await sql.query(
       `SELECT collector.eth_addr dbOwner, wei_price FROM burn, collector
        WHERE burn.owner_id=collector.id AND edition_id=2 AND rank=?`,
@@ -157,6 +190,23 @@ describe('Purchase a burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, buyer.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
+    [rows] = await sql.query(
+      `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
+              wei_price
+       FROM burn_purchase WHERE nft_id = ${tokenId}
+       ORDER BY transaction_date DESC LIMIT 1`,
+    );
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(rows[0].seller_id, null);
+    assert.strictEqual(
+      `0x${rows[0].buyer_eth_addr.toString('hex')}`,
+      buyer.toLowerCase(),
+    );
+    assert.ok(
+      (rows[0].transaction_date - Date.now()) < 2000,
+      'Tx registered >2s ago',
+    );
+    assert.strictEqual(rows[0].wei_price, '2000000000000');
     //  Put it back on sale
     res = await fetch(`${testConfig.server}/burn/2/${newRank}/putonsale`, {
       method: 'put',

@@ -1,5 +1,6 @@
 import mysql from 'mysql2';
 
+import logger from './logger.js';
 import config from '../config.js';
 
 // Create a connection to the database
@@ -9,8 +10,27 @@ const connection = mysql.createPool({
   password: config.db.password,
   database: config.db.name,
 });
+const db = connection.promise();
+db.checkInsertNoDupResult = (res, message) => {
+  if (res.affectedRows === 0) {
+    logger.error(`${message} - NOT inserted : ${JSON.stringify(res)}`);
+  } else if (res.affectedRows !== 1) {
+    logger.error(
+      `${message} - BAD insert result : ${JSON.stringify(res)}. On dup ?`,
+    );
+  }
+};
+db.checkUpdateResult = (res, message) => {
+  if (res.affectedRows !== 1) {
+    logger.error(`${message} - BAD update result : ${JSON.stringify(res)}`);
+  } else if (res.changedRows !== 1) {
+    logger.warn(
+      `${message} - update result unexpected : ${JSON.stringify(res)}.`,
+    );
+  }
+};
 
-export default connection.promise();
+export default db;
 
 // Clean up if running in test context
 if (global.after !== undefined && global.after instanceof Function) {
