@@ -1,3 +1,5 @@
+import { marked } from 'marked';
+
 import logger from '../utils/logger.js';
 import ln from '../utils/LanguageNegotiator.js';
 import NotFoundError from '../utils/NotFoundError.js';
@@ -8,7 +10,7 @@ async function getEditionInfo(req, res) {
   const edId = req.swagger.params.id.value;
   try {
     const work = await editionSvc.getEditionInfo(edId);
-    work.description = ln(req, work.description);
+    work.description = marked.parse(ln(req, work.description));
     work.editions[0].techdetails = ln(req, work.editions[0].techdetails);
     const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
     work.hideInvisibleCollectors(collectorId);

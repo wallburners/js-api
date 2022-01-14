@@ -14,6 +14,7 @@ describe('Burn', () => {
     const body = await response.json();
     assert.strictEqual(body.name, 'Girl with Balloon');
     assert.strictEqual(body.editions[0].rareness, 'Unique');
+    assert.match(body.description, /<strong>Banksy<\/strong>/);
   });
 
   it('gets info for Banksy by burnId', async () => {
@@ -23,6 +24,7 @@ describe('Burn', () => {
     assert.strictEqual(response.status, 200);
     const body = await response.json();
     assert.strictEqual(body.name, 'Girl with Balloon');
+    assert.match(body.description, /<strong>Banksy<\/strong>/);
   });
 
   it('gets non-existing burnId', async () => {

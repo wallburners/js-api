@@ -9,6 +9,7 @@ describe('Artwork', () => {
     const data = await response.json();
     assert.strictEqual(response.ok, true);
     assert.strictEqual(data.name, 'Girl with Balloon');
+    assert.match(data.description, /<strong>Banksy<\/strong>/);
   });
 
   it('gets info for sold out artwork', async () => {

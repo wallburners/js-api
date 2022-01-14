@@ -27,6 +27,7 @@ class CollectorInfo {
     this.language = oneRow.language;
     this.emailvalid = (oneRow.email_valid === 1);
     this.description = JSON.parse(oneRow.description);
+    this.rawdescription = this.description;
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
     if (oneRow.tags === null) {
       this.tags = [];

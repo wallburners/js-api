@@ -1,3 +1,5 @@
+import { marked } from 'marked';
+
 import logger from '../utils/logger.js';
 import ln from '../utils/LanguageNegotiator.js';
 import NotFoundError from '../utils/NotFoundError.js';
@@ -9,7 +11,7 @@ async function getBurnInfo(req, res) {
   const rank = parseInt(req.swagger.params.rank.value, 10);
   try {
     const burn = await burnSvc.getBurnInfo(edId, rank);
-    burn.description = ln(req, burn.description);
+    burn.description = marked.parse(ln(req, burn.description));
     for (let i = 0; i < burn.editions.length; i += 1) {
       burn.editions[i].techdetails = ln(req, burn.editions[i].techdetails);
     }

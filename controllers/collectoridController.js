@@ -68,7 +68,7 @@ async function updateCollector(req, res) {
       collectorId,
       updateParam,
     );
-    collInfo.description = ln(req, collInfo.description);
+    collInfo.description = marked.parse(ln(req, collInfo.description));
     res.send(collInfo);
   } catch (err) {
     logger.error(err.stack);
@@ -97,7 +97,7 @@ async function updateCollectorAvatar(req, res) {
       req.files[0].buffer,
     );
     collInfo = await collectorSvc.getCollectorById(collectorId);
-    collInfo.description = ln(req, collInfo.description);
+    collInfo.description = marked.parse(ln(req, collInfo.description));
     await writeProm;
     res.send(collInfo);
   } catch (err) {
