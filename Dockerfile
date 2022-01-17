@@ -1,5 +1,5 @@
 # Node image
-FROM node:current-alpine
+FROM node:current-alpine3.14
 # Install the packages
 RUN mkdir /app
 RUN for d in exclusive private img/collector img/edition img/artist \
@@ -18,7 +18,7 @@ COPY sample-assets/ /app/sample-assets/
 RUN find /app/ -type f -exec chmod a-x {} \; 
 RUN apk add git
 RUN apk add ffmpeg
-RUN apk add openssl
+RUN apk add wkhtmltopdf
 RUN npm install --legacy-peer-deps --production
 ENV NODE_OPTIONS=--openssl-legacy-provider
 
