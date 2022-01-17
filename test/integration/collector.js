@@ -74,7 +74,10 @@ describe('Collector', () => {
       assert.strictEqual(rows.length, 1);
       assert.strictEqual(rows[0].language, 'en');
       const res = await fetch(`${testConf.server}/collector/${id}`, {
-        headers: { Authorization: authHeader, 'Accept-Language': 'fr' },
+        headers: {
+          Authorization: authHeader,
+          'Accept-Language': 'fr-FR,fr;q=0.9',
+        },
       });
       assert.strictEqual(res.status, 200);
       const body = await res.json();
