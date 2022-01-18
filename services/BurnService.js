@@ -73,7 +73,8 @@ async function setOwner(burnId, ownerAddr) {
                          wei_price=NULL
                      WHERE nft_id=${burnId}`;
   logger.debug(`Setting burn owner with ${queryBurn}`);
-  await sql.query(queryBurn);
+  const [res] = await sql.query(queryBurn);
+  sql.checkUpdateResult(res, `set owner ${ownerAddr} for ${burnId}`);
 }
 
 async function createOrUpdateBurn(burnId, editionId, rank) {
@@ -81,7 +82,8 @@ async function createOrUpdateBurn(burnId, editionId, rank) {
                  VALUES (${burnId}, ?, ?)
                  ON DUPLICATE KEY UPDATE nft_id=${burnId}`;
   logger.debug(`Creating burn with ${query}`);
-  await sql.query(query, [editionId, rank]);
+  const [res] = await sql.query(query, [editionId, rank]);
+  sql.checkInsertDupResult(res, `create burn ${burnId}`);
 }
 
 async function createBurn(editionId) {
@@ -97,7 +99,8 @@ async function createBurn(editionId) {
   const newRank = rows[0].rank;
   const query = 'INSERT INTO burn (edition_id, rank) VALUES (?, ?)';
   logger.debug(`Creating burn with ${query}, ${editionId}/${newRank}`);
-  await sql.query(query, [editionId, newRank]);
+  const [res] = await sql.query(query, [editionId, newRank]);
+  sql.checkInsertNoDupResult(res, `create burn ${editionId}/${newRank}`);
   return newRank;
 }
 
@@ -130,7 +133,8 @@ async function setPrice(editionId, rank, salePrice) {
   const query = 'UPDATE burn SET wei_price=? WHERE edition_id=? AND rank=?';
   logger.debug(`Setting burn price with ${query}
                 and values : ${salePrice}, ${editionId}, ${rank}`);
-  await sql.query(query, [salePrice, editionId, rank]);
+  const [res] = await sql.query(query, [salePrice, editionId, rank]);
+  sql.checkUpdateResult(res, `set price ${salePrice} to ${editionId}/${rank}`);
 }
 
 async function onSale(editionId, rank, salePrice, userId) {
@@ -159,15 +163,11 @@ async function setShowOwner(burnId, userId, showOwner) {
   if (ownerId !== userId) {
     throw new NotOwnerError(`ShowOwner : ${userId} does not own ${burnId}.`);
   }
-  const [r] = await sql.query(
+  const [res] = await sql.query(
     `UPDATE burn SET show_owner=? WHERE nft_id=${burnId}`,
     [showOwner],
   );
-  if (r.changedRows !== 1 || r.affectedRows !== 1) {
-    logger.warn(
-      `Upd ${burnId}, vis=${showOwner} : ${r.changedRows}/${r.affectedRows}`,
-    );
-  }
+  sql.checkUpdateResult(res, `set showowner ${showOwner} on ${burnId}`);
   const [rows] = await sql.query(
     `SELECT show_owner FROM burn WHERE nft_id=${burnId}`,
   );

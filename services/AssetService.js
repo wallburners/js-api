@@ -204,9 +204,7 @@ async function setAsset(
     [editionId, type, rank === undefined ? 0 : rank, nameWithExt],
   );
   logger.debug(`Added asset: ${editionId}/${type}/${rank}/${name}`);
-  if (res.affectedRows !== 1) {
-    throw new TechnicalError(`Not one ASSET inserted ${editionId}/${name}`);
-  }
+  sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
 }
 
 function encryptOneFile(
@@ -281,11 +279,7 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
      WHERE nft_id=${burnId}`,
     [deviceName === null ? null : deviceName.slice(0, 254)],
   );
-  if (res.affectedRows !== 1 || res.changedRows !== 1) {
-    const msg = `Problem setting pub key ${newPubKey} to burn ${burnId}`;
-    logger.error(msg);
-    throw new TechnicalError(msg);
-  }
+  sql.checkUpdateResult(res, `set pub key ${newPubKey} to burn ${burnId}`);
   const ecdh = crypto.createECDH(ELLIPTIC_CURVE);
   ecdh.setPrivateKey(config.asset.private_key_hex, 'hex');
   const secret = ecdh.computeSecret(newPubKey.substr(2), 'hex');
@@ -316,10 +310,10 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
       `UPDATE burn SET old_public_key=NULL, encryption_status=NULL, old_iv=NULL
        WHERE nft_id =${burnId}`,
     );
-    if (res.affectedRows !== 1 || res.changedRows !== 1) {
-      const msg = `Marking encryption complete for burn ${burnId}/${newPubKey}`;
-      logger.error(msg);
-    }
+    sql.checkUpdateResult(
+      res,
+      `Mark encryption complete for burn/key ${burnId}/${newPubKey}`,
+    );
     if (oldPubKey && oldPubKey !== newPubKey) {
       const oldFolder = path.join(
         config.asset.folder, 'exclusive', burnId, oldPubKey,

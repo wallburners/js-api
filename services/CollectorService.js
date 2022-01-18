@@ -5,7 +5,6 @@ import logger from '../utils/logger.js';
 import mail from '../utils/mail.js';
 import LN from '../utils/LanguageNegotiator.js';
 import NotFoundError from '../utils/NotFoundError.js';
-import TechnicalError from '../utils/TechnicalError.js';
 
 import config from '../config.js';
 
@@ -95,9 +94,7 @@ async function validateEmail(token) {
     'UPDATE collector SET email_valid=1 WHERE id=? AND email=?',
     [collId, email],
   );
-  if (res.affectedRows !== 1 || res.changedRows !== 1) {
-    logger.warn(`Email validation UPDATE : ${JSON.stringify(res)}`);
-  }
+  sql.checkUpdateResult(res, `set email valid for ${collId}/${email}`);
 }
 
 async function validationEmail(collInfo) {
@@ -146,11 +143,10 @@ async function createCollector(createParam) {
       createParam.email,
     ],
   );
-  if (res.affectedRows !== 1) {
-    throw new TechnicalError(
-      `Unable to insert collector for ${createParam.ethAddr}`,
-    );
-  }
+  sql.checkInsertNoDupResult(
+    res,
+    `insert collector ${newId} - ${JSON.stringify(createParam)}`,
+  );
   const newCollectorInfo = await getCollectorById(newId);
   await validationEmail(newCollectorInfo);
   return newCollectorInfo;
@@ -175,9 +171,10 @@ async function updateCollector(id, param) {
   queryParam.push(id);
   logger.debug(query);
   const [res] = await sql.query(query, queryParam);
-  if (res.affectedRows !== 1) {
-    throw new TechnicalError(`Did not update exactly one row : ${res}`);
-  }
+  sql.checkUpdateResult(
+    res,
+    `set collector ${id} with ${querySet.join(',')}/${queryParam.join(',')}`,
+  );
   const collectorInfo = await getCollectorById(id);
   return collectorInfo;
 }
@@ -187,9 +184,10 @@ async function setLanguage(id, language) {
     'UPDATE collector SET language=? WHERE id=?',
     [language, id],
   );
-  if (res.affectedRows !== 1 || res.changedRows !== 1) {
-    logger.warn(`Did not set one language: ${JSON.stringify(res)}`);
-  }
+  sql.checkUpdateResult(
+    res,
+    `set language ${language} for ${id}`,
+  );
 }
 
 async function updateSocialJson(collectorId, media, profile) {
@@ -215,9 +213,10 @@ async function updateSocialJson(collectorId, media, profile) {
     updQuery,
     [JSON.stringify(social), collectorId],
   );
-  if (res.affectedRows !== 1 || res.changedRows !== 1) {
-    logger.warn(`Unexpected res ${res.affectedRows}/${res.changedRows} for ${updQuery} with ${JSON.stringify(social)}, ${collectorId}`);
-  }
+  sql.checkUpdateResult(
+    res,
+    `set social ${JSON.stringify(social)} for ${collectorId}`,
+  );
   return getCollectorById(collectorId);
 }
 

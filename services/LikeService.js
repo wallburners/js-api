@@ -19,7 +19,7 @@ async function like(artworkId, collectorId) {
       'INSERT INTO artwork_like (artwork_id, liker_id) VALUES (?, ?)',
       [artworkId, collectorId],
     );
-    logger.debug(`Like query result: ${res.changedRows}/${res.affectedRows}`);
+    sql.checkInsertNoDupResult(res, `new like ${artworkId}/${collectorId}`);
   } catch (err) {
     //  Duuplicate entry is fine: like already present : keep it.
     if (err.message.startsWith('Duplicate entry')) {

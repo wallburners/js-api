@@ -120,7 +120,10 @@ async function setPurchaseEuroPrice(txHash, ethToEurRate) {
      WHERE transaction_hash=${txHash}`,
     [eurCentPrice.toNumber(), invoiceId],
   );
-  sql.checkUpdateResult(res, `set EUR ${eurCentPrice} for ${txHash}`);
+  sql.checkUpdateResult(
+    res,
+    `set EUR=${eurCentPrice}, inv=${invoiceId} for ${txHash}`,
+  );
   const year = (new Date()).getFullYear().toString().slice(2, 4);
   const format = new Intl.DateTimeFormat('fr-FR', {
     day: '2-digit',

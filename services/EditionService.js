@@ -1,6 +1,5 @@
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import TechnicalError from '../utils/TechnicalError.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
 import { Artwork } from '../models/Artwork.js';
@@ -61,11 +60,10 @@ async function createEdition(createParam) {
         VALUES (?, ?, ?)`,
     [newId, createParam.artworkId, JSON.stringify(createParam.description)],
   );
-  if (res.affectedRows !== 1) {
-    throw new TechnicalError(
-      `Unable to insert edition ${newId} for ${createParam.artworkId}`,
-    );
-  }
+  sql.checkInsertNoDupResult(
+    res,
+    `edition ${newId} : ${JSON.stringify(createParam)}`,
+  );
   return newId;
 }
 

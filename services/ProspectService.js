@@ -8,7 +8,7 @@ async function registerEmailForWork(artworkId, email) {
       'INSERT INTO prospect (artwork_id, email) VALUES (?, ?)',
       [artworkId, email],
     );
-    logger.debug(`Create prospect res: ${res.changedRows}/${res.affectedRows}`);
+    sql.checkInsertNoDupResult(res, `new prospect ${artworkId}/${email}`);
   } catch (err) {
     //  Duuplicate entry is fine. Already present : keep it.
     if (err.message.startsWith('Duplicate entry')) {

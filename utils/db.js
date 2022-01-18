@@ -20,6 +20,17 @@ db.checkInsertNoDupResult = (res, message) => {
     );
   }
 };
+db.checkInsertDupResult = (res, message) => {
+  if (res.affectedRows === 0) {
+    logger.error(`${message} - NOT inserted : ${JSON.stringify(res)}`);
+  } else if (res.affectedRows === 2) {
+    logger.warn(`${message} - DUP applied : ${JSON.stringify(res)}.`);
+  } else if (res.affectedRows !== 1) {
+    logger.error(
+      `${message} - BAD insert ON DUP result : ${JSON.stringify(res)}.`,
+    );
+  }
+};
 db.checkUpdateResult = (res, message) => {
   if (res.affectedRows !== 1) {
     logger.error(`${message} - BAD update result : ${JSON.stringify(res)}`);

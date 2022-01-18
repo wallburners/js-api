@@ -3,7 +3,6 @@ import mail from '../utils/mail.js';
 import LN from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
-import TechnicalError from '../utils/TechnicalError.js';
 
 import burnSvc from './BurnService.js';
 import collectorSvc from './CollectorService.js';
@@ -135,11 +134,10 @@ async function insertSignedCopy(txHash, param) {
       param.address.city, param.address.country, param.height, param.width,
       param.comment],
   );
-  if (res.affectedRows !== 1) {
-    throw new TechnicalError(
-      `Failed signedCopy insert ${txHash}/${JSON.stringify(param)}`,
-    );
-  }
+  sql.checkInsertNoDupResult(
+    res,
+    `new signed copy - ${txHash} - ${JSON.stringify(param)}`,
+  );
   await newOrderEmail(param);
 }
 
@@ -200,14 +198,10 @@ async function createOrUpdateSignedCopy(txHash, signedCopyParam) {
         `UPDATE signed_copy SET ${querySet.join(', ')} WHERE tx_hash=${txHash}`,
         queryParam,
       );
-      if (res.affectedRows !== 1 || res.changedRows !== 1) {
-        logger.warn(`Upd signed copy: ${res.affectedRows}/${res.changedRows}`);
-      }
-      if (res.affectedRows === 0 && res.changedRows === 0) {
-        throw new TechnicalError(
-          `Failed signedCopy update ${txHash}/${queryParam}`,
-        );
-      }
+      sql.checkUpdateResult(
+        res,
+        `sign copy - ${txHash} - ${querySet.join(',')}/${queryParam.join(',')}`,
+      );
     }
   } catch (err) {
     if (!(err instanceof NotFoundError)) {
@@ -234,14 +228,7 @@ async function updateStatus(txHash, newStatus) {
     `UPDATE signed_copy SET status=? WHERE tx_hash=${txHash}`,
     [newStatus],
   );
-  if (res.affectedRows !== 1 || res.changedRows !== 1) {
-    logger.warn(
-      `Signed copy->${newStatus}: ${res.affectedRows}/${res.changedRows}`,
-    );
-  }
-  if (res.affectedRows === 0 && res.changedRows === 0) {
-    throw new TechnicalError(`Cannot set ${newStatus} on ${txHash}`);
-  }
+  sql.checkUpdateResult(res, `sig copy ${txHash} -> ${newStatus}`);
 }
 
 async function startProdEmail(orderInfo) {
