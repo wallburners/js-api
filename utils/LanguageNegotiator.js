@@ -1,31 +1,48 @@
 import accepts from 'accepts';
 
-function bestLanguageReq(req, polyglotSource) {
-  if (polyglotSource !== undefined) {
-    const availableLang = Object.keys(polyglotSource);
-    let bestLang = req.acceptsLanguages(availableLang);
-    if (bestLang === false) {
-      [bestLang] = availableLang;
+class LanguageNegotiator {
+  constructor(o) {
+    if (typeof o === 'string') {
+      this.best = this.bestLanguageString;
+    } else {
+      this.best = this.bestLanguageReq;
     }
-    return polyglotSource[bestLang];
+    this.source = o;
   }
-  // If nothing provided, just return prefered language (default en)
-  const lang = accepts(req).languages()[0].slice(0, 2);
-  return lang === '*' ? 'en' : lang;
+
+  bestLanguageReq(polyglotSource) {
+    if (polyglotSource !== undefined) {
+      const availableLang = Object.keys(polyglotSource);
+      let bestLang = this.source.acceptsLanguages(availableLang);
+      if (bestLang === false) {
+        if (availableLang.includes('en')) {
+          bestLang = 'en';
+        } else {
+          [bestLang] = availableLang;
+        }
+      }
+      return polyglotSource[bestLang];
+    }
+    // If nothing provided, just return prefered language (default en)
+    const lang = accepts(this.source).languages()[0].slice(0, 2);
+    return lang === '*' ? 'en' : lang;
+  }
+
+  bestLanguageString(polyglotSource) {
+    if (polyglotSource !== undefined) {
+      const availableLang = Object.keys(polyglotSource);
+      let bestLang;
+      if (availableLang.includes(this.source)) {
+        bestLang = this.source;
+      } else if (availableLang.includes('en')) {
+        bestLang = 'en';
+      } else {
+        [bestLang] = availableLang;
+      }
+      return polyglotSource[bestLang];
+    }
+    return this.source === '*' ? 'en' : this.source;
+  }
 }
 
-function bestLanguageString(lang, polyglotSource) {
-  if (polyglotSource !== undefined) {
-    return polyglotSource[lang];
-  }
-  return lang === '*' ? 'en' : lang;
-}
-
-function bestLanguage(o, polyglotSource) {
-  if (typeof o === 'string') {
-    return bestLanguageString(o, polyglotSource);
-  }
-  return bestLanguageReq(o, polyglotSource);
-}
-
-export default bestLanguage;
+export default LanguageNegotiator;

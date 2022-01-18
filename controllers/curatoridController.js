@@ -1,8 +1,6 @@
-import { marked } from 'marked';
-
 import NotFoundError from '../utils/NotFoundError.js';
 
-import ln from '../utils/LanguageNegotiator.js';
+import present from '../utils/present.js';
 import logger from '../utils/logger.js';
 import curatorSvc from '../services/CuratorService.js';
 
@@ -10,7 +8,7 @@ async function getCuratorById(req, res) {
   const curatorId = req.swagger.params.id.value;
   try {
     const curatorInfo = await curatorSvc.getCuratorById(curatorId);
-    curatorInfo.description = marked.parse(ln(req, curatorInfo.description));
+    present(curatorInfo, req);
     res.send(curatorInfo);
   } catch (err) {
     if (err instanceof NotFoundError) {

@@ -1,9 +1,8 @@
-import { marked } from 'marked';
-
 import NotFoundError from '../utils/NotFoundError.js';
 
 import logger from '../utils/logger.js';
-import ln from '../utils/LanguageNegotiator.js';
+import present from '../utils/present.js';
+import LN from '../utils/LanguageNegotiator.js';
 
 import collectorSvc from '../services/CollectorService.js';
 import assetSvc from '../services/AssetService.js';
@@ -11,13 +10,10 @@ import assetSvc from '../services/AssetService.js';
 async function getCollectorById(req, res) {
   const collectorId = req.swagger.params.id.value;
   try {
-    const collectorInfoP = collectorSvc.getCollectorById(collectorId);
-    const collectorInfo = await collectorInfoP;
-    collectorInfo.description = marked.parse(ln(
-      req,
-      collectorInfo.description,
-    ));
-    if (!(req.authInfo && req.authInfo.id === collectorInfo.id)) {
+    const collectorInfo = await collectorSvc.getCollectorById(collectorId);
+    const selfView = req.authInfo && req.authInfo.id === collectorInfo.id;
+    present(collectorInfo, req, selfView);
+    if (!selfView) {
       delete collectorInfo.email;
     }
     res.send(collectorInfo);
@@ -38,7 +34,7 @@ class UpdateCollectorParam {
     }
     if (body.description) {
       this.description = {};
-      this.description[ln(req)] = body.description;
+      this.description[new LN(req).best()] = body.description;
       this.fieldsToUpdate += 1;
     }
     if (body.email) {
@@ -68,7 +64,7 @@ async function updateCollector(req, res) {
       collectorId,
       updateParam,
     );
-    collInfo.description = marked.parse(ln(req, collInfo.description));
+    present(collInfo, req, true);
     res.send(collInfo);
   } catch (err) {
     logger.error(err.stack);
@@ -97,7 +93,7 @@ async function updateCollectorAvatar(req, res) {
       req.files[0].buffer,
     );
     collInfo = await collectorSvc.getCollectorById(collectorId);
-    collInfo.description = marked.parse(ln(req, collInfo.description));
+    present(collInfo, req, true);
     await writeProm;
     res.send(collInfo);
   } catch (err) {

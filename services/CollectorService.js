@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 import mail from '../utils/mail.js';
-import ln from '../utils/LanguageNegotiator.js';
+import LN from '../utils/LanguageNegotiator.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
 
@@ -109,7 +109,7 @@ async function validationEmail(collInfo) {
   );
   const tkn = `${iv.toString('base64url')}.${encrypted.toString('base64url')}`;
   const link = `${config.rootURL}/checkmail/${tkn}`;
-  const mailCustomer = ln(collInfo.language, {
+  const mailCustomer = new LN(collInfo.language).best({
     en: {
       subject: 'Email verification',
       html: `<p>Hello ${collInfo.name},</p>

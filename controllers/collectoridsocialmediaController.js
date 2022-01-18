@@ -1,6 +1,4 @@
-import { marked } from 'marked';
-
-import ln from '../utils/LanguageNegotiator.js';
+import present from '../utils/present.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
@@ -27,7 +25,7 @@ async function addSocialMedia(req, res) {
       media,
       profile,
     );
-    collInfo.description = marked.parse(ln(req, collInfo.description));
+    present(collInfo, req, true);
     res.send(collInfo);
   } catch (err) {
     if (err instanceof NotFoundError) {
@@ -50,7 +48,7 @@ async function deleteSocialMedia(req, res) {
   try {
     logger.debug(`Anti-social: ${collectorId}-=${media}`);
     const collInfo = await collectorSvc.removeSocialMedia(collectorId, media);
-    collInfo.description = marked.parse(ln(req, collInfo.description));
+    present(collInfo, req, true);
     res.send(collInfo);
   } catch (err) {
     if (err instanceof NotFoundError) {

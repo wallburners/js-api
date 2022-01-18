@@ -1,4 +1,4 @@
-import ln from '../utils/LanguageNegotiator.js';
+import LN from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
 
 import xferSvc from '../services/BurnTransferService.js';
@@ -6,7 +6,7 @@ import xferSvc from '../services/BurnTransferService.js';
 async function host(req, res) {
   const deviceName = req.swagger.params.body.value.devicename !== undefined
     ? req.swagger.params.body.value.devicename
-    : ln(req, { en: 'Unknown', fr: 'Inconnu' });
+    : new LN(req).best({ en: 'Unknown', fr: 'Inconnu' });
   try {
     const assetStatus = await xferSvc.host(
       req.swagger.params.id.value,

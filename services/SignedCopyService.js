@@ -1,6 +1,6 @@
 import sql from '../utils/db.js';
 import mail from '../utils/mail.js';
-import ln from '../utils/LanguageNegotiator.js';
+import LN from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
@@ -88,7 +88,7 @@ function onlyAddressAndComment(signedCopyParam) {
 async function newOrderEmail(orderInfo) {
   const burnInfo = await burnSvc.getBurnInfoById(orderInfo.burnid);
   const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
-  const mailCustomer = ln(collInfo.language, {
+  const mailCustomer = new LN(collInfo.language).best({
     en: {
       subject: 'Thank you for your order.',
       html: `<p>Hello ${collInfo.name},</p>
@@ -247,7 +247,7 @@ async function updateStatus(txHash, newStatus) {
 async function startProdEmail(orderInfo) {
   const burnInfo = await burnSvc.getBurnInfoById(orderInfo.burnid);
   const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
-  const mailCustomer = ln(collInfo.language, {
+  const mailCustomer = new LN(collInfo.language).best({
     en: {
       subject: 'Your order is in preparation.',
       html: `<p>Hello ${collInfo.name},</p>
@@ -292,7 +292,7 @@ async function shipEmail(orderInfo) {
   }
   addrArray.push(`${orderInfo.postalcode} ${orderInfo.country}`);
   const htmlAddr = addrArray.join('<br />');
-  const mailCustomer = ln(collInfo.language, {
+  const mailCustomer = new LN(collInfo.language).best({
     en: {
       subject: 'Your order has been shipped.',
       html: `<p>Hello ${collInfo.name},</p>

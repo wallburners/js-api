@@ -1,6 +1,5 @@
-import { marked } from 'marked';
-
-import ln from '../utils/LanguageNegotiator.js';
+import present from '../utils/present.js';
+import LN from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
 
 import collectorSvc from '../services/CollectorService.js';
@@ -11,7 +10,7 @@ class CreateCollectorParam {
     this.ethAddr = ethAddr;
     this.name = body.name;
     this.description = {};
-    this.description[ln(req)] = body.description;
+    this.description[new LN(req).best()] = body.description;
     this.email = body.email;
   }
 }
@@ -29,10 +28,7 @@ async function createCollector(req, res) {
     let collectorInfo;
     try {
       collectorInfo = await collectorSvc.createCollector(createParam);
-      collectorInfo.description = marked.parse(ln(
-        req,
-        collectorInfo.description,
-      ));
+      present(collectorInfo, req, true);
       res.status(200).send(collectorInfo);
     } catch (err) {
       logger.error(err.stack);

@@ -1,5 +1,5 @@
 import logger from '../utils/logger.js';
-import ln from '../utils/LanguageNegotiator.js';
+import LN from '../utils/LanguageNegotiator.js';
 
 import authSvc from '../services/AuthenticationService.js';
 
@@ -7,7 +7,10 @@ async function wbrAuth(req, secDef, token, next) {
   let authInfo;
   try {
     const authorizationHdr = req.headers.authorization;
-    authInfo = await authSvc.getAuthentication(authorizationHdr, ln(req));
+    authInfo = await authSvc.getAuthentication(
+      authorizationHdr,
+      new LN(req).best(),
+    );
   } catch (err) {
     if (secDef.rolesArr.includes('public')) {
       logger.debug('not authentified but public role');
