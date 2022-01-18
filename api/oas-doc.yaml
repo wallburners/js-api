@@ -140,9 +140,10 @@ paths:
                   type: string
                   format: email
                   example: api@wallburners.art
-                description:
+                rawdescription:
                   type: string
-              required: [name, email, description]
+                  description: A text about the collector (in markdown).
+              required: [name, email, rawdescription]
       security:
         - wbrAuth: [strong]
       responses:

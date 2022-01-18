@@ -107,7 +107,7 @@ describe('Collector', () => {
       const email = `${account.address}@wallburners.art`;
       res = await fetch(`${testConf.server}/collector`, {
         method: 'post',
-        body: JSON.stringify({ name, description, email }),
+        body: JSON.stringify({ name, rawdescription: description, email }),
         headers: {
           Authorization: authHeader,
           'Content-Type': 'application/json',

@@ -32,9 +32,9 @@ class UpdateCollectorParam {
       this.name = body.name;
       this.fieldsToUpdate += 1;
     }
-    if (body.description) {
+    if (body.rawdescription) {
       this.description = {};
-      this.description[new LN(req).best()] = body.description;
+      this.description[new LN(req).best()] = body.rawdescription;
       this.fieldsToUpdate += 1;
     }
     if (body.email) {

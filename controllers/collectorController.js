@@ -10,7 +10,7 @@ class CreateCollectorParam {
     this.ethAddr = ethAddr;
     this.name = body.name;
     this.description = {};
-    this.description[new LN(req).best()] = body.description;
+    this.description[new LN(req).best()] = body.rawdescription;
     this.email = body.email;
   }
 }
