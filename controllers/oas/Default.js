@@ -34,6 +34,12 @@ async function getBurnInfoById(req, res, next) {
 }
 module.exports.getBurnInfoById = getBurnInfoById;
 
+async function getERC721Meta(req, res, next) {
+  const esm = await import('../erc721metaidController.js');
+  esm.default(req, res, next);
+}
+module.exports.getERC721Meta = getERC721Meta;
+
 async function getMyBurns(req, res, next) {
   const esm = await import('../myburnsController.js');
   esm.default(req, res, next);

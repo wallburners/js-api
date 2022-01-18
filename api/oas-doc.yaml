@@ -1043,6 +1043,51 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/erc721meta/{id}':
+    get:
+      summary: |
+        Gives information about a burn in compliance with ERC721 requirements.
+      operationId: getERC721Meta
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^\d{1,78}$'
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  description:
+                    type: string
+                  image:
+                    type: string
+                  external_url:
+                    type: string
+                  attributes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        trait_type:
+                          type: string
+                        display_type:
+                          type: string
+                        value:
+                          oneOf:
+                            - type: string
+                            - type: integer
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/myburns':
     get:
       summary: |
