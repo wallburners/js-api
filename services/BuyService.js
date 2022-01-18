@@ -4,7 +4,12 @@ import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
+
 import Burn from '../models/Burn.js';
+
+import assetSvc from './AssetService.js';
+import burnSvc from './BurnService.js';
+import idSvc from './IDService.js';
 
 class NotForSaleError extends Error {}
 
@@ -100,19 +105,40 @@ async function recordPurchase(txHash, tokenId, sellerAddr, buyerAddr, price) {
 
 async function setPurchaseEuroPrice(txHash, ethToEurRate) {
   const [rows] = await sql.query(
-    `SELECT wei_price FROM burn_purchase WHERE transaction_hash=${txHash}`,
+    `SELECT nft_id, wei_price FROM burn_purchase
+     WHERE transaction_hash=${txHash}`,
   );
   if (rows.length !== 1) {
     throw new NotFoundError(`No purchase for ${txHash}`);
   }
+  const burnP = burnSvc.getBurnInfoById(`0x${rows[0].nft_id.toString('hex')}`);
   const ethCentPrice = web3.utils.fromWei(`${rows[0].wei_price}00`);
   const eurCentPrice = new web3.utils.BN(ethCentPrice).imuln(ethToEurRate);
+  const invoiceId = await idSvc.getInvoiceId();
   const [res] = await sql.query(
-    `UPDATE burn_purchase SET eur_cent_price=?
+    `UPDATE burn_purchase SET eur_cent_price=?, invoice_id=?
      WHERE transaction_hash=${txHash}`,
-    [eurCentPrice.toNumber()],
+    [eurCentPrice.toNumber(), invoiceId],
   );
   sql.checkUpdateResult(res, `set EUR ${eurCentPrice} for ${txHash}`);
+  const year = (new Date()).getFullYear().toString().slice(2, 4);
+  const format = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    year: '2-digit',
+  });
+  const burnInfo = await burnP;
+  await assetSvc.generateInvoice(
+    `MP${year}${invoiceId.toString().padStart(7, '0')}`,
+    format.format(new Date()),
+    txHash,
+    burnInfo.name,
+    burnInfo.editions[0].rareness,
+    burnInfo.editions[0].burns[0].rank,
+    burnInfo.editions[0].total,
+    web3.utils.fromWei(rows[0].wei_price),
+    eurCentPrice.toNumber(),
+  );
 }
 
 export default {

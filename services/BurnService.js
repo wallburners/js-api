@@ -59,7 +59,7 @@ async function getBurnInfoById(burnId) {
   try {
     ({ editionId, rank } = Burn.fromBurnId(burnId));
   } catch (err) {
-    logger.err(`Problem decoding burnId ${burnId} : ${err.stack}`);
+    logger.error(`Problem decoding burnId ${burnId} : ${err.stack}`);
     throw new NotFoundError(`Invalid Burn ID : ${burnId}`);
   }
   return getBurnInfo(editionId, rank);

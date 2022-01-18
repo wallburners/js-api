@@ -1,12 +1,17 @@
 import assert from 'assert';
+import fs from 'fs';
+import path from 'path';
 
 import sql from '../../utils/db.js';
 
 import buySvc from '../../services/BuyService.js';
 
+import config from '../../config.js';
+
 import data from '../helpers/data.js';
 
 const txHash = '0x2e74f44a612ec389c73ed663f63ffb781c846cd82d47a4b3906f8cd9deadbeef';
+const invoice = path.join(config.asset.folder, 'invoices', `${txHash}.pdf`);
 describe('setRate', () => {
   it('sets euro price for an existing burn purchase', async () => {
     await buySvc.recordPurchase(
@@ -23,11 +28,14 @@ describe('setRate', () => {
     );
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].eur_cent_price, 3197);
+    const stats = fs.statSync(invoice);
+    assert.strictEqual(Math.round(stats.size / 1024), 24);
   });
 
   after(async () => {
     await sql.query(
       `DELETE FROM burn_purchase WHERE transaction_hash=${txHash}`,
     );
+    fs.unlinkSync(invoice);
   });
 });

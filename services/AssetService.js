@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import fileType from 'file-type';
 import ffmpeg from 'fluent-ffmpeg';
 import { pipeline } from 'stream/promises';
+import { spawn } from 'child_process';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -14,6 +15,8 @@ import NotFoundError from '../utils/NotFoundError.js';
 import config from '../config.js';
 
 class UnsupportedFormatError extends Error {}
+
+const VAT_RATE = 0.2;
 
 const ASSET_TYPE = {
   DEFAULT_IMG: 'default-img',
@@ -357,6 +360,50 @@ async function getExclusiveContent(burnId, pubKey) {
   return { iv, wbpubkey: `0x${WB_PUB_KEY_HEX}`, exclusivecontents };
 }
 
+async function generateInvoice(
+  invoiceId,
+  date,
+  transactionHash,
+  work,
+  edition,
+  burnRank,
+  totalBurns,
+  ethPrice,
+  eurCentPrice,
+) {
+  const templateFile = path.join('resources', 'wb-invoice.html');
+  const outFolder = path.join(config.asset.folder, 'invoices');
+  await fs.promises.mkdir(outFolder, { recursive: true });
+  const destFile = path.join(outFolder, `${transactionHash}.pdf`);
+  const child = spawn('wkhtmltopdf', ['-', destFile.toString()]);
+  let source = await fs.promises.readFile(templateFile, { encoding: 'utf8' });
+  source = source.replaceAll('__INVOICE__', invoiceId);
+  source = source.replaceAll('__DATE__', date);
+  source = source.replaceAll('__TRANSACTION__', transactionHash.slice(2));
+  source = source.replaceAll('__WORKNAME__', work);
+  source = source.replaceAll('__EDITION__', edition);
+  source = source.replaceAll('__RANK__', burnRank);
+  source = source.replaceAll('__TOTAL__', totalBurns);
+  source = source.replaceAll('__PRIXETH__', ethPrice);
+  source = source.replaceAll('__PRIXTTC__', eurCentPrice / 100);
+  const vat = Math.floor(eurCentPrice * VAT_RATE) / 100;
+  const untaxedPrice = eurCentPrice / 100 - vat;
+  source = source.replaceAll('__TVA__', vat);
+  source = source.replaceAll('__PRIXHT__', untaxedPrice);
+  child.stdin.write(source);
+  child.stdin.end();
+  await new Promise((res, rej) => {
+    child.on('close', (code) => {
+      if (code !== 0) {
+        logger.error(`Problem running wkhtmltopdf (${code}) : ${child.stderr}`);
+        rej(new Error(`Error generating invoice ${destFile}`));
+      }
+      logger.debug('wkhtmltopdf completed');
+      res();
+    });
+  });
+}
+
 export default {
   UnsupportedFormatError,
   setCollectorImg,
@@ -371,4 +418,5 @@ export default {
   setAsset,
   getExclusiveContent,
   changeBurnDevice,
+  generateInvoice,
 };

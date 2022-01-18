@@ -6,7 +6,7 @@ async function getId(tableName) {
   const [rows] = await sql.query(
     `SELECT IFNULL(MAX(id), 0) + 1 id FROM ${tableName}`,
   );
-  // type is BIGINT which does not fint into a Number.
+  // type is BIGINT which does not fit into a Number.
   if (tableName === 'edition') {
     logger.debug('Returning new ID as String');
     return rows[0].id.toString();
@@ -14,4 +14,12 @@ async function getId(tableName) {
   return parseInt(rows[0].id, 10);
 }
 
-export default { getId };
+async function getInvoiceId() {
+  logger.debug('Building invoiceID');
+  const [rows] = await sql.query(
+    'SELECT IFNULL(MAX(invoice_id), 0) + 1 id FROM burn_purchase',
+  );
+  return parseInt(rows[0].id, 10);
+}
+
+export default { getId, getInvoiceId };
