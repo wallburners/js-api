@@ -16,5 +16,6 @@ module.exports = {
     'max-classes-per-file': 'off',
     'import/extensions': ['error', 'ignorePackages'],
     'no-plusplus': ['error', { allowForLoopAfterthoughts: true }],
+    'no-param-reassign': ['error', { props: false }],
   },
 };
