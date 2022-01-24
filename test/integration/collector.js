@@ -37,6 +37,7 @@ describe('Collector', () => {
         body.description,
         '<p>Geek repenti mais <em>pas totalement</em></p>\n',
       );
+      assert.strictEqual(body.rawdescription, undefined);
     });
     it('gets not-available language description  - collector 1', async () => {
       const res = await fetch(`${testConf.server}/collector/1`, {
@@ -84,6 +85,7 @@ describe('Collector', () => {
       assert.strictEqual(body.id, id);
       assert.strictEqual(body.email, `${account}@wallburners.art`);
       assert.strictEqual(body.language, 'fr');
+      assert.strictEqual(body.rawdescription, 'No bio!');
       await sql.query(
         'UPDATE collector SET language=? WHERE id=?',
         ['en', id],
@@ -103,7 +105,7 @@ describe('Collector', () => {
       const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
       const cntB = await rowCount('collector');
       const name = `I am ${account.address}`;
-      const description = 'I am new to this.';
+      const description = 'I am *new* to this.';
       const email = `${account.address}@wallburners.art`;
       res = await fetch(`${testConf.server}/collector`, {
         method: 'post',
@@ -119,7 +121,11 @@ describe('Collector', () => {
       const body = await res.json();
       assert.strictEqual(body.name, name);
       assert.strictEqual(body.email, email);
-      assert.strictEqual(body.description, `<p>${description}</p>\n`);
+      assert.strictEqual(
+        body.description,
+        '<p>I am <em>new</em> to this.</p>\n',
+      );
+      assert.strictEqual(body.rawdescription, `${description}`);
       const [link] = /http[^ "]*checkmail[^ "]*/.exec(mail.savedEmail());
       res = await fetch(link, { redirect: 'manual' });
       assert.strictEqual(res.status, 302);
