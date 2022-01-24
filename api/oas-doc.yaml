@@ -143,7 +143,7 @@ paths:
                 rawdescription:
                   type: string
                   description: A text about the collector (in markdown).
-              required: [name, email, rawdescription]
+              required: [email]
       security:
         - wbrAuth: [strong]
       responses:

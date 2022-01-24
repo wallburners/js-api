@@ -134,11 +134,12 @@ async function validationEmail(collInfo) {
 
 async function createCollector(createParam) {
   const newId = await idSvc.getId('collector');
+  const name = createParam.name ? createParam.name : createParam.ethAddr;
   const [res] = await sql.query(
     `INSERT INTO collector (id, eth_addr, name, description, email)
         VALUES (?, ${createParam.ethAddr}, ?, ?, ?)`,
     [
-      newId, createParam.name, JSON.stringify(createParam.description),
+      newId, name, JSON.stringify(createParam.description),
       createParam.email,
     ],
   );

@@ -136,6 +136,27 @@ describe('Collector', () => {
       assert.strictEqual(rows.length, 1);
       assert.strictEqual(rows[0].email_valid, 1);
     });
+
+    it('only email mandatory on creation', async () => {
+      let res = await fetch(`${testConf.server}/login`);
+      assert.strictEqual(res.status, 401);
+      const authenticateHdr = res.headers.get('www-authenticate');
+      const bearerStart = 'Bearer realm="wbr", challenge="';
+      const account = web3.eth.accounts.create();
+      const challenge = authenticateHdr.slice(bearerStart.length, -1);
+      const signed = account.sign(challenge);
+      const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
+      const email = `${account.address}@wallburners.art`;
+      res = await fetch(`${testConf.server}/collector`, {
+        method: 'post',
+        body: `{"email": "${email}"}`,
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+    });
   });
 
   describe('Update collector info', () => {
