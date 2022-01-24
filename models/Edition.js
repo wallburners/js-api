@@ -21,7 +21,7 @@ class Edition {
     }
     if (this.total === 1) {
       this.rareness = 'Unique';
-    } else if (this.total < 10) {
+    } else if (this.total < 16) {
       this.rareness = 'Ultra-rare';
     } else {
       this.rareness = 'Rare';

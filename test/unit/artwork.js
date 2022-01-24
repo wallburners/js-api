@@ -150,10 +150,10 @@ describe('Artwork', () => {
     row.total = 1;
     edition = new Edition(row);
     assert.strictEqual(edition.rareness, 'Unique');
-    row.total = 9;
+    row.total = 15;
     edition = new Edition(row);
     assert.strictEqual(edition.rareness, 'Ultra-rare');
-    row.total = 10;
+    row.total = 16;
     edition = new Edition(row);
     assert.strictEqual(edition.rareness, 'Rare');
   });
