@@ -160,7 +160,9 @@ async function updateCollector(id, param) {
   }
   if (param.description) {
     querySet.push(' description=?');
-    queryParam.push(param.description);
+    const oldDescription = (await getCollectorById(id)).description;
+    Object.assign(oldDescription, param.description);
+    queryParam.push(JSON.stringify(oldDescription));
   }
   if (param.email) {
     querySet.push(' email=?');
@@ -168,7 +170,7 @@ async function updateCollector(id, param) {
   }
   const query = `UPDATE collector SET ${querySet.join(',')} WHERE id=?`;
   queryParam.push(id);
-  logger.debug(query);
+  logger.debug(`Run ${query} with ${queryParam}`);
   const [res] = await sql.query(query, queryParam);
   sql.checkUpdateResult(
     res,

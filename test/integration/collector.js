@@ -152,6 +152,8 @@ describe('Collector', () => {
         body: JSON.stringify({
           email: 'admin@wallburners.art',
           name: 'Antoine Bonavita',
+          rawdescription: 'Updated description',
+          language: 'ru',
         }),
         headers: {
           Authorization: authHeader,
@@ -162,11 +164,14 @@ describe('Collector', () => {
       let body = await res.json();
       assert.strictEqual(body.email, 'admin@wallburners.art');
       assert.strictEqual(body.name, 'Antoine Bonavita');
+      assert.strictEqual(body.rawdescription, 'Updated description');
+      assert.strictEqual(body.language, original.language);
       res = await fetch(`${testConf.server}/collector/${id}`, {
         method: 'patch',
         body: JSON.stringify({
           email: original.email,
           name: original.name,
+          rawdescription: original.rawdescription,
         }),
         headers: {
           Authorization: authHeader,
