@@ -80,6 +80,10 @@ function collectorImg(collectorId) {
   return `${config.rootURL}/img/collector/${collectorId}.jpg`;
 }
 
+function invoice(transactionHash) {
+  return `${config.rootURL}/invoices/${transactionHash}.pdf`;
+}
+
 function resizeImgTask(stream, resizeSpec, noExtFileName) {
   const fileName = path.join(
     config.asset.folder,
@@ -409,6 +413,7 @@ export default {
   collectorImg,
   thumbnail,
   trailer,
+  invoice,
   setAsset,
   getExclusiveContent,
   changeBurnDevice,

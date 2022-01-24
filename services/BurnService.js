@@ -9,6 +9,7 @@ import Edition from '../models/Edition.js';
 import Burn from '../models/Burn.js';
 
 import sqlSnippet from './SQLSnippet.js';
+import assetSvc from './AssetService.js';
 
 class BurnInfo extends Artwork {
   constructor(burnRow) {
@@ -194,6 +195,11 @@ class MyBurn extends Burn {
     if (row.device_name) {
       this.devicename = row.device_name;
     }
+    if (row.eur_cent_price) {
+      this.invoiceurl = assetSvc.invoice(
+        `0x${row.transaction_hash.toString('hex')}`,
+      );
+    }
   }
 }
 
@@ -208,12 +214,19 @@ class MyBurnInfo extends ArtworkShort {
 }
 
 async function getMyBurns(collectorId) {
+  // As long as I am the owner, the last purchase is mine.
   const query = `SELECT artwork_id, artwork.name artwork_name,
         latitude, longitude, birth, edition_id, drop_date,
         nft_id, rank, wei_price, encryption_status,
         ( SELECT wei_price FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
           ORDER BY transaction_date DESC LIMIT 1) last_purchase_price,
+        ( SELECT transaction_hash FROM burn_purchase
+          WHERE burn_purchase.nft_id=burn.nft_id
+          ORDER BY transaction_date DESC LIMIT 1) transaction_hash,
+        ( SELECT eur_cent_price FROM burn_purchase
+          WHERE burn_purchase.nft_id=burn.nft_id
+          ORDER BY transaction_date DESC LIMIT 1) eur_cent_price,
         putonsale_date, device_name,
         ( ${sqlSnippet.artistsForArtwork} ) artists
       FROM artwork, burn, edition

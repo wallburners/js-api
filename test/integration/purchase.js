@@ -6,6 +6,8 @@ import web3 from '../../utils/web3.js';
 
 import config from '../../config.js';
 
+import buySvc from '../../services/BuyService.js';
+
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import login from '../helpers/login.js';
@@ -169,7 +171,11 @@ describe('Purchase a burn', () => {
       from: buyer,
       value: 2000000000000,
     });
-    await buyCall.send({ from: buyer, value: 2000000000000, gas: gasEstimate });
+    const tx = await buyCall.send({
+      from: buyer,
+      value: 2000000000000,
+      gas: gasEstimate,
+    });
     const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, buyer);
     // Wait to let data propagate through blockchain to DB.
@@ -207,6 +213,22 @@ describe('Purchase a burn', () => {
       'Tx registered >2s ago',
     );
     assert.strictEqual(rows[0].wei_price, '2000000000000');
+    //  Set ETH <-> EUR rate
+    const dbHash = rows[0].transaction_hash.toString('hex');
+    assert.strictEqual(dbHash, tx.transactionHash.slice(2));
+    await buySvc.setPurchaseEuroPrice(tx.transactionHash, 3197.99);
+    res = await fetch(`${testConfig.server}/myburns`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    let body = await res.json();
+    const [purchasedBurn] = body.works.filter(
+      (a) => a.editions[0].burns[0].id === tokenId,
+    );
+    assert.strictEqual(
+      purchasedBurn.editions[0].burns[0].invoiceurl,
+      `${config.rootURL}/invoices/${tx.transactionHash}.pdf`,
+    );
     //  Put it back on sale
     res = await fetch(`${testConfig.server}/burn/2/${newRank}/putonsale`, {
       method: 'put',
@@ -217,7 +239,7 @@ describe('Purchase a burn', () => {
       body: JSON.stringify({ price: '4000000000000' }),
     });
     assert.strictEqual(res.status, 200);
-    let body = await res.json();
+    body = await res.json();
     assert.strictEqual(body.price, '4000000000000');
     //  Stop sale
     res = await fetch(`${testConfig.server}/burn/2/${newRank}/stopsale`, {

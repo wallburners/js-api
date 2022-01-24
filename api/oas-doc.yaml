@@ -1841,6 +1841,9 @@ components:
                           showowner:
                             type: boolean
                             description: do others see you as owner ?
+                          invoiceurl:
+                            type: string
+                            description: only if invoice is available
                           status:
                             type: string
                             enum:
