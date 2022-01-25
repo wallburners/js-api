@@ -84,14 +84,16 @@ function invoice(transactionHash) {
   return `${config.rootURL}/invoices/${transactionHash}.pdf`;
 }
 
-function resizeImgTask(stream, resizeSpec, noExtFileName) {
+function resizeImgTask(stream, noExtFileName) {
   const fileName = path.join(
     config.asset.folder,
     'img/edition',
     `${noExtFileName}.jpg`,
   );
   logger.debug(`Resizing and converting to jpg ${fileName}`);
-  const resizer = sharp().resize(resizeSpec).jpeg();
+  const resizer = sharp().resize({ width: 500 })
+    .composite([{ input: 'resources/low-res-extract.png', gravity: 'south' }])
+    .jpeg();
   return new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => { resolve(); });
@@ -163,13 +165,11 @@ async function setAsset(
     }
     type = ASSET_TYPE.DEFAULT_IMG;
     //  Prepares cover edition pic
-    tasks.push(resizeImgTask(mainStream, { width: 475 }, editionId));
+    tasks.push(resizeImgTask(mainStream, editionId));
   } else if (IMG_FORMATS.includes(format)) {
     type = ASSET_TYPE.IMG;
     //  Prepares thumbnail
-    tasks.push(resizeImgTask(
-      mainStream, { width: 150 }, `${editionId}-${name}`,
-    ));
+    tasks.push(resizeImgTask(mainStream, `${editionId}-${name}`));
   } else if (VIDEO_FORMATS.includes(format)) {
     type = ASSET_TYPE.VIDEO;
     if (trailerFileStream === null) {
