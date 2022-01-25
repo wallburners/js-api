@@ -7,6 +7,7 @@ import Edition from '../models/Edition.js';
 import Burn from '../models/Burn.js';
 
 import sqlSnippet from './SQLSnippet.js';
+import idSvc from './IDService.js';
 
 class ArtworkInfo extends Artwork {
   constructor(artworkToBurnRows) {
@@ -32,6 +33,26 @@ class ArtworkInfo extends Artwork {
     }
     this.setPriceTags();
   }
+}
+
+async function createArtwork(createParam) {
+  const newId = await idSvc.getId('artwork');
+  logger.debug(`Creating artwork with id ${newId}`);
+  const [res] = await sql.query(
+    `INSERT INTO artwork
+        (id, name, description, latitude, longitude, birth, drop_date)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      newId, createParam.name, JSON.stringify(createParam.description),
+      createParam.latitude, createParam.longitude, createParam.birth,
+      createParam.dropdate,
+    ],
+  );
+  sql.checkInsertNoDupResult(
+    res,
+    `Artwork ${newId} : ${JSON.stringify(createParam)}`,
+  );
+  return newId;
 }
 
 async function getArtworkById(artworkId) {
@@ -126,6 +147,7 @@ async function getArtworkShortByArtist(artistId) {
 }
 
 export default {
+  createArtwork,
   getArtworkById,
   getArtworkShortByCollector,
   getArtworkShortByCurator,

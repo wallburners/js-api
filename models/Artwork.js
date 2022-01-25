@@ -15,7 +15,6 @@ function priceTag(minPriceBN, maxPriceBN) {
 class ArtworkCommon {
   constructor(row) {
     this.id = row.artwork_id;
-    this.img = assetSvc.artworkImg(row.artwork_id);
     this.name = row.artwork_name;
     this.lat = row.latitude / 10000000;
     this.long = row.longitude / 10000000;
@@ -51,6 +50,7 @@ class ArtworkCommon {
 class ArtworkShort extends ArtworkCommon {
   constructor(row) {
     super(row);
+    this.img = assetSvc.shortArtworkImg(row.artwork_id);
     if (row.collectors !== undefined) {
       if (row.collectors === null) {
         this.collectors = [];
@@ -87,6 +87,7 @@ class ArtworkShort extends ArtworkCommon {
 class Artwork extends ArtworkCommon {
   constructor(row) {
     super(row);
+    this.img = assetSvc.artworkImg(row.artwork_id);
     this.description = JSON.parse(row.artwork_description);
     if (row.stats !== undefined) {
       if (row.stats === null) {

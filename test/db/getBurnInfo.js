@@ -106,7 +106,7 @@ describe('getMyBurns', () => {
     const [burnBalloon] = myBurns.filter((work) => work.id === 1);
     assert.strictEqual(burnBalloon.id, 1);
     assert.match(burnBalloon.img, /^http.*/);
-    assert.match(burnBalloon.img, /^.*img\/artwork\/1.jpg/);
+    assert.match(burnBalloon.img, /^.*img\/artwork\/1-list.jpg/);
     assert.strictEqual(burnBalloon.name, 'Girl with Balloon');
     assert.strictEqual(burnBalloon.lat, 51.5086);
     assert.strictEqual(burnBalloon.long, 0.1169);

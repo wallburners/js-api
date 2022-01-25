@@ -28,7 +28,7 @@ async function uploadFile(
 }
 
 (async (argv) => {
-  if (argv.length < 7) {
+  if (argv.length < 6) {
     help();
     return;
   }

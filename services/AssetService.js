@@ -56,6 +56,10 @@ function artworkImg(artworkId) {
   return `${config.rootURL}/img/artwork/${artworkId}.jpg`;
 }
 
+function shortArtworkImg(artworkId) {
+  return `${config.rootURL}/img/artwork/${artworkId}-list.jpg`;
+}
+
 function editionImg(editionId) {
   return `${config.rootURL}/img/edition/${editionId}.jpg`;
 }
@@ -132,6 +136,35 @@ function trailerTask(stream, editionId, name, trailerFormat) {
     });
     stream.pipe(writeStream);
   });
+}
+
+async function setArtImg(artworkId, fileStream, width, name) {
+  const mainStream = await fileType.stream(fileStream);
+  const { ext: format } = mainStream.fileType;
+  if (!IMG_FORMATS.includes(format)) {
+    throw new UnsupportedFormatError('Only images for artwork.');
+  }
+  const fileName = path.join(
+    config.asset.folder, 'img', 'artwork', `${name}.jpg`,
+  );
+  logger.debug(`Resizing and converting to jpg ${fileName}`);
+  const resizer = sharp().resize({ width })
+    .composite([{ input: 'resources/low-res-extract.png', gravity: 'south' }])
+    .jpeg();
+  await new Promise((resolve) => {
+    const writeStream = fs.createWriteStream(fileName);
+    writeStream.on('finish', () => { resolve(); });
+    mainStream.pipe(resizer).pipe(writeStream);
+  });
+  logger.debug(`Added ${fileName} for artwork ${artworkId}`);
+}
+
+async function setShortArtworkImg(artworkId, fileStream) {
+  await setArtImg(artworkId, fileStream, 500, `${artworkId}-list`);
+}
+
+async function setArtworkImg(artworkId, fileStream) {
+  await setArtImg(artworkId, fileStream, 1000, `${artworkId}`);
 }
 
 async function setAsset(
@@ -406,6 +439,7 @@ export default {
   UnsupportedFormatError,
   setCollectorImg,
   ASSET_TYPE,
+  shortArtworkImg,
   artworkImg,
   editionImg,
   curatorImg,
@@ -415,6 +449,8 @@ export default {
   trailer,
   invoice,
   setAsset,
+  setArtworkImg,
+  setShortArtworkImg,
   getExclusiveContent,
   changeBurnDevice,
   generateInvoice,
