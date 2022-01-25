@@ -43,16 +43,15 @@ describe('Purchase a burn', () => {
     );
     assert.strictEqual(res.status, 200);
     const {
-      tokenId: burnId, owner, deadline, signature,
+      tokenId: burnId, deadline, signature, params,
     } = await res.json();
     assert.strictEqual(tokenId, burnId);
-    const buyCall = web3.WBR.methods.buyAtPrice(
-      tokenId,
-      2000000000000,
-      owner,
-      deadline,
-      signature,
-    );
+    assert.strictEqual(params[0], burnId);
+    assert.strictEqual(params[1], '2000000000000');
+    assert.strictEqual(params[2], seller);
+    assert.strictEqual(params[3], deadline);
+    assert.strictEqual(params[4], signature);
+    const buyCall = web3.WBR.methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
       value: 2000000000000,
@@ -157,16 +156,9 @@ describe('Purchase a burn', () => {
     );
     assert.strictEqual(res.status, 200);
 
-    const {
-      tokenId, owner, deadline, signature,
-    } = await res.json();
-    const buyCall = web3.WBR.methods.buyAtPrice(
-      tokenId,
-      2000000000000,
-      owner,
-      deadline,
-      signature,
-    );
+    const { params } = await res.json();
+    const tokenId = params[0];
+    const buyCall = web3.WBR.methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
       value: 2000000000000,

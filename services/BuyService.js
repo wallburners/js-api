@@ -82,13 +82,13 @@ async function purchaseToken(editionId, rank) {
     owner,
     deadline,
   );
-  return {
+  return [
     tokenId,
     price,
     owner,
     deadline,
     signature,
-  };
+  ];
 }
 
 async function recordPurchase(txHash, tokenId, sellerAddr, buyerAddr, price) {

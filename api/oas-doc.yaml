@@ -1161,6 +1161,9 @@ paths:
                   signature:
                     type: string
                     pattern: '^0x[A-Fa-f0-9]{130}$'
+                  params:
+                    type: array
+                    description: parameters to use in the call to buyAtPrice
         '400':
           $ref: '#/components/responses/InvalidParameter'
         '401':
