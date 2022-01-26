@@ -55,7 +55,7 @@ const dev = {
 };
 
 const int = {
-  rootURL: 'http://int.wallburners.art',
+  rootURL: 'https://int.wallburners.art',
   cors: true,
   db: {
     host: 'mysql',
