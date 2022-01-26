@@ -48,7 +48,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(params[1], '2000000000000');
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[2], seller);
-    assert.strictEqual(params[4], 0);
+    assert.strictEqual(params[4], '0');
     const buyCall = web3.WBR.methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
@@ -255,7 +255,7 @@ describe('Purchase a burn', () => {
   }).timeout(3000);
 
   it('Burn owned by someone, put on sale and purchase', async () => {
-    const [, , owner, buyer] = await web3.eth.getAccounts();
+    const [, , owner, buyer, anotherBuyer] = await web3.eth.getAccounts();
     const { authHeader: authHeaderOwner } = await login(owner);
     const { editionId, newRank } = await createBurnForAccount(owner);
     let res = await fetch(
@@ -276,8 +276,52 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeaderBuyer } },
     );
     assert.strictEqual(res.status, 200);
-    const [ , , , deadline, , , signature ] = (await res.json()).params;
+    const { params } = await res.json();
+    const [tokenId, , , deadline, cutAmount, , signature] = params;
     assert.match(signature, /0x[0-9a-fA-F]*/);
     assert.ok(deadline > (new Date()).getTime());
+    assert.strictEqual(cutAmount, '0');
+    const buyCall = web3.WBR.methods.buyAtPrice(...params);
+    const gasEstimate = await buyCall.estimateGas({
+      from: buyer,
+      value: 4000000000000,
+    });
+    await buyCall.send({
+      from: buyer,
+      value: 4000000000000,
+      gas: gasEstimate,
+    });
+    const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
+    assert.strictEqual(newOwner, buyer);
+    let rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT collector.eth_addr dbOwner, wei_price FROM burn, collector
+         WHERE burn.owner_id=collector.id AND nft_id=${tokenId}
+         AND wei_price IS NULL`,
+      );
+    }
+    // Put back on sale
+    res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${newRank}/putonsale`,
+      {
+        method: 'put',
+        headers: {
+          Authorization: authHeaderBuyer,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ price: '4000000000000' }),
+      },
+    );
+    assert.strictEqual(res.status, 200);
+    const { authHeader: authHeaderAnotherBuyer } = await login(anotherBuyer);
+    res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${newRank}/purchasetoken`,
+      { headers: { Authorization: authHeaderAnotherBuyer } },
+    );
+    assert.strictEqual(res.status, 200);
+    const [, , , , anotherCutAmount] = (await res.json()).params;
+    assert.strictEqual(anotherCutAmount, '200000000000');
   });
 });

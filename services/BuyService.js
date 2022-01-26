@@ -63,7 +63,9 @@ async function signPriceWithAccount(
 }
 
 async function purchaseToken(editionId, rank) {
-  const [rows] = await sql.query(`SELECT nft_id, wei_price
+  const [rows] = await sql.query(`SELECT nft_id, wei_price,
+      ( SELECT COUNT(*) FROM burn_purchase
+        WHERE burn_purchase.nft_id=burn.nft_id) previous_sales
       FROM burn WHERE edition_id=? AND rank = ?`, [editionId, rank]);
   if (rows.length === 0) {
     throw new NotFoundError(`No burn for ${editionId}/${rank}`);
@@ -83,12 +85,17 @@ async function purchaseToken(editionId, rank) {
     owner = await web3.WBR.methods.ownerOf(tokenId).call();
   }
   const deadline = Date.now() + 120 * 1000;
+  let royalty = '0';
+  if (rows[0].previous_sales > 0) {
+    // 5%
+    royalty = web3.utils.toBN(price).divn(20).toString();
+  }
   const signature = await signPriceWithAccount(
     tokenId,
     price,
     owner,
     deadline,
-    0,
+    royalty,
     config.eth.secondary_sale_account,
   );
   return [
@@ -96,7 +103,7 @@ async function purchaseToken(editionId, rank) {
     price,
     owner,
     deadline,
-    0,
+    royalty,
     config.eth.secondary_sale_account,
     signature,
   ];
