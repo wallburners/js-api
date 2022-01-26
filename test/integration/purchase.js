@@ -42,15 +42,13 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 200);
-    const {
-      tokenId: burnId, deadline, signature, params,
-    } = await res.json();
+    const { tokenId: burnId, price, params } = await res.json();
     assert.strictEqual(tokenId, burnId);
     assert.strictEqual(params[0], burnId);
     assert.strictEqual(params[1], '2000000000000');
+    assert.strictEqual(params[1], price);
     assert.strictEqual(params[2], seller);
-    assert.strictEqual(params[3], deadline);
-    assert.strictEqual(params[4], signature);
+    assert.strictEqual(params[4], 0);
     const buyCall = web3.WBR.methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
@@ -278,7 +276,7 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeaderBuyer } },
     );
     assert.strictEqual(res.status, 200);
-    const { deadline, signature } = await res.json();
+    const [ , , , deadline, , , signature ] = (await res.json()).params;
     assert.match(signature, /0x[0-9a-fA-F]*/);
     assert.ok(deadline > (new Date()).getTime());
   });

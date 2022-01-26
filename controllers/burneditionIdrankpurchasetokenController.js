@@ -12,9 +12,7 @@ async function purchaseToken(req, res) {
     try {
       const token = {};
       token.params = await buySvc.purchaseToken(edId, rank);
-      [token.tokenId, token.price, token.owner, token.deadline,
-        token.signature,
-      ] = token.params;
+      [token.tokenId, token.price] = token.params;
       res.send(token);
       return;
     } catch (err) {

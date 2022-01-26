@@ -13,8 +13,12 @@ import idSvc from './IDService.js';
 
 class NotForSaleError extends Error {}
 
-async function signPriceWithAccount(tokenId, price, owner, deadline) {
-  logger.debug(`SP(${tokenId},${price},${owner},${deadline}`);
+async function signPriceWithAccount(
+  tokenId, price, owner, deadline, cutAmount, cutAccount,
+) {
+  logger.debug(
+    `SP(${tokenId},${price},${owner},${deadline},${cutAmount},${cutAccount})`,
+  );
   const chainId = await web3.eth.getChainId();
   const hashedName = web3.utils.soliditySha3('Wallburners');
   const hashedVersion = web3.utils.soliditySha3({ t: 'string', v: '1' });
@@ -28,13 +32,15 @@ async function signPriceWithAccount(tokenId, price, owner, deadline) {
     { t: 'uint256', v: chainId },
     { t: 'bytes32', v: web3.utils.padLeft(config.eth.WB_address, 64) },
   );
-  typeHash = web3.utils.soliditySha3('SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)');
+  typeHash = web3.utils.soliditySha3('SP(uint256 tokenId,uint256 price,address owner,uint256 deadline,uint256 cutAmount,address cutAccount)');
   const structHash = web3.utils.soliditySha3(
     { t: 'bytes32', v: typeHash },
     { t: 'uint256', v: tokenId },
     { t: 'uint256', v: price },
     { t: 'bytes32', v: web3.utils.padLeft(owner, 64) },
     { t: 'uint256', v: deadline },
+    { t: 'uint256', v: cutAmount },
+    { t: 'bytes32', v: web3.utils.padLeft(cutAccount, 64) },
   );
   const hashTypedDataV4 = web3.utils.soliditySha3(
     { t: 'bytes', v: '0x1901' },
@@ -52,6 +58,7 @@ async function signPriceWithAccount(tokenId, price, owner, deadline) {
   } else if (v === '01') {
     openZeppelinSig = `${signature.slice(0, 128 + 2)}1c`;
   }
+  logger.debug(`SP <- ${openZeppelinSig}`);
   return openZeppelinSig;
 }
 
@@ -81,12 +88,16 @@ async function purchaseToken(editionId, rank) {
     price,
     owner,
     deadline,
+    0,
+    config.eth.secondary_sale_account,
   );
   return [
     tokenId,
     price,
     owner,
     deadline,
+    0,
+    config.eth.secondary_sale_account,
     signature,
   ];
 }

@@ -45,6 +45,7 @@ const dev = {
     provider: 'ws://localhost:9545',
     WB_address: WBAddress,
     burn_op_private_key_hex: '0x04dd9186899094df72e2fad034ef030bdb6380e953490686fd54ae03f97cb853',
+    secondary_sale_account: '0xfe3424C7150CED6800735641eaAd2C36DdcF148D',
   },
   asset: {
     // To get it from file: openssl asn1parse -in wb.priv.key -inform pem -dump
@@ -81,6 +82,7 @@ const int = {
     provider: 'wss://rinkeby.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
     WB_address: '0x104aEB2137c49ABD70fBed82F614DCF5AeFD6480',
     burn_op_private_key_hex: '0x04dd9186899094df72e2fad034ef030bdb6380e953490686fd54ae03f97cb853',
+    secondary_sale_account: '0xfe3424C7150CED6800735641eaAd2C36DdcF148D',
   },
   asset: {
     // To get it from file: openssl asn1parse -in wb.priv.key -inform pem -dump
@@ -125,6 +127,7 @@ const prod = {
     burn_op_private_key_hex: process.env.BURN_OP_PRIVATE_KEY
       ? process.env.BURN_OP_PRIVATE_KEY
       : 'use BURN_OP_PRIVATE_KEY',
+    secondary_sale_account: '0xfe3424C7150CED6800735641eaAd2C36DdcF148D',
   },
   asset: {
     private_key_hex: process.env.ASSET_PRIV_KEY_HEX
