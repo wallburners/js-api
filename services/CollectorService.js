@@ -159,7 +159,9 @@ async function createCollector(createParam) {
     `insert collector ${newId} - ${JSON.stringify(createParam)}`,
   );
   const newCollectorInfo = await getCollectorById(newId);
+  const avatarP = assetSvc.buildDefaultCollectorImg(newId, createParam.ethAddr);
   await validationEmail(newCollectorInfo);
+  await avatarP;
   return newCollectorInfo;
 }
 

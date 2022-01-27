@@ -37,6 +37,17 @@ const WB_PUB_KEY_HEX = crypto.createECDH(ELLIPTIC_CURVE).setPrivateKey(
   'hex',
 ).getPublicKey('hex');
 
+async function buildDefaultCollectorImg(collectorId, ethAddr) {
+  const logo = path.join('resources', 'avatar-logo.png');
+  const background = `#${ethAddr.slice(-6)}`;
+  logger.debug(`Default avatar for ${collectorId} : ${background}`);
+  const fileName = path.join(
+    config.asset.folder, 'img', 'collector', `${collectorId}.jpg`,
+  );
+  await sharp(logo).flatten({ background }).jpeg().toFile(fileName);
+  logger.debug('Avatar generated. \\o/');
+}
+
 async function setCollectorImg(collectorId, fileBuffer) {
   const input = sharp(fileBuffer);
   const { ext: format } = await fileType.fromBuffer(fileBuffer);
@@ -44,9 +55,7 @@ async function setCollectorImg(collectorId, fileBuffer) {
     throw new UnsupportedFormatError(`${format} not supported for collector.`);
   }
   const fileName = path.join(
-    config.asset.folder,
-    'img/collector',
-    `${collectorId}.jpg`,
+    config.asset.folder, 'img', 'collector', `${collectorId}.jpg`,
   );
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   await input.resize({ width: 450, height: 450 }).toFile(fileName);
@@ -438,6 +447,7 @@ async function generateInvoice(
 export default {
   UnsupportedFormatError,
   setCollectorImg,
+  buildDefaultCollectorImg,
   ASSET_TYPE,
   shortArtworkImg,
   artworkImg,
