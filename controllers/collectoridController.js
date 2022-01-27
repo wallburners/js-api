@@ -10,8 +10,10 @@ import assetSvc from '../services/AssetService.js';
 async function getCollectorById(req, res) {
   const collectorId = req.swagger.params.id.value;
   try {
-    const collectorInfo = await collectorSvc.getCollectorById(collectorId);
-    const selfView = req.authInfo && req.authInfo.id === collectorInfo.id;
+    const selfView = req.authInfo && req.authInfo.id === collectorId;
+    const collectorInfo = await collectorSvc.getCollectorById(
+      collectorId, selfView,
+    );
     present(collectorInfo, req, selfView);
     if (!selfView) {
       delete collectorInfo.email;

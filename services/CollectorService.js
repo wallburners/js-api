@@ -27,6 +27,7 @@ class CollectorInfo {
     this.emailvalid = (oneRow.email_valid === 1);
     this.description = JSON.parse(oneRow.description);
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
+    this.workscount = oneRow.works_count;
     if (oneRow.tags === null) {
       this.tags = [];
     } else {
@@ -38,9 +39,19 @@ class CollectorInfo {
 const SELECT_FIELDS = `SELECT id, eth_addr, name, description, email,
                               email_valid, language, social_json,
                               ( ${sqlSnippet.tagsForCollector} ) tags`;
-async function getCollectorById(collectorId) {
+async function getCollectorById(collectorId, selfView = false) {
+  const worksCountSQL = selfView
+    ? `( SELECT COUNT(DISTINCT artwork_id)
+         FROM burn, edition
+         WHERE burn.owner_id=collector.id
+         AND burn.edition_id=edition.id ) works_count`
+    : `( SELECT COUNT(DISTINCT artwork_id)
+         FROM burn, edition
+         WHERE burn.owner_id=collector.id
+         AND show_owner = 1
+         AND burn.edition_id=edition.id ) works_count`;
   const [rows] = await sql.query(
-    `${SELECT_FIELDS} FROM collector WHERE id = ?`,
+    `${SELECT_FIELDS}, ${worksCountSQL} FROM collector WHERE id = ?`,
     [collectorId],
   );
   if (rows.length === 0) {

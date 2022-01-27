@@ -25,5 +25,6 @@ describe('getCollectorInfo', () => {
     assert.ok(collector.tags.includes('geek'), 'missing tag geek');
     assert.ok(collector.tags.includes('founder'), 'missing tag founder');
     assert.match(collector.img, /^http.*\/img\/collector\/1.jpg/);
+    assert.strictEqual(collector.workscount, 2);
   });
 });

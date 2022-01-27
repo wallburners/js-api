@@ -106,6 +106,12 @@ describe('Invisible owner of burn', () => {
       ownerInList(ownerId, workArray.works[0].collectors),
       'Must find collector in list from collector works.',
     );
+    res = await fetch(`${testConf.server}/collector/${ownerId}`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    let collectorInfo = await res.json();
+    assert.strictEqual(collectorInfo.workscount, 1);
     res = await fetch(`${testConf.server}/myburns`, {
       headers: { Authorization: authHeader },
     });
@@ -179,6 +185,10 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
     assert.strictEqual(workArray.works.length, 0);
+    res = await fetch(`${testConf.server}/collector/${ownerId}`);
+    assert.strictEqual(res.status, 200);
+    collectorInfo = await res.json();
+    assert.strictEqual(collectorInfo.workscount, 0);
     res = await fetch(`${testConf.server}/curator/2/works`);
     assert.strictEqual(res.status, 200);
     workArray = await res.json();
