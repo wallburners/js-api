@@ -43,7 +43,7 @@ describe('Edition tests', async () => {
     assert.strictEqual(artwork.artists.length, 1);
     assert.strictEqual(artwork.artists[0].name, 'Banksy');
     assert.strictEqual(artwork.artists[0].tags.length, 2);
-    assert.strictEqual(artwork.artists[0].worksCount, 1);
+    assert.strictEqual(artwork.artists[0].workscount, 1);
     assert.ok(artwork.artists[0].tags.includes('england'));
     assert.ok(artwork.artists[0].tags.includes('anonymous'));
     assert.strictEqual(artwork.tags.length, 2);

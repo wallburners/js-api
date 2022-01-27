@@ -11,7 +11,7 @@ class ArtistInfo {
     this.name = oneRow.name;
     this.description = JSON.parse(oneRow.description);
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
-    this.worksCount = oneRow.worksCount;
+    this.workscount = parseInt(oneRow.works_count, 10);
     if (oneRow.tags === null) {
       this.tags = [];
     } else {
@@ -24,7 +24,7 @@ async function getArtistById(artistId) {
   const query = `SELECT id, name, description, social_json,
                         ( ${sqlSnippet.tagsForArtist} ) tags,
                         ( SELECT COUNT(*) FROM creator
-                          WHERE creator.artist_id = artist.id ) worksCount
+                          WHERE creator.artist_id = artist.id ) works_count
                  FROM artist
                  WHERE id = ?`;
   logger.debug(`Getting artist ${artistId} with ${query}`);

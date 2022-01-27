@@ -27,7 +27,7 @@ class CollectorInfo {
     this.emailvalid = (oneRow.email_valid === 1);
     this.description = JSON.parse(oneRow.description);
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
-    this.workscount = oneRow.works_count;
+    this.workscount = parseInt(oneRow.works_count, 10);
     if (oneRow.tags === null) {
       this.tags = [];
     } else {

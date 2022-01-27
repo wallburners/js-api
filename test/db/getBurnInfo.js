@@ -29,7 +29,7 @@ describe('getBurnInfo', () => {
     assert.strictEqual(burnBalloon.artists.length, 1);
     assert.strictEqual(burnBalloon.artists[0].name, 'Banksy');
     assert.strictEqual(burnBalloon.artists[0].tags.length, 2);
-    assert.strictEqual(burnBalloon.artists[0].worksCount, 1);
+    assert.strictEqual(burnBalloon.artists[0].workscount, 1);
     assert.ok(burnBalloon.artists[0].tags.includes('england'));
     assert.ok(burnBalloon.artists[0].tags.includes('anonymous'));
     assert.strictEqual(burnBalloon.tags.length, 2);
@@ -119,7 +119,7 @@ describe('getMyBurns', () => {
     assert.strictEqual(burnBalloon.artists.length, 1);
     assert.strictEqual(burnBalloon.artists[0].name, 'Banksy');
     assert.strictEqual(burnBalloon.artists[0].tags.length, 2);
-    assert.strictEqual(burnBalloon.artists[0].worksCount, 1);
+    assert.strictEqual(burnBalloon.artists[0].workscount, 1);
     assert.ok(burnBalloon.artists[0].tags.includes('england'));
     assert.ok(burnBalloon.artists[0].tags.includes('anonymous'));
     assert.strictEqual(burnBalloon.tags, undefined);

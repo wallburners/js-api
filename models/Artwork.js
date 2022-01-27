@@ -28,7 +28,8 @@ class ArtworkCommon {
     this.artists = JSON.parse(row.artists);
     this.artists.forEach((artist) => {
       // eslint-disable-next-line no-param-reassign
-      artist.worksCount = parseInt(artist.worksCount, 10);
+      artist.workscount = parseInt(artist.works_count, 10);
+      delete artist.works_count;
     });
     if (row.curators !== undefined) {
       if (row.curators === null) {

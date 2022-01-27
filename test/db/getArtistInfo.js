@@ -17,6 +17,6 @@ describe('getArtistInfo', () => {
     assert.ok(artist.tags.includes('anonymous'), 'missing tag anonymous');
     assert.ok(artist.tags.includes('england'), 'missing tag england');
     assert.match(artist.img, /^http.*\/img\/artist\/1.jpg/);
-    assert.strictEqual(artist.worksCount, 1);
+    assert.strictEqual(artist.workscount, 1);
   });
 });

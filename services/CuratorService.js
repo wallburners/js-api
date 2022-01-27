@@ -11,7 +11,7 @@ class CuratorInfo {
     this.name = oneRow.name;
     this.description = JSON.parse(oneRow.description);
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
-    this.worksCount = oneRow.worksCount;
+    this.workscount = parseInt(oneRow.works_count, 10);
     if (oneRow.tags === null) {
       this.tags = [];
     } else {
@@ -24,7 +24,7 @@ async function getCuratorById(curatorId) {
   const query = `SELECT id, name, description, social_json,
                         ( ${sqlSnippet.tagsForCurator} ) tags,
                         ( SELECT COUNT(*) FROM artwork
-                          WHERE artwork.curator_id = curator.id ) worksCount
+                          WHERE artwork.curator_id = curator.id ) works_count
                  FROM curator
                  WHERE id = ?`;
   logger.debug(`Getting curator ${curatorId} with ${query}`);

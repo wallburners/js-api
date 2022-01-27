@@ -28,7 +28,7 @@ function entityWithTag(mainTable, optionalField = '') {
 
 const artistsSelect = entityWithTag(
   'artist',
-  '"worksCount", (SELECT COUNT(*) FROM creator c WHERE c.artist_id=artist.id),',
+  '"works_count", (SELECT COUNT(*) FROM creator c WHERE c.artist_id=artist.id),',
 );
 const artistsForArtwork = ` ${artistsSelect}, creator
       WHERE creator.artist_id = artist.id

@@ -15,6 +15,6 @@ describe('getCuratorInfo', () => {
     assert.deepStrictEqual(curator.social, {});
     assert.strictEqual(curator.tags.length, 0);
     assert.match(curator.img, /^http.*\/img\/curator\/1.jpg/);
-    assert.strictEqual(curator.worksCount, 1);
+    assert.strictEqual(curator.workscount, 1);
   });
 });
