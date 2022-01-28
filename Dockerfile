@@ -14,6 +14,7 @@ COPY services/ /app/services/
 COPY utils/ /app/utils/
 COPY scripts/ /app/scripts/
 COPY models/ /app/models/
+COPY resources/ /app/resources/
 COPY sample-assets/ /app/sample-assets/
 RUN find /app/ -type f -exec chmod a-x {} \; 
 RUN apk add git
