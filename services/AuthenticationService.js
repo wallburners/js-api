@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import path from 'path';
+import { readFile } from 'fs/promises';
 
 import config from '../config.js';
 import logger from '../utils/logger.js';
@@ -12,6 +14,11 @@ const ALGORITHM = 'aes-256-ctr';
 const AUTH_SECRET = Buffer.from(config.auth.secret_b64, 'base64');
 const WEAK_DELAY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const STRONG_DELAY_MS = 20 * 60 * 1000; // 20 Minutes
+
+const CONNECT_MSG = JSON.parse(await readFile(
+  path.join('resources', 'connect.msg.json'),
+  'utf8',
+));
 
 /**
  * Authorization header is Invalid
@@ -33,7 +40,17 @@ async function getAuthentication(authHeader, lang) {
   if (!(authHeader && authHeader.startsWith('Bearer '))) {
     throw new InvalidHeaderError();
   }
-  const [realm, b64iv, b64encrypted, sign] = authHeader.substr(7).split('.');
+  const realm = authHeader.slice(7, 10);
+  const startSignature = authHeader.lastIndexOf('.');
+  const sign = authHeader.slice(startSignature + 1);
+  const startB64encrypted = authHeader.lastIndexOf('.', startSignature - 1);
+  const b64encrypted = authHeader.slice(startB64encrypted + 1, startSignature);
+  const startB64iv = authHeader.lastIndexOf(' ', startB64encrypted);
+  const b64iv = authHeader.slice(startB64iv + 1, startB64encrypted);
+  const challenge = authHeader.slice(11, startSignature);
+  logger.debug(
+    `Parsed auth hdr: ${realm}/${b64iv}/${b64encrypted}/${challenge}/${sign}`,
+  );
   if (realm !== 'wbr') {
     throw new InvalidHeaderError();
   }
@@ -57,7 +74,6 @@ async function getAuthentication(authHeader, lang) {
   } else {
     throw new ExpiredHeaderError();
   }
-  const challenge = `${b64iv}.${b64encrypted}`;
   const signingAccount = web3.eth.accounts.recover(challenge, sign);
   logger.debug(`authentication challenge signed by: ${signingAccount}`);
   try {
@@ -80,14 +96,16 @@ async function getAuthentication(authHeader, lang) {
  * @returns {string} base64 encoded string of the form iv.challenge to send
  *           as challenge.
  */
-function createChallenge() {
+function createChallenge(ln) {
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv(ALGORITHM, AUTH_SECRET, iv);
   const message = Date.now().toString();
   const encrypted = Buffer.concat(
     [cipher.update(message, 'utf8'), cipher.final()],
   );
-  const res = `${iv.toString('base64')}.${encrypted.toString('base64')}`;
+  const unique = `${iv.toString('base64')}.${encrypted.toString('base64')}`;
+  const pleaseConnect = ln.best(CONNECT_MSG);
+  const res = `${pleaseConnect} ${unique}`;
   logger.debug(`created challenge: ${res}`);
   return res;
 }

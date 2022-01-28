@@ -5,12 +5,10 @@ import authSvc from '../services/AuthenticationService.js';
 
 async function wbrAuth(req, secDef, token, next) {
   let authInfo;
+  const ln = new LN(req);
   try {
     const authorizationHdr = req.headers.authorization;
-    authInfo = await authSvc.getAuthentication(
-      authorizationHdr,
-      new LN(req).best(),
-    );
+    authInfo = await authSvc.getAuthentication(authorizationHdr, ln.best());
   } catch (err) {
     if (secDef.rolesArr.includes('public')) {
       logger.debug('not authentified but public role');
@@ -20,7 +18,7 @@ async function wbrAuth(req, secDef, token, next) {
     logger.info(`not authentified ${err.constructor.name}`);
     if (err instanceof authSvc.InvalidHeaderError
         || err instanceof authSvc.ExpiredHeaderError) {
-      const challenge = authSvc.createChallenge();
+      const challenge = authSvc.createChallenge(ln);
       req.res.setHeader(
         'WWW-Authenticate',
         `Bearer realm="wbr", challenge="${challenge}"`,
@@ -34,10 +32,10 @@ async function wbrAuth(req, secDef, token, next) {
   const strongOnly = secDef.rolesArr.length === 1
     && secDef.rolesArr[0] === 'strong';
   if (strongOnly && authInfo.level === 'weak') {
-    const challenge = authSvc.createChallenge();
+    const challenge = authSvc.createChallenge(ln);
     req.res.setHeader(
       'WWW-Authenticate',
-      `Bearer realm="wbr", challenge="${challenge}"`,
+      `Bearer realm="wbr", challenge="$${challenge}"`,
     );
     next(req.res.status(401).send([{
       error: 'strong authentication required',
