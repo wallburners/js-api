@@ -1,18 +1,38 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
 
+import web3 from '../../utils/web3.js';
+
+import createBurnForAccount from '../helpers/createBurnForAccount.js';
+
+import config from '../../config.js';
+
 import testConf from '../config.js';
 
 describe('ERC721Meta', () => {
   it('gets info for Banksy burn', async () => {
-    const response = await fetch(
-      `${testConf.server}/erc721meta/4294967297`,
-    );
+    const [, , owner] = await web3.eth.getAccounts();
+    const { tokenId } = await createBurnForAccount(owner);
+    const uri = await web3.WBR.methods.tokenURI(tokenId).call();
+    // FIrst part is a rewrite.
+    const end = uri.replace(/^.*meta/, '');
+    const response = await fetch(`${testConf.server}/erc721meta${end}`);
     assert.strictEqual(response.status, 200);
     const body = await response.json();
-    assert.strictEqual(body.name, 'Girl with Balloon by Banksy - 1/1');
-    assert.match(body.description, /<strong>Banksy<\/strong>/);
-    assert.match(body.external_url, /http.*burn\/0x00*100000001/);
-    assert.match(body.image, /http.*edition\/1.jpg$/);
+    assert.match(body.name, /LadyK on wall by Lady K. - /);
+    assert.match(body.description, /<strong>Fede<\/strong>/);
+    assert.match(body.external_url, /http.*burn\/0x00.*/);
+    assert.match(body.image, /http.*edition\/2.jpg$/);
+  });
+
+  it('gets contract metadata', async () => {
+    const uri = await web3.WBR.methods.contractURI().call();
+    assert.match(uri, /^http.*wallburners.art\/metacontract/);
+    const response = await fetch(`${testConf.server}/metacontract`);
+    assert.strictEqual(response.status, 200);
+    const body = await response.json();
+    assert.match(body.external_link, /https.*wallburners.art/);
+    assert.strictEqual(body.seller_fee_basis_points, 250);
+    assert.strictEqual(body.fee_recipient, config.eth.secondary_sale_account);
   });
 });

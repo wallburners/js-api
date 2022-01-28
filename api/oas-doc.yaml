@@ -1046,6 +1046,35 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/metacontract':
+    get:
+      summary: |
+        Gives information about a contract for opensea integration of
+        secondary sales. For more details, see this page
+        https://docs.opensea.io/docs/contract-level-metadata
+      operationId: getContractMetadata
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  description:
+                    type: string
+                  image:
+                    type: string
+                  external_link:
+                    type: string
+                  seller_fee_basis_points:
+                    type: integer
+                    minimum: 0
+                  fee_recipient:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{40}$'
   '/erc721meta/{id}':
     get:
       summary: |
@@ -1056,7 +1085,7 @@ paths:
           name: id
           schema:
             type: string
-            pattern: '^\d{1,78}$'
+            pattern: '^0x[A-Fa-f0-9]{10,}$'
           required: true
       responses:
         '200':

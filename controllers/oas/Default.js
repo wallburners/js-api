@@ -40,6 +40,12 @@ async function getERC721Meta(req, res, next) {
 }
 module.exports.getERC721Meta = getERC721Meta;
 
+async function getContractMetadata(req, res, next) {
+  const esm = await import('../metacontractController.js');
+  esm.default(req, res, next);
+}
+module.exports.getContractMetadata = getContractMetadata;
+
 async function getMyBurns(req, res, next) {
   const esm = await import('../myburnsController.js');
   esm.default(req, res, next);
