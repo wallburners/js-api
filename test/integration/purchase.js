@@ -120,6 +120,48 @@ describe('Purchase a burn', () => {
     assert.strictEqual(body[0].message, `Burn 2/${newRank} is not for sale.`);
   });
 
+  it('buy a burn before and after its drop date', async () => {
+    const buyer = (await web3.eth.getAccounts())[1];
+    const { authHeader } = await login(buyer);
+    const [rows] = await sql.query(
+      'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
+    );
+    assert.strictEqual(rows.length, 1);
+    const newRank = rows[0].rank;
+    let [res] = await sql.query(
+      'INSERT INTO burn (edition_id, rank, wei_price) VALUES (2, ?, 2000000)',
+      [newRank],
+    );
+    assert.strictEqual(res.affectedRows, 1);
+    // Fail before drop date
+    [res] = await sql.query(
+      'UPDATE artwork SET drop_date = NOW() + INTERVAL 20 SECOND WHERE id=2',
+    );
+    assert.strictEqual(res.changedRows, 1);
+    res = await fetch(
+      `${testConfig.server}/burn/2/${newRank}/purchasetoken`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 409);
+    const body = await res.json();
+    assert.strictEqual(body[0].message, `Burn 2/${newRank} is not for sale.`);
+    // Succeeds after drop date
+    [res] = await sql.query(
+      'UPDATE artwork SET drop_date = NOW() - INTERVAL 20 SECOND WHERE id=2',
+    );
+    assert.strictEqual(res.changedRows, 1);
+    res = await fetch(
+      `${testConfig.server}/burn/2/${newRank}/purchasetoken`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    // Restore test data
+    [res] = await sql.query(
+      'UPDATE artwork SET drop_date = NULL WHERE id=2',
+    );
+    assert.strictEqual(res.affectedRows, 1);
+  });
+
   it('buy a non-existing burn', async () => {
     const buyer = (await web3.eth.getAccounts())[1];
     const { authHeader } = await login(buyer);

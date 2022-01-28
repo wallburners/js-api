@@ -63,24 +63,27 @@ async function signPriceWithAccount(
 }
 
 async function purchaseToken(editionId, rank) {
-  const [rows] = await sql.query(`SELECT nft_id, wei_price,
+  const [rows] = await sql.query(`SELECT nft_id, wei_price, drop_date,
       ( SELECT COUNT(*) FROM burn_purchase
         WHERE burn_purchase.nft_id=burn.nft_id) previous_sales
-      FROM burn WHERE edition_id=? AND rank = ?`, [editionId, rank]);
+      FROM burn, edition, artwork
+      WHERE edition_id=? AND rank = ?
+      AND edition.id=burn.edition_id
+      AND artwork.id=edition.artwork_id`, [editionId, rank]);
   if (rows.length === 0) {
     throw new NotFoundError(`No burn for ${editionId}/${rank}`);
   }
   const price = rows[0].wei_price;
-  if (price === null) {
+  const dropDate = rows[0].drop_date;
+  if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
     throw new NotForSaleError(`Burn ${editionId}/${rank} is not for sale.`);
   }
   const tokenId = Burn.toBurnId(editionId, rank);
   let owner;
   if (rows[0].nft_id === null) {
     logger.info(`Selling non-minted burn : ${editionId}/${rank}`);
-    owner = web3.eth.accounts.privateKeyToAccount(
-      config.eth.burn_op_private_key_hex,
-    ).address;
+    // Anything but a valid address will fail here, so use the contract one.
+    owner = config.eth.WB_address;
   } else {
     owner = await web3.WBR.methods.ownerOf(tokenId).call();
   }
