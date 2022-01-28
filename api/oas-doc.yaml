@@ -1260,7 +1260,6 @@ paths:
                     properties:
                       hostnonce:
                         type: string
-                        pattern: '^0x[A-Fa-f0-9]+$'
                         description: >
                           This nonce has to be signed by the wallet and
                           transmitted to the app for it to be authorized to host
@@ -1337,7 +1336,6 @@ paths:
                   pattern: '0x[A-Fa-f0-9]{130}$'
                 signednonce:
                   type: string
-                  pattern: '0x[A-Fa-f0-9]+$'
                 devicename:
                   type: string
                   description: Name of the device. Server truncates to 254 chars
@@ -1353,6 +1351,12 @@ paths:
         '403':
           $ref: '#/components/responses/NotAuthorized'
           description: Transfer nonce not signed by owner
+        '409':
+          description: Problem with the nonce.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/burncontent/{id}/{devicePubKey}':

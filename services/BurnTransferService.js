@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import path from 'path';
+import { readFile } from 'fs/promises';
 
 import config from '../config.js';
 
@@ -14,6 +16,11 @@ import burnSvc from './BurnService.js';
 const nonceAlgorithm = 'aes-256-ctr';
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
 const EXPIRE_HOST_DELAY_MS = 60 * 24 * 3600 * 1000;
+
+const TRANSFER_MSG = JSON.parse(await readFile(
+  path.join('resources', 'transfer.msg.json'),
+  'utf8',
+));
 
 /**
  * Transfer was generated more than EXPIRE_HOST_DELAY_MS
@@ -44,7 +51,7 @@ async function transferStatus(burnId) {
   return encStatus === null ? 'accessible' : 'encryption-in-progress';
 }
 
-async function initTransfer(burnId, userId) {
+async function initTransfer(burnId, userId, ln) {
   const ownerId = await burnSvc.getOwner(burnId);
   logger.debug(`Does ${userId} own ${burnId} ? ${ownerId} does.`);
   if (ownerId !== userId) {
@@ -57,7 +64,7 @@ async function initTransfer(burnId, userId) {
   const encrypted = Buffer.concat(
     [iv, cipher.update(message), cipher.final()],
   );
-  const hostnonce = `0x${encrypted.toString('hex')}`;
+  const hostnonce = `${ln.best(TRANSFER_MSG)} ${encrypted.toString('base64')}`;
   logger.debug(`encrypted: ${hostnonce}`);
   return { hostnonce };
 }
@@ -79,10 +86,14 @@ async function unhost(burnId, userId) {
 
 async function host(burnId, signednonce, publicKey, deviceName) {
   logger.debug(`signednonce: ${signednonce}`);
-  const [hostnonce, signature] = signednonce.split('-');
-  logger.debug(`nonce: ${hostnonce}`);
-  const iv = Buffer.from(hostnonce.substr(2, 32), 'hex');
-  const content = Buffer.from(hostnonce.substr(34), 'hex');
+  const startSignature = signednonce.lastIndexOf('-');
+  const hostnonce = signednonce.slice(0, startSignature);
+  const signature = signednonce.slice(startSignature + 1);
+  logger.debug(`nonce | signature: ${hostnonce} | ${signature}`);
+  const startB64 = hostnonce.lastIndexOf(' ');
+  const encrypted = Buffer.from(hostnonce.slice(startB64 + 1), 'base64');
+  const iv = encrypted.slice(0, 16);
+  const content = encrypted.slice(16);
   let genTime;
   let xferBurnId;
   try {
@@ -94,7 +105,7 @@ async function host(burnId, signednonce, publicKey, deviceName) {
     ]).toString('utf8');
     [genTime, xferBurnId] = decrypted.split('-');
   } catch (err) {
-    logger.error(err);
+    logger.error(err.stack);
     throw new WrongNonceError(err.message);
   }
   if (Date.now() - genTime > EXPIRE_HOST_DELAY_MS) {
@@ -109,7 +120,7 @@ async function host(burnId, signednonce, publicKey, deviceName) {
   try {
     nonceAccount = web3.eth.accounts.recover(hostnonce, signature);
   } catch (err) {
-    logger.error(err);
+    logger.error(err.stack);
     throw new WrongNonceError(err.message);
   }
   logger.debug(`account from nonce : ${nonceAccount}`);

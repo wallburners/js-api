@@ -27,7 +27,6 @@ describe('Burn host', () => {
     );
     assert.strictEqual(res.status, 200);
     const body = await res.json();
-    assert.ok(body.hostnonce.startsWith('0x'));
     nonce = body.hostnonce;
     signedNonce = await web3.eth.sign(nonce, owner);
   });

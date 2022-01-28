@@ -1,6 +1,7 @@
 import logger from '../utils/logger.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
+import LN from '../utils/LanguageNegotiator.js';
 
 import transferSvc from '../services/BurnTransferService.js';
 
@@ -28,8 +29,7 @@ async function initTransfer(req, res) {
       return;
     }
     const nonce = await transferSvc.initTransfer(
-      req.swagger.params.id.value,
-      userId,
+      req.swagger.params.id.value, userId, new LN(req),
     );
     res.send(nonce);
   } catch (err) {
