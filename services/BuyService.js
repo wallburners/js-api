@@ -14,10 +14,10 @@ import idSvc from './IDService.js';
 class NotForSaleError extends Error {}
 
 async function signPriceWithAccount(
-  tokenId, price, owner, deadline, cutAmount, cutAccount,
+  tokenId, price, owner, buyer, deadline, cutAmount, cutAccount,
 ) {
   logger.debug(
-    `SP(${tokenId},${price},${owner},${deadline},${cutAmount},${cutAccount})`,
+    `SP(${tokenId},${price},${owner},${buyer},${deadline},${cutAmount},${cutAccount})`,
   );
   const chainId = await web3.eth.getChainId();
   const hashedName = web3.utils.soliditySha3('Wallburners');
@@ -32,12 +32,13 @@ async function signPriceWithAccount(
     { t: 'uint256', v: chainId },
     { t: 'bytes32', v: web3.utils.padLeft(config.eth.WB_address, 64) },
   );
-  typeHash = web3.utils.soliditySha3('SP(uint256 tokenId,uint256 price,address owner,uint256 deadline,uint256 cutAmount,address cutAccount)');
+  typeHash = web3.utils.soliditySha3('SP(uint256 tokenId,uint256 price,address owner,address buyer,uint256 deadline,uint256 cutAmount,address cutAccount)');
   const structHash = web3.utils.soliditySha3(
     { t: 'bytes32', v: typeHash },
     { t: 'uint256', v: tokenId },
     { t: 'uint256', v: price },
     { t: 'bytes32', v: web3.utils.padLeft(owner, 64) },
+    { t: 'bytes32', v: web3.utils.padLeft(buyer, 64) },
     { t: 'uint256', v: deadline },
     { t: 'uint256', v: cutAmount },
     { t: 'bytes32', v: web3.utils.padLeft(cutAccount, 64) },
@@ -62,7 +63,7 @@ async function signPriceWithAccount(
   return openZeppelinSig;
 }
 
-async function purchaseToken(editionId, rank) {
+async function purchaseToken(editionId, rank, buyer) {
   const [rows] = await sql.query(`SELECT nft_id, wei_price, drop_date,
       ( SELECT COUNT(*) FROM burn_purchase
         WHERE burn_purchase.nft_id=burn.nft_id) previous_sales
@@ -97,6 +98,7 @@ async function purchaseToken(editionId, rank) {
     tokenId,
     price,
     owner,
+    buyer,
     deadline,
     royalty,
     config.eth.secondary_sale_account,

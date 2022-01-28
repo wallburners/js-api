@@ -11,7 +11,9 @@ async function purchaseToken(req, res) {
     const rank = parseInt(req.swagger.params.rank.value, 10);
     try {
       const token = {};
-      token.params = await buySvc.purchaseToken(edId, rank);
+      token.params = await buySvc.purchaseToken(
+        edId, rank, req.authInfo.address,
+      );
       [token.tokenId, token.price] = token.params;
       res.send(token);
       return;
