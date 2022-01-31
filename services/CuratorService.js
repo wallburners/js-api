@@ -1,7 +1,10 @@
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
+
+import idSvc from './IDService.js';
 import assetSvc from './AssetService.js';
+import socialJsonSvc from './SocialJsonService.js';
 import sqlSnippet from './SQLSnippet.js';
 
 class CuratorInfo {
@@ -38,4 +41,33 @@ async function getCuratorById(curatorId) {
   return new CuratorInfo(rows[0]);
 }
 
-export default { getCuratorById };
+async function createCurator(createParam) {
+  const newId = await idSvc.getId('curator');
+  const [res] = await sql.query(
+    `INSERT INTO curator (id, name, description)
+        VALUES (?, ?, ?)`,
+    [
+      newId, createParam.name, JSON.stringify(createParam.description),
+    ],
+  );
+  sql.checkInsertNoDupResult(
+    res,
+    `insert curator ${newId} - ${JSON.stringify(createParam)}`,
+  );
+  const newCuratorInfo = await getCuratorById(newId);
+  return newCuratorInfo;
+}
+
+async function setSocialMedia(curatorId, media, profile) {
+  await socialJsonSvc.setCuratorSocial(curatorId, media, profile);
+  return getCuratorById(curatorId);
+}
+
+async function removeSocialMedia(curatorId, media) {
+  await socialJsonSvc.removeCuratorSocial(curatorId, media);
+  return getCuratorById(curatorId);
+}
+
+export default {
+  getCuratorById, createCurator, setSocialMedia, removeSocialMedia,
+};

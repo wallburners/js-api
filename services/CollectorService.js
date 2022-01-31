@@ -10,6 +10,7 @@ import config from '../config.js';
 
 import assetSvc from './AssetService.js';
 import idSvc from './IDService.js';
+import socialJsonSvc from './SocialJsonService.js';
 import sqlSnippet from './SQLSnippet.js';
 
 const ALGORITHM = 'aes-256-ctr';
@@ -205,42 +206,14 @@ async function setLanguage(id, language) {
   );
 }
 
-async function updateSocialJson(collectorId, media, profile) {
-  const [rows] = await sql.query(
-    'SELECT social_json FROM collector WHERE id=?',
-    [collectorId],
-  );
-  if (rows.length === 0) {
-    throw new NotFoundError(`No collector for id ${collectorId}`);
-  }
-  if (rows.length !== 1) {
-    logger.error(`Too many social_json for collector ${collectorId}`);
-  }
-  const sjf = rows[0].social_json;
-  const social = sjf === null ? {} : JSON.parse(sjf);
-  if (profile === null) {
-    delete social[media];
-  } else {
-    social[media] = profile;
-  }
-  const updQuery = 'UPDATE collector SET social_json=? WHERE id=?';
-  const [res] = await sql.query(
-    updQuery,
-    [JSON.stringify(social), collectorId],
-  );
-  sql.checkUpdateResult(
-    res,
-    `set social ${JSON.stringify(social)} for ${collectorId}`,
-  );
+async function setSocialMedia(collectorId, media, profile) {
+  await socialJsonSvc.setCollectorSocial(collectorId, media, profile);
   return getCollectorById(collectorId);
 }
 
-async function setSocialMedia(collectorId, media, profile) {
-  return updateSocialJson(collectorId, media, profile);
-}
-
 async function removeSocialMedia(collectorId, media) {
-  return updateSocialJson(collectorId, media, null);
+  await socialJsonSvc.removeCollectorSocial(collectorId, media, null);
+  return getCollectorById(collectorId);
 }
 
 export default {

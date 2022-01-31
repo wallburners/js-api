@@ -48,17 +48,29 @@ async function buildDefaultCollectorImg(collectorId, ethAddr) {
   logger.debug('Avatar generated. \\o/');
 }
 
-async function setCollectorImg(collectorId, fileBuffer) {
+async function setAuthorityImg(authId, folder, fileBuffer) {
   const input = sharp(fileBuffer);
   const { ext: format } = await fileType.fromBuffer(fileBuffer);
   if (!IMG_FORMATS.includes(format)) {
-    throw new UnsupportedFormatError(`${format} not supported for collector.`);
+    throw new UnsupportedFormatError(`${format} not supported for ${folder}.`);
   }
   const fileName = path.join(
-    config.asset.folder, 'img', 'collector', `${collectorId}.jpg`,
+    config.asset.folder, 'img', folder, `${authId}.jpg`,
   );
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   await input.resize({ width: 450, height: 450 }).toFile(fileName);
+}
+
+async function setArtistImg(artistId, fileBuffer) {
+  await setAuthorityImg(artistId, 'artist', fileBuffer);
+}
+
+async function setCuratorImg(curatorId, fileBuffer) {
+  await setAuthorityImg(curatorId, 'curator', fileBuffer);
+}
+
+async function setCollectorImg(collectorId, fileBuffer) {
+  await setAuthorityImg(collectorId, 'collector', fileBuffer);
 }
 
 function artworkImg(artworkId) {
@@ -446,6 +458,8 @@ async function generateInvoice(
 
 export default {
   UnsupportedFormatError,
+  setCuratorImg,
+  setArtistImg,
   setCollectorImg,
   buildDefaultCollectorImg,
   ASSET_TYPE,
