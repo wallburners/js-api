@@ -1,6 +1,9 @@
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
+
+import idSvc from './IDService.js';
+import socialJsonSvc from './SocialJsonService.js';
 import assetSvc from './AssetService.js';
 import sqlSnippet from './SQLSnippet.js';
 
@@ -38,4 +41,33 @@ async function getArtistById(artistId) {
   return new ArtistInfo(rows[0]);
 }
 
-export default { getArtistById };
+async function createArtist(createParam) {
+  const newId = await idSvc.getId('artist');
+  const [res] = await sql.query(
+    `INSERT INTO artist (id, name, description)
+        VALUES (?, ?, ?)`,
+    [
+      newId, createParam.name, JSON.stringify(createParam.description),
+    ],
+  );
+  sql.checkInsertNoDupResult(
+    res,
+    `insert artist ${newId} - ${JSON.stringify(createParam)}`,
+  );
+  const newArtistInfo = await getArtistById(newId);
+  return newArtistInfo;
+}
+
+async function setSocialMedia(artistId, media, profile) {
+  await socialJsonSvc.setArtistSocial(artistId, media, profile);
+  return getArtistById(artistId);
+}
+
+async function removeSocialMedia(artistId, media) {
+  await socialJsonSvc.removeArtistSocial(artistId, media);
+  return getArtistById(artistId);
+}
+
+export default {
+  getArtistById, createArtist, setSocialMedia, removeSocialMedia,
+};
