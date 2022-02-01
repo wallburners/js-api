@@ -23,7 +23,7 @@ class ArtworkCommon {
       this.droptimestamp = row.drop_date.getTime() / 1000;
     }
     if (row.like_count !== undefined) {
-      this.likeCount = parseInt(row.like_count, 10);
+      this.likecount = parseInt(row.like_count, 10);
     }
     this.artists = JSON.parse(row.artists);
     this.artists.forEach((artist) => {

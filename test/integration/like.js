@@ -24,7 +24,8 @@ describe('Like/Unlike artwork', () => {
       `${testConf.server}/burn/${data.banksyEdition}/${data.banksyRank}`,
     );
     let work = await res.json();
-    assert.strictEqual(work.likeCount, 2);
+    assert.strictEqual(work.likeCount, undefined);
+    assert.strictEqual(work.likecount, 2);
     res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
       method: 'delete',
       headers: { Authorization: authHeader },
@@ -36,7 +37,7 @@ describe('Like/Unlike artwork', () => {
       `${testConf.server}/burn/${data.banksyEdition}/${data.banksyRank}`,
     );
     work = await res.json();
-    assert.strictEqual(work.likeCount, 1);
+    assert.strictEqual(work.likecount, 1);
   });
 
   it('Double like', async () => {
