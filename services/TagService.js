@@ -1,0 +1,81 @@
+import sql from '../utils/db.js';
+import logger from '../utils/logger.js';
+import NotFoundError from '../utils/NotFoundError.js';
+
+async function addTag(entity, id, tag) {
+  if (!['artwork', 'collector', 'curator', 'artist'].includes(entity)) {
+    throw new NotFoundError(`Unknon entity for adding tag: ${entity}`);
+  }
+  try {
+    const [res] = await sql.query(
+      `INSERT INTO ${entity}_tag (${entity}_id, tag) VALUES (?, ?)`,
+      [id, tag],
+    );
+    sql.checkInsertNoDupResult(res, `new ${entity} tag ${id}/${tag}`);
+  } catch (err) {
+    //  Duuplicate entry is fine: tag already present : keep it.
+    if (err.message.startsWith('Duplicate entry')) {
+      logger.warn(`${entity} ${id} already has tag ${tag}`);
+    } else if (err.message.match(/foreign key constraint fails.*_id/)) {
+      throw new NotFoundError(`No ${entity} for ${id}`);
+    } else {
+      throw err;
+    }
+  }
+}
+
+async function removeTag(entity, id, tag) {
+  if (!['artwork', 'collector', 'curator', 'artist'].includes(entity)) {
+    throw new NotFoundError(`Unknon entity for removing tag: ${entity}`);
+  }
+  const [res] = await sql.query(
+    `DELETE FROM ${entity}_tag WHERE ${entity}_id=? AND tag=?`,
+    [id, tag],
+  );
+  logger.debug(
+    `rm tag ${entity} ${id}/${tag}: ${res.changedRows}/${res.affectedRows}`,
+  );
+}
+
+async function addArtworkTag(artworkId, tag) {
+  await addTag('artwork', artworkId, tag);
+}
+
+async function removeArtworkTag(artworkId, tag) {
+  await removeTag('artwork', artworkId, tag);
+}
+
+async function addCollectorTag(collectorId, tag) {
+  await addTag('collector', collectorId, tag);
+}
+
+async function removeCollectorTag(collectorId, tag) {
+  await removeTag('collector', collectorId, tag);
+}
+
+async function addCuratorTag(curatorId, tag) {
+  await addTag('curator', curatorId, tag);
+}
+
+async function removeCuratorTag(curatorId, tag) {
+  await removeTag('curator', curatorId, tag);
+}
+
+async function addArtistTag(artistId, tag) {
+  await addTag('artist', artistId, tag);
+}
+
+async function removeArtistTag(artistId, tag) {
+  await removeTag('artist', artistId, tag);
+}
+
+export default {
+  addArtworkTag,
+  removeArtworkTag,
+  addCollectorTag,
+  removeCollectorTag,
+  addCuratorTag,
+  removeCuratorTag,
+  addArtistTag,
+  removeArtistTag,
+};

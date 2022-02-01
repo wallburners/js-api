@@ -6,6 +6,7 @@ import sql from '../../utils/db.js';
 
 import assetSvc from '../../services/AssetService.js';
 import artistSvc from '../../services/ArtistService.js';
+import tagSvc from '../../services/TagService.js';
 
 import config from '../../config.js';
 
@@ -20,6 +21,7 @@ describe('Artist creation', () => {
       name: 'Michel A.',
       description: { en: 'Ninja turtle when not painting.' },
     });
+    await tagSvc.addArtistTag(artist.id, 'mutant');
     artist = await artistSvc.setSocialMedia(
       artist.id, 'discord', '2029089238',
     );
@@ -29,6 +31,8 @@ describe('Artist creation', () => {
       artist.description.en, 'Ninja turtle when not painting.',
     );
     assert.strictEqual(artist.social.discord, '2029089238');
+    assert.strictEqual(artist.tags.length, 1);
+    assert.strictEqual(artist.tags[0], 'mutant');
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
     await assetSvc.setArtistImg(artist.id, fs.readFileSync(src));
     const dst = path.join(
