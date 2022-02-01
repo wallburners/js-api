@@ -25,6 +25,9 @@ class ArtworkCommon {
     if (row.like_count !== undefined) {
       this.likecount = parseInt(row.like_count, 10);
     }
+    if (row.user_liked !== undefined) {
+      this.userliked = parseInt(row.user_liked, 10) > 0;
+    }
     this.artists = JSON.parse(row.artists);
     this.artists.forEach((artist) => {
       // eslint-disable-next-line no-param-reassign

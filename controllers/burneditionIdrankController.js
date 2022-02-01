@@ -8,12 +8,12 @@ async function getBurnInfo(req, res) {
   const edId = req.swagger.params.editionId.value;
   const rank = parseInt(req.swagger.params.rank.value, 10);
   try {
-    const burn = await burnSvc.getBurnInfo(edId, rank);
+    const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
+    const burn = await burnSvc.getBurnInfo(edId, rank, collectorId);
     present(burn, req);
     for (let i = 0; i < burn.editions.length; i += 1) {
       present(burn.editions[i], req);
     }
-    const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
     burn.hideInvisibleCollectors(collectorId);
     res.send(burn);
   } catch (err) {

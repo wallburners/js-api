@@ -29,9 +29,9 @@ class EditionInfo extends Artwork {
   }
 }
 
-async function getEditionInfo(editionId) {
+async function getEditionInfo(editionId, collectorId) {
   const query = `SELECT ${sqlSnippet.workEditionBurnFields('artwork')}
-        ${sqlSnippet.likeCount},
+        ${sqlSnippet.likeCount(collectorId)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,

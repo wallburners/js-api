@@ -55,14 +55,14 @@ async function createArtwork(createParam) {
   return newId;
 }
 
-async function getArtworkById(artworkId) {
+async function getArtworkById(artworkId, collectorId) {
   const queryArtwork = `SELECT ${sqlSnippet.workEditionBurnFields('a')}
-        like_count, artists, curators, tags, stats,
+        like_count, a.*, artists, curators, tags, stats,
         ( ${sqlSnippet.collectorForBurn} ) collector
       FROM burn,
         ( SELECT id, description,
             name, latitude, longitude, birth, drop_date,
-            ${sqlSnippet.likeCount},
+            ${sqlSnippet.likeCount(collectorId)},
             ( ${sqlSnippet.artistsForArtwork} ) artists,
             ( ${sqlSnippet.curatorsForArtwork} ) curators,
             ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -85,7 +85,7 @@ async function getArtworkById(artworkId) {
 async function getArtworkShortByCollector(collectorId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         showOwnerCount,
-        ${sqlSnippet.likeCount},
+        ${sqlSnippet.likeCount(null)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -104,7 +104,7 @@ async function getArtworkShortByCollector(collectorId) {
 
 async function getArtworkShortByCurator(curatorId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
-        ${sqlSnippet.likeCount},
+        ${sqlSnippet.likeCount(null)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -118,7 +118,7 @@ async function getArtworkShortByCurator(curatorId) {
 
 async function getArtworkShortByTag(tag) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
-        ${sqlSnippet.likeCount},
+        ${sqlSnippet.likeCount(null)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -133,7 +133,7 @@ async function getArtworkShortByTag(tag) {
 
 async function getArtworkShortByArtist(artistId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
-        ${sqlSnippet.likeCount},
+        ${sqlSnippet.likeCount(null)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,

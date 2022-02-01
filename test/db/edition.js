@@ -28,7 +28,7 @@ describe('Edition tests', async () => {
   });
 
   it('Gets edition info', async () => {
-    const artwork = await editionSvc.getEditionInfo(1);
+    const artwork = await editionSvc.getEditionInfo(1, null);
     assert.strictEqual(artwork.id, 1);
     assert.match(artwork.img, /^http.*/);
     assert.match(artwork.img, /^.*img\/artwork\/1.jpg/);
@@ -39,6 +39,7 @@ describe('Edition tests', async () => {
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
+    assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.curators.length, 1);
     assert.strictEqual(artwork.collectors, undefined);
     assert.strictEqual(artwork.artists.length, 1);
@@ -92,5 +93,15 @@ describe('Edition tests', async () => {
       excl.trailerurl,
       /^.*img\/edition\/1-shred-balloon-trailer.mp4/,
     );
+  });
+
+  it('Gets edition info liked by user', async () => {
+    const artwork = await editionSvc.getEditionInfo(1, data.founderId);
+    assert.strictEqual(artwork.userliked, true);
+  });
+
+  it('Gets edition info not liked by user', async () => {
+    const artwork = await editionSvc.getEditionInfo(1, 2);
+    assert.strictEqual(artwork.userliked, false);
   });
 });

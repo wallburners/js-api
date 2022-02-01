@@ -26,9 +26,9 @@ class NotOwnerError extends Error {}
 
 class NotOnSaleError extends Error {}
 
-async function getBurnInfo(editionId, rank) {
+async function getBurnInfo(editionId, rank, collectorId) {
   const queryBurn = `SELECT ${sqlSnippet.workEditionBurnFields('artwork')}
-        ${sqlSnippet.likeCount},
+        ${sqlSnippet.likeCount(collectorId)},
         (SELECT count(*) FROM burn b1
          WHERE b1.edition_id=burn.edition_id) total,
         (SELECT count(*) FROM burn b2
@@ -54,7 +54,7 @@ async function getBurnInfo(editionId, rank) {
   throw new NotFoundError(`Burn ${editionId}/${rank} not found`);
 }
 
-async function getBurnInfoById(burnId) {
+async function getBurnInfoById(burnId, collectorId) {
   let editionId;
   let rank;
   try {
@@ -63,7 +63,7 @@ async function getBurnInfoById(burnId) {
     logger.error(`Problem decoding burnId ${burnId} : ${err.stack}`);
     throw new NotFoundError(`Invalid Burn ID : ${burnId}`);
   }
-  return getBurnInfo(editionId, rank);
+  return getBurnInfo(editionId, rank, collectorId);
 }
 
 async function setOwner(burnId, ownerAddr) {

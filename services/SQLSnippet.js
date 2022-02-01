@@ -26,6 +26,21 @@ function entityWithTag(mainTable, optionalField = '') {
           FROM ${mainTable}`;
 }
 
+function likeCount(userId) {
+  if (userId === null) {
+    return `( SELECT count(*) FROM artwork_like
+              WHERE artwork_like.artwork_id=artwork.id) like_count`;
+  }
+  if (typeof userId === 'number') {
+    return `( SELECT count(*) FROM artwork_like
+              WHERE artwork_like.artwork_id=artwork.id) like_count,
+            ( SELECT count(*) FROM artwork_like
+              WHERE artwork_like.artwork_id=artwork.id
+              AND liker_id=${userId}) user_liked`;
+  }
+  throw new Error('Must provide number userId (even if null)');
+}
+
 const artistsSelect = entityWithTag(
   'artist',
   '"works_count", (SELECT COUNT(*) FROM creator c WHERE c.artist_id=artist.id),',
@@ -56,8 +71,6 @@ const statsForArtwork = `SELECT
                       ORDER BY day DESC LIMIT 30)
       FROM artwork_stats
       WHERE artwork_stats.artwork_id=artwork.id`;
-const likeCount = `( SELECT count(*) FROM artwork_like
-                     WHERE artwork_like.artwork_id=artwork.id) like_count`;
 const exclPreviewForEdition = `SELECT
         JSON_ARRAYAGG(JSON_OBJECT("name", asset.name, "type", asset.type))
         FROM asset

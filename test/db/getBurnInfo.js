@@ -12,6 +12,7 @@ describe('getBurnInfo', () => {
     const burnBalloon = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
+      null,
     );
     assert.strictEqual(burnBalloon.id, 1);
     assert.match(burnBalloon.img, /^http.*/);
@@ -23,6 +24,7 @@ describe('getBurnInfo', () => {
     assert.strictEqual(burnBalloon.pricetag, '0.000002 ETH');
     assert.strictEqual(burnBalloon.likeCount, undefined);
     assert.strictEqual(burnBalloon.likecount, 1);
+    assert.strictEqual(burnBalloon.userliked, undefined);
     assert.strictEqual(burnBalloon.curators.length, 1);
     assert.strictEqual(burnBalloon.curators[0].name, 'Pest control');
     assert.strictEqual(burnBalloon.collectors, undefined);
@@ -69,6 +71,24 @@ describe('getBurnInfo', () => {
     assert.strictEqual(burn.price, '2000000000000');
   });
 
+  it('no like from user', async () => {
+    const burnBalloon = await burnSvc.getBurnInfo(
+      data.banksyEdition,
+      data.banksyRank,
+      2,
+    );
+    assert.strictEqual(burnBalloon.userliked, false);
+  });
+
+  it('like from user', async () => {
+    const burnBalloon = await burnSvc.getBurnInfo(
+      data.banksyEdition,
+      data.banksyRank,
+      data.founderId,
+    );
+    assert.strictEqual(burnBalloon.userliked, true);
+  });
+
   it('drop dates affect status', async () => {
     await sql.query(
       `UPDATE artwork SET drop_date=CURRENT_TIMESTAMP() + INTERVAL 10 SECOND
@@ -77,6 +97,7 @@ describe('getBurnInfo', () => {
     let burnBalloon = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
+      null,
     );
     let burn = burnBalloon.editions[0].burns[0];
     assert.strictEqual(burn.status, 'not-for-sale-yet');
@@ -87,6 +108,7 @@ describe('getBurnInfo', () => {
     burnBalloon = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
+      null,
     );
     [burn] = burnBalloon.editions[0].burns;
     assert.strictEqual(burn.status, 'for-sale');
@@ -94,7 +116,7 @@ describe('getBurnInfo', () => {
   });
 
   it('gets info about owned burn', async () => {
-    const woa = await burnSvc.getBurnInfo(3, 1);
+    const woa = await burnSvc.getBurnInfo(3, 1, null);
     const burn = woa.editions[0].burns[0];
     assert.strictEqual(burn.collector.id, 1);
     assert.strictEqual(burn.collector.name, 'Antoine');
@@ -115,6 +137,7 @@ describe('getMyBurns', () => {
     assert.strictEqual(burnBalloon.pricetag, undefined);
     assert.strictEqual(burnBalloon.likeCount, undefined);
     assert.strictEqual(burnBalloon.likecount, undefined);
+    assert.strictEqual(burnBalloon.userliked, undefined);
     assert.strictEqual(burnBalloon.curators, undefined);
     assert.strictEqual(burnBalloon.collectors, undefined);
     assert.strictEqual(burnBalloon.droptimestamp, undefined);

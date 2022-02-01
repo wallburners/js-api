@@ -15,6 +15,7 @@ describe('BurnService - sale', () => {
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
+      null,
     );
     assert.strictEqual(balloonArtwork.editions[0].burns[0].collector.id, 1);
   });
@@ -27,6 +28,7 @@ describe('BurnService - sale', () => {
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
+      null,
     );
     assert.strictEqual(balloonArtwork.editions[0].burns[0].collector.id, 1);
   });
@@ -37,6 +39,7 @@ describe('BurnService - sale', () => {
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
+      null,
     );
     const burnBalloon = balloonArtwork.editions[0].burns[0];
     assert.strictEqual(burnBalloon.status, 'for-sale');
@@ -51,6 +54,7 @@ describe('BurnService - sale', () => {
     let balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
+      null,
     );
     let burnBalloon = balloonArtwork.editions[0].burns[0];
     assert.strictEqual(burnBalloon.status, 'for-sale');
@@ -59,6 +63,7 @@ describe('BurnService - sale', () => {
     balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
+      null,
     );
     [burnBalloon] = balloonArtwork.editions[0].burns;
     assert.strictEqual(burnBalloon.status, 'not-for-sale');
@@ -72,7 +77,7 @@ describe('BurnService - create', () => {
     const rnd = Math.floor(Math.random() * 1000);
     const randomMintId = Burn.toBurnId(1e3, rnd);
     await burnSvc.createOrUpdateBurn(randomMintId, 2, rnd);
-    const artwork = await burnSvc.getBurnInfo(2, rnd);
+    const artwork = await burnSvc.getBurnInfo(2, rnd, null);
     assert.strictEqual(artwork.editions[0].burns[0].id, randomMintId);
     await sql.query(`DELETE FROM burn WHERE nft_id=${randomMintId}`);
   });

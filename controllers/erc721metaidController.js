@@ -10,7 +10,7 @@ import config from '../config.js';
 async function getERC721Meta(req, res) {
   try {
     const burnId = web3.utils.numberToHex(req.swagger.params.id.value);
-    const work = await burnSvc.getBurnInfoById(burnId);
+    const work = await burnSvc.getBurnInfoById(burnId, null);
     present(work, req);
     const artists = work.artists.map((a) => a.name).join(', ');
     const { id, rank } = work.editions[0].burns[0];

@@ -134,7 +134,10 @@ async function setPurchaseEuroPrice(txHash, ethToEurRate) {
   if (rows.length !== 1) {
     throw new NotFoundError(`No purchase for ${txHash}`);
   }
-  const burnP = burnSvc.getBurnInfoById(`0x${rows[0].nft_id.toString('hex')}`);
+  const burnP = burnSvc.getBurnInfoById(
+    `0x${rows[0].nft_id.toString('hex')}`,
+    null,
+  );
   const ethCentPrice = web3.utils.fromWei(`${rows[0].wei_price}00`);
   const eurCentPrice = new web3.utils.BN(ethCentPrice).imuln(ethToEurRate);
   const invoiceId = await idSvc.getInvoiceId();

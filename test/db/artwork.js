@@ -6,7 +6,7 @@ import artworkSvc from '../../services/ArtworkService.js';
 
 describe('getArtworkInfo', () => {
   it('gets info about girl w balloon', async () => {
-    const artwork = await artworkSvc.getArtworkById(1);
+    const artwork = await artworkSvc.getArtworkById(1, null);
     assert.strictEqual(artwork.id, 1);
     assert.match(artwork.img, /^http.*/);
     assert.match(artwork.img, /^.*img\/artwork\/1.jpg/);
@@ -15,6 +15,7 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(artwork.long, 0.1169);
     assert.strictEqual(artwork.timestamp, 1034208000);
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
     assert.strictEqual(artwork.curators.length, 1);
@@ -61,8 +62,18 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(burn.price, '2000000000000');
   });
 
+  it('artwork liked by user', async () => {
+    const artwork = await artworkSvc.getArtworkById(1, 1);
+    assert.strictEqual(artwork.userliked, true);
+  });
+
+  it('artwork not liked by user', async () => {
+    const artwork = await artworkSvc.getArtworkById(1, 2);
+    assert.strictEqual(artwork.userliked, false);
+  });
+
   it('gets artwork with many editions', async () => {
-    const artwork = await artworkSvc.getArtworkById(2);
+    const artwork = await artworkSvc.getArtworkById(2, null);
     assert.strictEqual(artwork.id, 2);
     assert.strictEqual(artwork.editions.length, 2);
     assert.strictEqual(artwork.editions[0].id, '2');
@@ -93,6 +104,7 @@ describe('findArtworkByCollector', () => {
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
     assert.strictEqual(artwork.minprice, '2000000000000');
     assert.strictEqual(artwork.maxprice, '2000000000000');
+    assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
     assert.strictEqual(artwork.curators.length, 1);
@@ -126,6 +138,7 @@ describe('findArtworkByCurator', () => {
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
     assert.strictEqual(artwork.minprice, '2000000000000');
     assert.strictEqual(artwork.maxprice, '2000000000000');
+    assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
     assert.strictEqual(artwork.curators.length, 1);
@@ -158,6 +171,7 @@ describe('findArtworkByTag', () => {
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
     assert.strictEqual(artwork.minprice, '2000000000000');
     assert.strictEqual(artwork.maxprice, '2000000000000');
+    assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
     assert.strictEqual(artwork.curators.length, 1);
@@ -190,6 +204,7 @@ describe('findArtworkByArtist', () => {
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
     assert.strictEqual(artwork.minprice, '2000000000000');
     assert.strictEqual(artwork.maxprice, '2000000000000');
+    assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
     assert.strictEqual(artwork.curators.length, 1);

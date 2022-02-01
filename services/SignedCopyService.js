@@ -85,7 +85,10 @@ function onlyAddressAndComment(signedCopyParam) {
 }
 
 async function newOrderEmail(orderInfo) {
-  const burnInfo = await burnSvc.getBurnInfoById(orderInfo.burnid);
+  const burnInfo = await burnSvc.getBurnInfoById(
+    orderInfo.burnid,
+    orderInfo.collectorid,
+  );
   const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
   const mailCustomer = new LN(collInfo.language).best({
     en: {
@@ -232,7 +235,10 @@ async function updateStatus(txHash, newStatus) {
 }
 
 async function startProdEmail(orderInfo) {
-  const burnInfo = await burnSvc.getBurnInfoById(orderInfo.burnid);
+  const burnInfo = await burnSvc.getBurnInfoById(
+    orderInfo.burnid,
+    orderInfo.collectorid,
+  );
   const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
   const mailCustomer = new LN(collInfo.language).best({
     en: {
@@ -271,7 +277,10 @@ async function startProduction(txHash) {
 }
 
 async function shipEmail(orderInfo) {
-  const burnInfo = await burnSvc.getBurnInfoById(orderInfo.burnid);
+  const burnInfo = await burnSvc.getBurnInfoById(
+    orderInfo.burnid,
+    orderInfo.collectorid,
+  );
   const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
   const addrArray = [orderInfo.fullname, orderInfo.street1];
   if (orderInfo.street2) {

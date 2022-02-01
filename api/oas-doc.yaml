@@ -1574,6 +1574,9 @@ components:
         likecount:
           type: integer
           description: Number of likes for this work of art.
+        userliked:
+          type: boolean
+          description: Did the current user like this artwork ?
         tags:
           type: array
           items:
