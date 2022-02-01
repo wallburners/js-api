@@ -146,15 +146,16 @@ describe('Artwork', () => {
       edition_description: '{"en": "tech details in english"}',
     };
     let edition = new Edition(row);
-    assert.strictEqual(edition.rareness, 'Ultra-rare');
+    assert.strictEqual(edition.rareness, undefined);
+    assert.strictEqual(edition.rarenesscode, 'ultrarare');
     row.total = 1;
     edition = new Edition(row);
-    assert.strictEqual(edition.rareness, 'Unique');
+    assert.strictEqual(edition.rarenesscode, 'unique');
     row.total = 15;
     edition = new Edition(row);
-    assert.strictEqual(edition.rareness, 'Ultra-rare');
+    assert.strictEqual(edition.rarenesscode, 'ultrarare');
     row.total = 16;
     edition = new Edition(row);
-    assert.strictEqual(edition.rareness, 'Rare');
+    assert.strictEqual(edition.rarenesscode, 'rare');
   });
 });

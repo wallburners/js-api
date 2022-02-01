@@ -20,11 +20,11 @@ class Edition {
       };
     }
     if (this.total === 1) {
-      this.rareness = 'Unique';
+      this.rarenesscode = 'unique';
     } else if (this.total < 16) {
-      this.rareness = 'Ultra-rare';
+      this.rarenesscode = 'ultrarare';
     } else {
-      this.rareness = 'Rare';
+      this.rarenesscode = 'rare';
     }
     if (row.previews) {
       this.exclusivepreviews = JSON.parse(row.previews).map((excl) => {

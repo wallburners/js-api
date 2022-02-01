@@ -154,12 +154,23 @@ async function setPurchaseEuroPrice(txHash, ethToEurRate) {
     year: '2-digit',
   });
   const burnInfo = await burnP;
+  let rareness;
+  switch (burnInfo.editions[0].rarenesscode) {
+    case 'unique':
+      rareness = 'Unique';
+      break;
+    case 'ultra-rare':
+      rareness = 'Ultra-rare';
+      break;
+    default:
+      rareness = 'Rare';
+  }
   await assetSvc.generateInvoice(
     `MP${year}${invoiceId.toString().padStart(7, '0')}`,
     format.format(new Date()),
     txHash,
     burnInfo.name,
-    burnInfo.editions[0].rareness,
+    rareness,
     burnInfo.editions[0].burns[0].rank,
     burnInfo.editions[0].total,
     web3.utils.fromWei(rows[0].wei_price),
