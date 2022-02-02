@@ -158,4 +158,22 @@ describe('Artwork', () => {
     edition = new Edition(row);
     assert.strictEqual(edition.rarenesscode, 'rare');
   });
+
+  it('no artists is a possibility', () => {
+    const artwork = new Artwork({
+      artwork_id: 1,
+      name: 'artwork1',
+      latitude: 123456,
+      longitude: 345678,
+      birth: new Date(),
+      like_count: 3,
+      artists: null,
+      curators: null,
+      tags: null,
+      artwork_description: '{"en": "description in english"}',
+      stats: null,
+      drop_date: null,
+    });
+    assert.strictEqual(artwork.artists.length, 0);
+  });
 });

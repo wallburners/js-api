@@ -28,12 +28,16 @@ class ArtworkCommon {
     if (row.user_liked !== undefined) {
       this.userliked = parseInt(row.user_liked, 10) > 0;
     }
-    this.artists = JSON.parse(row.artists);
-    this.artists.forEach((artist) => {
-      // eslint-disable-next-line no-param-reassign
-      artist.workscount = parseInt(artist.works_count, 10);
-      delete artist.works_count;
-    });
+    if (row.artists === undefined || row.artists === null) {
+      this.artists = [];
+    } else {
+      this.artists = JSON.parse(row.artists);
+      this.artists.forEach((artist) => {
+        // eslint-disable-next-line no-param-reassign
+        artist.workscount = parseInt(artist.works_count, 10);
+        delete artist.works_count;
+      });
+    }
     if (row.curators !== undefined) {
       if (row.curators === null) {
         this.curators = [];
