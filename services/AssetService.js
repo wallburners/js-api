@@ -261,7 +261,7 @@ async function setAsset(
     'INSERT INTO asset (edition_id, type, rank, name) VALUES (?, ?, ?, ?)',
     [editionId, type, rank === undefined ? 0 : rank, nameWithExt],
   );
-  logger.debug(`Added asset: ${editionId}/${type}/${rank}/${name}`);
+  logger.debug(`Added asset: ${type}/${name} to ${editionId}/${rank}`);
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
 }
 
