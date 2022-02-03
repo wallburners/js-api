@@ -1,4 +1,5 @@
 import fs from 'fs';
+import path from 'path';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -12,18 +13,45 @@ function help() {
   process.stdout.write(
     `node scripts/createArtist.js name desc_fr desc_en img [social|tag]*
        where social is platform=profile
-       and tag is any string (without = to avoid conflict with social)\n`,
+       and tag is any string (without = to avoid conflict with social)
+OR node scripts/createArtists.js folder
+       where folder contains meta.json, main.jpg and description.LN.md\n`,
   );
 }
 
-(async (argv) => {
-  if (argv.length < 6) {
-    help();
-    sql.end();
-    web3.currentProvider.disconnect();
-    return;
+async function createArtistFromFolder(dir) {
+  const descFr = fs.readFileSync(path.join(dir, 'description.fr.md'), 'utf8');
+  const descEn = fs.readFileSync(path.join(dir, 'description.en.md'), 'utf8');
+  const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json')));
+  meta.description = { fr: descFr, en: descEn };
+  const artist = await artistSvc.createArtist(meta);
+  logger.info(`Successfully created artist ${meta.name} : ${artist.id}`);
+  logger.info('Setting image.');
+  const [mainImg] = fs.readdirSync(dir).filter((f) => f.startsWith('artist'));
+  await assetSvc.setArtistImg(
+    artist.id, fs.readFileSync(path.join(dir, mainImg)),
+  );
+  if (meta.social) {
+    logger.info('Setting social medias.');
+    const platformList = Object.entries(meta.social);
+    for (let i = 0; i < platformList.length; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await artistSvc.setSocialMedia(
+        artist.id, platformList[i][0], platformList[i][1],
+      );
+    }
   }
+  if (meta.tags) {
+    logger.info('Setting tags.');
+    const tagList = meta.tags.split(',');
+    for (let i = 0; i < tagList.length; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await tagSvc.addArtistTag(artist.id, tagList[i]);
+    }
+  }
+}
 
+async function createArtist(argv) {
   const artist = await artistSvc.createArtist({
     name: argv[2],
     description: { fr: argv[3], en: argv[4] },
@@ -42,6 +70,19 @@ function help() {
       // eslint-disable-next-line no-await-in-loop
       await tagSvc.addArtistTag(artist.id, argv[i]);
     }
+  }
+}
+
+(async (argv) => {
+  if (argv.length === 3) {
+    await createArtistFromFolder(argv[2]);
+  } else if (argv.length < 6) {
+    help();
+    sql.end();
+    web3.currentProvider.disconnect();
+    return;
+  } else {
+    await createArtist(argv);
   }
   logger.info('Artist created.');
   sql.end();
