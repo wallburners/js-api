@@ -162,3 +162,13 @@ CREATE TABLE signed_copy (
     processing_comment VARCHAR(1000),
     status ENUM('accepted','in-progress', 'rejected', 'shipped', 'delivered'),
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP());
+
+CREATE TABLE tag (
+    tag VARCHAR(128) NOT NULL PRIMARY KEY
+      COMMENT 'Optional display info for a tag (to build collections)',
+    name VARCHAR(128) NOT NULL,
+    url VARCHAR(2048),
+    description JSON NOT NULL COMMENT 'Markdown (one per language)'
+       CHECK( JSON_VALID(description) ),
+    drop_date TIMESTAMP NULL,
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP() );
