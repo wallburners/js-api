@@ -204,5 +204,10 @@ async function unlikeWork(req, res, next) {
   const esm = await import('../workidlikeController.js');
   esm.unlikeWork(req, res, next);
 }
+async function liked(req, res, next) {
+  const esm = await import('../workidlikeController.js');
+  esm.liked(req, res, next);
+}
 module.exports.likeWork = likeWork;
 module.exports.unlikeWork = unlikeWork;
+module.exports.liked = liked;

@@ -528,6 +528,8 @@ paths:
                   url:
                     type: string
                     description: URL to make the name an anchor
+                  img:
+                    type: string
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -595,6 +597,42 @@ paths:
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/work/{id}/like':
+    get:
+      summary: Did the user like this artwork ?
+      operationId: liked
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      security:
+        - wbrAuth: [weak, public]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  likecount:
+                    type: integer
+                    minimum: 0
+                    description: total from all users
+                  userliked:
+                    type: boolean
+                    description: false if not connected.
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must create a collector to like.
+        '500':
+          $ref: '#/components/responses/UncaughtException'
     put:
       summary: |
         Record a like from a user to a work of art.
@@ -614,9 +652,14 @@ paths:
           content:
             application/json:
               schema:
-                type: integer
-                minimum: 1
-                description: New like count for this work
+                type: object
+                properties:
+                  likecount:
+                    type: integer
+                    minimum: 1
+                    description: total from all users
+                  userliked:
+                    type: boolean
         '400':
           $ref: '#/components/responses/InvalidParameter'
         '401':
@@ -624,6 +667,9 @@ paths:
         '403':
           $ref: '#/components/responses/NotAuthorized'
           description: Not authorized. Must create a collector to like.
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: Artwork does not exist
         '500':
           $ref: '#/components/responses/UncaughtException'
     delete:
@@ -645,9 +691,14 @@ paths:
           content:
             application/json:
               schema:
-                type: integer
-                minimum: 0
-                description: New like count for this work
+                type: object
+                properties:
+                  likecount:
+                    type: integer
+                    minimum: 0
+                    description: total from all users
+                  userliked:
+                    type: boolean
         '400':
           $ref: '#/components/responses/InvalidParameter'
         '401':

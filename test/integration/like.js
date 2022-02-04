@@ -18,8 +18,21 @@ describe('Like/Unlike artwork', () => {
       headers: { Authorization: authHeader },
     });
     assert.strictEqual(res.status, 200);
-    let body = await res.text();
-    assert.strictEqual(body, '2');
+    let body = await res.json();
+    assert.strictEqual(body.likecount, 2);
+    assert.strictEqual(body.userliked, true);
+    res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    body = await res.json();
+    assert.strictEqual(body.likecount, 2);
+    assert.strictEqual(body.userliked, true);
+    res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`);
+    assert.strictEqual(res.status, 200);
+    body = await res.json();
+    assert.strictEqual(body.likecount, 2);
+    assert.strictEqual(body.userliked, false);
     res = await fetch(
       `${testConf.server}/burn/${data.banksyEdition}/${data.banksyRank}`,
     );
@@ -38,8 +51,9 @@ describe('Like/Unlike artwork', () => {
       headers: { Authorization: authHeader },
     });
     assert.strictEqual(res.status, 200);
-    body = await res.text();
-    assert.strictEqual(body, '1');
+    body = await res.json();
+    assert.strictEqual(body.likecount, 1);
+    assert.strictEqual(body.userliked, false);
     res = await fetch(
       `${testConf.server}/burn/${data.banksyEdition}/${data.banksyRank}`,
       { headers: { Authorization: authHeader } },
@@ -57,15 +71,17 @@ describe('Like/Unlike artwork', () => {
       headers: { Authorization: authHeader },
     });
     assert.strictEqual(res.status, 200);
-    let body = await res.text();
-    assert.strictEqual(body, '2');
+    let body = await res.json();
+    assert.strictEqual(body.likecount, 2);
+    assert.strictEqual(body.userliked, true);
     res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
       method: 'put',
       headers: { Authorization: authHeader },
     });
     assert.strictEqual(res.status, 200);
-    body = await res.text();
-    assert.strictEqual(body, '2');
+    body = await res.json();
+    assert.strictEqual(body.likecount, 2);
+    assert.strictEqual(body.userliked, true);
   });
 
   it('Double unlike', async () => {
@@ -76,15 +92,17 @@ describe('Like/Unlike artwork', () => {
       headers: { Authorization: authHeader },
     });
     assert.strictEqual(res.status, 200);
-    let body = await res.text();
-    assert.strictEqual(body, '1');
+    let body = await res.json();
+    assert.strictEqual(body.likecount, 1);
+    assert.strictEqual(body.userliked, false);
     res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
       method: 'delete',
       headers: { Authorization: authHeader },
     });
     assert.strictEqual(res.status, 200);
-    body = await res.text();
-    assert.strictEqual(body, '1');
+    body = await res.json();
+    assert.strictEqual(body.likecount, 1);
+    assert.strictEqual(body.userliked, false);
   });
 
   it('Like non-existing work', async () => {

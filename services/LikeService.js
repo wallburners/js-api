@@ -2,15 +2,19 @@ import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
-async function likeCount(artworkId) {
+async function likeCount(artworkId, collectorId) {
   const [rows] = await sql.query(
-    'SELECT COUNT(*) cnt FROM artwork_like WHERE artwork_id=?',
-    [artworkId],
+    `SELECT COUNT(*) cnt, SUM(liker_id=?) liked
+     FROM artwork_like WHERE artwork_id=?`,
+    [collectorId, artworkId],
   );
   if (rows.length !== 1) {
     logger.error(`SELECT count on artwork_like returned ${rows.length} lines`);
   }
-  return rows[0].cnt;
+  if (collectorId === null) {
+    return { likecount: rows[0].cnt, userliked: false };
+  }
+  return { likecount: rows[0].cnt, userliked: (rows[0].liked === '1') };
 }
 
 async function like(artworkId, collectorId) {
@@ -30,7 +34,7 @@ async function like(artworkId, collectorId) {
       throw err;
     }
   }
-  const newCount = await likeCount(artworkId);
+  const newCount = await likeCount(artworkId, collectorId);
   return newCount;
 }
 
@@ -40,8 +44,8 @@ async function unlike(artworkId, collectorId) {
     [artworkId, collectorId],
   );
   logger.debug(`Unlike query result: ${res.changedRows}/${res.affectedRows}`);
-  const newCount = await likeCount(artworkId);
+  const newCount = await likeCount(artworkId, collectorId);
   return newCount;
 }
 
-export default { like, unlike };
+export default { like, unlike, likeCount };
