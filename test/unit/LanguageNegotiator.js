@@ -57,6 +57,14 @@ describe('Language Negotiator for requests', () => {
     assert.strictEqual(ln.best(), 'ru');
     assert.strictEqual(ln.best({ fr: 'Franc', it: 'Intaliano' }), 'Franc');
   });
+
+  it('No header defaults to EN', () => {
+    const req = new MockReq('ru-RU');
+    delete req.headers['accept-language'];
+    const ln = new LN(req);
+    assert.strictEqual(ln.best(), 'en');
+    assert.strictEqual(ln.best({ fr: 'Franc', en: 'English' }), 'English');
+  });
 });
 
 describe('Language Negotiator for string', () => {

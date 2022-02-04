@@ -178,6 +178,12 @@ async function findWorkByTag(req, res, next) {
 }
 module.exports.findWorkByTag = findWorkByTag;
 
+async function getTagInfo(req, res, next) {
+  const esm = await import('../tagstagController.js');
+  esm.default(req, res, next);
+}
+module.exports.getTagInfo = getTagInfo;
+
 async function getWOAById(req, res, next) {
   const esm = await import('../workidController.js');
   esm.default(req, res, next);

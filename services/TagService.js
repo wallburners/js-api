@@ -2,6 +2,39 @@ import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
+import assetSvc from './AssetService.js';
+
+class TagInfo {
+  constructor(row) {
+    this.tag = row.tag;
+    this.name = row.name;
+    this.img = assetSvc.tagImg(row.tag);
+    if (row.url !== null) {
+      this.url = row.url;
+    }
+    if (row.description !== null) {
+      this.description = JSON.parse(row.description);
+    }
+    if (row.drop_date !== null) {
+      this.droptimestamp = row.drop_date.getTime() / 1000;
+    }
+  }
+}
+
+async function getTagInfo(tag) {
+  const [rows] = await sql.query(
+    'SELECT tag, name, url, description, drop_date FROM tag WHERE tag=?',
+    [tag],
+  );
+  if (rows.length === 0) {
+    throw new NotFoundError(`No extra information for tag: ${tag}`);
+  }
+  if (rows.length > 1) {
+    logger.warn(`Too many rows for tag ${tag}, using first only`);
+  }
+  return new TagInfo(rows[0]);
+}
+
 async function addTag(entity, id, tag) {
   if (!['artwork', 'collector', 'curator', 'artist'].includes(entity)) {
     throw new NotFoundError(`Unknon entity for adding tag: ${entity}`);
@@ -70,6 +103,7 @@ async function removeArtistTag(artistId, tag) {
 }
 
 export default {
+  getTagInfo,
   addArtworkTag,
   removeArtworkTag,
   addCollectorTag,

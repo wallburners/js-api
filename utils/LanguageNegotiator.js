@@ -6,6 +6,9 @@ class LanguageNegotiator {
       this.best = this.bestLanguageString;
     } else {
       this.best = this.bestLanguageReq;
+      if (o.headers['accept-language'] === undefined) {
+        o.headers['accept-language'] = 'en';
+      }
     }
     this.source = o;
   }

@@ -95,3 +95,9 @@ VALUES (0x0000000000000000000000000000000000000000000000000000000200000001,
 	2, 1);
 INSERT INTO asset (edition_id, type, rank, name)
 VALUES (2, 'certificate', 1, 'certificat-authent.pdf');
+INSERT INTO tag (tag, name, url, description)
+VALUES ('collection', 'La collection', 'https://lacollection.io/',
+        '{"fr":"Les NFTs du British Museum", "en":"The queen''s collection"}');
+INSERT INTO tag (tag, name, description, drop_date)
+VALUES ('collectionwithdropdate', 'Coming soon',
+        '{"fr":"Ca vient, 2 minutes !!!"}', '2022-02-28');

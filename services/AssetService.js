@@ -105,6 +105,10 @@ function collectorImg(collectorId) {
   return `${config.rootURL}/img/collector/${collectorId}.jpg`;
 }
 
+function tagImg(tag) {
+  return `${config.rootURL}/img/tag/${tag}.jpg`;
+}
+
 function invoice(transactionHash) {
   return `${config.rootURL}/invoices/${transactionHash}.pdf`;
 }
@@ -469,6 +473,7 @@ export default {
   curatorImg,
   artistImg,
   collectorImg,
+  tagImg,
   thumbnail,
   trailer,
   invoice,

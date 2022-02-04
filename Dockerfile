@@ -3,7 +3,7 @@ FROM node:current-alpine3.14
 # Install the packages
 RUN mkdir /app
 RUN for d in exclusive private img/collector img/edition img/artist \
-         img/curator img/artwork private/1 private/2 private/3; do \
+         img/curator img/artwork img/tag private/1 private/2 private/3; do \
       mkdir -p /app/sample-assets/$d; \
     done
 WORKDIR /app
