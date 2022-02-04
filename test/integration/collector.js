@@ -85,7 +85,6 @@ describe('Collector', () => {
       assert.strictEqual(body.id, id);
       assert.strictEqual(body.email, `${account}@wallburners.art`);
       assert.strictEqual(body.language, 'fr');
-      assert.strictEqual(body.rawdescription, 'No bio!');
       await sql.query(
         'UPDATE collector SET language=? WHERE id=?',
         ['en', id],
