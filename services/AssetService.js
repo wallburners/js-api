@@ -73,6 +73,26 @@ async function setCollectorImg(collectorId, fileBuffer) {
   await setAuthorityImg(collectorId, 'collector', fileBuffer);
 }
 
+async function setTagImg(tag, fileStream) {
+  const mainStream = await fileType.stream(fileStream);
+  const { ext: format } = mainStream.fileType;
+  if (!IMG_FORMATS.includes(format)) {
+    throw new UnsupportedFormatError(`${format} not supported for tag.`);
+  }
+  const fileName = path.join(
+    config.asset.folder, 'img', 'tag', `${tag}.jpg`,
+  );
+  logger.debug(`Resizing and converting to jpg ${fileName}`);
+  const resizer = sharp().resize({ width: 1000 })
+    .jpeg();
+  await new Promise((resolve) => {
+    const writeStream = fs.createWriteStream(fileName);
+    writeStream.on('finish', () => { resolve(); });
+    mainStream.pipe(resizer).pipe(writeStream);
+  });
+  logger.debug(`Added ${fileName} for tag ${tag}`);
+}
+
 function artworkImg(artworkId) {
   return `${config.rootURL}/img/artwork/${artworkId}.jpg`;
 }
@@ -466,6 +486,7 @@ export default {
   setArtistImg,
   setCollectorImg,
   buildDefaultCollectorImg,
+  setTagImg,
   ASSET_TYPE,
   shortArtworkImg,
   artworkImg,

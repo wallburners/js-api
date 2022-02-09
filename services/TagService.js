@@ -105,8 +105,27 @@ async function removeArtistTag(artistId, tag) {
   await removeTag('artist', artistId, tag);
 }
 
+async function createTagInfo(tag, createParam) {
+  const name = createParam.name ? createParam.name : tag;
+  const description = createParam.description ? createParam.description : {};
+  const [res] = await sql.query(
+    `INSERT INTO tag (tag, name, url, description, drop_date)
+        VALUES (?, ?, ?, ?, ?)`,
+    [
+      tag, name, createParam.url, JSON.stringify(description),
+      createParam.dropdate,
+    ],
+  );
+  sql.checkInsertNoDupResult(
+    res,
+    `insert tag info ${tag} - ${JSON.stringify(createParam)}`,
+  );
+  return getTagInfo(tag);
+}
+
 export default {
   getTagInfo,
+  createTagInfo,
   addArtworkTag,
   removeArtworkTag,
   addCollectorTag,
