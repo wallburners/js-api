@@ -3,7 +3,7 @@ info:
   description: >
     This is the API to burn walls, a major step forward in the evolution of
     humanity.
-  version: 2.4.6
+  version: 2.4.7
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -708,27 +708,37 @@ paths:
           description: Not authorized. Must create a collector to like.
         '500':
           $ref: '#/components/responses/UncaughtException'
-  '/work/{id}/email':
+  '/email':
     put:
       summary: |
-        Register an email as interested in this work. Mainly intended for
-        preiod before drop.
-      operationId: registerEmailForWork
-      parameters:
-        - in: path
-          name: id
-          schema:
-            type: integer
-            minimum: 1
-          required: true
+        Register an email as interested in this work/collection. Mainly
+        intended for preiod before drop.
+      operationId: registerEmail
       requestBody:
         x-name: body
         required: true
         content:
           application/json:
             schema:
-              type: string
-              format: email
+              allOf:
+                - type: object
+                  required: [email]
+                  properties:
+                    email:
+                      type: string
+                      format: email
+                - oneOf:
+                  - type: object
+                    required: [workid]
+                    properties:
+                      workid:
+                        type: integer
+                        minimum: 1
+                  - type: object
+                    required: [tag]
+                    properties:
+                      tag:
+                        type: string
       responses:
         '200':
           description: successfully accepted email

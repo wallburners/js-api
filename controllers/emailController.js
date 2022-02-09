@@ -3,11 +3,15 @@ import NotFoundError from '../utils/NotFoundError.js';
 
 import prospectSvc from '../services/ProspectService.js';
 
-async function registerEmailForWork(req, res) {
-  const artworkId = parseInt(req.swagger.params.id.value, 10);
-  const email = req.swagger.params.body.value;
+async function registerEmail(req, res) {
+  const { email, tag, workid } = req.swagger.params.body.value;
   try {
-    await prospectSvc.registerEmailForWork(artworkId, email);
+    if (workid !== undefined) {
+      await prospectSvc.registerEmailForWork(workid, email);
+    }
+    if (tag !== undefined) {
+      await prospectSvc.registerEmailForTag(tag, email);
+    }
     res.send(email);
   } catch (err) {
     if (err instanceof NotFoundError) {
@@ -19,4 +23,4 @@ async function registerEmailForWork(req, res) {
   }
 }
 
-export default registerEmailForWork;
+export default registerEmail;

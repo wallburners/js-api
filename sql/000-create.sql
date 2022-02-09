@@ -140,12 +140,6 @@ CREATE TABLE burn_purchase (
     wei_price VARCHAR(78) COMMENT 'This is uint256 in solidity',
     eur_cent_price BIGINT UNSIGNED COMMENT 'cents of euros : 233 is 2.33 EUR');
 
-CREATE TABLE prospect (
-    artwork_id INT UNSIGNED NOT NULL REFERENCES artwork (id),
-    email VARCHAR(320) NOT NULL,
-    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP())
-  COMMENT 'Email expressed interest before the drop date of artwork.';
-
 CREATE TABLE signed_copy (
     tx_hash BINARY(32) NOT NULL PRIMARY KEY,
     nft_id BINARY(32) NOT NULL REFERENCES burn (nft_id),
@@ -172,3 +166,10 @@ CREATE TABLE tag (
        CHECK( JSON_VALID(description) ),
     drop_date TIMESTAMP NULL,
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP() );
+
+CREATE TABLE prospect (
+    artwork_id INT UNSIGNED NULL REFERENCES artwork (id),
+    tag VARCHAR(128) NULL REFERENCES tag (tag),
+    email VARCHAR(320) NOT NULL,
+    created TIMESTAMP DEFAULT CURRENT_TIMESTAMP())
+  COMMENT 'Email expressed interest before the drop date of artwork/tag.';

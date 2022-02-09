@@ -190,11 +190,11 @@ async function getWOAById(req, res, next) {
 }
 module.exports.getWOAById = getWOAById;
 
-async function registerEmailForWork(req, res, next) {
-  const esm = await import('../workidemailController.js');
+async function registerEmail(req, res, next) {
+  const esm = await import('../emailController.js');
   esm.default(req, res, next);
 }
-module.exports.registerEmailForWork = registerEmailForWork;
+module.exports.registerEmail = registerEmail;
 
 async function likeWork(req, res, next) {
   const esm = await import('../workidlikeController.js');
