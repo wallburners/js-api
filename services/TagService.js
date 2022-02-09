@@ -16,7 +16,10 @@ class TagInfo {
       this.description = JSON.parse(row.description);
     }
     if (row.drop_date !== null) {
-      this.droptimestamp = row.drop_date.getTime() / 1000;
+      const tsMilli = row.drop_date.getTime();
+      if (tsMilli > Date.now()) {
+        this.droptimestamp = tsMilli / 1000;
+      }
     }
   }
 }

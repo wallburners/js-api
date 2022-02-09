@@ -20,7 +20,10 @@ class ArtworkCommon {
     this.long = row.longitude / 10000000;
     this.timestamp = row.birth.getTime() / 1000;
     if (row.drop_date !== null) {
-      this.droptimestamp = row.drop_date.getTime() / 1000;
+      const tsMilli = row.drop_date.getTime();
+      if (tsMilli > Date.now()) {
+        this.droptimestamp = tsMilli / 1000;
+      }
     }
     if (row.like_count !== undefined) {
       this.likecount = parseInt(row.like_count, 10);

@@ -100,4 +100,7 @@ VALUES ('collection', 'La collection', 'https://lacollection.io/',
         '{"fr":"Les NFTs du British Museum", "en":"The queen''s collection"}');
 INSERT INTO tag (tag, name, description, drop_date)
 VALUES ('collectionwithdropdate', 'Coming soon',
-        '{"fr":"Ca vient, 2 minutes !!!"}', '2022-02-28');
+        '{"fr":"Ca vient, 2 minutes !!!"}', '2038-01-01');
+INSERT INTO tag (tag, name, description, drop_date)
+VALUES ('collectionwithpastdrop', 'Coming soon',
+        '{"fr":"C''etait il y a longtemps ca"}', '2021-02-28');

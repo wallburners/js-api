@@ -112,6 +112,10 @@ describe('getBurnInfo', () => {
     );
     [burn] = burnBalloon.editions[0].burns;
     assert.strictEqual(burn.status, 'for-sale');
+    assert.strictEqual(burnBalloon.droptimestamp, undefined);
+    const myBurns = await burnSvc.getMyBurns(data.founderId);
+    [burnBalloon] = myBurns.filter((work) => work.id === 1);
+    assert.strictEqual(burnBalloon.droptimestamp, undefined);
     await sql.query('UPDATE artwork SET drop_date=NULL WHERE id=1');
   });
 
