@@ -123,6 +123,7 @@ describe('Invisible owner of burn', () => {
         && w.editions[0].burns[0].rank === newRank,
     );
     assert.strictEqual(arr.length, 1);
+    assert.strictEqual(arr[0].editions[0].burns[0].showowner, false);
     res = await fetch(`${testConf.server}/curator/2/works`, {
       headers: { Authorization: authHeader },
     });

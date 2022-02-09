@@ -168,5 +168,6 @@ describe('getMyBurns', () => {
     assert.strictEqual(burn.putonsaletimestamp, 12355200);
     assert.strictEqual(burn.purchaseprice, '1000000000000');
     assert.strictEqual(burn.devicename, 'Nokia 9110');
+    assert.strictEqual(burn.showowner, true);
   });
 });

@@ -18,7 +18,7 @@ class Burn {
       this.status = 'not-for-sale-yet';
     }
     this.rank = row.rank;
-    this.showowner = row.show_owner;
+    this.showowner = (row.show_owner === 1);
     if (row.collector) {
       [this.collector] = JSON.parse(row.collector);
     }
