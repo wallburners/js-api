@@ -29,7 +29,7 @@ const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
 const VIDEO_FORMATS = ['mp4'];
 const CERTIFICATE_FORMATS = ['pdf'];
 
-const ELLIPTIC_CURVE = 'secp256k1';
+const ELLIPTIC_CURVE = 'prime256v1';
 const ALGORITHM = 'aes-256-cbc';
 
 const WB_PUB_KEY_HEX = crypto.createECDH(ELLIPTIC_CURVE).setPrivateKey(

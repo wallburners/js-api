@@ -10,6 +10,8 @@ import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import testConfig from '../config.js';
 
+const CURVE = 'prime256v1';
+
 let ownerLogin;
 let owner;
 let burnId;
@@ -32,7 +34,7 @@ describe('Burn host', () => {
   });
 
   it('No such burn', async () => {
-    const ecdh = crypto.createECDH('secp256k1');
+    const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const badBurn = '0x1111111111111111111111111111111111111111111111111111111111111111';
     const res = await fetch(`${testConfig.server}/burnhost/${badBurn}`, {
@@ -47,7 +49,7 @@ describe('Burn host', () => {
   });
 
   it('Invalid nonce', async () => {
-    const ecdh = crypto.createECDH('secp256k1');
+    const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',
@@ -61,7 +63,7 @@ describe('Burn host', () => {
   });
 
   it('Tampered nonce', async () => {
-    const ecdh = crypto.createECDH('secp256k1');
+    const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',
@@ -75,7 +77,7 @@ describe('Burn host', () => {
   });
 
   it('Not owner - MUST BE LAST TEST', async () => {
-    const ecdh = crypto.createECDH('secp256k1');
+    const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const [, , anotherAccount] = await web3.eth.getAccounts();
     await ensureWalletCollector(anotherAccount);

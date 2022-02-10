@@ -13,7 +13,7 @@ import data from '../helpers/data.js';
 import hashfile from '../helpers/hashfile.js';
 
 // This is not cheating : just getting the WB pub key.
-const WB_PUB_KEY = crypto.createECDH('secp256k1').setPrivateKey(
+const WB_PUB_KEY = crypto.createECDH('prime256v1').setPrivateKey(
   config.asset.private_key_hex, 'hex',
 ).getPublicKey();
 
@@ -54,7 +54,7 @@ describe('Encryption when changing burn device', () => {
     await sql.query(
       `UPDATE burn SET public_key=NULL WHERE nft_id=${data.banksyBurn}`,
     );
-    const keyPair = crypto.createECDH('secp256k1');
+    const keyPair = crypto.createECDH('prime256v1');
     const pubKey = keyPair.generateKeys('hex');
 
     await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`, 'WBR7');
@@ -80,7 +80,7 @@ describe('Encryption when changing burn device', () => {
     );
     assert.strictEqual(rows.length, 1);
     assert.notEqual(rows[0].public_key, null);
-    const keyPair = crypto.createECDH('secp256k1');
+    const keyPair = crypto.createECDH('prime256v1');
     const pubKey = keyPair.generateKeys('hex');
 
     await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`, 'ABO2');

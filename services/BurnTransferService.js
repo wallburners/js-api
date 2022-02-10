@@ -76,7 +76,7 @@ async function unhost(burnId, userId) {
     throw new NotOwnerError(`${userId} does not own ${burnId}`);
   }
   // Use our own public key to encrypt contents
-  const wbPubKey = crypto.createECDH('secp256k1').setPrivateKey(
+  const wbPubKey = crypto.createECDH('prime256v1').setPrivateKey(
     config.asset.private_key_hex,
     'hex',
   ).getPublicKey('hex');

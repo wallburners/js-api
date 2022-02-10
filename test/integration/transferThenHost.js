@@ -14,6 +14,7 @@ import hashfile from '../helpers/hashfile.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import testConfig from '../config.js';
 
+const CURVE = 'prime256v1';
 const [owner] = await web3.eth.getAccounts();
 const ownerLogin = await login(owner);
 const { tokenId: burnId, newRank } = await createBurnForAccount(owner);
@@ -29,7 +30,7 @@ describe('Call Transfer then host', () => {
     assert.strictEqual(body.status, undefined);
     const nonce = body.hostnonce;
     const signed = await web3.eth.sign(nonce, owner);
-    const ecdh = crypto.createECDH('secp256k1');
+    const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',
@@ -120,7 +121,7 @@ describe('Call Transfer then host', () => {
     [rows] = await sql.query(`SELECT iv FROM burn WHERE nft_id=${burnId}`);
     assert.strictEqual(rows.length, 1);
     // After unhosting, files are encrypted with WB key-pair
-    const wbECDH = crypto.createECDH('secp256k1').setPrivateKey(
+    const wbECDH = crypto.createECDH(CURVE).setPrivateKey(
       config.asset.private_key_hex,
       'hex',
     );
@@ -141,7 +142,7 @@ describe('Call Transfer then host', () => {
     const body = await res.json();
     const nonce = body.hostnonce;
     const signed = await web3.eth.sign(nonce, owner);
-    const ecdh = crypto.createECDH('secp256k1');
+    const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',

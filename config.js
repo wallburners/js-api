@@ -48,8 +48,7 @@ const dev = {
     secondary_sale_account: '0xfe3424C7150CED6800735641eaAd2C36DdcF148D',
   },
   asset: {
-    // To get it from file: openssl asn1parse -in wb.priv.key -inform pem -dump
-    private_key_hex: 'aed7c8cf7cc6a7bd284aea15513f515ae109fa0d06fee689a469693b918a5d85',
+    private_key_hex: '02de31e7af4943c8ff56c9b5af18db05d789a1a1e9d3b60b9b0d884ce2c0628a',
     folder: 'sample-assets',
   },
 };
@@ -85,8 +84,7 @@ const int = {
     secondary_sale_account: '0xfe3424C7150CED6800735641eaAd2C36DdcF148D',
   },
   asset: {
-    // To get it from file: openssl asn1parse -in wb.priv.key -inform pem -dump
-    private_key_hex: 'aed7c8cf7cc6a7bd284aea15513f515ae109fa0d06fee689a469693b918a5d85',
+    private_key_hex: '02de31e7af4943c8ff56c9b5af18db05d789a1a1e9d3b60b9b0d884ce2c0628a',
     folder: 'sample-assets',
     donotencrypt: true,
   },
