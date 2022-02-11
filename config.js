@@ -55,7 +55,6 @@ const dev = {
 
 const int = {
   rootURL: 'https://int.wallburners.art',
-  cors: true,
   db: {
     host: 'mysql',
     user: 'wb',
@@ -86,7 +85,6 @@ const int = {
   asset: {
     private_key_hex: '02de31e7af4943c8ff56c9b5af18db05d789a1a1e9d3b60b9b0d884ce2c0628a',
     folder: 'sample-assets',
-    donotencrypt: true,
   },
 };
 
