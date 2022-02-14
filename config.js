@@ -55,6 +55,7 @@ const dev = {
 
 const int = {
   rootURL: 'https://int.wallburners.art',
+  cors: process.env.CORS ? process.env.CORS : true,
   db: {
     host: 'mysql',
     user: 'wb',
@@ -90,7 +91,6 @@ const int = {
 
 const prod = {
   rootURL: 'https://wallburners.art',
-  cors: process.env.CORS ? process.env.CORS : false,
   db: {
     host: process.env.DB_HOST ? process.env.DB_HOST : 'localhost',
     user: process.env.DB_USER ? process.env.DB_USER : 'wallburners',
