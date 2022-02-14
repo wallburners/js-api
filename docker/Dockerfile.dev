@@ -10,15 +10,11 @@ set shiftwidth=2\n\
 set fileencoding=utf8\n\
 set encoding=utf8\n\
 set softtabstop=2' >~/.vimrc
-COPY sql/ /sql
-RUN echo "CREATE USER 'wb'@'%' IDENTIFIED BY 'wb'; GRANT ALL ON wallburners.* to 'wb'@'%';" > /sql/999-create-user.sql
-RUN /bin/bash -c "/usr/bin/mysqld_safe &" && \
-  sleep 5 && \
-  mysql < /sql/000-create.sql && \
-  mysql < /sql/001-test-data.sql && \
-  mysql < /sql/999-create-user.sql
+COPY docker/entrypoint-dev.sh /entrypoint-dev.sh 
 RUN mkdir /code /var/share
+RUN mysql_install_db --user=mysql
+RUN mkdir /run/mysqld && chown mysql:root /run/mysqld
 ENV NODE_OPTIONS=--openssl-legacy-provider
 WORKDIR /code
 
-ENTRYPOINT ["/usr/bin/mysqld_safe"]
+ENTRYPOINT ["/entrypoint-dev.sh"]
