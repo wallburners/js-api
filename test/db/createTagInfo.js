@@ -20,7 +20,7 @@ describe('Tag info creation', () => {
         fr: 'La liberte dans la rue',
       },
       url: 'https://liberty.fr',
-      dropdate: new Date('2022-02-14'),
+      dropdate: new Date('2222-02-14'),
     };
     const tagInfo = await tagSvc.createTagInfo('liberty', createParam);
     const [rows] = await sql.query('SELECT * FROM tag WHERE tag="liberty"');

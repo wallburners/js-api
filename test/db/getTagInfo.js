@@ -19,7 +19,7 @@ describe('getTagInfo', () => {
     assert.strictEqual(tag.name, 'Coming soon');
     assert.strictEqual(tag.url, undefined);
     assert.strictEqual(tag.description.fr, 'Ca vient, 2 minutes !!!');
-    assert.strictEqual(tag.droptimestamp, 2145916800);
+    assert.strictEqual(tag.droptimestamp, 7952342400);
   });
 
   it('gets info collection with past drop date', async () => {
