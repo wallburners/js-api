@@ -43,7 +43,7 @@ jobs:
         with:
           token_format: 'access_token'
           workload_identity_provider: 'projects/1088457404307/locations/global/workloadIdentityPools/github-id-pool/providers/github-id-provider'
-          service_account: '"github-to-gcr@preprod-341321.iam.gserviceaccount.com'
+          service_account: 'github-to-gcr@preprod-341321.iam.gserviceaccount.com'
       - name: 'Set up Cloud SDK'
         uses: 'google-github-actions/setup-gcloud@v0'
       - run: gcloud auth configure-docker europe-west1-docker.pkg.dev && gcloud auth login
