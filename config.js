@@ -90,10 +90,11 @@ const int = {
 };
 
 const prod = {
-  rootURL: 'https://wallburners.art',
+  rootURL: process.env.ROOT_URL
+    ? process.env.ROOT_URL : 'https://wallburners.art',
   db: {
-    host: process.env.DB_HOST ? process.env.DB_HOST : 'localhost',
-    user: process.env.DB_USER ? process.env.DB_USER : 'wallburners',
+    host: process.env.DB_HOST ? process.env.DB_HOST : 'mysql',
+    user: process.env.DB_USER ? process.env.DB_USER : 'wb',
     password: process.env.DB_PWD ? process.env.DB_PWD : 'use ENV DB_PWD!',
     name: process.env.DB_NAME ? process.env.DB_NAME : 'wallburners',
   },
@@ -118,12 +119,14 @@ const prod = {
   },
   eth: {
     provider: process.env.WEB3_PROVIDER ? process.env.WEB3_PROVIDER
-      : 'ws://localhost:8545',
+      : 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
     WB_address: WBAddress,
     burn_op_private_key_hex: process.env.BURN_OP_PRIVATE_KEY
       ? process.env.BURN_OP_PRIVATE_KEY
-      : 'use BURN_OP_PRIVATE_KEY',
-    secondary_sale_account: '0xfe3424C7150CED6800735641eaAd2C36DdcF148D',
+      : 'use ENV BURN_OP_PRIVATE_KEY',
+    secondary_sale_account: process.env.SECONDARY_SALE_ACCOUNT
+      ? process.env.SECONDARY_SALE_ACCOUNT
+      : 'use ENV SECONDARY_SALE_ACCOUNT',
   },
   asset: {
     private_key_hex: process.env.ASSET_PRIV_KEY_HEX
