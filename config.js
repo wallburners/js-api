@@ -102,7 +102,8 @@ const prod = {
     host: process.env.MAIL_HOST ? process.env.MAIL_HOST : 'localhost',
     user: process.env.MAIL_USER ? process.env.MAIL_USER : 'wallburners',
     password: process.env.MAIL_PWD ? process.env.MAIL_PWD : 'use ENV MAIL_PWD',
-    support: 'support@wallburners.art',
+    support: process.env.MAIL_SUPPORT ? process.env.MAIL_SUPPORT
+      : 'support@wallburners.art',
   },
   auth: {
     secret_b64: process.env.AUTH_SECRET_B64 ? process.env.AUTH_SECRET_B64
@@ -132,7 +133,7 @@ const prod = {
     private_key_hex: process.env.ASSET_PRIV_KEY_HEX
       ? process.env.ASSET_PRIV_KEY_HEX
       : 'use ENV ASSET_PRIV_KEY_HEX',
-    folder: process.env.ASSET_FOLDER ? process.env.ASSET_FOLDER : 'assets',
+    folder: process.env.ASSET_FOLDER ? process.env.ASSET_FOLDER : '/assets',
   },
 };
 
