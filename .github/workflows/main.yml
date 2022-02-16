@@ -1,7 +1,7 @@
 name: Build js-api image and pushes to AWS and GCP
 permissions:
   id-token: write
-  repository-projects: read
+  contents: read
 
 # Controls when the workflow will run
 on:
