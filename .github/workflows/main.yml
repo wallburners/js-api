@@ -1,5 +1,7 @@
 name: Build js-api image and pushes to AWS and GCP
-permissions: write-all
+permissions:
+  id-token: write
+  metadata: read
 
 # Controls when the workflow will run
 on:
@@ -43,6 +45,6 @@ jobs:
           service_account: '"github-to-gcr@preprod-341321.iam.gserviceaccount.com'
       - name: 'Set up Cloud SDK'
         uses: 'google-github-actions/setup-gcloud@v0'
-      - run: gcloud auth configure-docker europe-west1-docker.pkg.dev
+      - run: gcloud auth configure-docker europe-west1-docker.pkg.dev && gcloud auth login
       - name: Push to Google Artifact Repository
         run: docker tag wallburners/js-api:latest europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest && docker push europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest
