@@ -100,7 +100,7 @@ const prod = {
   },
   mail: {
     host: process.env.MAIL_HOST ? process.env.MAIL_HOST : 'localhost',
-    user: process.env.MAIL_USER ? process.env.MAIL_USER : 'wallburners',
+    user: process.env.MAIL_USER ? process.env.MAIL_USER : '',
     password: process.env.MAIL_PWD ? process.env.MAIL_PWD : 'use ENV MAIL_PWD',
     support: process.env.MAIL_SUPPORT ? process.env.MAIL_SUPPORT
       : 'support@wallburners.art',

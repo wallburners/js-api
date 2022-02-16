@@ -14,8 +14,11 @@ class Mail {
       host: config.mail.host,
       port: config.mail.port ? config.mail.port : 465,
       secure: config.mail.secure === undefined ? true : config.mail.secure,
-      auth: { user: config.mail.user, pass: config.mail.password },
     };
+    if (config.mail.user !== undefined && config.mail.user !== null
+      && config.mail.user !== '') {
+      conf.auth = { user: config.mail.user, pass: config.mail.password };
+    }
     this.transport = nodemailer.createTransport(conf);
   }
 
