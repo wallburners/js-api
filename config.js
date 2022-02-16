@@ -121,9 +121,9 @@ const prod = {
     provider: process.env.WEB3_PROVIDER ? process.env.WEB3_PROVIDER
       : 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
     WB_address: WBAddress,
-    burn_op_private_key_hex: process.env.BURN_OP_PRIVATE_KEY
-      ? process.env.BURN_OP_PRIVATE_KEY
-      : 'use ENV BURN_OP_PRIVATE_KEY',
+    burn_op_private_key_hex: process.env.BURN_OP_PRIV_KEY_HEX
+      ? process.env.BURN_OP_PRIVKEY_HEX
+      : 'use ENV BURN_OP_PRIV_KEY_HEX',
     secondary_sale_account: process.env.SECONDARY_SALE_ACCOUNT
       ? process.env.SECONDARY_SALE_ACCOUNT
       : 'use ENV SECONDARY_SALE_ACCOUNT',
