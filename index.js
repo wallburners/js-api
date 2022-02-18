@@ -16,8 +16,9 @@ import config from './config.js';
 import './controllers/EventController.js';
 import wbrAuth from './controllers/AuthenticationController.js';
 import sendBurn from './controllers/CheatController.js';
-import checkMail from './controllers/CheckMail.js';
-import healthCheck from './controllers/HealthCheck.js';
+import checkMail from './controllers/CheckMailController.js';
+import healthCheck from './controllers/HealthCheckController.js';
+import demoQRCode from './controllers/DemoQRCodeController.js';
 
 const app = express();
 const upload = multer();
@@ -33,6 +34,7 @@ if (config.env !== 'prod') {
   app.get('/cheat/sendburn/:wallet', sendBurn);
 }
 app.get('/checkmail/:token', checkMail);
+app.get('/demoQRCode', demoQRCode);
 app.get('/', healthCheck);
 
 const imgPath = path.join(config.asset.folder, 'img');
