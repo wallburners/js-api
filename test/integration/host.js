@@ -4,6 +4,7 @@ import fetch from 'node-fetch';
 
 import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
+import config from '../../config.js';
 
 import login from '../helpers/login.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
@@ -17,6 +18,7 @@ let owner;
 let burnId;
 let signedNonce;
 let nonce;
+let appHdr;
 
 describe('Burn host', () => {
   before(async () => {
@@ -31,6 +33,14 @@ describe('Burn host', () => {
     const body = await res.json();
     nonce = body.hostnonce;
     signedNonce = await web3.eth.sign(nonce, owner);
+    const secret = Buffer.from(config.app.secret_b64, 'base64');
+    const iv = crypto.randomBytes(16);
+    const now = Math.round(Date.now() / 1000).toString();
+    const cipher = crypto.createCipheriv('aes-256-cbc', secret, iv);
+    const appToken = Buffer.concat(
+      [iv, cipher.update(now), cipher.final()],
+    ).toString('base64');
+    appHdr = `Bearer wbr=${appToken}`;
   });
 
   it('No such burn', async () => {
@@ -39,7 +49,7 @@ describe('Burn host', () => {
     const badBurn = '0x1111111111111111111111111111111111111111111111111111111111111111';
     const res = await fetch(`${testConfig.server}/burnhost/${badBurn}`, {
       method: 'put',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: appHdr },
       body: JSON.stringify({
         signednonce: `${nonce}-${signedNonce}`,
         publickey: `0x${pubKey}`,
@@ -53,7 +63,7 @@ describe('Burn host', () => {
     const pubKey = ecdh.generateKeys('hex');
     const res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: appHdr },
       body: JSON.stringify({
         signednonce: `${nonce}-invalid-${signedNonce}`,
         publickey: `0x${pubKey}`,
@@ -62,12 +72,29 @@ describe('Burn host', () => {
     assert.strictEqual(res.status, 409);
   });
 
+  it('Invalid app header', async () => {
+    const ecdh = crypto.createECDH(CURVE);
+    const pubKey = ecdh.generateKeys('hex');
+    const res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
+      method: 'put',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer wbr=oCZ41B2MUbP/8Bjv8SAHUpRe9FH7BZuG/hikPpbiemI=',
+      },
+      body: JSON.stringify({
+        signednonce: `${nonce}-invalid-${signedNonce}`,
+        publickey: `0x${pubKey}`,
+      }),
+    });
+    assert.strictEqual(res.status, 403);
+  });
+
   it('Tampered nonce', async () => {
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: appHdr },
       body: JSON.stringify({
         signednonce: `0xbad101ce-${signedNonce}`,
         publickey: `0x${pubKey}`,
@@ -97,7 +124,7 @@ describe('Burn host', () => {
     }
     const res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: appHdr },
       body: JSON.stringify({
         signednonce: `${nonce}-${signedNonce}`,
         publickey: `0x${pubKey}`,

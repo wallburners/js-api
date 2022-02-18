@@ -38,6 +38,9 @@ const dev = {
   xfer: {
     secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
   },
+  app: {
+    secret_b64: 'VTJeanTPdahsavSezH9FpMhcyKZxXM2xaUlcL0EbhK4=',
+  },
   checkmail: {
     secret_b64: 'q82is9OcTPIuG4Kvy+OY2ScWp2t6kSUghMPVn3qpvu8=',
   },
@@ -70,6 +73,9 @@ const int = {
   },
   auth: {
     secret_b64: 'W0H5sl359fIuG4Kvy+OY2ScWp2tUzon8sHj4ZtJs1Ek=',
+  },
+  app: {
+    secret_b64: 'VTJeaGTPdahsavSezH9FpMhcyKZxXM2xaUlcL0EbhK4=',
   },
   xfer: {
     secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
@@ -113,6 +119,10 @@ const prod = {
   xfer: {
     secret_b64: process.env.XFER_SECRET_B64 ? process.env.XFER_SECRET_B64
       : 'use ENV XFER_SECRET_B64',
+  },
+  app: {
+    secret_b64: process.env.APP_SECRET_B64 ? process.env.APP_SECRET_B64
+      : 'use ENV APP_SECRET_B64',
   },
   checkmail: {
     secret_b64: process.env.CHECKMAIL_SECRET_B64

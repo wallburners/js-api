@@ -15,7 +15,9 @@ import burnSvc from './BurnService.js';
 
 const nonceAlgorithm = 'aes-256-ctr';
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
-const EXPIRE_HOST_DELAY_MS = 60 * 24 * 3600 * 1000;
+const EXPIRE_TRANSFER_TOKEN_DELAY_MS = 60 * 24 * 3600 * 1000;
+// Allow device clock to be off by 1 minute.
+const EXPIRE_HOST_TOKEN_DELAY_MS = 60 * 1000;
 
 const TRANSFER_MSG = JSON.parse(await readFile(
   path.join('resources', 'transfer.msg.json'),
@@ -23,7 +25,7 @@ const TRANSFER_MSG = JSON.parse(await readFile(
 ));
 
 /**
- * Transfer was generated more than EXPIRE_HOST_DELAY_MS
+ * Transfer was generated more than EXPIRE_TRANSFER_TOKEN_DELAY_MS
  */
 class TransferExpiredError extends Error {}
 /**
@@ -32,6 +34,8 @@ class TransferExpiredError extends Error {}
 class WrongNonceError extends Error {}
 
 class NotOwnerError extends Error {}
+
+class NotAppHostingError extends Error {}
 
 async function transferStatus(burnId) {
   const [rows] = await sql.query(
@@ -84,7 +88,36 @@ async function unhost(burnId, userId) {
   return 'encryption-in-progress';
 }
 
-async function host(burnId, signednonce, publicKey, deviceName) {
+function checkHeader(authHeader) {
+  if (config.app.secret_b64 === undefined) {
+    logger.warn(`Bypassing auth host header analysis: ${authHeader}`);
+  }
+  logger.debug(`Analyzing auth host header: ${authHeader}`);
+  if (!(authHeader && authHeader.startsWith('Bearer '))) {
+    throw new NotAppHostingError('No header provided for host');
+  }
+  if (authHeader.slice(7, 10) !== 'wbr') {
+    throw new NotAppHostingError('Wrong realm for host');
+  }
+  const secret = Buffer.from(config.app.secret_b64, 'base64');
+  const ciphered = Buffer.from(authHeader.slice(11), 'base64');
+  const iv = ciphered.slice(0, 16);
+  logger.debug('IV:', iv.toString('hex'));
+  const cipheredPayload = ciphered.slice(16);
+  logger.debug('Ciphered:', cipheredPayload.toString('hex'));
+  const decipher = crypto.createDecipheriv('aes-256-cbc', secret, iv);
+  const res = Buffer.concat(
+    [decipher.update(cipheredPayload), decipher.final()],
+  ).toString();
+  const now = Date.now();
+  const appTS = parseInt(res, 10) * 1000;
+  if (Math.abs(appTS - now) > EXPIRE_HOST_TOKEN_DELAY_MS) {
+    throw new NotAppHostingError('Invalid token');
+  }
+}
+
+async function host(burnId, signednonce, publicKey, authHdr, deviceName) {
+  checkHeader(authHdr);
   logger.debug(`signednonce: ${signednonce}`);
   const startSignature = signednonce.lastIndexOf('-');
   const hostnonce = signednonce.slice(0, startSignature);
@@ -108,9 +141,14 @@ async function host(burnId, signednonce, publicKey, deviceName) {
     logger.error(err.stack);
     throw new WrongNonceError(err.message);
   }
-  if (Date.now() - genTime > EXPIRE_HOST_DELAY_MS) {
+  const now = Date.now();
+  if (now - genTime > EXPIRE_TRANSFER_TOKEN_DELAY_MS) {
     logger.error(`Tranfer nonce generated at ${genTime} expired.`);
     throw new TransferExpiredError('Transfer nonce not valid anymore');
+  }
+  if (now < genTime) {
+    logger.error('Tranfer nonce generated in the future.');
+    throw new TransferExpiredError('Transfer nonce not valid');
   }
   if (xferBurnId !== burnId) {
     logger.error(`Tranfer for ${xferBurnId} invalid to host burn ${burnId}`);
@@ -141,4 +179,5 @@ export default {
   NotOwnerError,
   WrongNonceError,
   TransferExpiredError,
+  NotAppHostingError,
 };

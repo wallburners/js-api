@@ -32,9 +32,19 @@ describe('Call Transfer then host', () => {
     const signed = await web3.eth.sign(nonce, owner);
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
+    const appSecret = Buffer.from(config.app.secret_b64, 'base64');
+    const appIV = crypto.randomBytes(16);
+    const now = Math.round(Date.now() / 1000).toString();
+    const cipher = crypto.createCipheriv('aes-256-cbc', appSecret, appIV);
+    const appToken = Buffer.concat(
+      [appIV, cipher.update(now), cipher.final()],
+    ).toString('base64');
     res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer wbr=${appToken}`,
+      },
       body: JSON.stringify({
         signednonce: `${nonce}-${signed}`,
         publickey: `0x${pubKey}`,
@@ -144,9 +154,20 @@ describe('Call Transfer then host', () => {
     const signed = await web3.eth.sign(nonce, owner);
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
+    const appSecret = Buffer.from(config.app.secret_b64, 'base64');
+    const appIV = crypto.randomBytes(16);
+    const now = Math.round(Date.now() / 1000).toString();
+    const cipher = crypto.createCipheriv('aes-256-cbc', appSecret, appIV);
+    const appToken = Buffer.concat(
+      [appIV, cipher.update(now), cipher.final()],
+    ).toString('base64');
     res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',
-      headers: { 'Content-Type': 'application/json', 'Accept-Language': 'fr' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept-Language': 'fr',
+        Authorization: `Bearer wbr=${appToken}`,
+      },
       body: JSON.stringify({
         signednonce: `${nonce}-${signed}`,
         publickey: `0x${pubKey}`,
