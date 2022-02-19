@@ -33,7 +33,7 @@ describe('AssetService', () => {
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       mainImageHash,
-      '7f26a9899c0e748a24f8c3dc951f1b6f34c0d9ad79ce22325771a6e265593ffd',
+      '02c3086465a2dda1e06aab9bfe314a381a73e32736ff4858a84eff78c7318f27',
     );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="balloon.jpg"',
@@ -65,7 +65,7 @@ describe('AssetService', () => {
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       thumbnailHash,
-      '7f26a9899c0e748a24f8c3dc951f1b6f34c0d9ad79ce22325771a6e265593ffd',
+      '02c3086465a2dda1e06aab9bfe314a381a73e32736ff4858a84eff78c7318f27',
     );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="another-balloon.jpg"',

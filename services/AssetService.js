@@ -140,7 +140,7 @@ function resizeImgTask(stream, noExtFileName) {
     `${noExtFileName}.jpg`,
   );
   logger.debug(`Resizing and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width: 500 })
+  const resizer = sharp().resize({ width: 600 })
     .composite([{ input: 'resources/low-res-extract.png', gravity: 'south' }])
     .jpeg();
   return new Promise((resolve) => {
@@ -193,9 +193,7 @@ async function setArtImg(artworkId, fileStream, width, name) {
     config.asset.folder, 'img', 'artwork', `${name}.jpg`,
   );
   logger.debug(`Resizing and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width })
-    .composite([{ input: 'resources/low-res-extract.png', gravity: 'south' }])
-    .jpeg();
+  const resizer = sharp().resize({ width }).jpeg();
   await new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => { resolve(); });
@@ -205,11 +203,11 @@ async function setArtImg(artworkId, fileStream, width, name) {
 }
 
 async function setShortArtworkImg(artworkId, fileStream) {
-  await setArtImg(artworkId, fileStream, 500, `${artworkId}-list`);
+  await setArtImg(artworkId, fileStream, 400, `${artworkId}-list`);
 }
 
 async function setArtworkImg(artworkId, fileStream) {
-  await setArtImg(artworkId, fileStream, 1000, `${artworkId}`);
+  await setArtImg(artworkId, fileStream, 1200, `${artworkId}`);
 }
 
 async function setAsset(

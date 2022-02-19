@@ -49,7 +49,7 @@ describe('Artwork creation', () => {
     // Expected value was calculated after visualizing result
     assert.strictEqual(
       mainImageHash,
-      '4f3ad8383913ab2e5850bb505113fe02a3caed17bc0ba78a4960e49d4482a8b0',
+      '1e7034017f815aaca05a0fdba841cbcbb95253b55616b635bad848487cdd7149',
     );
     const smallImageHash = await hashfile(path.join(
       config.asset.folder, 'img', 'artwork', `${newId}-list.jpg`,
@@ -57,7 +57,7 @@ describe('Artwork creation', () => {
     // Expected value was calculated after visualizing thumbnail once.
     assert.strictEqual(
       smallImageHash,
-      '7f26a9899c0e748a24f8c3dc951f1b6f34c0d9ad79ce22325771a6e265593ffd',
+      '808f77f9085663818e5ba75960b6f57a77373fc34ecaddc04a134ac70855df78',
     );
   });
 });

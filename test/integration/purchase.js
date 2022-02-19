@@ -365,5 +365,5 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.status, 200);
     const [, , , , anotherCutAmount] = (await res.json()).params;
     assert.strictEqual(anotherCutAmount, '200000000000');
-  });
+  }).timeout(3000);
 });
