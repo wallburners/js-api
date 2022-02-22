@@ -15,7 +15,8 @@ import burnSvc from './BurnService.js';
 
 const nonceAlgorithm = 'aes-256-ctr';
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
-const EXPIRE_TRANSFER_TOKEN_DELAY_MS = 60 * 24 * 3600 * 1000;
+// 10 minutes default
+const EXPIRE_TRANSFER_TOKEN_DELAY_MS = config.xfer.validity_ms ?? 600 * 1000;
 // Allow device clock to be off by 1 minute.
 const EXPIRE_HOST_TOKEN_DELAY_MS = 60 * 1000;
 

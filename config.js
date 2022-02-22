@@ -79,6 +79,7 @@ const int = {
   },
   xfer: {
     secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
+    validity_ms: 30 * 24 * 3600 * 1000,
   },
   checkmail: {
     secret_b64: 'q82is9OcTPIuG4Kvy+OY2ScWp2t6kSUghMPVn3qpvu8=',
