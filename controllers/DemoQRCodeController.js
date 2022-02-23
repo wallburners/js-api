@@ -23,7 +23,7 @@ async function demoQRCode(req, res) {
     const signed = await web3.eth.accounts.sign(
       nonce, config.eth.burn_op_private_key_hex,
     );
-    const qrCode = `${nonce}-${signed.signature}-${burnId}`;
+    const qrCode = encodeURIComponent(`${nonce}-${signed.signature}-${burnId}`);
     res.redirect(301, `https://qrickit.com/api/qr.php?d=${qrCode}&qrsize=256`);
   } catch (err) {
     logger.error(err);
