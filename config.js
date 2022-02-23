@@ -1,7 +1,7 @@
 import fs from 'fs';
 
-const nodeEnv = process.env.NODE_ENV ? process.env.NODE_ENV : 'dev';
-const env = process.env.APP_ENV ? process.env.APP_ENV : nodeEnv;
+const nodeEnv = process.env.NODE_ENV ?? 'dev';
+const env = process.env.APP_ENV ?? nodeEnv;
 
 let WBAddress;
 if (process.env.WB_ADDRESS) {
@@ -58,7 +58,7 @@ const dev = {
 
 const int = {
   rootURL: 'https://int.wallburners.art',
-  cors: process.env.CORS ? process.env.CORS : true,
+  cors: process.env.CORS ?? true,
   db: {
     host: 'mysql',
     user: 'wb',
@@ -97,55 +97,45 @@ const int = {
 };
 
 const prod = {
-  rootURL: process.env.ROOT_URL
-    ? process.env.ROOT_URL : 'https://wallburners.art',
+  rootURL: process.env.ROOT_URL ?? 'https://wallburners.art',
   db: {
-    host: process.env.DB_HOST ? process.env.DB_HOST : 'mysql',
-    user: process.env.DB_USER ? process.env.DB_USER : 'wb',
-    password: process.env.DB_PWD ? process.env.DB_PWD : 'use ENV DB_PWD!',
-    name: process.env.DB_NAME ? process.env.DB_NAME : 'wallburners',
+    host: process.env.DB_HOST ?? 'mysql',
+    user: process.env.DB_USER ?? 'wb',
+    password: process.env.DB_PWD ?? 'use ENV DB_PWD!',
+    name: process.env.DB_NAME ?? 'wallburners',
   },
   mail: {
-    host: process.env.MAIL_HOST ? process.env.MAIL_HOST
-      : 'smtp-relay.gmail.com',
-    user: process.env.MAIL_USER ? process.env.MAIL_USER : '',
-    password: process.env.MAIL_PWD ? process.env.MAIL_PWD : 'use ENV MAIL_PWD',
-    support: process.env.MAIL_SUPPORT ? process.env.MAIL_SUPPORT
-      : 'support@wallburners.art',
+    host: process.env.MAIL_HOST ?? 'smtp-relay.gmail.com',
+    user: process.env.MAIL_USER ?? '',
+    password: process.env.MAIL_PWD ?? 'use ENV MAIL_PWD',
+    support: process.env.MAIL_SUPPORT ?? 'support@wallburners.art',
   },
   auth: {
-    secret_b64: process.env.AUTH_SECRET_B64 ? process.env.AUTH_SECRET_B64
-      : 'use ENV AUTH_SECRET_B64',
+    secret_b64: process.env.AUTH_SECRET_B64 ?? 'use ENV AUTH_SECRET_B64',
   },
   xfer: {
-    secret_b64: process.env.XFER_SECRET_B64 ? process.env.XFER_SECRET_B64
-      : 'use ENV XFER_SECRET_B64',
+    secret_b64: process.env.XFER_SECRET_B64 ?? 'use ENV XFER_SECRET_B64',
   },
   app: {
-    secret_b64: process.env.APP_SECRET_B64 ? process.env.APP_SECRET_B64
-      : 'use ENV APP_SECRET_B64',
+    secret_b64: process.env.APP_SECRET_B64 ?? 'use ENV APP_SECRET_B64',
   },
   checkmail: {
     secret_b64: process.env.CHECKMAIL_SECRET_B64
-      ? process.env.CHECKMAIL_SECRET_B64
-      : 'use ENV CHECKMAIL_SECRET_B64',
+      ?? 'use ENV CHECKMAIL_SECRET_B64',
   },
   eth: {
-    provider: process.env.WEB3_PROVIDER ? process.env.WEB3_PROVIDER
-      : 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
+    provider: process.env.WEB3_PROVIDER
+      ?? 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
     WB_address: WBAddress,
     burn_op_private_key_hex: process.env.BURN_OP_PRIV_KEY_HEX
-      ? process.env.BURN_OP_PRIVKEY_HEX
-      : 'use ENV BURN_OP_PRIV_KEY_HEX',
+      ?? 'use ENV BURN_OP_PRIV_KEY_HEX',
     secondary_sale_account: process.env.SECONDARY_SALE_ACCOUNT
-      ? process.env.SECONDARY_SALE_ACCOUNT
-      : 'use ENV SECONDARY_SALE_ACCOUNT',
+      ?? 'use ENV SECONDARY_SALE_ACCOUNT',
   },
   asset: {
     private_key_hex: process.env.ASSET_PRIV_KEY_HEX
-      ? process.env.ASSET_PRIV_KEY_HEX
-      : 'use ENV ASSET_PRIV_KEY_HEX',
-    folder: process.env.ASSET_FOLDER ? process.env.ASSET_FOLDER : '/assets',
+      ?? 'use ENV ASSET_PRIV_KEY_HEX',
+    folder: process.env.ASSET_FOLDER ?? '/assets',
   },
 };
 
