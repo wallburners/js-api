@@ -45,13 +45,13 @@ VALUES (0xdeadbeefcafe11111111122222222222223333333330deadbeefc0ffee15cafe,
 INSERT INTO collector_tag (tag, collector_id) VALUES ('corsica', 1);
 INSERT INTO collector_tag (tag, collector_id) VALUES ('founder', 1);
 INSERT INTO collector_tag (tag, collector_id) VALUES ('geek', 1);
-INSERT INTO asset (edition_id, type, rank, name)
-VALUES (1, 'certificate', 1, 'certificat-authent.pdf');
+INSERT INTO asset (edition_id, type, rank, name, mime)
+VALUES (1, 'certificate', 1, 'certificat-authent.pdf', 'application/pdf');
 
-INSERT INTO asset (edition_id, type, name)
-VALUES (1, 'default-img', 'balloon.jpg');
-INSERT INTO asset (edition_id, type, name)
-VALUES (1, 'video', 'shred-balloon.mp4');
+INSERT INTO asset (edition_id, type, name, mime)
+VALUES (1, 'default-img', 'balloon.jpg', 'image/jpeg');
+INSERT INTO asset (edition_id, type, name, mime)
+VALUES (1, 'video', 'shred-balloon.mp4', 'video/mp4');
 
 INSERT INTO artwork_like (liker_id, artwork_id) VALUES (1, 1);
 
@@ -74,18 +74,20 @@ INSERT INTO creator VALUES (2, 2);
 INSERT INTO edition (id, artwork_id, description)
 VALUES (2, 2,
 	'{"en":"A test edition.","fr":"Edition de test"}');
-INSERT INTO asset (edition_id, type, name)
-VALUES (2, 'default-img', 'ladyk-v0-full.jpg');
-INSERT INTO asset (edition_id, type, name)
-VALUES (2, 'video', 'ladyk-peint.mp4');
+INSERT INTO asset (edition_id, type, name, mime)
+VALUES (2, 'default-img', 'ladyk-v0-full.jpg', 'image/jpeg');
+INSERT INTO asset (edition_id, type, name, mime)
+VALUES (2, 'video', 'ladyk-peint.mp4', 'video/mp4');
 
 INSERT INTO edition (id, artwork_id, description)
 VALUES (3, 2,
 	'{"en":"Another test edition.","fr":"Edition de test 2"}');
-INSERT INTO asset (edition_id, type, name)
-VALUES (3, 'default-img', 'ladyk-assise.jpg');
-INSERT INTO asset (edition_id, type, name)
-VALUES (3, 'img', 'ladyk-arrow.jpg');
+INSERT INTO asset (edition_id, type, name, mime)
+VALUES (3, 'default-img', 'ladyk-assise.jpg', 'image/jpeg');
+INSERT INTO asset (edition_id, type, name, mime)
+VALUES (3, 'img', 'ladyk-arrow.jpg', 'image/jpeg');
+INSERT INTO asset (edition_id, type, name, mime)
+VALUES (3, 'img', 'before-ladyk-arrow.jpg', 'image/jpeg');
 
 INSERT INTO burn (nft_id, edition_id, rank, owner_id)
 VALUES (0x0000000000000000000000000000000000000000000000000000000300000001,
@@ -93,8 +95,8 @@ VALUES (0x0000000000000000000000000000000000000000000000000000000300000001,
 INSERT INTO burn (nft_id, edition_id, rank)
 VALUES (0x0000000000000000000000000000000000000000000000000000000200000001,
 	2, 1);
-INSERT INTO asset (edition_id, type, rank, name)
-VALUES (2, 'certificate', 1, 'certificat-authent.pdf');
+INSERT INTO asset (edition_id, type, rank, name, mime)
+VALUES (2, 'certificate', 1, 'certificat-authent.pdf', 'application/pdf');
 INSERT INTO tag (tag, name, url, description)
 VALUES ('collection', 'La collection', 'https://lacollection.io/',
         '{"fr":"Les NFTs du British Museum", "en":"The queen''s collection"}');

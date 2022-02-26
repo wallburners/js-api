@@ -47,8 +47,8 @@ async function createBurnForAccount(account, editionId = 2) {
   }
   await copyProm;
   await sql.query(
-    `INSERT INTO asset (edition_id, rank, type, name)
-     VALUES (?, ?, 'certificate', 'certificat-authent.pdf')`,
+    `INSERT INTO asset (edition_id, rank, type, name, mime)
+     VALUES (?, ?, 'certificate', 'certificat-authent.pdf', 'application/pdf')`,
     [editionId, newRank],
   );
   return { tokenId, editionId, newRank };

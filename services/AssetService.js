@@ -219,7 +219,7 @@ async function setAsset(
   rank,
 ) {
   const mainStream = await fileType.stream(fileStream);
-  const { ext: format } = mainStream.fileType;
+  const { ext: format, mime } = mainStream.fileType;
   let trailerStream = null;
   if (trailerFileStream !== null) {
     trailerStream = await fileType.stream(trailerFileStream);
@@ -280,8 +280,9 @@ async function setAsset(
   // await allowed only beyond this point
   await Promise.all(tasks);
   const [res] = await sql.query(
-    'INSERT INTO asset (edition_id, type, rank, name) VALUES (?, ?, ?, ?)',
-    [editionId, type, rank === undefined ? 0 : rank, nameWithExt],
+    `INSERT INTO asset (edition_id, type, rank, name, mime)
+     VALUES (?, ?, ?, ?, ?)`,
+    [editionId, type, rank === undefined ? 0 : rank, nameWithExt, mime],
   );
   logger.debug(`Added asset: ${type}/${name} to ${editionId}/${rank}`);
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
@@ -415,7 +416,7 @@ EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 
 async function getExclusiveContent(burnId, pubKey) {
   const [rows] = await sql.query(
-    `SELECT type, name, asset.rank, iv, burn.edition_id ed_id
+    `SELECT type, name, asset.rank, iv, burn.edition_id ed_id, mime
      FROM asset, burn
      WHERE asset.edition_id=burn.edition_id
      AND (asset.rank=0 OR asset.rank=burn.rank)
@@ -432,10 +433,10 @@ async function getExclusiveContent(burnId, pubKey) {
     if (b.type === ASSET_TYPE.DEFAULT_IMG) {
       return 1;
     }
-    if (a < b) {
+    if (a.name < b.name) {
       return -1;
     }
-    if (a > b) {
+    if (a.name > b.name) {
       return 1;
     }
     return 0;
@@ -444,6 +445,7 @@ async function getExclusiveContent(burnId, pubKey) {
     const res = {
       url: `${config.rootURL}/exclusive/${burnId}/${pubKey}/${name}`,
       type: `${EXTERNAL_TYPE[row.type]}`,
+      mime: `${row.mime}`,
     };
     const { name: nameNoExt } = path.parse(row.name);
     if (row.type === ASSET_TYPE.VIDEO) {

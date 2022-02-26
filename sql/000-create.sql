@@ -126,6 +126,7 @@ CREATE TABLE asset (
     rank INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Rank only for certificate',
     type ENUM('default-img', 'img', 'video', 'certificate'),
     name VARCHAR(128) NOT NULL COMMENT 'Unique in edition, eg : makingof.mp4',
+    mime VARCHAR(128) NOT NULL,
     -- This is not permitted but I would love to have this IF rank<>0:
     -- FOREIGN KEY (edition_id, rank) REFERENCES burn (edition_id, rank),
     PRIMARY KEY (edition_id, rank, name));
