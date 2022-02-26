@@ -139,7 +139,7 @@ function resizeImgTask(stream, noExtFileName) {
     'img/edition',
     `${noExtFileName}.jpg`,
   );
-  logger.debug(`Resizing and converting to jpg ${fileName}`);
+  logger.debug(`Resizing, marking and converting to jpg ${fileName}`);
   const resizer = sharp().resize({ width: 600 })
     .composite([{ input: 'resources/low-res-extract.png', gravity: 'south' }])
     .jpeg();
@@ -176,7 +176,7 @@ function trailerTask(stream, editionId, name, trailerFormat) {
         timestamps: [0.05],
         filename: thumbName,
         folder,
-        size: '150x?',
+        size: '300x?',
       });
     });
     stream.pipe(writeStream);
@@ -415,7 +415,8 @@ EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 
 async function getExclusiveContent(burnId, pubKey) {
   const [rows] = await sql.query(
-    `SELECT type, name, asset.rank, iv FROM asset, burn
+    `SELECT type, name, asset.rank, iv, burn.edition_id ed_id
+     FROM asset, burn
      WHERE asset.edition_id=burn.edition_id
      AND (asset.rank=0 OR asset.rank=burn.rank)
      AND nft_id=${burnId} AND public_key=${pubKey}`,
@@ -423,12 +424,32 @@ async function getExclusiveContent(burnId, pubKey) {
   if (rows.length === 0) {
     throw new NotFoundError(`No burn/asset for ${burnId}/${pubKey}`);
   }
-  const exclusivecontents = rows.map((row) => {
+  const exclusivecontents = rows.sort((a, b) => {
+    // Default img always comes first. After that, it's lexical order.
+    if (a.type === ASSET_TYPE.DEFAULT_IMG) {
+      return -1;
+    }
+    if (b.type === ASSET_TYPE.DEFAULT_IMG) {
+      return 1;
+    }
+    if (a < b) {
+      return -1;
+    }
+    if (a > b) {
+      return 1;
+    }
+    return 0;
+  }).map((row) => {
     const name = row.rank === 0 ? row.name : `${row.rank}-${row.name}`;
-    return {
+    const res = {
       url: `${config.rootURL}/exclusive/${burnId}/${pubKey}/${name}`,
       type: `${EXTERNAL_TYPE[row.type]}`,
     };
+    const { name: nameNoExt } = path.parse(row.name);
+    if (row.type === ASSET_TYPE.VIDEO) {
+      res.thumburl = thumbnail(row.ed_id, nameNoExt);
+    }
+    return res;
   });
   const iv = `0x${rows[0].iv.toString('hex')}`;
   return { iv, wbpubkey: `0x${WB_PUB_KEY_HEX}`, exclusivecontents };
