@@ -166,17 +166,27 @@ function trailerTask(stream, editionId, name, trailerFormat) {
     folder,
     `${editionId}-${name}-trailer.${trailerFormat}`,
   );
+  const noPlayName = `${editionId}-${name}-noplay.jpg`;
   const thumbName = `${editionId}-${name}.jpg`;
   logger.debug(`Copying trailer to ${fileName}`);
   return new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => {
-      logger.debug(`Thumbnail to ${folder}/${thumbName}`);
-      ffmpeg(fileName).on('end', () => { resolve(); }).screenshots({
+      logger.debug(`No play cover to ${folder}/${noPlayName}`);
+      ffmpeg(fileName).screenshots({
         timestamps: [0.05],
-        filename: thumbName,
+        filename: noPlayName,
         folder,
-        size: '300x?',
+        size: '400x?',
+      }).on('end', () => {
+        const thumbStream = fs.createWriteStream(path.join(folder, thumbName));
+        const noPlayStream = fs.createReadStream(path.join(folder, noPlayName));
+        logger.debug(`Thumbnail to ${folder}/${thumbName}`);
+        const addPlay = sharp().composite([{
+          input: 'resources/play.png', gravity: 'center',
+        }]).jpeg();
+        thumbStream.on('finish', () => { resolve(); });
+        noPlayStream.pipe(addPlay).pipe(thumbStream);
       });
     });
     stream.pipe(writeStream);
