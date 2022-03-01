@@ -1,31 +1,9 @@
-import HDWalletProvider from '@truffle/hdwallet-provider';
-import Web3 from 'web3';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
 import logger from '../utils/logger.js';
+import web3 from '../utils/web3.js';
 import sql from '../utils/db.js';
 import config from '../config.js';
 import collectorSvc from '../services/CollectorService.js';
 import Burn from '../models/Burn.js';
-
-const mnemonicPhrase = 'tip carry zebra fury fitness reason hamster squeeze clerk comic idea change';
-const provider = new HDWalletProvider({
-  mnemonic: { phrase: mnemonicPhrase },
-  providerOrUrl: 'https://rinkeby.infura.io/v3/9aa3d95b3bc440fa88ea12eaa4456161',
-  chainId: 4,
-});
-
-const thisDirName = path.dirname(fileURLToPath(import.meta.url));
-const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
-  thisDirName,
-  '..',
-  'Wallburners.json',
-)));
-
-const web3 = new Web3(provider);
-web3.WBR = new web3.eth.Contract(Wallburners.abi, config.eth.WB_address);
 
 async function sendBurn(req, res) {
   try {
@@ -81,10 +59,16 @@ async function sendBurn(req, res) {
       burnOp, account, tokenId,
     );
     gasEstimate = await xferInvocation.estimateGas({ from: burnOp });
+    const signedXferTx = await web3.eth.accounts.signTransaction({
+      from: burnOp,
+      to: config.eth.WB_address,
+      gas: gasEstimate,
+      data: xferInvocation.encodeABI(),
+    }, config.eth.burn_op_private_key_hex);
     logger.debug(`Start transfer to ${account}`);
-    const xferTx = await xferInvocation.send({
-      from: burnOp, gas: gasEstimate,
-    });
+    const xferTx = await web3.eth.sendSignedTransaction(
+      signedXferTx.rawTransaction,
+    );
     res.write(`Transfer tx is ${xferTx.transactionHash}\n`);
     receipt = null;
     while (receipt === null) {
