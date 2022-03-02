@@ -12,11 +12,10 @@ COPY scripts/ /app/scripts/
 COPY models/ /app/models/
 COPY resources/ /app/resources/
 COPY docker/entrypoint-main.sh /entrypoint-main.sh
-RUN find /app/ -type f -exec chmod a-x {} \; 
 RUN apk add git
 RUN apk add ffmpeg
 RUN apk add wkhtmltopdf
-RUN npm install --legacy-peer-deps --production
+RUN npm i --production
 ENV NODE_OPTIONS=--openssl-legacy-provider
 
 ENTRYPOINT ["/entrypoint-main.sh"]
