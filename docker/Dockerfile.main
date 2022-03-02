@@ -15,7 +15,7 @@ COPY docker/entrypoint-main.sh /entrypoint-main.sh
 RUN apk add git
 RUN apk add ffmpeg
 RUN apk add wkhtmltopdf
-RUN npm i --production
+RUN npm i --legacy-peer-deps --production
 ENV NODE_OPTIONS=--openssl-legacy-provider
 
 ENTRYPOINT ["/entrypoint-main.sh"]
