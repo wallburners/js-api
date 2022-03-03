@@ -25,6 +25,7 @@ class EditionInfo extends Artwork {
       }
       edition.burns.push(burn);
     });
+    edition.setRareness();
     this.setPriceTags();
   }
 }

@@ -13,6 +13,7 @@ describe('Edition', () => {
     assert.strictEqual(response.status, 200);
     const body = await response.json();
     assert.strictEqual(body.name, 'Girl with Balloon');
+    assert.strictEqual(body.editions[0].rarenesscode, 'unique');
     assert.match(body.description, /<strong>Banksy<\/strong>/);
   });
 
