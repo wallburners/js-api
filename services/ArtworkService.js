@@ -29,6 +29,7 @@ class ArtworkInfo extends Artwork {
       if (row.wei_price !== null) {
         edition.left += 1;
       }
+      edition.setRareness();
       edition.burns.push(burn);
     }
     this.setPriceTags();

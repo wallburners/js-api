@@ -1,6 +1,7 @@
 import path from 'path';
 
 import logger from '../utils/logger.js';
+import TechnicalError from '../utils/TechnicalError.js';
 
 import assetSvc from '../services/AssetService.js';
 
@@ -19,12 +20,8 @@ class Edition {
         name: row.charity_name,
       };
     }
-    if (this.total === 1) {
-      this.rarenesscode = 'unique';
-    } else if (this.total < 16) {
-      this.rarenesscode = 'ultrarare';
-    } else {
-      this.rarenesscode = 'rare';
+    if (this.total) {
+      this.setRareness();
     }
     if (row.previews) {
       this.exclusivepreviews = JSON.parse(row.previews).map((excl) => {
@@ -41,6 +38,19 @@ class Edition {
         }
         return { type: 'image', thumburl: assetSvc.thumbnail(this.id, name) };
       });
+    }
+  }
+
+  setRareness() {
+    if (this.total === undefined) {
+      throw new TechnicalError('Setting rareness code without total.');
+    }
+    if (this.total === 1) {
+      this.rarenesscode = 'unique';
+    } else if (this.total < 16) {
+      this.rarenesscode = 'ultrarare';
+    } else {
+      this.rarenesscode = 'rare';
     }
   }
 }
