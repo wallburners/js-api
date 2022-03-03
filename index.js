@@ -27,6 +27,7 @@ app.use(upload.any());
 if (config.cors) {
   app.use(cors({
     origin: '*',
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     exposedHeaders: 'WWW-Authenticate',
   }));
 }
