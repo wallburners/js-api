@@ -16,15 +16,18 @@ async function demoQRCode(req, res) {
     const burnId = Burn.toBurnId(editionId, rank);
     const userId = await burnSvc.getOwner(burnId);
     const { hostnonce: nonce } = await transferSvc.initTransfer(
-      burnId, userId, new LN(req),
+      burnId,
+      userId,
+      new LN(req),
     );
     //   This will produce an invalid signed if the owner is not
     //  burnOp.
     const signed = await web3.eth.accounts.sign(
-      nonce, config.eth.burn_op_private_key_hex,
+      nonce,
+      config.eth.burn_op_private_key_hex,
     );
     const qrCode = encodeURIComponent(`${nonce}-${signed.signature}-${burnId}`);
-    res.redirect(301, `https://qrickit.com/api/qr.php?d=${qrCode}&qrsize=256`);
+    res.redirect(301, `https://qrickit.com/api/qr.php?d=${qrCode}&qrsize=200`);
   } catch (err) {
     logger.error(err);
     logger.error(`Error stack: ${err.stack}`);
