@@ -42,7 +42,7 @@ describe('Invisible owner of burn', () => {
         Authorization: authHeader,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(false),
+      body: JSON.stringify({ showowner: false }),
     });
     assert.strictEqual(res.status, 200);
     const showOwner = await res.json();
@@ -58,7 +58,7 @@ describe('Invisible owner of burn', () => {
         Authorization: authHeader,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(false),
+      body: JSON.stringify({ showowner: false }),
     });
     assert.strictEqual(res.status, 403);
   });
@@ -72,7 +72,7 @@ describe('Invisible owner of burn', () => {
         Authorization: authHeader,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(false),
+      body: JSON.stringify({ showowner: false }),
     });
     assert.strictEqual(res.status, 404);
   });
