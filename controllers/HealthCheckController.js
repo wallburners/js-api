@@ -2,13 +2,17 @@ import logger from '../utils/logger.js';
 
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
+import config from '../config.js';
 
 async function healthCheck(req, res) {
   try {
     const [rows] = await sql.query('SELECT 1');
-    const burnOpRole = await web3.WBR.methods.BURN_OPERATOR_ROLE().call();
+    let burnOpRole;
+    if (Math.floor(Math.random() * 50) === 37 || config.env === 'dev') {
+      burnOpRole = await web3.WBR.methods.BURN_OPERATOR_ROLE().call();
+    }
     res.send(`Got ${rows.length} rows.
-      Burn op role is ${burnOpRole}`);
+      Burn op role is ${burnOpRole ?? 'a great job'}`);
   } catch (err) {
     logger.error(err);
     logger.error(`Error stack: ${err.stack}`);
