@@ -27,7 +27,7 @@ async function demoQRCode(req, res) {
       config.eth.burn_op_private_key_hex,
     );
     const qrCode = encodeURIComponent(`${nonce}-${signed.signature}-${burnId}`);
-    res.redirect(301, `https://qrickit.com/api/qr.php?d=${qrCode}&qrsize=200`);
+    res.redirect(302, `https://qrickit.com/api/qr.php?d=${qrCode}&qrsize=200`);
   } catch (err) {
     logger.error(err);
     logger.error(`Error stack: ${err.stack}`);
