@@ -9,12 +9,19 @@ import Burn from '../models/Burn.js';
 
 import assetSvc from './AssetService.js';
 import burnSvc from './BurnService.js';
+import whitelistSvc from './WhitelistService.js';
 import idSvc from './IDService.js';
 
 class NotForSaleError extends Error {}
 
 async function signPriceWithAccount(
-  tokenId, price, owner, buyer, deadline, cutAmount, cutAccount,
+  tokenId,
+  price,
+  owner,
+  buyer,
+  deadline,
+  cutAmount,
+  cutAccount,
 ) {
   logger.debug(
     `SP(${tokenId},${price},${owner},${buyer},${deadline},${cutAmount},${cutAccount})`,
@@ -64,19 +71,24 @@ async function signPriceWithAccount(
 }
 
 async function purchaseToken(editionId, rank, buyer) {
+  const wlP = whitelistSvc.getWhitelistEdition(editionId, buyer);
   const [rows] = await sql.query(`SELECT nft_id, wei_price, drop_date,
+      artwork_id,
       ( SELECT COUNT(*) FROM burn_purchase
         WHERE burn_purchase.nft_id=burn.nft_id) previous_sales
       FROM burn, edition, artwork
       WHERE edition_id=? AND rank = ?
       AND edition.id=burn.edition_id
       AND artwork.id=edition.artwork_id`, [editionId, rank]);
+  const whitelist = await wlP;
   if (rows.length === 0) {
     throw new NotFoundError(`No burn for ${editionId}/${rank}`);
   }
-  const price = rows[0].wei_price;
   const dropDate = rows[0].drop_date;
-  if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
+  let price = rows[0].wei_price;
+  if (whitelist !== null) {
+    price = whitelist.price;
+  } else if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
     throw new NotForSaleError(`Burn ${editionId}/${rank} is not for sale.`);
   }
   const tokenId = Burn.toBurnId(editionId, rank);
@@ -94,6 +106,14 @@ async function purchaseToken(editionId, rank, buyer) {
     // 5%
     royalty = web3.utils.toBN(price).divn(20).toString();
   }
+  let banP = null;
+  if (whitelist !== null) {
+    banP = whitelistSvc.banMember(
+      whitelist.whitelistid,
+      buyer,
+      new Date(deadline + 300 * 1000),
+    );
+  }
   const signature = await signPriceWithAccount(
     tokenId,
     price,
@@ -103,6 +123,9 @@ async function purchaseToken(editionId, rank, buyer) {
     royalty,
     config.eth.secondary_sale_account,
   );
+  if (banP !== null) {
+    await banP;
+  }
   return [
     tokenId,
     price,

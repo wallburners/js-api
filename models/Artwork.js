@@ -126,6 +126,33 @@ class Artwork extends ArtworkCommon {
     });
   }
 
+  applyWhitelist(wlEditionArray) {
+    // After drop date WL is over.
+    if (this.droptimestamp === undefined) {
+      return;
+    }
+    const wlByEdition = {};
+    wlEditionArray.forEach((wl) => {
+      wlByEdition[wl.editionid] = wl;
+    });
+    for (let i = 0; i < this.editions.length; i++) {
+      const edition = this.editions[i];
+      if (wlByEdition[edition.id]) {
+        delete this.droptimestamp;
+        for (let j = 0; j < edition.burns.length; j++) {
+          const burn = edition.burns[j];
+          burn.status = 'for-sale';
+          // Whitelists price apply only to first sale
+          if (burn.collector === undefined) {
+            burn.price = wlByEdition[edition.id].price;
+          }
+          //  But it still takes you to be part of WL to see it
+          // before drop date.
+        }
+      }
+    }
+  }
+
   setPriceTags() {
     let artworkMinPrice;
     let artworkMaxPrice;

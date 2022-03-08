@@ -1,0 +1,123 @@
+import assert from 'assert';
+
+import sql from '../../utils/db.js';
+import web3 from '../../utils/web3.js';
+
+import whitelistSvc from '../../services/WhitelistService.js';
+
+import data from '../helpers/data.js';
+import ensureWalletCollector from '../helpers/setupAccount.js';
+
+const artworkId = 3;
+const editionId = '5';
+let enddate;
+
+describe('getWLInfo', () => {
+  before(async () => {
+    const [rows] = await sql.query(
+      'SELECT end_date FROM whitelist WHERE artwork_id=?',
+      [artworkId],
+    );
+    enddate = rows[0].end_date;
+  });
+
+  it('gets info applicable whitelist', async () => {
+    const wlInfo = await whitelistSvc.getWhitelist(
+      artworkId,
+      data.founderAccount,
+    );
+    assert.strictEqual(wlInfo.length, 1);
+    assert.strictEqual(wlInfo[0].whitelistid, 1);
+    assert.strictEqual(wlInfo[0].editionid, '5');
+    assert.strictEqual(wlInfo[0].price, '1500000000000');
+    const wlEdInfo = await whitelistSvc.getWhitelistEdition(
+      editionId,
+      data.founderAccount,
+    );
+    assert.strictEqual(wlEdInfo.whitelistid, 1);
+    assert.strictEqual(wlEdInfo.editionid, '5');
+    assert.strictEqual(wlEdInfo.price, '1500000000000');
+  });
+
+  it('Closed WL do not apply', async () => {
+    await sql.query(
+      `UPDATE whitelist SET end_date = NOW() - INTERVAL 10 SECOND
+       WHERE artwork_id=?`,
+      [artworkId],
+    );
+    const wlInfo = await whitelistSvc.getWhitelist(
+      artworkId,
+      data.founderAccount,
+    );
+    assert.strictEqual(wlInfo.length, 0);
+    const wlEdInfo = await whitelistSvc.getWhitelistEdition(
+      editionId,
+      data.founderAccount,
+    );
+    assert.strictEqual(wlEdInfo, null);
+    await sql.query(
+      'UPDATE whitelist SET end_date = ? WHERE artwork_id=?',
+      [enddate, artworkId],
+    );
+  });
+
+  it('WL do not apply to banned users', async () => {
+    await sql.query(`UPDATE whitelist_member
+                     SET ban_date = NOW() + INTERVAL 10 SECOND
+                     WHERE eth_addr=${data.founderAccount}`);
+    let wlInfo = await whitelistSvc.getWhitelist(
+      artworkId,
+      data.founderAccount,
+    );
+    assert.strictEqual(wlInfo.length, 0);
+    let wlEdInfo = await whitelistSvc.getWhitelistEdition(
+      editionId,
+      data.founderAccount,
+    );
+    assert.strictEqual(wlEdInfo, null);
+    await sql.query(
+      `UPDATE whitelist_member SET ban_date = NOW() - INTERVAL 10 SECOND
+       WHERE eth_addr=${data.founderAccount}`,
+    );
+    wlInfo = await whitelistSvc.getWhitelist(artworkId, data.founderAccount);
+    assert.strictEqual(wlInfo.length, 1);
+    assert.strictEqual(wlInfo[0].whitelistid, 1);
+    wlEdInfo = await whitelistSvc.getWhitelistEdition(
+      editionId,
+      data.founderAccount,
+    );
+    assert.strictEqual(wlEdInfo.whitelistid, 1);
+    await sql.query(
+      `UPDATE whitelist_member SET ban_date = NULL
+       WHERE eth_addr=${data.founderAccount}`,
+    );
+  });
+
+  it('If you bought a token, your WL is not valid anymore', async () => {
+    const [, , account] = await web3.eth.getAccounts();
+    const accountId = await ensureWalletCollector(account);
+    await sql.query(
+      `INSERT INTO whitelist_member (whitelist_id, eth_addr)
+       VALUES (1, ${account})`,
+    );
+    let wlInfo = await whitelistSvc.getWhitelist(artworkId, account);
+    assert.strictEqual(wlInfo.length, 1);
+    let wlEdInfo = await whitelistSvc.getWhitelistEdition(editionId, account);
+    assert.strictEqual(wlEdInfo.whitelistid, 1);
+    await sql.query(
+      'UPDATE burn SET owner_id=? WHERE edition_id=5 AND rank=2',
+      [accountId],
+    );
+    wlInfo = await whitelistSvc.getWhitelist(artworkId, account);
+    assert.strictEqual(wlInfo.length, 0);
+    wlEdInfo = await whitelistSvc.getWhitelistEdition(editionId, account);
+    assert.strictEqual(wlEdInfo, null);
+    await sql.query(
+      `DELETE FROM whitelist_member
+       WHERE whitelist_id=1 AND eth_addr=${account}`,
+    );
+    await sql.query(
+      'UPDATE burn SET owner_id=NULL WHERE edition_id=5 AND rank=2',
+    );
+  });
+});

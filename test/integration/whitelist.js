@@ -1,0 +1,113 @@
+import assert from 'assert';
+import fetch from 'node-fetch';
+
+import sql from '../../utils/db.js';
+import web3 from '../../utils/web3.js';
+
+import artworkSvc from '../../services/ArtworkService.js';
+import editionSvc from '../../services/EditionService.js';
+import burnSvc from '../../services/BurnService.js';
+import whitelistSvc from '../../services/WhitelistService.js';
+
+import login from '../helpers/login.js';
+
+import testConfig from '../config.js';
+
+let artworkId;
+let editionId;
+let wlId;
+let rank;
+let wlAccount;
+let authHeaderWL;
+let authHeaderNotWL;
+
+describe('Purchase a burn', () => {
+  before(async () => {
+    artworkId = await artworkSvc.createArtwork({
+      name: 'Test integration WWL',
+      description: {},
+      latitude: 495086000,
+      longitude: 1169000,
+      birth: '2021-01-01',
+      dropdate: '2222-02-22',
+    });
+    editionId = await editionSvc.createEdition({ artworkId, description: {} });
+    rank = await burnSvc.createBurn(editionId);
+    await burnSvc.onSale(editionId, rank, '2000000000000', null);
+    wlId = await whitelistSvc.createWhitelist({
+      artworkId,
+      editions: [{ id: editionId, price: '1000000000000' }],
+      startdate: '2021-01-01',
+      enddate: '2222-02-22',
+    });
+    let notWLAccount;
+    [, , , , , wlAccount, notWLAccount] = await web3.eth.getAccounts();
+    const query = `INSERT INTO whitelist_member (whitelist_id, eth_addr)
+                   VALUES (?, ${wlAccount})`;
+    await sql.query(query, [wlId]);
+    ({ authHeader: authHeaderWL } = await login(wlAccount));
+    ({ authHeader: authHeaderNotWL } = await login(notWLAccount));
+  });
+
+  it('Try to buy from account not in WL', async () => {
+    const res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
+      { headers: { Authorization: authHeaderNotWL } },
+    );
+    assert.strictEqual(res.status, 409);
+  });
+
+  it('Try to buy from account in WL twice', async () => {
+    let res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 409);
+    await whitelistSvc.banMember(wlId, wlAccount, new Date(Date.now() - 1000));
+    res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const { tokenId, price, params } = await res.json();
+    assert.strictEqual(params[0], tokenId);
+    assert.strictEqual(params[1], '1000000000000');
+    assert.strictEqual(params[1], price);
+    assert.strictEqual(params[4], '0');
+    const buyCall = web3.WBR.methods.buyAtPrice(...params);
+    const gasEstimate = await buyCall.estimateGas({
+      from: wlAccount,
+      value: 1000000000000,
+    });
+    await buyCall.send({
+      from: wlAccount,
+      value: 1000000000000,
+      gas: gasEstimate,
+    });
+    const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
+    assert.strictEqual(newOwner, wlAccount);
+    let rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT collector.eth_addr dbOwner, wei_price FROM burn, collector
+         WHERE burn.owner_id=collector.id AND nft_id=${tokenId}
+         AND wei_price IS NULL`,
+      );
+    }
+    const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
+    assert.strictEqual(dbOwner, wlAccount.toLowerCase());
+    assert.strictEqual(rows[0].wei_price, null);
+    // Cannot buy again before it opens to public
+    res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 409);
+  });
+});

@@ -72,8 +72,7 @@ INSERT INTO artwork_tag (tag, artwork_id) VALUES ('ladyK', 2);
 INSERT INTO creator VALUES (2, 2);
 
 INSERT INTO edition (id, artwork_id, description)
-VALUES (2, 2,
-	'{"en":"A test edition.","fr":"Edition de test"}');
+VALUES (2, 2, '{"en":"A test edition.","fr":"Edition de test"}');
 INSERT INTO asset (edition_id, type, name, mime)
 VALUES (2, 'default-img', 'ladyk-v0-full.jpg', 'image/jpeg');
 INSERT INTO asset (edition_id, type, name, mime)
@@ -106,3 +105,16 @@ VALUES ('collectionwithdropdate', 'Coming soon',
 INSERT INTO tag (tag, name, description, drop_date)
 VALUES ('collectionwithpastdrop', 'Coming soon',
         '{"fr":"C''etait il y a longtemps ca"}', '2021-02-28');
+
+INSERT INTO artwork (id, name, description, latitude, longitude, birth)
+VALUES (3, 'WL artwork', '{"en":"WL artwork"}', 515086, 1169000, '2021-01-01');
+-- Edition 4 is used by tests.
+INSERT INTO edition (id, artwork_id, description)
+VALUES (5, 3, '{"en":"WL edition"}');
+INSERT INTO whitelist (id, artwork_id, start_date, end_date)
+VALUES (1, 3, '2022-01-01', '2222-02-22');
+INSERT INTO whitelist_edition (whitelist_id, edition_id, wei_price)
+VALUES (1, 5, '1500000000000');
+INSERT INTO whitelist_member (whitelist_id, eth_addr)
+VALUES (1, 0xF4E0C82E8EF18F6217D8589135FA4C671142DA61);
+INSERT INTO burn (edition_id, rank) VALUES (5,1), (5, 2);
