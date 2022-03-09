@@ -21,6 +21,9 @@ function getWL(ethAddr) {
 }
 
 async function getWhitelist(artworkId, ethAddr) {
+  if (ethAddr === undefined) {
+    return [];
+  }
   const query = `${getWL(ethAddr)} AND artwork_id = ?`;
   logger.debug(`Getting whitelist for ${ethAddr}/a=${artworkId} with ${query}`);
   const [rows] = await sql.query(query, [artworkId]);
@@ -28,14 +31,13 @@ async function getWhitelist(artworkId, ethAddr) {
 }
 
 async function getWhitelistEdition(editionId, ethAddr) {
+  if (ethAddr === undefined) {
+    return [];
+  }
   const query = `${getWL(ethAddr)} AND edition_id = ?`;
   logger.debug(`Getting whitelist for ${ethAddr}/e=${editionId} with ${query}`);
   const [rows] = await sql.query(query, [editionId]);
-  if (rows.length === 0) {
-    // This is the most common path. Do not trhow an Exception
-    return null;
-  }
-  return new WhitelistEdition(rows[0]);
+  return rows.map((row) => new WhitelistEdition(row));
 }
 
 async function banMember(whitelistId, ethAddr, banDate) {

@@ -7,10 +7,11 @@ import Edition from '../models/Edition.js';
 import Burn from '../models/Burn.js';
 
 import idSvc from './IDService.js';
+import whitelistSvc from './WhitelistService.js';
 import sqlSnippet from './SQLSnippet.js';
 
 class EditionInfo extends Artwork {
-  constructor(rows) {
+  constructor(rows, wlEditionArray) {
     super(rows[0]);
     const edition = new Edition(rows[0]);
     this.editions = [edition];
@@ -26,11 +27,12 @@ class EditionInfo extends Artwork {
       edition.burns.push(burn);
     });
     edition.setRareness();
+    this.applyWhitelist(wlEditionArray);
     this.setPriceTags();
   }
 }
 
-async function getEditionInfo(editionId, collectorId) {
+async function getEditionInfo(editionId, collectorId, collectorEth) {
   const query = `SELECT ${sqlSnippet.workEditionBurnFields('artwork')}
         ${sqlSnippet.likeCount(collectorId)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
@@ -46,11 +48,13 @@ async function getEditionInfo(editionId, collectorId) {
       AND edition.id=?
       ORDER BY rank`;
   logger.debug(`Getting edition info with ${query}`);
+  const wlP = whitelistSvc.getWhitelistEdition(editionId, collectorEth);
   const [rows] = await sql.query(query, [editionId]);
   if (rows.length === 0) {
     throw new NotFoundError(`Edition ${editionId} not found`);
   }
-  return new EditionInfo(rows);
+  const wlEditionArray = await wlP;
+  return new EditionInfo(rows, wlEditionArray);
 }
 
 async function createEdition(createParam) {

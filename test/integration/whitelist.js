@@ -8,6 +8,7 @@ import artworkSvc from '../../services/ArtworkService.js';
 import editionSvc from '../../services/EditionService.js';
 import burnSvc from '../../services/BurnService.js';
 import whitelistSvc from '../../services/WhitelistService.js';
+import tagSvc from '../../services/TagService.js';
 
 import login from '../helpers/login.js';
 
@@ -20,6 +21,7 @@ let rank;
 let wlAccount;
 let authHeaderWL;
 let authHeaderNotWL;
+const tag = `wl${Date.now()}`;
 
 describe('Purchase a burn', () => {
   before(async () => {
@@ -30,7 +32,9 @@ describe('Purchase a burn', () => {
       longitude: 1169000,
       birth: '2021-01-01',
       dropdate: '2222-02-22',
+      tags: { tag },
     });
+    await tagSvc.addArtworkTag(artworkId, tag);
     editionId = await editionSvc.createEdition({ artworkId, description: {} });
     rank = await burnSvc.createBurn(editionId);
     await burnSvc.onSale(editionId, rank, '2000000000000', null);
@@ -57,6 +61,62 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.status, 409);
   });
 
+  it('Account not in WL => drop dates everywhere', async () => {
+    let res = await fetch(
+      `${testConfig.server}/tags/${tag}/works`,
+      { headers: { Authorization: authHeaderNotWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const artworkRes = await res.json();
+    assert.strictEqual(artworkRes.works.length, 1);
+    assert.strictEqual(artworkRes.works[0].id, artworkId);
+    assert.strictEqual(artworkRes.works[0].droptimestamp, 7956835200);
+    res = await fetch(
+      `${testConfig.server}/work/${artworkId}`,
+      { headers: { Authorization: authHeaderNotWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    let artwork = await res.json();
+    assert.strictEqual(artwork.id, artworkId);
+    assert.strictEqual(artwork.droptimestamp, 7956835200);
+    res = await fetch(
+      `${testConfig.server}/edition/${editionId}`,
+      { headers: { Authorization: authHeaderNotWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    artwork = await res.json();
+    assert.strictEqual(artwork.id, artworkId);
+    assert.strictEqual(artwork.droptimestamp, 7956835200);
+  });
+
+  it('Account in WL => drop dates only on lists', async () => {
+    let res = await fetch(
+      `${testConfig.server}/tags/${tag}/works`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const artworkRes = await res.json();
+    assert.strictEqual(artworkRes.works.length, 1);
+    assert.strictEqual(artworkRes.works[0].id, artworkId);
+    assert.strictEqual(artworkRes.works[0].droptimestamp, 7956835200);
+    res = await fetch(
+      `${testConfig.server}/work/${artworkId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    let artwork = await res.json();
+    assert.strictEqual(artwork.id, artworkId);
+    assert.strictEqual(artwork.droptimestamp, undefined);
+    res = await fetch(
+      `${testConfig.server}/edition/${editionId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    artwork = await res.json();
+    assert.strictEqual(artwork.id, artworkId);
+    assert.strictEqual(artwork.droptimestamp, undefined);
+  });
+/*
   it('Try to buy from account in WL twice', async () => {
     let res = await fetch(
       `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
@@ -110,4 +170,5 @@ describe('Purchase a burn', () => {
     );
     assert.strictEqual(res.status, 409);
   });
+  */
 });

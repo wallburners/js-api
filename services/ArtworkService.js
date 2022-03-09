@@ -8,9 +8,10 @@ import Burn from '../models/Burn.js';
 
 import sqlSnippet from './SQLSnippet.js';
 import idSvc from './IDService.js';
+import whitelistSvc from './WhitelistService.js';
 
 class ArtworkInfo extends Artwork {
-  constructor(artworkToBurnRows) {
+  constructor(artworkToBurnRows, wlEditionArray) {
     super(artworkToBurnRows[0]);
     let edition = null;
     this.editions = [];
@@ -32,6 +33,7 @@ class ArtworkInfo extends Artwork {
       edition.setRareness();
       edition.burns.push(burn);
     }
+    this.applyWhitelist(wlEditionArray);
     this.setPriceTags();
   }
 }
@@ -56,7 +58,7 @@ async function createArtwork(createParam) {
   return newId;
 }
 
-async function getArtworkById(artworkId, collectorId) {
+async function getArtworkById(artworkId, collectorId, collectorEth) {
   const queryArtwork = `SELECT ${sqlSnippet.workEditionBurnFields('a')}
         like_count, a.*, artists, curators, tags, stats,
         ( ${sqlSnippet.collectorForBurn} ) collector
@@ -76,11 +78,13 @@ async function getArtworkById(artworkId, collectorId) {
       AND a.id=?
       ORDER BY edition_id`;
   logger.debug(`Getting artwork info with ${queryArtwork}`);
+  const wlP = whitelistSvc.getWhitelist(artworkId, collectorEth);
   const [artworkRows] = await sql.query(queryArtwork, [artworkId]);
   if (artworkRows.length === 0) {
     throw new NotFoundError(`Artwork ${artworkId} not found`);
   }
-  return new ArtworkInfo(artworkRows);
+  const wlEditionArray = await wlP;
+  return new ArtworkInfo(artworkRows, wlEditionArray);
 }
 
 async function getArtworkShortByCollector(collectorId) {

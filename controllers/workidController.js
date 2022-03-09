@@ -8,7 +8,11 @@ async function getWOAById(req, res) {
   const id = req.swagger.params.id.value;
   try {
     const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
-    const workInfo = await artworkSvc.getArtworkById(id, collectorId);
+    const workInfo = await artworkSvc.getArtworkById(
+      id,
+      collectorId,
+      req.authInfo?.address,
+    );
     present(workInfo, req);
     for (let i = 0; i < workInfo.editions.length; i++) {
       present(workInfo.editions[i], req);

@@ -80,14 +80,14 @@ async function purchaseToken(editionId, rank, buyer) {
       WHERE edition_id=? AND rank = ?
       AND edition.id=burn.edition_id
       AND artwork.id=edition.artwork_id`, [editionId, rank]);
-  const whitelist = await wlP;
+  const whitelistArray = await wlP;
   if (rows.length === 0) {
     throw new NotFoundError(`No burn for ${editionId}/${rank}`);
   }
   const dropDate = rows[0].drop_date;
   let price = rows[0].wei_price;
-  if (whitelist !== null) {
-    price = whitelist.price;
+  if (whitelistArray.length !== 0) {
+    price = whitelistArray[0].price;
   } else if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
     throw new NotForSaleError(`Burn ${editionId}/${rank} is not for sale.`);
   }
@@ -107,9 +107,9 @@ async function purchaseToken(editionId, rank, buyer) {
     royalty = web3.utils.toBN(price).divn(20).toString();
   }
   let banP = null;
-  if (whitelist !== null) {
+  if (whitelistArray.length !== 0) {
     banP = whitelistSvc.banMember(
-      whitelist.whitelistid,
+      whitelistArray[0].whitelistid,
       buyer,
       new Date(deadline + 300 * 1000),
     );

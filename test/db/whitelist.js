@@ -34,9 +34,10 @@ describe('getWLInfo', () => {
       editionId,
       data.founderAccount,
     );
-    assert.strictEqual(wlEdInfo.whitelistid, 1);
-    assert.strictEqual(wlEdInfo.editionid, '5');
-    assert.strictEqual(wlEdInfo.price, '1500000000000');
+    assert.strictEqual(wlEdInfo.length, 1);
+    assert.strictEqual(wlEdInfo[0].whitelistid, 1);
+    assert.strictEqual(wlEdInfo[0].editionid, '5');
+    assert.strictEqual(wlEdInfo[0].price, '1500000000000');
   });
 
   it('Closed WL do not apply', async () => {
@@ -54,7 +55,7 @@ describe('getWLInfo', () => {
       editionId,
       data.founderAccount,
     );
-    assert.strictEqual(wlEdInfo, null);
+    assert.strictEqual(wlEdInfo.length, 0);
     await sql.query(
       'UPDATE whitelist SET end_date = ? WHERE artwork_id=?',
       [enddate, artworkId],
@@ -70,11 +71,11 @@ describe('getWLInfo', () => {
       data.founderAccount,
     );
     assert.strictEqual(wlInfo.length, 0);
-    let wlEdInfo = await whitelistSvc.getWhitelistEdition(
+    wlInfo = await whitelistSvc.getWhitelistEdition(
       editionId,
       data.founderAccount,
     );
-    assert.strictEqual(wlEdInfo, null);
+    assert.strictEqual(wlInfo.length, 0);
     await sql.query(
       `UPDATE whitelist_member SET ban_date = NOW() - INTERVAL 10 SECOND
        WHERE eth_addr=${data.founderAccount}`,
@@ -82,11 +83,12 @@ describe('getWLInfo', () => {
     wlInfo = await whitelistSvc.getWhitelist(artworkId, data.founderAccount);
     assert.strictEqual(wlInfo.length, 1);
     assert.strictEqual(wlInfo[0].whitelistid, 1);
-    wlEdInfo = await whitelistSvc.getWhitelistEdition(
+    wlInfo = await whitelistSvc.getWhitelistEdition(
       editionId,
       data.founderAccount,
     );
-    assert.strictEqual(wlEdInfo.whitelistid, 1);
+    assert.strictEqual(wlInfo.length, 1);
+    assert.strictEqual(wlInfo[0].whitelistid, 1);
     await sql.query(
       `UPDATE whitelist_member SET ban_date = NULL
        WHERE eth_addr=${data.founderAccount}`,
@@ -102,16 +104,17 @@ describe('getWLInfo', () => {
     );
     let wlInfo = await whitelistSvc.getWhitelist(artworkId, account);
     assert.strictEqual(wlInfo.length, 1);
-    let wlEdInfo = await whitelistSvc.getWhitelistEdition(editionId, account);
-    assert.strictEqual(wlEdInfo.whitelistid, 1);
+    wlInfo = await whitelistSvc.getWhitelistEdition(editionId, account);
+    assert.strictEqual(wlInfo.length, 1);
+    assert.strictEqual(wlInfo[0].whitelistid, 1);
     await sql.query(
       'UPDATE burn SET owner_id=? WHERE edition_id=5 AND rank=2',
       [accountId],
     );
     wlInfo = await whitelistSvc.getWhitelist(artworkId, account);
     assert.strictEqual(wlInfo.length, 0);
-    wlEdInfo = await whitelistSvc.getWhitelistEdition(editionId, account);
-    assert.strictEqual(wlEdInfo, null);
+    wlInfo = await whitelistSvc.getWhitelistEdition(editionId, account);
+    assert.strictEqual(wlInfo.length, 0);
     await sql.query(
       `DELETE FROM whitelist_member
        WHERE whitelist_id=1 AND eth_addr=${account}`,

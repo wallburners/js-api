@@ -8,7 +8,11 @@ async function getEditionInfo(req, res) {
   const edId = req.swagger.params.id.value;
   try {
     const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
-    const work = await editionSvc.getEditionInfo(edId, collectorId);
+    const work = await editionSvc.getEditionInfo(
+      edId,
+      collectorId,
+      req.authInfo?.address,
+    );
     present(work, req);
     present(work.editions[0], req);
     work.hideInvisibleCollectors(collectorId);

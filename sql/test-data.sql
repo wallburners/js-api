@@ -106,8 +106,11 @@ INSERT INTO tag (tag, name, description, drop_date)
 VALUES ('collectionwithpastdrop', 'Coming soon',
         '{"fr":"C''etait il y a longtemps ca"}', '2021-02-28');
 
-INSERT INTO artwork (id, name, description, latitude, longitude, birth)
-VALUES (3, 'WL artwork', '{"en":"WL artwork"}', 515086, 1169000, '2021-01-01');
+INSERT INTO artwork (id, name, description, latitude, longitude,
+                     birth, drop_date)
+VALUES (3, 'WL artwork', '{"en":"WL artwork"}', 515086, 1169000,
+        '2021-01-01', '2222-02-22');
+INSERT INTO artwork_tag (tag, artwork_id) VALUES ('wl', 3);
 -- Edition 4 is used by tests.
 INSERT INTO edition (id, artwork_id, description)
 VALUES (5, 3, '{"en":"WL edition"}');
