@@ -4,16 +4,18 @@ import LN from './LanguageNegotiator.js';
 function present(object, req, keepRaw) {
   const ln = new LN(req);
   if (object.description) {
+    const description = ln.best(object.description) ?? '';
     if (keepRaw === true) {
-      object.rawdescription = ln.best(object.description);
+      object.rawdescription = description;
     }
-    object.description = marked.parse(ln.best(object.description));
+    object.description = marked.parse(description);
   }
   if (object.techdetails) {
+    const techdetails = ln.best(object.techdetails) ?? '';
     if (keepRaw === true) {
-      object.rawtechdetails = ln.best(object.techdetails);
+      object.rawtechdetails = techdetails;
     }
-    object.techdetails = marked.parse(ln.best(object.techdetails));
+    object.techdetails = marked.parse(techdetails);
   }
 }
 
