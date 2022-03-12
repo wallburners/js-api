@@ -116,7 +116,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(artwork.id, artworkId);
     assert.strictEqual(artwork.droptimestamp, undefined);
   });
-/*
+
   it('Try to buy from account in WL twice', async () => {
     let res = await fetch(
       `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
@@ -170,5 +170,4 @@ describe('Purchase a burn', () => {
     );
     assert.strictEqual(res.status, 409);
   });
-  */
 });

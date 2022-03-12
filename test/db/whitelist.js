@@ -108,7 +108,7 @@ describe('getWLInfo', () => {
     assert.strictEqual(wlInfo.length, 1);
     assert.strictEqual(wlInfo[0].whitelistid, 1);
     await sql.query(
-      'UPDATE burn SET owner_id=? WHERE edition_id=5 AND rank=2',
+      'INSERT INTO burn (edition_id, rank, owner_id) VALUES (5, 2, ?)',
       [accountId],
     );
     wlInfo = await whitelistSvc.getWhitelist(artworkId, account);
@@ -120,7 +120,7 @@ describe('getWLInfo', () => {
        WHERE whitelist_id=1 AND eth_addr=${account}`,
     );
     await sql.query(
-      'UPDATE burn SET owner_id=NULL WHERE edition_id=5 AND rank=2',
+      'DELETE from burn WHERE edition_id=5 AND rank=2',
     );
   });
 });
