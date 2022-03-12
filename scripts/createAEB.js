@@ -151,6 +151,23 @@ async function createEdition(artworkId, dir) {
   logger.info('Edition created.');
 }
 
+async function setArtist(artworkId, artistName) {
+  const [rows] = await sql.query(
+    'SELECT id FROM artist WHERE name=?',
+    [artistName],
+  );
+  if (rows.length === 0) {
+    logger.warn(`No artist named ${artistName}. Ignoring artist field.`);
+  } else {
+    const { id } = rows[0];
+    logger.info(`Setting artist ${artistName} (${id}) for work ${artworkId}.`);
+    sql.query(
+      'INSERT INTO creator (artwork_id, artist_id) VALUES (?, ?)',
+      [artworkId, id],
+    );
+  }
+}
+
 (async (argv) => {
   if (argv.length !== 3) {
     help();
@@ -166,6 +183,9 @@ async function createEdition(artworkId, dir) {
   meta.description = { fr: descFr, en: descEn };
   const artworkId = await artworkSvc.createArtwork(meta);
   logger.info(`Successfully created artwork ${meta.name} : ${artworkId}`);
+  if (meta.artist) {
+    await setArtist(artworkId, meta.artist);
+  }
   if (meta.tags) {
     logger.info('Setting tags');
     const tagList = meta.tags.split(',');
