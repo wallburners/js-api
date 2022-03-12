@@ -19,20 +19,23 @@ class ArtworkInfo extends Artwork {
       const row = artworkToBurnRows[i];
       // edition_id is 64 bits : some day it won't fit in a Number...
       if (edition === null || edition.id !== row.edition_id.toString()) {
+        edition?.setRareness();
         edition = new Edition(row);
         edition.total = 0;
         edition.left = 0;
         edition.burns = [];
         this.editions.push(edition);
       }
-      const burn = new Burn(row);
-      edition.total += 1;
-      if (row.wei_price !== null) {
-        edition.left += 1;
+      if (row.rank !== null) {
+        const burn = new Burn(row);
+        edition.total += 1;
+        if (row.wei_price !== null) {
+          edition.left += 1;
+        }
+        edition.burns.push(burn);
       }
-      edition.setRareness();
-      edition.burns.push(burn);
     }
+    edition.setRareness();
     this.applyWhitelist(wlEditionArray);
     this.setPriceTags();
   }
@@ -62,19 +65,18 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
   const queryArtwork = `SELECT ${sqlSnippet.workEditionBurnFields('a')}
         like_count, a.*, artists, curators, tags, stats,
         ( ${sqlSnippet.collectorForBurn} ) collector
-      FROM burn,
-        ( SELECT id, description,
-            name, latitude, longitude, birth, drop_date,
-            ${sqlSnippet.likeCount(collectorId)},
-            ( ${sqlSnippet.artistsForArtwork} ) artists,
-            ( ${sqlSnippet.curatorsForArtwork} ) curators,
-            ( ${sqlSnippet.tagsForArtwork} ) tags,
-            ( ${sqlSnippet.statsForArtwork} ) stats
-          FROM artwork ) a,
+      FROM ( SELECT id, description,
+               name, latitude, longitude, birth, drop_date,
+               ${sqlSnippet.likeCount(collectorId)},
+               ( ${sqlSnippet.artistsForArtwork} ) artists,
+               ( ${sqlSnippet.curatorsForArtwork} ) curators,
+               ( ${sqlSnippet.tagsForArtwork} ) tags,
+               ( ${sqlSnippet.statsForArtwork} ) stats
+             FROM artwork ) a,
         edition
+      LEFT JOIN burn ON burn.edition_id = edition.id
       LEFT JOIN charity ON edition.charity_id = charity.id
-      WHERE burn.edition_id = edition.id
-      AND edition.artwork_id = a.id
+      WHERE edition.artwork_id = a.id
       AND a.id=?
       ORDER BY edition_id`;
   logger.debug(`Getting artwork info with ${queryArtwork}`);

@@ -17,7 +17,8 @@ describe('Edition tests', async () => {
     const countAfter = await rowCount('edition');
     assert.strictEqual(countAfter, countBefore + 1);
     const [rows] = await sql.query(
-      'SELECT * FROM edition WHERE id=?', [editionId],
+      'SELECT * FROM edition WHERE id=?',
+      [editionId],
     );
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].artwork_id, 2);
@@ -103,5 +104,17 @@ describe('Edition tests', async () => {
   it('Gets edition info not liked by user', async () => {
     const artwork = await editionSvc.getEditionInfo(1, 2);
     assert.strictEqual(artwork.userliked, false);
+  });
+
+  it('Gets edition info before drop date', async () => {
+    const artwork = await editionSvc.getEditionInfo(
+      5,
+      data.founderId,
+      data.founderAccount,
+    );
+    assert.strictEqual(artwork.id, 3);
+    assert.strictEqual(artwork.editions.length, 1);
+    assert.strictEqual(artwork.editions[0].id, '5');
+    assert.strictEqual(artwork.editions[0].burns.length, 0);
   });
 });

@@ -81,6 +81,14 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(artwork.editions[1].burns.length, 1);
     assert.strictEqual(artwork.editions[1].burns[0].collector.id, 1);
   });
+
+  it('artwork without burns (pre drop date)', async () => {
+    const artwork = await artworkSvc.getArtworkById(3, null);
+    assert.strictEqual(artwork.id, 3);
+    assert.strictEqual(artwork.editions.length, 1);
+    assert.strictEqual(artwork.editions[0].id, '5');
+    assert.strictEqual(artwork.editions[0].burns.length, 0);
+  });
 });
 
 describe('findArtworkByCollector', () => {

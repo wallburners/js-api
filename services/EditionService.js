@@ -19,12 +19,14 @@ class EditionInfo extends Artwork {
     edition.total = 0;
     edition.left = 0;
     rows.forEach((row) => {
-      const burn = new Burn(row);
-      edition.total += 1;
-      if (row.wei_price !== null) {
-        edition.left += 1;
+      if (row.rank !== null) {
+        const burn = new Burn(row);
+        edition.total += 1;
+        if (row.wei_price !== null) {
+          edition.left += 1;
+        }
+        edition.burns.push(burn);
       }
-      edition.burns.push(burn);
     });
     edition.setRareness();
     this.applyWhitelist(wlEditionArray);
@@ -41,10 +43,10 @@ async function getEditionInfo(editionId, collectorId, collectorEth) {
         ( ${sqlSnippet.statsForArtwork} ) stats,
         ( ${sqlSnippet.exclPreviewForEdition} ) previews,
         ( ${sqlSnippet.collectorForBurn} ) collector
-      FROM burn, artwork, edition
+      FROM artwork, edition
       LEFT JOIN charity ON edition.charity_id = charity.id
-      WHERE burn.edition_id=edition.id
-      AND edition.artwork_id = artwork.id
+      LEFT JOIN burn ON burn.edition_id = edition.id
+      WHERE edition.artwork_id = artwork.id
       AND edition.id=?
       ORDER BY rank`;
   logger.debug(`Getting edition info with ${query}`);
