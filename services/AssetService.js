@@ -3,7 +3,6 @@ import fs from 'fs';
 import crypto from 'crypto';
 import sharp from 'sharp';
 import fileType from 'file-type';
-import ffmpeg from 'fluent-ffmpeg';
 import { pipeline } from 'stream/promises';
 import { spawn } from 'child_process';
 
@@ -42,7 +41,10 @@ async function buildDefaultCollectorImg(collectorId, ethAddr) {
   const background = `#${ethAddr.slice(-6)}`;
   logger.debug(`Default avatar for ${collectorId} : ${background}`);
   const fileName = path.join(
-    config.asset.folder, 'img', 'collector', `${collectorId}.jpg`,
+    config.asset.folder,
+    'img',
+    'collector',
+    `${collectorId}.jpg`,
   );
   await sharp(logo).flatten({ background }).jpeg().toFile(fileName);
   logger.debug('Avatar generated. \\o/');
@@ -55,7 +57,10 @@ async function setAuthorityImg(authId, folder, fileBuffer) {
     throw new UnsupportedFormatError(`${format} not supported for ${folder}.`);
   }
   const fileName = path.join(
-    config.asset.folder, 'img', folder, `${authId}.jpg`,
+    config.asset.folder,
+    'img',
+    folder,
+    `${authId}.jpg`,
   );
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   await input.resize({ width: 450, height: 450 }).toFile(fileName);
@@ -80,7 +85,10 @@ async function setTagImg(tag, fileStream) {
     throw new UnsupportedFormatError(`${format} not supported for tag.`);
   }
   const fileName = path.join(
-    config.asset.folder, 'img', 'tag', `${tag}.jpg`,
+    config.asset.folder,
+    'img',
+    'tag',
+    `${tag}.jpg`,
   );
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   const resizer = sharp().resize({ width: 1000 })
@@ -160,36 +168,21 @@ function copyFileTask(stream, destFolder, destName) {
   });
 }
 
-function trailerTask(stream, editionId, name, trailerFormat) {
+function thumbnailTask(stream, editionId, name) {
   const folder = path.join(config.asset.folder, 'img', 'edition');
   const fileName = path.join(
     folder,
-    `${editionId}-${name}-trailer.${trailerFormat}`,
+    `${editionId}-${name}.jpg`,
   );
-  const noPlayName = `${editionId}-${name}-noplay.jpg`;
-  const thumbName = `${editionId}-${name}.jpg`;
-  logger.debug(`Copying trailer to ${fileName}`);
+  logger.debug(`Marking and converting to jpg ${fileName}`);
+  const marker = sharp().composite([{
+    input: 'resources/play.png',
+    gravity: 'center',
+  }]).jpeg();
   return new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
-    writeStream.on('finish', () => {
-      logger.debug(`No play cover to ${folder}/${noPlayName}`);
-      ffmpeg(fileName).screenshots({
-        timestamps: [0.05],
-        filename: noPlayName,
-        folder,
-        size: '400x?',
-      }).on('end', () => {
-        const thumbStream = fs.createWriteStream(path.join(folder, thumbName));
-        const noPlayStream = fs.createReadStream(path.join(folder, noPlayName));
-        logger.debug(`Thumbnail to ${folder}/${thumbName}`);
-        const addPlay = sharp().composite([{
-          input: 'resources/play.png', gravity: 'center',
-        }]).jpeg();
-        thumbStream.on('finish', () => { resolve(); });
-        noPlayStream.pipe(addPlay).pipe(thumbStream);
-      });
-    });
-    stream.pipe(writeStream);
+    writeStream.on('finish', () => { resolve(); });
+    stream.pipe(marker).pipe(writeStream);
   });
 }
 
@@ -200,7 +193,10 @@ async function setArtImg(artworkId, fileStream, width, name) {
     throw new UnsupportedFormatError('Only images for artwork.');
   }
   const fileName = path.join(
-    config.asset.folder, 'img', 'artwork', `${name}.jpg`,
+    config.asset.folder,
+    'img',
+    'artwork',
+    `${name}.jpg`,
   );
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   const resizer = sharp().resize({ width }).jpeg();
@@ -226,13 +222,18 @@ async function setAsset(
   fileStream,
   defaultAsset = false,
   trailerFileStream = null,
-  rank,
+  rank = undefined,
+  thumbnailFileStream = null,
 ) {
   const mainStream = await fileType.stream(fileStream);
   const { ext: format, mime } = mainStream.fileType;
   let trailerStream = null;
   if (trailerFileStream !== null) {
     trailerStream = await fileType.stream(trailerFileStream);
+  }
+  let thumbnailStream = null;
+  if (thumbnailFileStream !== null) {
+    thumbnailStream = await fileType.stream(thumbnailFileStream);
   }
   const privateDir = path.join(
     config.asset.folder,
@@ -267,8 +268,23 @@ async function setAsset(
         `${trailerFormat} is not a valid Video trailer`,
       );
     }
-    // Copy trailer + extract thumbnail
-    tasks.push(trailerTask(trailerStream, editionId, name, trailerFormat));
+    if (thumbnailFileStream === null) {
+      throw new UnsupportedFormatError('Video thumbnail must be provided');
+    }
+    const { ext: thumbnailFormat } = thumbnailStream.fileType;
+    if (!IMG_FORMATS.includes(thumbnailFormat)) {
+      throw new UnsupportedFormatError(
+        `${thumbnailFormat} is not a valid Video thumbnail`,
+      );
+    }
+    // Copy trailer
+    tasks.push(copyFileTask(
+      trailerStream,
+      'img/edition',
+      `${editionId}-${name}-trailer.${trailerFormat}`,
+    ));
+    // Add cover on thumbnail and copy it
+    tasks.push(thumbnailTask(thumbnailStream, editionId, name));
   } else if (CERTIFICATE_FORMATS.includes(format)) {
     if (rank === undefined) {
       throw new TechnicalError(`Certificates MUST have a rank. Got: ${rank}`);
@@ -380,7 +396,10 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
     [editionId, burnRank],
   );
   const newFolder = path.join(
-    config.asset.folder, 'exclusive', burnId, newPubKey,
+    config.asset.folder,
+    'exclusive',
+    burnId,
+    newPubKey,
   );
   logger.debug(`Making folder ${newFolder}`);
   await fs.promises.mkdir(newFolder, { recursive: true });
@@ -407,7 +426,10 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
     );
     if (oldPubKey && oldPubKey !== newPubKey) {
       const oldFolder = path.join(
-        config.asset.folder, 'exclusive', burnId, oldPubKey,
+        config.asset.folder,
+        'exclusive',
+        burnId,
+        oldPubKey,
       );
       logger.debug(`Cleaning up folder ${oldFolder}`);
       await fs.promises.rm(oldFolder, { recursive: true, force: true });

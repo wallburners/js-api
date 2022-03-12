@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import ffmpeg from 'fluent-ffmpeg';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -15,7 +16,11 @@ function help() {
 }
 
 async function uploadFile(
-  editionId, fileName, defaultAsset, trailerFileName = null,
+  editionId,
+  fileName,
+  defaultAsset,
+  trailerFileName = null,
+  thumbFileName = null,
 ) {
   const nameWithExt = path.basename(fileName);
   const ext = path.extname(nameWithExt);
@@ -27,6 +32,8 @@ async function uploadFile(
     fs.createReadStream(fileName),
     defaultAsset,
     trailerFileName !== null ? fs.createReadStream(trailerFileName) : undefined,
+    undefined,
+    thumbFileName !== null ? fs.createReadStream(thumbFileName) : undefined,
   );
 }
 
@@ -43,6 +50,42 @@ async function uploadCertificate(editionId, rank, fileName) {
     undefined,
     rank,
   );
+}
+
+function getOrBuildTrailer(dir, video) {
+  const trailer = video.replace('.mp4', '_trailer.mp4');
+  const videoFileName = path.join(dir, video);
+  const trailerFileName = path.join(dir, trailer);
+  if (!fs.existsSync(trailerFileName)) {
+    logger.debug(`Must build trailer ${trailerFileName}`);
+    return new Promise((resolve) => {
+      ffmpeg(videoFileName).duration(10).save(trailerFileName).on(
+        'end',
+        () => { resolve(trailer); },
+      );
+    });
+  }
+  logger.debug(`Trailer ${trailerFileName} provided`);
+  return new Promise((resolve) => { resolve(trailer); });
+}
+
+function getOrBuildThumb(dir, video) {
+  const thumbnail = video.replace('.mp4', '_thumbnail.png');
+  const videoFileName = path.join(dir, video);
+  const thumbnailFileName = path.join(dir, thumbnail);
+  if (!fs.existsSync(thumbnailFileName)) {
+    logger.debug(`Must build thumbnail ${dir}/${thumbnail}`);
+    return new Promise((resolve) => {
+      ffmpeg(videoFileName).frames(1).screenshots({
+        timestamps: [5],
+        filename: thumbnail,
+        folder: dir,
+      }).save(thumbnailFileName)
+        .on('end', () => { resolve(thumbnail); });
+    });
+  }
+  logger.debug(`Thumbnail ${thumbnailFileName} provided`);
+  return new Promise((resolve) => { resolve(thumbnail); });
 }
 
 async function createEdition(artworkId, dir) {
@@ -68,12 +111,20 @@ async function createEdition(artworkId, dir) {
       // eslint-disable-next-line no-await-in-loop
       await uploadFile(editionId, path.join(dir, f), true);
     } else if (f.endsWith('mp4')) {
-      logger.info(`Uploading video ${f}`);
       if (f.indexOf('trailer') === -1) {
-        const trailer = f.replace('.mp4', '_trailer.mp4');
+        logger.info(`Uploading video ${f}`);
+        // eslint-disable-next-line no-await-in-loop
+        const [trailer, thumb] = await Promise.all([
+          getOrBuildTrailer(dir, f),
+          getOrBuildThumb(dir, f),
+        ]);
         // eslint-disable-next-line no-await-in-loop
         await uploadFile(
-          editionId, path.join(dir, f), false, path.join(dir, trailer),
+          editionId,
+          path.join(dir, f),
+          false,
+          path.join(dir, trailer),
+          path.join(dir, thumb),
         );
       }
     } else if (f.endsWith('pdf')) {
@@ -88,7 +139,10 @@ async function createEdition(artworkId, dir) {
       logger.info(`Uploading certificate ${f}`);
       // eslint-disable-next-line no-await-in-loop
       await uploadCertificate(editionId, rank, path.join(dir, f));
-    } else if (!f.startsWith('description') && !f.startsWith('price')) {
+    } else if (
+      !f.startsWith('description') && !f.startsWith('price')
+      && f.indexOf('thumbnail') === -1
+    ) {
       logger.info(`Uploading image ${f}`);
       // eslint-disable-next-line no-await-in-loop
       await uploadFile(editionId, path.join(dir, f), false);
@@ -134,7 +188,8 @@ async function createEdition(artworkId, dir) {
     } else if (f.name.startsWith('list')) {
       // eslint-disable-next-line no-await-in-loop
       await assetSvc.setShortArtworkImg(
-        artworkId, fs.createReadStream(path.join(dir, f.name)),
+        artworkId,
+        fs.createReadStream(path.join(dir, f.name)),
       );
     } else if (f.isDirectory()) {
       editionList.push(f.name);
