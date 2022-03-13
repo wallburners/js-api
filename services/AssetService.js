@@ -114,11 +114,11 @@ function editionImg(editionId) {
 }
 
 function thumbnail(editionId, nameNoExt) {
-  return `${config.rootURL}/img/edition/${editionId}-${nameNoExt}.jpg`;
+  return `${config.rootURL}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}.jpg`;
 }
 
 function trailer(editionId, nameNoExt) {
-  return `${config.rootURL}/img/edition/${editionId}-${nameNoExt}-trailer.mp4`;
+  return `${config.rootURL}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}-trailer.mp4`;
 }
 
 function curatorImg(curatorId) {
@@ -134,7 +134,7 @@ function collectorImg(collectorId) {
 }
 
 function tagImg(tag) {
-  return `${config.rootURL}/img/tag/${tag}.jpg`;
+  return `${config.rootURL}/img/tag/${encodeURIComponent(tag)}.jpg`;
 }
 
 function invoice(transactionHash) {
