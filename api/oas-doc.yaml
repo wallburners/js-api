@@ -3,7 +3,7 @@ info:
   description: >
     This is the API to burn walls, a major step forward in the evolution of
     humanity.
-  version: 2.4.9
+  version: 2.4.10
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -1747,9 +1747,7 @@ components:
     Edition:
       type: object
       description: >
-        An edition of the artwork. Note that if there is no burn attached
-        to an edition it does not exist (ie it won't be exposed by the API).
-        So, a miminum of 1 for total is correct.
+        An edition of the artwork.
       required:
         - id
       properties:
@@ -1762,7 +1760,7 @@ components:
           description: Url of the image for this edition
         total:
           type: integer
-          minimum: 1
+          minimum: 0
           description: Total number of burns in this edition
         left:
           type: integer

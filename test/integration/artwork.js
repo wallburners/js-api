@@ -14,6 +14,15 @@ describe('Artwork', () => {
     assert.match(data.description, /<strong>Banksy<\/strong>/);
   });
 
+  it('gets info for artwork without burns', async () => {
+    const response = await fetch(`${testConf.server}/work/3`);
+    const artwork = await response.json();
+    assert.strictEqual(response.ok, true);
+    const edition = artwork.editions.at(-1);
+    assert.strictEqual(edition.id, '5');
+    assert.strictEqual(edition.total, 0);
+  });
+
   it('gets info for sold out artwork', async () => {
     const response = await fetch(`${testConf.server}/work/2`);
     const artwork = await response.json();
