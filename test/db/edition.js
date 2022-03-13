@@ -116,5 +116,7 @@ describe('Edition tests', async () => {
     assert.strictEqual(artwork.editions.length, 1);
     assert.strictEqual(artwork.editions[0].id, '5');
     assert.strictEqual(artwork.editions[0].burns.length, 0);
+    assert.strictEqual(artwork.editions[0].total, 0);
+    assert.strictEqual(artwork.editions[0].rarenesscode, undefined);
   });
 });

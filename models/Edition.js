@@ -42,16 +42,17 @@ class Edition {
   }
 
   setRareness() {
-    if (this.total === undefined) {
-      throw new TechnicalError('Setting rareness code without total.');
+    if (this.total === undefined || this.total < 0) {
+      throw new TechnicalError(`Bad total to set rarenesscode: ${this.total}.`);
     }
-    if (this.total === 1) {
-      this.rarenesscode = 'unique';
-    } else if (this.total < 16) {
-      this.rarenesscode = 'ultrarare';
-    } else {
+    if (this.total >= 16) {
       this.rarenesscode = 'rare';
+    } else if (this.total > 1) {
+      this.rarenesscode = 'ultrarare';
+    } else if (this.total === 1) { // Pre drop-date this is not defined
+      this.rarenesscode = 'unique';
     }
+    // 0 means pre drop-date => rarenesscode is not defined
   }
 }
 
