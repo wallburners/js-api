@@ -307,8 +307,9 @@ async function setAsset(
   await Promise.all(tasks);
   const [res] = await sql.query(
     `INSERT INTO asset (edition_id, type, rank, name, mime)
-     VALUES (?, ?, ?, ?, ?)`,
-    [editionId, type, rank === undefined ? 0 : rank, nameWithExt, mime],
+     VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE type=?, mime=?`,
+    [editionId, type, rank === undefined ? 0 : rank, nameWithExt, mime,
+      type, mime],
   );
   logger.debug(`Added asset: ${type}/${name} to ${editionId}/${rank}`);
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);

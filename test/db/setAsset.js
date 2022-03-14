@@ -118,7 +118,7 @@ describe('AssetService', () => {
     // Expected value was calculated after visualizing thumbnail once.
     assert.strictEqual(
       thumbnailHash,
-      '0c709524f8de4e0e3362790cb51c48927589ba367c74d617a93ca8abdf7010b6',
+      '4bfa07cb518a83c4c7d0c405b01153ead8e0f1acc9fdd24f739afd8e031ed855',
     );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="shred-balloon.mp4"',
