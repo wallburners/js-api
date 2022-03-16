@@ -3,6 +3,8 @@ import BN from 'bn.js';
 import TechnicalError from '../utils/TechnicalError.js';
 import web3 from '../utils/web3.js';
 
+import assetSvc from '../services/AssetService.js';
+
 class Burn {
   constructor(row) {
     if (row.nft_id !== null) {
@@ -21,6 +23,7 @@ class Burn {
     this.showowner = (row.show_owner === 1);
     if (row.collector) {
       [this.collector] = JSON.parse(row.collector);
+      this.collector.img = assetSvc.collectorImg(this.collector.id);
     }
   }
 

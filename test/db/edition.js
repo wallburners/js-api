@@ -84,6 +84,9 @@ describe('Edition tests', async () => {
     assert.strictEqual(burn.status, 'for-sale');
     assert.strictEqual(burn.pricetag, '0.000002 ETH');
     assert.strictEqual(burn.price, '2000000000000');
+    assert.strictEqual(burn.collector.id, 1);
+    assert.strictEqual(burn.collector.name, 'Antoine');
+    assert.match(burn.collector.img, /^.*img\/collector\/1.jpg/);
     assert.strictEqual(edition.exclusivepreviews.length, 1);
     const excl = edition.exclusivepreviews[0];
     assert.strictEqual(excl.type, 'video');

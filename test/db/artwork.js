@@ -22,6 +22,7 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(artwork.collectors, undefined);
     assert.strictEqual(artwork.artists.length, 1);
     assert.strictEqual(artwork.artists[0].name, 'Banksy');
+    assert.match(artwork.artists[0].img, /^.*img\/artist\/1.jpg/);
     assert.strictEqual(artwork.artists[0].tags.length, 2);
     assert.strictEqual(artwork.artists[0].workscount, 1);
     assert.ok(artwork.artists[0].tags.includes('england'));

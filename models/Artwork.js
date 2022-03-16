@@ -36,8 +36,8 @@ class ArtworkCommon {
     } else {
       this.artists = JSON.parse(row.artists);
       this.artists.forEach((artist) => {
-        // eslint-disable-next-line no-param-reassign
         artist.workscount = parseInt(artist.works_count, 10);
+        artist.img = assetSvc.artistImg(artist.id);
         delete artist.works_count;
       });
     }
