@@ -137,16 +137,11 @@ async function getCollectorById(req, res, next) {
   const esm = await import('../collectoridController.js');
   esm.getCollectorById(req, res, next);
 }
-async function updateCollectorAvatar(req, res, next) {
-  const esm = await import('../collectoridController.js');
-  esm.updateCollectorAvatar(req, res, next);
-}
 async function updateCollector(req, res, next) {
   const esm = await import('../collectoridController.js');
   esm.updateCollector(req, res, next);
 }
 module.exports.getCollectorById = getCollectorById;
-module.exports.updateCollectorAvatar = updateCollectorAvatar;
 module.exports.updateCollector = updateCollector;
 
 async function addSocialMedia(req, res, next) {

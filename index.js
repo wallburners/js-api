@@ -22,7 +22,8 @@ import demoQRCode from './controllers/DemoQRCodeController.js';
 
 const app = express();
 const upload = multer();
-app.use(bodyParser.json({ strict: false }));
+// Increase default limit to accept images for collectors avatars.
+app.use(bodyParser.json({ strict: false, limit: '5mb' }));
 app.use(upload.any());
 if (config.cors) {
   app.use(cors({

@@ -12,7 +12,8 @@ async function getCollectorById(req, res) {
   try {
     const selfView = req.authInfo && req.authInfo.id === collectorId;
     const collectorInfo = await collectorSvc.getCollectorById(
-      collectorId, selfView,
+      collectorId,
+      selfView,
     );
     present(collectorInfo, req, selfView);
     if (!selfView) {
@@ -55,48 +56,27 @@ async function updateCollector(req, res) {
     return;
   }
   const updateParam = new UpdateCollectorParam(req);
-  if (updateParam.fieldsToUpdate === 0) {
-    res.status(400).send([{
-      message: 'No value provided to update collector.',
-    }]);
-    return;
-  }
+  const { avatarb64 } = req.swagger.params.body.value;
   try {
-    const collInfo = await collectorSvc.updateCollector(
-      collectorId,
-      updateParam,
-    );
+    let collInfo;
+    if (updateParam.fieldsToUpdate !== 0) {
+      collInfo = await collectorSvc.updateCollector(
+        collectorId,
+        updateParam,
+      );
+    }
+    if (avatarb64 !== undefined) {
+      const fileBuffer = Buffer.from(avatarb64, 'base64');
+      await assetSvc.setCollectorImg(collectorId, fileBuffer);
+      collInfo = collInfo ?? await collectorSvc.getCollectorById(collectorId);
+    }
+    if (avatarb64 === undefined && updateParam.fieldsToUpdate === 0) {
+      res.status(400).send([{
+        message: 'No value provided to update collector.',
+      }]);
+      return;
+    }
     present(collInfo, req, true);
-    res.send(collInfo);
-  } catch (err) {
-    logger.error(err.stack);
-    res.status(500).send([{ message: err.message }]);
-  }
-}
-
-async function updateCollectorAvatar(req, res) {
-  const collectorId = req.swagger.params.id.value;
-  if (req.authInfo.id !== collectorId) {
-    res.status(403).send([{
-      message: `Not authorized for collector ${collectorId}.`,
-    }]);
-    return;
-  }
-  if (req.files.length !== 1) {
-    res.status(400).send([{
-      message: `Exactly ONE file expected, got ${req.files.length}.`,
-    }]);
-    return;
-  }
-  let collInfo;
-  try {
-    const writeProm = assetSvc.setCollectorImg(
-      collectorId,
-      req.files[0].buffer,
-    );
-    collInfo = await collectorSvc.getCollectorById(collectorId);
-    present(collInfo, req, true);
-    await writeProm;
     res.send(collInfo);
   } catch (err) {
     if (err instanceof assetSvc.UnsupportedFormatError) {
@@ -112,4 +92,4 @@ async function updateCollectorAvatar(req, res) {
   }
 }
 
-export { getCollectorById, updateCollectorAvatar, updateCollector };
+export { getCollectorById, updateCollector };

@@ -1,7 +1,7 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
-import { FormData } from 'formdata-polyfill/esm.min.js';
-import { fileFromSync } from 'fetch-blob/from.js';
+import fs from 'fs';
+import path from 'path';
 
 import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
@@ -205,16 +205,17 @@ describe('Collector', () => {
 
     it('logs in and updates avatar', async () => {
       const { id, authHeader } = await login((await web3.eth.getAccounts())[0]);
-      let blob = fileFromSync(
-        `${config.asset.folder}/red-tfm.png`,
-        'image/png',
+      let b64 = fs.readFileSync(
+        path.join(config.asset.folder, 'red-tfm.png'),
+        { encoding: 'base64' },
       );
-      let fd = new FormData();
-      fd.append('avatar', blob);
       let res = await fetch(`${testConf.server}/collector/${id}`, {
-        method: 'put',
-        body: fd,
-        headers: { Authorization: authHeader },
+        method: 'patch',
+        body: JSON.stringify({ avatarb64: b64 }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
       });
       assert.strictEqual(res.status, 200);
       const body = await res.json();
@@ -223,16 +224,17 @@ describe('Collector', () => {
         `${config.asset.folder}/img/collector/${id}.jpg`,
       );
       const redFileH = newFileH;
-      blob = fileFromSync(
-        `${config.asset.folder}/blue-tfm.jpg`,
-        'image/jpeg',
+      b64 = fs.readFileSync(
+        path.join(config.asset.folder, 'blue-tfm.jpg'),
+        { encoding: 'base64' },
       );
-      fd = new FormData();
-      fd.append('avatar', blob);
       res = await fetch(`${testConf.server}/collector/${id}`, {
-        method: 'put',
-        body: fd,
-        headers: { Authorization: authHeader },
+        method: 'patch',
+        body: JSON.stringify({ avatarb64: b64 }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
       });
       assert.strictEqual(res.status, 200);
       const blueFileH = await hashfile(
@@ -243,16 +245,17 @@ describe('Collector', () => {
         '6d7c22be2a20238c4874bcb00f204cfcb417ffda72cf26298d8726ba27ef51db',
       );
       assert.notEqual(blueFileH, redFileH, 'Blue and red avatar - same hash');
-      blob = fileFromSync(
-        `${config.asset.folder}/red-tfm.png`,
-        'image/png',
+      b64 = fs.readFileSync(
+        path.join(config.asset.folder, 'red-tfm.png'),
+        { encoding: 'base64' },
       );
-      fd = new FormData();
-      fd.append('avatar', blob);
       res = await fetch(`${testConf.server}/collector/${id}`, {
-        method: 'put',
-        body: fd,
-        headers: { Authorization: authHeader },
+        method: 'patch',
+        body: JSON.stringify({ avatarb64: b64 }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
       });
       assert.strictEqual(res.status, 200);
       newFileH = await hashfile(
