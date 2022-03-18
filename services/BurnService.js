@@ -67,15 +67,49 @@ async function getBurnInfoById(burnId, collectorId) {
 }
 
 async function setOwner(burnId, ownerAddr) {
-  // nft_id is binary. parameters on query don't work with this.
+  // Not using collectorSvc to avoid a circular import
+  const [rows] = await sql.query(`SELECT id FROM collector
+                                  WHERE eth_addr=${ownerAddr}`);
+  if (rows.length !== 0) {
+    // nft_id is binary. parameters on query don't work with this.
+    const queryBurn = `UPDATE burn
+                       SET wei_price=NULL, owner_id=?
+                       WHERE nft_id=${burnId}`;
+    logger.debug(`Setting burn owner with ${queryBurn}, o=${rows[0].id}`);
+    const [res] = await sql.query(queryBurn, [rows[0].id]);
+    sql.checkUpdateResult(res, `set owner ${ownerAddr} for ${burnId}`);
+  } else {
+    const { editionId, rank } = Burn.fromBurnId(burnId);
+    // Clean up old owner and price
+    const queryBurn = `UPDATE burn
+                       SET owner_id=NULL, wei_price=NULL
+                       WHERE nft_id=${burnId}`;
+    logger.debug(`Clearing burn owner with ${queryBurn}`);
+    let [res] = await sql.query(queryBurn);
+    sql.checkUpdateResult(res, `clear owner+price for ${burnId}`);
+    const queryPO = `INSERT INTO pending_owner (edition_id, rank, eth_addr)
+                     VALUES (?, ?, ${ownerAddr})`;
+    logger.debug(`New pending owner for ${burnId} with ${queryPO}`);
+    [res] = await sql.query(queryPO, [editionId, rank]);
+    sql.checkInsertNoDupResult(
+      res,
+      `insert pending owner ${ownerAddr} for ${burnId}`,
+    );
+  }
+}
+
+async function applyPendingOwnership(collectorId, ownerAddr) {
   const queryBurn = `UPDATE burn
-                     SET owner_id=(SELECT id FROM collector
-                                   WHERE eth_addr=${ownerAddr}),
-                         wei_price=NULL
-                     WHERE nft_id=${burnId}`;
+                     SET owner_id=?
+                     WHERE (edition_id, rank) IN
+                     ( SELECT edition_id, rank
+                       FROM pending_owner
+                       WHERE eth_addr=${ownerAddr})`;
   logger.debug(`Setting burn owner with ${queryBurn}`);
-  const [res] = await sql.query(queryBurn);
-  sql.checkUpdateResult(res, `set owner ${ownerAddr} for ${burnId}`);
+  await sql.query(queryBurn, [collectorId]);
+  const queryCleanPO = `DELETE FROM pending_owner
+                        WHERE eth_addr=${ownerAddr}`;
+  await sql.query(queryCleanPO);
 }
 
 async function createOrUpdateBurn(burnId, editionId, rank) {
@@ -252,4 +286,5 @@ export default {
   stopSale,
   onSale,
   setShowOwner,
+  applyPendingOwnership,
 };

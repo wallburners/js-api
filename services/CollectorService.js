@@ -11,6 +11,7 @@ import config from '../config.js';
 import assetSvc from './AssetService.js';
 import idSvc from './IDService.js';
 import socialJsonSvc from './SocialJsonService.js';
+import burnSvc from './BurnService.js';
 import sqlSnippet from './SQLSnippet.js';
 
 const ALGORITHM = 'aes-256-ctr';
@@ -160,9 +161,11 @@ async function createCollector(createParam) {
     `insert collector ${newId} - ${JSON.stringify(createParam)}`,
   );
   const newCollectorInfo = await getCollectorById(newId);
-  const avatarP = assetSvc.buildDefaultCollectorImg(newId, createParam.ethAddr);
-  await validationEmail(newCollectorInfo);
-  await avatarP;
+  await Promise.all([
+    assetSvc.buildDefaultCollectorImg(newId, createParam.ethAddr),
+    burnSvc.applyPendingOwnership(newId, createParam.ethAddr),
+    validationEmail(newCollectorInfo),
+  ]);
   return newCollectorInfo;
 }
 

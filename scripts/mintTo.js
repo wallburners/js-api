@@ -7,7 +7,6 @@ import config from '../config.js';
 import Burn from '../models/Burn.js';
 
 import burnSvc from '../services/BurnService.js';
-import collectorSvc from '../services/CollectorService.js';
 
 async function mintTo(account, editionId, rank) {
   const burnOp = web3.eth.accounts.privateKeyToAccount(
@@ -15,13 +14,11 @@ async function mintTo(account, editionId, rank) {
   ).address;
   const ethAddr = web3.utils.toChecksumAddress(account);
   const work = await burnSvc.getBurnInfo(editionId, rank, null);
-  let { collector } = work.editions[0].burns[0];
+  const { collector } = work.editions[0].burns[0];
   if (collector !== undefined && collector !== null) {
     logger.warn(`${editionId}/${rank} already owned by ${collector.id}`);
     return;
   }
-  collector = await collectorSvc.getCollectorByWallet(ethAddr);
-  logger.info('Found collector. It is OK to mint to him.');
   const mintInvocation = web3.WBR.methods.mint(editionId, rank);
   let gasEstimate = await mintInvocation.estimateGas({ from: burnOp });
   logger.debug(`Start minting ${editionId}/${rank}`);
@@ -74,17 +71,6 @@ async function mintTo(account, editionId, rank) {
     await new Promise((res) => { setTimeout(res, 100); });
   }
   logger.info('Transfer done !');
-  let rows = [];
-  while (rows.length !== 1) {
-    // eslint-disable-next-line no-await-in-loop
-    [rows] = await sql.query(
-      `SELECT owner_id FROM burn, collector
-       WHERE nft_id=${tokenId} AND collector.id=burn.owner_id
-       AND collector.eth_addr=${ethAddr}`,
-    );
-    // eslint-disable-next-line no-await-in-loop
-    await new Promise((res) => { setTimeout(res, 100); });
-  }
 }
 
 function help() {
