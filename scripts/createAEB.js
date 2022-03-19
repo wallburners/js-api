@@ -15,6 +15,9 @@ function help() {
   process.stdout.write('node scripts/createAEB.js folder');
 }
 
+const CUT_TRAILER_AT_S = 10;
+const TAKE_THUMBNAIL_AT_S = 5;
+
 async function uploadFile(
   editionId,
   fileName,
@@ -59,7 +62,7 @@ function getOrBuildTrailer(dir, video) {
   if (!fs.existsSync(trailerFileName)) {
     logger.debug(`Must build trailer ${trailerFileName}`);
     return new Promise((resolve) => {
-      ffmpeg(videoFileName).duration(10).save(trailerFileName).on(
+      ffmpeg(videoFileName).duration(CUT_TRAILER_AT_S).save(trailerFileName).on(
         'end',
         () => { resolve(trailer); },
       );
@@ -77,7 +80,7 @@ function getOrBuildThumb(dir, video) {
     logger.debug(`Must build thumbnail ${dir}/${thumbnail}`);
     return new Promise((resolve) => {
       ffmpeg(videoFileName).frames(1).screenshots({
-        timestamps: [5],
+        timestamps: [TAKE_THUMBNAIL_AT_S],
         filename: thumbnail,
         folder: dir,
       }).save(thumbnailFileName)
