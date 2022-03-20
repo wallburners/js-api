@@ -1,0 +1,151 @@
+import fs from 'fs';
+import path from 'path';
+import ffmpeg from 'fluent-ffmpeg';
+
+import logger from '../utils/logger.js';
+import burnSvc from '../services/BurnService.js';
+import assetSvc from '../services/AssetService.js';
+
+const CUT_TRAILER_AT_S = 20;
+const TAKE_THUMBNAIL_AT_S = 5;
+
+async function uploadFile(
+  editionId,
+  fileName,
+  defaultAsset,
+  trailerFileName = null,
+  thumbFileName = null,
+) {
+  const nameWithExt = path.basename(fileName);
+  const ext = path.extname(nameWithExt);
+  const name = nameWithExt.slice(0, -ext.length);
+  logger.debug(`${nameWithExt} = ${name} + ${ext}`);
+  await assetSvc.setAsset(
+    editionId,
+    name,
+    fs.createReadStream(fileName),
+    defaultAsset,
+    trailerFileName !== null ? fs.createReadStream(trailerFileName) : undefined,
+    undefined,
+    thumbFileName !== null ? fs.createReadStream(thumbFileName) : undefined,
+  );
+}
+
+async function uploadCertificate(editionId, rank, fileName) {
+  const nameWithExt = path.basename(fileName);
+  const ext = path.extname(nameWithExt);
+  const name = nameWithExt.slice(0, -ext.length);
+  logger.debug(`${nameWithExt} = ${name} + ${ext}`);
+  await assetSvc.setAsset(
+    editionId,
+    name,
+    fs.createReadStream(fileName),
+    false,
+    undefined,
+    rank,
+  );
+}
+
+function getOrBuildTrailer(dir, video) {
+  const trailer = video.replace('.mp4', '_trailer.mp4');
+  const videoFileName = path.join(dir, video);
+  const trailerFileName = path.join(dir, trailer);
+  if (!fs.existsSync(trailerFileName)) {
+    logger.debug(`Must build trailer ${trailerFileName}`);
+    return new Promise((resolve) => {
+      ffmpeg(videoFileName).duration(CUT_TRAILER_AT_S).save(trailerFileName).on(
+        'end',
+        () => { resolve(trailer); },
+      );
+    });
+  }
+  logger.debug(`Trailer ${trailerFileName} provided`);
+  return new Promise((resolve) => { resolve(trailer); });
+}
+
+function getOrBuildThumb(dir, video) {
+  const existingThumbArray = ['jpg', 'png'].map((ext) => video.replace(
+    '.mp4',
+    `_thumbnail.${ext}`,
+  )).filter((f) => fs.existsSync(path.join(dir, f)));
+  if (existingThumbArray.length === 0) {
+    const thumbnail = video.replace('.mp4', '_thumbnail.jpg');
+    logger.debug(`Must build thumbnail ${dir}/${thumbnail}`);
+    const videoFileName = path.join(dir, video);
+    const thumbnailFileName = path.join(dir, thumbnail);
+    return new Promise((resolve) => {
+      ffmpeg(videoFileName).frames(1).screenshots({
+        timestamps: [TAKE_THUMBNAIL_AT_S],
+        filename: thumbnail,
+        folder: dir,
+      }).save(thumbnailFileName)
+        .on('end', () => { resolve(thumbnail); });
+    });
+  }
+  const thumbnail = existingThumbArray[0];
+  const thumbnailFileName = path.join(dir, thumbnail);
+  logger.debug(`Thumbnail ${thumbnailFileName} provided`);
+  return new Promise((resolve) => { resolve(thumbnail); });
+}
+
+function renameFile(dir, fileName) {
+  const newName = fileName.replace(/\.mp4$/i, '.mp4')
+    .replace(/\.JPE?G$/i, '.jpg')
+    .replace(/\.PNG/i, '.png').replace(/\.GIF/i, '.gif');
+  if (fileName !== newName) {
+    logger.debug(`Renaming ${fileName} to ${newName}`);
+    fs.renameSync(path.join(dir, fileName), path.join(dir, newName));
+  }
+  return newName;
+}
+
+async function setEditionAsset(editionId, dir, price) {
+  const dirList = fs.readdirSync(dir).sort();
+  for (let i = 0; i < dirList.length; i++) {
+    const f = renameFile(dir, dirList[i]);
+    if (f.startsWith('main')) {
+      logger.info(`Uploading main image ${f}`);
+      // eslint-disable-next-line no-await-in-loop
+      await uploadFile(editionId, path.join(dir, f), true);
+    } else if (f.endsWith('mp4')) {
+      if (f.indexOf('trailer') === -1) {
+        logger.info(`Uploading video ${f}`);
+        // eslint-disable-next-line no-await-in-loop
+        const [trailer, thumb] = await Promise.all([
+          getOrBuildTrailer(dir, f),
+          getOrBuildThumb(dir, f),
+        ]);
+        // eslint-disable-next-line no-await-in-loop
+        await uploadFile(
+          editionId,
+          path.join(dir, f),
+          false,
+          path.join(dir, trailer),
+          path.join(dir, thumb),
+        );
+      }
+    } else if (f.endsWith('pdf')) {
+      // eslint-disable-next-line no-await-in-loop
+      const rank = await burnSvc.createBurn(editionId);
+      logger.info(`Successfully created burn ${editionId}/${rank}`);
+      if (price !== '0') {
+        // eslint-disable-next-line no-await-in-loop
+        const newPrice = await burnSvc.onSale(editionId, rank, price, null);
+        logger.info(`${editionId}/${rank} now on sale at ${newPrice} wei`);
+      }
+      logger.info(`Uploading certificate ${f}`);
+      // eslint-disable-next-line no-await-in-loop
+      await uploadCertificate(editionId, rank, path.join(dir, f));
+    } else if (
+      !f.startsWith('description') && !f.startsWith('price')
+      && f.indexOf('thumbnail') === -1
+    ) {
+      logger.info(`Uploading image ${f}`);
+      // eslint-disable-next-line no-await-in-loop
+      await uploadFile(editionId, path.join(dir, f), false);
+    }
+  }
+  logger.info('Edition created.');
+}
+
+export default setEditionAsset;
