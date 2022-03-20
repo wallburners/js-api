@@ -145,7 +145,6 @@ async function setEditionAsset(editionId, dir, price) {
       await uploadFile(editionId, path.join(dir, f), false);
     }
   }
-  logger.info('Edition created.');
 }
 
 export default setEditionAsset;
