@@ -32,10 +32,10 @@ async function mintTo(account, editionId, rank) {
     tx,
     config.eth.burn_op_private_key_hex,
   );
+  logger.info(`Minting tx is ${signedMintTx.transactionHash}\n`);
   const mintTx = await web3.eth.sendSignedTransaction(
     signedMintTx.rawTransaction,
   );
-  logger.info(`Minting tx is ${mintTx.transactionHash}\n`);
   let receipt = null;
   while (receipt === null) {
     // eslint-disable-next-line no-await-in-loop
@@ -58,11 +58,10 @@ async function mintTo(account, editionId, rank) {
     gas: gasEstimate,
     data: xferInvocation.encodeABI(),
   }, config.eth.burn_op_private_key_hex);
-  logger.debug(`Start transfer to ${account}`);
+  logger.info(`Transfer tx is ${signedXferTx.transactionHash}`);
   const xferTx = await web3.eth.sendSignedTransaction(
     signedXferTx.rawTransaction,
   );
-  logger.info(`Transfer tx is ${xferTx.transactionHash}`);
   receipt = null;
   while (receipt === null) {
     // eslint-disable-next-line no-await-in-loop
