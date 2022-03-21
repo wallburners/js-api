@@ -13,13 +13,13 @@ async function getERC721Meta(req, res) {
     const work = await burnSvc.getBurnInfoById(burnId, null);
     present(work, req);
     const artists = work.artists.map((a) => a.name).join(', ');
-    const { id, rank } = work.editions[0].burns[0];
-    const { img, total } = work.editions[0];
+    const { rank } = work.editions[0].burns[0];
+    const { id, img } = work.editions[0];
     const meta = {
-      name: `${work.name} by ${artists} - ${rank}/${total}`,
+      name: `${work.name} by ${artists} - ${rank}`,
       description: work.description,
       image: img,
-      external_url: `${config.rootURL}/burn/${id}`,
+      external_url: `${config.rootURL}/edition/${id}`,
       attributes: [
         { trait_type: 'Artists', value: artists },
       ],
