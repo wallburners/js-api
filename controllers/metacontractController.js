@@ -5,7 +5,7 @@ import config from '../config.js';
 async function getContractMetadata(req, res) {
   try {
     const metadata = {
-      name: 'Wall burners\' burns',
+      name: 'Wall Burners',
       description: 'Official digital editions of real-life artworks certified by the most thrilling street artists. Not just NFTs. Beautiful, ultra-high-quality, interactive collectibles.',
       image: 'https://wallburners.art/img/logo-512.png',
       external_link: 'https://wallburners.art',
