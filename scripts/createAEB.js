@@ -23,7 +23,7 @@ async function createEdition(artworkId, dir) {
   });
   logger.info(`Successfully created edition ${editionId}`);
   const priceFile = path.join(dir, 'price');
-  let price = '0';
+  let price;
   if (fs.existsSync(priceFile)) {
     price = web3.utils.toWei(fs.readFileSync(priceFile, 'utf8').trim());
     if (price.length < 16 || price.length > 22) {

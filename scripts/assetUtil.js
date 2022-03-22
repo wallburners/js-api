@@ -128,7 +128,7 @@ async function setEditionAsset(editionId, dir, price) {
       // eslint-disable-next-line no-await-in-loop
       const rank = await burnSvc.createBurn(editionId);
       logger.info(`Successfully created burn ${editionId}/${rank}`);
-      if (price !== '0') {
+      if (price !== undefined && price !== 0 && price !== '0') {
         // eslint-disable-next-line no-await-in-loop
         const newPrice = await burnSvc.onSale(editionId, rank, price, null);
         logger.info(`${editionId}/${rank} now on sale at ${newPrice} wei`);
