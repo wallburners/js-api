@@ -206,3 +206,8 @@ async function liked(req, res, next) {
 module.exports.likeWork = likeWork;
 module.exports.unlikeWork = unlikeWork;
 module.exports.liked = liked;
+async function qrCode(req, res, next) {
+  const esm = await import('../qrController.js');
+  esm.default(req, res, next);
+}
+module.exports.qrCode = qrCode;

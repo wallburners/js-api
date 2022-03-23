@@ -3,7 +3,7 @@ info:
   description: >
     This is the API to burn walls, a major step forward in the evolution of
     humanity.
-  version: 2.4.11
+  version: 2.4.12
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -1473,6 +1473,36 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
           description: Not a valid burnId/pubKey combination
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/qr':
+    get:
+      summary: Gets a WBR QR code
+      operationId: qrCode
+      parameters:
+        - in: query
+          name: d
+          description: data to encode in the QR code
+          schema:
+            type: string
+        - in: query
+          name: s
+          description: size of qr code
+          schema:
+            type: integer
+            minimum: 100
+            maximum: 1000
+            default: 200
+      responses:
+        '200':
+          description: successful operation
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
         '500':
           $ref: '#/components/responses/UncaughtException'
 components:
