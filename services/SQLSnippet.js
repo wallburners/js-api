@@ -27,7 +27,7 @@ function entityWithTag(mainTable, optionalField = '') {
 }
 
 function likeCount(userId) {
-  if (userId === null) {
+  if (userId === null || userId === undefined) {
     return `( SELECT count(*) FROM artwork_like
               WHERE artwork_like.artwork_id=artwork.id) like_count`;
   }
@@ -38,7 +38,7 @@ function likeCount(userId) {
               WHERE artwork_like.artwork_id=artwork.id
               AND liker_id=${userId}) user_liked`;
   }
-  throw new Error('Must provide number userId (even if null)');
+  throw new Error('Must provide number userId (even if nullish)');
 }
 
 const artistsSelect = entityWithTag(

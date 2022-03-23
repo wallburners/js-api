@@ -6,7 +6,7 @@ import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
 import config from '../../config.js';
 
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import testConfig from '../config.js';
@@ -109,7 +109,9 @@ describe('Burn host', () => {
     const [, , anotherAccount] = await web3.eth.getAccounts();
     await ensureWalletCollector(anotherAccount);
     const xferInvocation = web3.WBR.methods.transferFrom(
-      owner, anotherAccount, burnId,
+      owner,
+      anotherAccount,
+      burnId,
     );
     const gasEstimate = await xferInvocation.estimateGas({ from: owner });
     await xferInvocation.send({ from: owner, gas: gasEstimate });
@@ -120,7 +122,7 @@ describe('Burn host', () => {
         `SELECT owner_id FROM burn WHERE nft_id=${burnId}`,
       );
       // eslint-disable-next-line no-await-in-loop
-      await new Promise((res) => setTimeout(res, 10));
+      await new Promise((res) => { setTimeout(res, 10); });
     }
     const res = await fetch(`${testConfig.server}/burnhost/${burnId}`, {
       method: 'put',

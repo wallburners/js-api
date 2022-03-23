@@ -5,7 +5,7 @@ import web3 from '../../utils/web3.js';
 
 import signedCopySvc from '../../services/SignedCopyService.js';
 
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import testConfig from '../config.js';
 

@@ -4,7 +4,7 @@ import fetch from 'node-fetch';
 import web3 from '../../utils/web3.js';
 
 import data from '../helpers/data.js';
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 import testConfig from '../config.js';
 
 describe('Burn Transfer', () => {

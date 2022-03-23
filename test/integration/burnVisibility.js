@@ -4,7 +4,7 @@ import fetch from 'node-fetch';
 import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
 
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 

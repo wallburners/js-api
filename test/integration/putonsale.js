@@ -4,7 +4,7 @@ import fetch from 'node-fetch';
 import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 
 import testConfig from '../config.js';
 
@@ -44,7 +44,8 @@ describe('Puts on sale', () => {
     const body = await res.json();
     assert.strictEqual(body.price, '4000000000000');
     const [rows] = await sql.query(
-      'SELECT wei_price FROM burn WHERE edition_id=2 AND rank=?', [rank],
+      'SELECT wei_price FROM burn WHERE edition_id=2 AND rank=?',
+      [rank],
     );
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].wei_price, '4000000000000');

@@ -10,7 +10,7 @@ import burnSvc from '../../services/BurnService.js';
 import whitelistSvc from '../../services/WhitelistService.js';
 import tagSvc from '../../services/TagService.js';
 
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 
 import testConfig from '../config.js';
 

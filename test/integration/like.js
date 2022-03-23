@@ -4,7 +4,7 @@ import fetch from 'node-fetch';
 import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 import data from '../helpers/data.js';
 
 import testConf from '../config.js';

@@ -7,7 +7,7 @@ import editionSvc from '../services/EditionService.js';
 async function getEditionInfo(req, res) {
   const edId = req.swagger.params.id.value;
   try {
-    const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
+    const collectorId = req.authInfo?.id;
     const work = await editionSvc.getEditionInfo(
       edId,
       collectorId,

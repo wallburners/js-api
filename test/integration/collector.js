@@ -9,7 +9,7 @@ import mail from '../../utils/mail.js';
 
 import config from '../../config.js';
 
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 import rowCount from '../helpers/rowCount.js';
 import hashfile from '../helpers/hashfile.js';
 

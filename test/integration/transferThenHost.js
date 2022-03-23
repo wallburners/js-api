@@ -9,7 +9,7 @@ import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
 import config from '../../config.js';
 
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 import hashfile from '../helpers/hashfile.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import testConfig from '../config.js';
@@ -95,8 +95,11 @@ describe('Call Transfer then host', () => {
       `${config.asset.folder}/private/2/ladyk-v0-full.jpg`,
     );
     let fileName = path.join(
-      config.asset.folder, 'exclusive', burnId,
-      `0x${pubKey}`, 'ladyk-v0-full.jpg',
+      config.asset.folder,
+      'exclusive',
+      burnId,
+      `0x${pubKey}`,
+      'ladyk-v0-full.jpg',
     );
     let input = fs.createReadStream(fileName);
     let tmpFile = path.join(config.asset.folder, 'tmp');
@@ -122,8 +125,11 @@ describe('Call Transfer then host', () => {
       encStatus = (await res.json()).status;
     }
     fileName = path.join(
-      config.asset.folder, 'exclusive', burnId,
-      `0x${wbPubKey.toString('hex')}`, 'ladyk-v0-full.jpg',
+      config.asset.folder,
+      'exclusive',
+      burnId,
+      `0x${wbPubKey.toString('hex')}`,
+      'ladyk-v0-full.jpg',
     );
     input = fs.createReadStream(fileName);
     tmpFile = path.join(config.asset.folder, 'tmp');

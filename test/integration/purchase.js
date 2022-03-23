@@ -10,7 +10,7 @@ import buySvc from '../../services/BuyService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
-import login from '../helpers/login.js';
+import { login } from '../helpers/login.js';
 
 import testConfig from '../config.js';
 
