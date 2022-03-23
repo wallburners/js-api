@@ -141,10 +141,13 @@ class Artwork extends ArtworkCommon {
         delete this.droptimestamp;
         for (let j = 0; j < edition.burns.length; j++) {
           const burn = edition.burns[j];
-          burn.status = 'for-sale';
           // Whitelists price apply only to first sale
           if (burn.collector === undefined) {
+            burn.status = 'for-sale';
             burn.price = wlByEdition[edition.id].price;
+          } else if (burn.price) {
+            // Current owner is reselling, do not change price
+            burn.status = 'for-sale';
           }
           //  But it still takes you to be part of WL to see it
           // before drop date.
