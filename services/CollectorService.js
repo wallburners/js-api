@@ -160,12 +160,16 @@ async function createCollector(createParam) {
     res,
     `insert collector ${newId} - ${JSON.stringify(createParam)}`,
   );
+  //  Do something else before interacting with existiong collector in DB
+  // in case of DB load-balancing
+  await assetSvc.buildDefaultCollectorImg(newId, createParam.ethAddr);
+  const pendingOwnershipP = burnSvc.applyPendingOwnership(
+    newId,
+    createParam.ethAddr,
+  );
   const newCollectorInfo = await getCollectorById(newId);
-  await Promise.all([
-    assetSvc.buildDefaultCollectorImg(newId, createParam.ethAddr),
-    burnSvc.applyPendingOwnership(newId, createParam.ethAddr),
-    validationEmail(newCollectorInfo),
-  ]);
+  await validationEmail(newCollectorInfo);
+  await pendingOwnershipP;
   return newCollectorInfo;
 }
 
