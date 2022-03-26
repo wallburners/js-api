@@ -54,6 +54,9 @@ const collectorBurnSelect = entityWithTag(
 );
 const collectorForBurn = ` ${collectorBurnSelect}
       WHERE burn.owner_id = collector.id `;
+const pendingOwnerForBurn = ` SELECT eth_addr FROM pending_owner
+      WHERE burn.edition_id = pending_owner.edition_id
+      AND burn.rank = pending_owner.rank `;
 const curatorsForArtwork = ` ${entityWithTag('curator')}
       WHERE artwork.curator_id = curator.id `;
 const collectorsForArtwork = `
@@ -97,6 +100,7 @@ function workEditionBurnFields(artworkTableName) {
 export default {
   artistsForArtwork,
   collectorForBurn,
+  pendingOwnerForBurn,
   collectorsForArtwork,
   curatorsForArtwork,
   likeCount,

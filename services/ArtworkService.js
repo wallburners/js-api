@@ -64,7 +64,8 @@ async function createArtwork(createParam) {
 async function getArtworkById(artworkId, collectorId, collectorEth) {
   const queryArtwork = `SELECT ${sqlSnippet.workEditionBurnFields('a')}
         like_count, a.*, artists, curators, tags, stats,
-        ( ${sqlSnippet.collectorForBurn} ) collector
+        ( ${sqlSnippet.collectorForBurn} ) collector,
+        ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
       FROM ( SELECT id, description,
                name, latitude, longitude, birth, drop_date,
                ${sqlSnippet.likeCount(collectorId)},

@@ -38,7 +38,8 @@ async function getBurnInfo(editionId, rank, collectorId) {
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
         ( ${sqlSnippet.statsForArtwork} ) stats,
-        ( ${sqlSnippet.collectorForBurn} ) collector
+        ( ${sqlSnippet.collectorForBurn} ) collector,
+        ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
       FROM burn, artwork, edition
       LEFT JOIN charity ON edition.charity_id = charity.id
       WHERE burn.edition_id=edition.id
@@ -136,7 +137,7 @@ async function createBurn(editionId) {
   logger.debug(`Creating burn with ${query}, ${editionId}/${newRank}`);
   const [res] = await sql.query(query, [editionId, newRank]);
   sql.checkInsertNoDupResult(res, `create burn ${editionId}/${newRank}`);
-  return newRank;
+  return parseInt(newRank, 10);
 }
 
 async function getOwner(burnId) {

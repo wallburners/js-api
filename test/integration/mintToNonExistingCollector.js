@@ -1,3 +1,4 @@
+import fetch from 'node-fetch';
 import assert from 'assert';
 
 import sql from '../../utils/db.js';
@@ -6,8 +7,11 @@ import web3 from '../../utils/web3.js';
 import config from '../../config.js';
 
 import Burn from '../../models/Burn.js';
+import editionSvc from '../../services/EditionService.js';
 import burnSvc from '../../services/BurnService.js';
 import collectorSvc from '../../services/CollectorService.js';
+
+import testConf from '../config.js';
 
 const [wbr] = await web3.eth.getAccounts();
 describe('Mint a burn to a non-existing account', () => {
@@ -64,8 +68,22 @@ describe('Mint a burn to a non-existing account', () => {
       [editionId, newRank],
     );
     assert.strictEqual(rows[0].owner_id, null);
+    let work = await editionSvc.getEditionInfo(editionId);
+    let [burn] = work.editions[0].burns.filter((b) => b.rank === newRank);
+    const nm = `${receiver.slice(0, 5)}...${receiver.slice(-4)}`.toLowerCase();
+    assert.strictEqual(burn.collector.name.toLowerCase(), nm);
+    const response = await fetch(`${testConf.server}/work/${work.id}`);
+    work = await response.json();
+    [burn] = work.editions.filter((e) => e.id === '2')[0].burns.filter(
+      (b) => b.rank === newRank,
+    );
+    assert.strictEqual(burn.collector.name.toLowerCase(), nm);
+    work = await burnSvc.getBurnInfo(editionId, newRank);
+    [burn] = work.editions[0].burns;
+    assert.strictEqual(burn.collector.name.toLowerCase(), nm);
+    const name = `Mr Robot ${receiver}`;
     const collInfo = await collectorSvc.createCollector({
-      name: `Mr Robot ${receiver}`,
+      name,
       description: { en: 'No bio!' },
       ethAddr: receiver,
       email: `${receiver}@wallburners.art`,
@@ -80,5 +98,8 @@ describe('Mint a burn to a non-existing account', () => {
     }
     assert.strictEqual(rows[0].owner_id, collInfo.id);
     assert.strictEqual(rows[0].wei_price, null);
+    work = await burnSvc.getBurnInfo(editionId, newRank);
+    [burn] = work.editions[0].burns;
+    assert.strictEqual(burn.collector.name, name);
   });
 });

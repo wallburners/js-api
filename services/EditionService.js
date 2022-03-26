@@ -42,7 +42,8 @@ async function getEditionInfo(editionId, collectorId, collectorEth) {
         ( ${sqlSnippet.tagsForArtwork} ) tags,
         ( ${sqlSnippet.statsForArtwork} ) stats,
         ( ${sqlSnippet.exclPreviewForEdition} ) previews,
-        ( ${sqlSnippet.collectorForBurn} ) collector
+        ( ${sqlSnippet.collectorForBurn} ) collector,
+        ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
       FROM artwork, edition
       LEFT JOIN charity ON edition.charity_id = charity.id
       LEFT JOIN burn ON burn.edition_id = edition.id

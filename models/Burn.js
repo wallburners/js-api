@@ -24,6 +24,12 @@ class Burn {
     if (row.collector) {
       [this.collector] = JSON.parse(row.collector);
       this.collector.img = assetSvc.collectorImg(this.collector.id);
+    } else if (row.pending_owner_addr) {
+      const addr = `0x${row.pending_owner_addr.toString('hex')}`;
+      this.collector = {
+        name: `${addr.slice(0, 5)}...${addr.slice(-4)}`,
+        img: assetSvc.collectorImg(0),
+      };
     }
   }
 
