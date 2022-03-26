@@ -166,12 +166,12 @@ describe('Purchase a burn', () => {
     const buyer = (await web3.eth.getAccounts())[1];
     const { authHeader } = await login(buyer);
     const res = await fetch(
-      `${testConfig.server}/burn/2/404/purchasetoken`,
+      `${testConfig.server}/burn/2/404404/purchasetoken`,
       { headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 404);
     const body = await res.json();
-    assert.strictEqual(body[0].message, 'No burn for 2/404');
+    assert.strictEqual(body[0].message, 'No burn for 2/404404');
   });
 
   it('put a burn on sale and buy it without minting', async () => {
