@@ -75,7 +75,7 @@ async function buildBurnImg(editionId, rank, flameCount) {
     gravity: 'northwest',
   }));
   const burnNo = await sharp(Buffer.from(`
-      <svg width="255" height="24">
+      <svg width="205" height="24">
         <text y="24" font-size="24" fill="#fff">
           Exclusive burn #${rank.toString().padStart(3, '0')}
         </text>

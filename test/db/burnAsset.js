@@ -14,7 +14,7 @@ describe('Prepare burn image', () => {
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       imgHash,
-      '1afa0ae23519d3bdde283205ed7ad51371792eef0669152cafafa5f958690459',
+      '70113060a24c6447e71e4072a5a8f4fb967c5c3b1accc74c48bbba77808920f1',
     );
   });
 
@@ -25,7 +25,7 @@ describe('Prepare burn image', () => {
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       imgHash,
-      '0f2c7c31b14516e00b1158f402c5e44b5731b02a154c2e4fe69bfc7f27885788',
+      '44bc919e1e8acef708bef55eaed668e81f9be16464efdb894a9afcbf40c321a3',
     );
   });
 });
