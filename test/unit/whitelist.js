@@ -93,13 +93,12 @@ describe('Whitelist', () => {
     assert.strictEqual(artwork.droptimestamp, undefined);
   });
 
-  it('Whitelist does not apply if not on sale', () => {
+  it('Whitelist applies even if not on sale with drop date', () => {
     const artwork = getArtwork();
     const burn1 = new Burn({
       nft_id: data.banksyBurn,
       rank: 1,
       wei_price: null,
-      collector: '[{"id":1, "name":"collector"}]',
       drop_date: new Date('2222-02-02'),
     });
     artwork.editions[0].burns = [burn1];
@@ -111,11 +110,33 @@ describe('Whitelist', () => {
     });
     artwork.applyWhitelist([wl]);
     artwork.setPriceTags();
-    assert.strictEqual(artwork.editions[0].burns[0].status, 'not-for-sale-yet');
+    assert.strictEqual(artwork.pricetag, '0.000005 ETH');
+    assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
     assert.strictEqual(artwork.droptimestamp, undefined);
   });
 
-  it('Whitelist does not apply after drop date', () => {
+  it('Whitelist applies even if not on sale without drop date', () => {
+    const artwork = getArtwork();
+    const burn1 = new Burn({
+      nft_id: data.banksyBurn,
+      rank: 1,
+      wei_price: null,
+    });
+    artwork.editions[0].burns = [burn1];
+    artwork.editions[1].burns = [];
+    const wl = new WhitelistEdition({
+      whitelist_id: 1,
+      edition_id: 1,
+      wei_price: '5000000000000',
+    });
+    artwork.applyWhitelist([wl]);
+    artwork.setPriceTags();
+    assert.strictEqual(artwork.pricetag, '0.000005 ETH');
+    assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
+    assert.strictEqual(artwork.droptimestamp, undefined);
+  });
+
+  it('Whitelist can apply after drop date', () => {
     const artwork = new Artwork({
       artwork_id: 1,
       name: 'artwork1',
@@ -140,7 +161,6 @@ describe('Whitelist', () => {
       nft_id: data.banksyBurn,
       wei_price: '200000000000000',
       rank: 1,
-      collector: '[{"id":1, "name":"collector"}]',
       drop_date: new Date('2021-02-02'),
     });
     edition1.burns = [burn1];
@@ -152,7 +172,7 @@ describe('Whitelist', () => {
     });
     artwork.applyWhitelist([wl]);
     artwork.setPriceTags();
-    assert.strictEqual(artwork.pricetag, '0.0002 ETH');
+    assert.strictEqual(artwork.pricetag, '0.000005 ETH');
     assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
     assert.strictEqual(artwork.droptimestamp, undefined);
   });

@@ -127,10 +127,6 @@ class Artwork extends ArtworkCommon {
   }
 
   applyWhitelist(wlEditionArray) {
-    // After drop date WL is over.
-    if (this.droptimestamp === undefined) {
-      return;
-    }
     const wlByEdition = {};
     wlEditionArray.forEach((wl) => {
       wlByEdition[wl.editionid] = wl;
