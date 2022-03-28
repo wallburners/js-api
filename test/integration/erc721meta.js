@@ -22,7 +22,7 @@ describe('ERC721Meta', () => {
     assert.match(body.name, /LadyK on wall by Lady K. - /);
     assert.match(body.description, /<strong>Fede<\/strong>/);
     assert.match(body.external_url, /http.*edition\/2$/);
-    assert.match(body.image, /http.*edition\/2.jpg$/);
+    assert.match(body.image, /http.*burn\/2\/[0-9]+.jpg$/);
   });
 
   it('gets contract metadata', async () => {
