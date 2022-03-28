@@ -70,7 +70,7 @@ describe('Mint a burn to a non-existing account', () => {
     assert.strictEqual(rows[0].owner_id, null);
     let work = await editionSvc.getEditionInfo(editionId);
     let [burn] = work.editions[0].burns.filter((b) => b.rank === newRank);
-    const nm = `${receiver.slice(0, 5)}...${receiver.slice(-4)}`.toLowerCase();
+    const nm = receiver.toLowerCase();
     assert.strictEqual(burn.collector.name.toLowerCase(), nm);
     const response = await fetch(`${testConf.server}/work/${work.id}`);
     work = await response.json();
