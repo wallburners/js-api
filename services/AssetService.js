@@ -50,6 +50,53 @@ async function buildDefaultCollectorImg(collectorId, ethAddr) {
   logger.debug('Avatar generated. \\o/');
 }
 
+async function buildBurnImg(editionId, rank, flameCount) {
+  const editionFile = path.join(
+    config.asset.folder,
+    'img',
+    'edition',
+    `${editionId}.jpg`,
+  );
+  const { width, height } = await sharp(editionFile).metadata();
+  const burnFolder = path.join(
+    config.asset.folder,
+    'img',
+    'burn',
+    `${editionId}`,
+  );
+  await fs.promises.mkdir(burnFolder, { recursive: true });
+  const burnFile = path.join(burnFolder, `${rank}.jpg`);
+  logger.debug(`Creating burn image ${burnFile} from ${editionFile}`);
+  const flame = path.join('resources', 'flame.svg');
+  const watermark = [...Array(flameCount)].map((_, i) => ({
+    input: flame,
+    top: 5,
+    left: i * 20,
+    gravity: 'northwest',
+  }));
+  const burnNo = await sharp(Buffer.from(`
+      <svg width="255" height="24">
+        <text y="24" font-size="24" fill="#fff">
+          Exclusive burn #${rank.toString().padStart(3, '0')}
+        </text>
+      </svg>`)).png().toBuffer();
+  watermark.push({ input: burnNo, gravity: 'northeast' });
+  const background = '#000000';
+  let proc = sharp(editionFile);
+  if (height > width) {
+    proc = proc.extract({
+      top: 30,
+      left: 0,
+      width,
+      height: height - 30,
+    });
+  }
+  proc = proc.extend({ top: 30, background });
+  proc = proc.composite(watermark).jpeg();
+  await proc.toFile(burnFile);
+  logger.debug(`Image for burn ${editionId}/${rank} generated. \\o/`);
+}
+
 async function setAuthorityImg(authId, folder, fileBuffer) {
   const input = sharp(fileBuffer);
   const { ext: format } = await fileType.fromBuffer(fileBuffer);
@@ -111,6 +158,10 @@ function shortArtworkImg(artworkId) {
 
 function editionImg(editionId) {
   return `${config.rootURL}/img/edition/${editionId}.jpg`;
+}
+
+function burnImg(editionId, rank) {
+  return `${config.rootURL}/img/burn/${editionId}/${rank}.jpg`;
 }
 
 function thumbnail(editionId, nameNoExt) {
@@ -541,10 +592,12 @@ export default {
   setCollectorImg,
   buildDefaultCollectorImg,
   setTagImg,
+  buildBurnImg,
   ASSET_TYPE,
   shortArtworkImg,
   artworkImg,
   editionImg,
+  burnImg,
   curatorImg,
   artistImg,
   collectorImg,
