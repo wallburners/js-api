@@ -50,7 +50,13 @@ async function buildDefaultCollectorImg(collectorId, ethAddr) {
   logger.debug('Avatar generated. \\o/');
 }
 
-async function buildBurnImg(editionId, rank, flameCount) {
+const RARENESS_LABEL = {
+  unique: 'Unique',
+  ultrarare: 'Hyper-rare',
+  rare: 'Rare',
+};
+
+async function buildBurnImg(editionId, rank, rarenessCode) {
   const editionFile = path.join(
     config.asset.folder,
     'img',
@@ -67,32 +73,33 @@ async function buildBurnImg(editionId, rank, flameCount) {
   await fs.promises.mkdir(burnFolder, { recursive: true });
   const burnFile = path.join(burnFolder, `${rank}.jpg`);
   logger.debug(`Creating burn image ${burnFile} from ${editionFile}`);
-  const flame = path.join('resources', 'flame.svg');
-  const watermark = [...Array(flameCount)].map((_, i) => ({
-    input: flame,
-    top: 5,
-    left: i * 20,
-    gravity: 'northwest',
-  }));
   const burnNo = await sharp(Buffer.from(`
-      <svg width="205" height="24">
-        <text y="24" font-size="24" fill="#fff">
-          Exclusive burn #${rank.toString().padStart(3, '0')}
-        </text>
-      </svg>`)).png().toBuffer();
-  watermark.push({ input: burnNo, gravity: 'northeast' });
+    <svg width="210" height="48">
+      <text y="30" x="24" font-size="24" font-weight="bold" fill="#ff8a00">
+        #${rank.toString().padStart(3, '0')} - ${RARENESS_LABEL[rarenessCode]}
+      </text>
+    </svg>`)).png().toBuffer();
+  const wallburners = await sharp(Buffer.from(`
+    <svg width="190" height="48">
+      <text y="30" font-size="24" font-weight="bold" fill="#fff">
+        WallBurners.art
+      </text>
+    </svg>`)).png().toBuffer();
   const background = '#000000';
   let proc = sharp(editionFile);
   if (height > width) {
     proc = proc.extract({
-      top: 30,
+      top: 48,
       left: 0,
       width,
-      height: height - 30,
+      height: height - 48,
     });
   }
-  proc = proc.extend({ top: 30, background });
-  proc = proc.composite(watermark).jpeg();
+  proc = proc.extend({ top: 48, background });
+  proc = proc.composite([
+    { input: burnNo, gravity: 'northwest' },
+    { input: wallburners, gravity: 'northeast' },
+  ]).jpeg();
   await proc.toFile(burnFile);
   logger.debug(`Image for burn ${editionId}/${rank} generated. \\o/`);
 }

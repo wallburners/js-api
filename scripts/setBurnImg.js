@@ -1,4 +1,6 @@
 import logger from '../utils/logger.js';
+import sql from '../utils/db.js';
+import web3 from '../utils/web3.js';
 
 import burnSvc from '../services/BurnService.js';
 import assetSvc from '../services/AssetService.js';
@@ -10,6 +12,7 @@ function help() {
 (async (argv) => {
   if (argv.length !== 4) {
     help();
+    delete web3.currentProvider;
     return;
   }
 
@@ -26,22 +29,12 @@ function help() {
     return;
   }
   const work = await burnSvc.getBurnInfo(editionId, firstRank);
-  let flameCount;
-  switch (work.editions[0].rarenesscode) {
-    case 'unique':
-      flameCount = 3;
-      break;
-    case 'ultrarare':
-      flameCount = 2;
-      break;
-    case 'rare':
-    default:
-      flameCount = 1;
-  }
   for (let rank = firstRank; rank <= lastRank; rank++) {
     logger.info(`Buildind image for ${work.name}/${editionId}/${rank}`);
     // eslint-disable-next-line no-await-in-loop
-    await assetSvc.buildBurnImg(editionId, rank, flameCount);
+    await assetSvc.buildBurnImg(editionId, rank, work.editions[0].rarenesscode);
   }
   logger.info('Done');
+  sql.end();
+  web3.currentProvider.disconnect();
 })(process.argv);
