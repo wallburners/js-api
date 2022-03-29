@@ -161,13 +161,15 @@ describe('Invisible owner of burn', () => {
     res = await fetch(`${testConf.server}/burn/${editionId}/${newRank}`);
     assert.strictEqual(res.status, 200);
     work = await res.json();
-    assert.strictEqual(work.editions[0].burns[0].collector, undefined);
-    res = await fetch(`${testConf.server}/edition/${editionId}`);
+    assert.strictEqual(work.editions[0].burns[0].collector.name, 'Anonymous');
+    res = await fetch(`${testConf.server}/edition/${editionId}`, {
+      headers: { 'Accept-Language': 'fr' },
+    });
     assert.strictEqual(res.status, 200);
     work = await res.json();
     work.editions[0].burns.forEach((burn) => {
       if (burn.rank === newRank) {
-        assert.strictEqual(burn.collector, undefined);
+        assert.strictEqual(burn.collector.name, 'Anonyme');
       }
     });
     res = await fetch(`${testConf.server}/work/${work.id}`);
@@ -177,7 +179,7 @@ describe('Invisible owner of burn', () => {
       if (edition.id === editionId.toString()) {
         edition.burns.forEach((burn) => {
           if (burn.rank === newRank) {
-            assert.strictEqual(burn.collector, undefined);
+            assert.strictEqual(burn.collector.name, 'Anonymous');
           }
         });
       }

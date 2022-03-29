@@ -6,6 +6,12 @@ import Burn from '../../models/Burn.js';
 
 import data from '../helpers/data.js';
 
+//  No point in using the real one: would have to implement a mock
+// request. We might as well use a mock LN.
+const mockLN = {
+  best: (o) => o.en,
+};
+
 function getBaseArtwork() {
   const artwork = new Artwork({
     artwork_id: 1,
@@ -80,7 +86,7 @@ describe('Artwork', () => {
       collector: '[{"id": 1, "name": "Mr foo", "showowner": 0}]',
     });
     artwork.editions[0].burns = [burn];
-    artwork.hideInvisibleCollectors(1);
+    artwork.hideInvisibleCollectors(1, mockLN);
     assert.strictEqual(burn.collector.name, 'Mr foo');
     assert.strictEqual(burn.collector.showowner, undefined);
   });
@@ -94,8 +100,9 @@ describe('Artwork', () => {
       collector: '[{"id": 1, "name": "Mr foo", "showowner": 0}]',
     });
     artwork.editions[0].burns = [burn];
-    artwork.hideInvisibleCollectors(2);
-    assert.strictEqual(burn.collector, undefined);
+    artwork.hideInvisibleCollectors(2, mockLN);
+    assert.strictEqual(burn.collector.name, 'Anonymous');
+    assert.match(burn.collector.img, /http.*img\/collector\/0.jpg/);
   });
 
   it('public does not see invisible owners', () => {
@@ -107,15 +114,15 @@ describe('Artwork', () => {
       collector: '[{"id": 1, "name": "Mr foo", "showowner": 0}]',
     });
     artwork.editions[0].burns = [burn];
-    artwork.hideInvisibleCollectors(null);
-    assert.strictEqual(burn.collector, undefined);
+    artwork.hideInvisibleCollectors(null, mockLN);
+    assert.strictEqual(burn.collector.name, 'Anonymous');
   });
 
   it('owner appears in collectors in short artworks', () => {
     const row = getShortArtworkRow();
     row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
     const artwork = new ArtworkShort(row);
-    artwork.hideInvisibleCollectors(1);
+    artwork.hideInvisibleCollectors(1, mockLN);
     assert.strictEqual(artwork.collectors[0].name, 'Mr foo');
     assert.strictEqual(artwork.collectors[0].showowner, undefined);
     assert.strictEqual(artwork.minprice, '10000000000000');
@@ -126,7 +133,7 @@ describe('Artwork', () => {
     const row = getShortArtworkRow();
     row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
     const artwork = new ArtworkShort(row);
-    artwork.hideInvisibleCollectors(2);
+    artwork.hideInvisibleCollectors(2, mockLN);
     assert.strictEqual(artwork.collectors.length, 0);
   });
 
@@ -134,7 +141,7 @@ describe('Artwork', () => {
     const row = getShortArtworkRow();
     row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
     const artwork = new ArtworkShort(row);
-    artwork.hideInvisibleCollectors(null);
+    artwork.hideInvisibleCollectors(null, mockLN);
     assert.strictEqual(artwork.collectors.length, 0);
   });
 

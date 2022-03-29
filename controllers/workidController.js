@@ -1,6 +1,7 @@
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import present from '../utils/present.js';
+import LN from '../utils/LanguageNegotiator.js';
 
 import artworkSvc from '../services/ArtworkService.js';
 
@@ -17,7 +18,7 @@ async function getWOAById(req, res) {
     for (let i = 0; i < workInfo.editions.length; i++) {
       present(workInfo.editions[i], req);
     }
-    workInfo.hideInvisibleCollectors(collectorId);
+    workInfo.hideInvisibleCollectors(collectorId, new LN(req));
     res.send(workInfo);
   } catch (err) {
     if (err instanceof NotFoundError) {

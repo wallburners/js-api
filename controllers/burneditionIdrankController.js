@@ -1,6 +1,7 @@
 import logger from '../utils/logger.js';
 import present from '../utils/present.js';
 import NotFoundError from '../utils/NotFoundError.js';
+import LN from '../utils/LanguageNegotiator.js';
 
 import burnSvc from '../services/BurnService.js';
 
@@ -14,7 +15,7 @@ async function getBurnInfo(req, res) {
     for (let i = 0; i < burn.editions.length; i += 1) {
       present(burn.editions[i], req);
     }
-    burn.hideInvisibleCollectors(collectorId);
+    burn.hideInvisibleCollectors(collectorId, new LN(req));
     res.send(burn);
   } catch (err) {
     if (err instanceof NotFoundError) {

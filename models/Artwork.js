@@ -95,6 +95,10 @@ class ArtworkShort extends ArtworkCommon {
   }
 }
 
+const ANONYMOUS_LABEL = {
+  en: 'Anonymous',
+  fr: 'Anonyme',
+};
 class Artwork extends ArtworkCommon {
   constructor(row) {
     super(row);
@@ -109,14 +113,17 @@ class Artwork extends ArtworkCommon {
     }
   }
 
-  hideInvisibleCollectors(collectorId) {
+  hideInvisibleCollectors(collectorId, ln) {
     this.editions.forEach((edition) => {
       edition.burns.forEach((burn) => {
         if (burn.collector !== undefined) {
           if (burn.collector.showowner === 0
               && burn.collector.id !== collectorId) {
             // eslint-disable-next-line no-param-reassign
-            delete burn.collector;
+            burn.collector = {
+              name: ln.best(ANONYMOUS_LABEL),
+              img: assetSvc.collectorImg(0),
+            };
           } else {
             // eslint-disable-next-line no-param-reassign
             delete burn.collector.showowner;

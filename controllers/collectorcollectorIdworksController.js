@@ -1,4 +1,5 @@
 import logger from '../utils/logger.js';
+import LN from '../utils/LanguageNegotiator.js';
 
 import artworkSvc from '../services/ArtworkService.js';
 
@@ -12,8 +13,9 @@ async function findWorkByCollector(req, res) {
     const visibleArtworks = artworkArray.filter(
       (work) => work.showOwnerCount > 0 || id === userId,
     );
+    const ln = new LN(req);
     artworkArray.forEach((work) => {
-      work.hideInvisibleCollectors(userId);
+      work.hideInvisibleCollectors(userId, ln);
     });
     res.send({ moreavailable: false, works: visibleArtworks });
   } catch (err) {

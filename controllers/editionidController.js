@@ -1,6 +1,7 @@
 import logger from '../utils/logger.js';
 import present from '../utils/present.js';
 import NotFoundError from '../utils/NotFoundError.js';
+import LN from '../utils/LanguageNegotiator.js';
 
 import editionSvc from '../services/EditionService.js';
 
@@ -15,7 +16,7 @@ async function getEditionInfo(req, res) {
     );
     present(work, req);
     present(work.editions[0], req);
-    work.hideInvisibleCollectors(collectorId);
+    work.hideInvisibleCollectors(collectorId, new LN(req));
     res.send(work);
   } catch (err) {
     if (err instanceof NotFoundError) {
