@@ -8,13 +8,13 @@ import assetSvc from '../services/AssetService.js';
 
 function help() {
   process.stdout.write('node scripts/createArtwork.js name desc_fr desc_en lat long birth imgBanner imgList [dropdate] with dates as YYYY-MM-DD');
+  sql.end();
+  web3.end();
 }
 
 (async (argv) => {
   if (argv.length < 10 || argv.length > 11) {
     help();
-    sql.end();
-    web3.currentProvider.disconnect();
     return;
   }
 
@@ -32,5 +32,5 @@ function help() {
   await assetSvc.setShortArtworkImg(artworkId, fs.createReadStream(argv[9]));
   logger.info('Artwork created.');
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);

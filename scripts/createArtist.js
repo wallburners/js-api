@@ -17,6 +17,8 @@ function help() {
 OR node scripts/createArtists.js folder
        where folder contains meta.json, main.jpg and description.LN.md\n`,
   );
+  sql.end();
+  web3.end();
 }
 
 async function createArtistFromFolder(dir) {
@@ -29,7 +31,8 @@ async function createArtistFromFolder(dir) {
   logger.info('Setting image.');
   const [mainImg] = fs.readdirSync(dir).filter((f) => f.startsWith('artist'));
   await assetSvc.setArtistImg(
-    artist.id, fs.readFileSync(path.join(dir, mainImg)),
+    artist.id,
+    fs.readFileSync(path.join(dir, mainImg)),
   );
   if (meta.social) {
     logger.info('Setting social medias.');
@@ -37,7 +40,9 @@ async function createArtistFromFolder(dir) {
     for (let i = 0; i < platformList.length; i++) {
       // eslint-disable-next-line no-await-in-loop
       await artistSvc.setSocialMedia(
-        artist.id, platformList[i][0], platformList[i][1],
+        artist.id,
+        platformList[i][0],
+        platformList[i][1],
       );
     }
   }
@@ -78,13 +83,11 @@ async function createArtist(argv) {
     await createArtistFromFolder(argv[2]);
   } else if (argv.length < 6) {
     help();
-    sql.end();
-    web3.currentProvider.disconnect();
     return;
   } else {
     await createArtist(argv);
   }
   logger.info('Artist created.');
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);

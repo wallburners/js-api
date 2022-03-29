@@ -22,11 +22,21 @@ const options = {
 const wsP = new Web3.providers.WebsocketProvider(config.eth.provider, options);
 const web3 = new Web3(wsP);
 web3.WBR = new web3.eth.Contract(Wallburners.abi, config.eth.WB_address);
+web3.end = () => {
+  if (web3.currentProvider.connected) {
+    web3.currentProvider.disconnect();
+  } else {
+    // Wait to be connected to disconnect.
+    web3.currentProvider.on('connect', () => {
+      web3.currentProvider.disconnect();
+    });
+  }
+};
 
 // Clean up if running in test context
 if (global.after !== undefined && global.after instanceof Function) {
   after(() => {
-    web3.currentProvider.disconnect();
+    web3.end();
   });
 }
 

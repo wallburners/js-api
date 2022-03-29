@@ -9,6 +9,8 @@ import assetSvc from '../services/AssetService.js';
 
 function help() {
   process.stdout.write('node scripts/createBurn.js editionId [pdfFile]');
+  sql.end();
+  web3.end();
 }
 
 async function uploadCertificate(editionId, rank, fileName) {
@@ -29,7 +31,6 @@ async function uploadCertificate(editionId, rank, fileName) {
 (async (argv) => {
   if (argv.length < 3) {
     help();
-    sql.end();
     return;
   }
 
@@ -41,5 +42,5 @@ async function uploadCertificate(editionId, rank, fileName) {
   }
   logger.info('Burn created.');
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);

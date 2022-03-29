@@ -1,11 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 
+import sql from '../utils/db.js';
+import web3 from '../utils/web3.js';
 import logger from '../utils/logger.js';
+
 import assetSvc from '../services/AssetService.js';
 
 function help() {
   process.stdout.write('node scripts/setArtworkImg.js id folder\n');
+  sql.end();
+  web3.end();
 }
 
 (async (argv) => {
@@ -35,4 +40,6 @@ function help() {
     }
   }
   logger.info('Images are set.');
+  sql.end();
+  web3.end();
 })(process.argv);

@@ -13,6 +13,8 @@ function help() {
     `node scripts/createCollection.js folder
        where folder contains meta.json, main.jpg and description.LN.md\n`,
   );
+  sql.end();
+  web3.end();
 }
 
 async function createCollectionFromFolder(dir) {
@@ -25,17 +27,18 @@ async function createCollectionFromFolder(dir) {
   logger.info('Setting image.');
   const [mainImg] = fs.readdirSync(dir).filter((f) => f.startsWith('main'));
   await assetSvc.setTagImg(
-    coll.tag, fs.createReadStream(path.join(dir, mainImg)),
+    coll.tag,
+    fs.createReadStream(path.join(dir, mainImg)),
   );
 }
 
 (async (argv) => {
-  if (argv.length === 3) {
-    await createCollectionFromFolder(argv[2]);
-    logger.info('Collection created.');
-  } else {
+  if (argv.length !== 3) {
     help();
+    return;
   }
+  await createCollectionFromFolder(argv[2]);
+  logger.info('Collection created.');
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);

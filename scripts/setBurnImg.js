@@ -7,12 +7,13 @@ import assetSvc from '../services/AssetService.js';
 
 function help() {
   process.stdout.write('node scripts/setBurnImg.js editionId rank[-rank]');
+  sql.end();
+  web3.end();
 }
 
 (async (argv) => {
   if (argv.length !== 4) {
     help();
-    delete web3.currentProvider;
     return;
   }
 
@@ -36,5 +37,5 @@ function help() {
   }
   logger.info('Done');
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);

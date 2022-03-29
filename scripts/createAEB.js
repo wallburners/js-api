@@ -13,6 +13,8 @@ import setEditionAsset from './assetUtil.js';
 
 function help() {
   process.stdout.write('node scripts/createAEB.js folder');
+  sql.end();
+  web3.end();
 }
 
 async function createEdition(artworkId, dir) {
@@ -54,8 +56,6 @@ async function setArtist(artworkId, artistName) {
 (async (argv) => {
   if (argv.length !== 3) {
     help();
-    sql.end();
-    web3.currentProvider.disconnect();
     return;
   }
 
@@ -106,5 +106,5 @@ async function setArtist(artworkId, artistName) {
     await createEdition(artworkId, path.join(dir, d));
   }
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);

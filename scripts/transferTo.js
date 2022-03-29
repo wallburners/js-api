@@ -8,7 +8,7 @@ import Burn from '../models/Burn.js';
 
 import burnSvc from '../services/BurnService.js';
 
-async function mintTo(account, editionId, rank) {
+async function xferTo(account, editionId, rank) {
   const burnOp = web3.eth.accounts.privateKeyToAccount(
     config.eth.burn_op_private_key_hex,
   ).address;
@@ -46,14 +46,16 @@ async function mintTo(account, editionId, rank) {
 
 function help() {
   process.stdout.write('node scripts/transferTo.js ethAddr editionId rank');
+  sql.end();
+  web3.end();
 }
 
 (async (argv) => {
-  if (argv.length === 5) {
-    await mintTo(argv[2], argv[3], parseInt(argv[4], 10));
-  } else {
+  if (argv.length !== 5) {
     help();
+    return;
   }
+  await xferTo(argv[2], argv[3], parseInt(argv[4], 10));
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);

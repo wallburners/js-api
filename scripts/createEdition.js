@@ -9,10 +9,15 @@ import assetSvc from '../services/AssetService.js';
 
 function help() {
   process.stdout.write('node scripts/createEdition.js artworkId desc_fr desc_en defaultImgFile [imgFile|videoFile,trailerFile]*');
+  sql.end();
+  web3.end();
 }
 
 async function uploadFile(
-  editionId, fileName, defaultAsset, trailerFileName = null,
+  editionId,
+  fileName,
+  defaultAsset,
+  trailerFileName = null,
 ) {
   const nameWithExt = path.basename(fileName);
   const ext = path.extname(nameWithExt);
@@ -53,5 +58,5 @@ async function uploadFile(
 
   logger.info('Edition created.');
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);

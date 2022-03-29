@@ -8,13 +8,13 @@ import setEditionAsset from './assetUtil.js';
 
 function help() {
   process.stdout.write('node scripts/setAsset.js editionId folder [price]');
+  sql.end();
+  web3.end();
 }
 
 (async (argv) => {
   if (argv.length !== 4 && argv.length !== 5) {
     help();
-    sql.end();
-    web3.currentProvider.disconnect();
     return;
   }
 
@@ -23,5 +23,5 @@ function help() {
   logger.info(`Setting images for edition ${editionId} (${workInfo.name}).`);
   await setEditionAsset(editionId, dir, price);
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);

@@ -81,5 +81,5 @@ async function syncToken(burn) {
     }
   }
   sql.end();
-  web3.currentProvider.disconnect();
+  web3.end();
 })(process.argv);
