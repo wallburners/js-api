@@ -12,6 +12,7 @@ COPY scripts/ /app/scripts/
 COPY models/ /app/models/
 COPY resources/ /app/resources/
 COPY docker/entrypoint-main.sh /entrypoint-main.sh
+RUN apk add git
 RUN apk add ffmpeg
 RUN apk add ttf-liberation
 RUN apk add wkhtmltopdf
