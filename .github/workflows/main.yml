@@ -8,6 +8,7 @@ on:
   # Triggers the workflow on push or pull request events but only for the master branch
   push:
     branches: [ master ]
+    tags: [ '*' ]
   pull_request:
     branches: [ master ]
 
@@ -49,3 +50,4 @@ jobs:
       - run: gcloud auth configure-docker europe-west1-docker.pkg.dev
       - name: Push to Google Artifact Repository
         run: docker tag wallburners/js-api:latest europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest && docker push europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest
+        run: docker tag wallburners/js-api:${{ github.ref_name }} europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:${{ github.ref_name }} && docker push europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:${{ github.ref_name }}
