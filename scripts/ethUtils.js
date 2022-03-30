@@ -1,12 +1,12 @@
 import logger from '../utils/logger.js';
 import web3 from '../utils/web3.js';
 
-async function waitForReceipt(tx, count = 100) {
+async function waitForReceipt(txHash, count = 100) {
   let receipt = null;
   let left = count;
   while (receipt === null && left > 0) {
     // eslint-disable-next-line no-await-in-loop
-    receipt = await web3.eth.getTransactionReceipt(tx.transactionHash);
+    receipt = await web3.eth.getTransactionReceipt(txHash);
     // eslint-disable-next-line no-await-in-loop
     await new Promise((res) => { setTimeout(res, 200); });
     left -= 1;
@@ -24,7 +24,7 @@ async function sendTxWithRetry(signedTx, attempts) {
       tx = await web3.eth.sendSignedTransaction(signedTx.rawTransaction);
       logger.debug(`Tx ${signedTx.transactionHash} waiting for receipt`);
       // eslint-disable-next-line no-await-in-loop
-      const OK = await waitForReceipt(tx);
+      const OK = await waitForReceipt(tx.transactionHash);
       if (OK) {
         return;
       }
@@ -33,7 +33,7 @@ async function sendTxWithRetry(signedTx, attempts) {
       if (/Transaction was not mined/.test(err.message)) {
         logger.debug(`Tx ${signedTx.transactionHash} not mined`);
         // eslint-disable-next-line no-await-in-loop
-        const OK = await waitForReceipt(tx, 300);
+        const OK = await waitForReceipt(signedTx.transactionHash, 300);
         if (OK) {
           return;
         }
