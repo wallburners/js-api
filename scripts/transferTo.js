@@ -8,6 +8,8 @@ import Burn from '../models/Burn.js';
 
 import burnSvc from '../services/BurnService.js';
 
+import { sendTxWithRetry } from './ethUtils.js';
+
 async function xferTo(account, editionId, rank) {
   const burnOp = web3.eth.accounts.privateKeyToAccount(
     config.eth.burn_op_private_key_hex,
@@ -15,7 +17,6 @@ async function xferTo(account, editionId, rank) {
   const ethAddr = web3.utils.toChecksumAddress(account);
   const work = await burnSvc.getBurnInfo(editionId, rank, null);
   logger.info(`Transfering ${work.name} by ${work.artists[0].name}`);
-  let receipt = null;
   const tokenId = Burn.toBurnId(editionId, rank);
   logger.info(`Transfering ${editionId}/${rank}=${tokenId} to ${ethAddr}`);
   const xferInvocation = web3.WBR.methods.transferFrom(
@@ -31,16 +32,7 @@ async function xferTo(account, editionId, rank) {
     data: xferInvocation.encodeABI(),
   }, config.eth.burn_op_private_key_hex);
   logger.info(`Transfer tx is ${signedXferTx.transactionHash}`);
-  const xferTx = await web3.eth.sendSignedTransaction(
-    signedXferTx.rawTransaction,
-  );
-  receipt = null;
-  while (receipt === null) {
-    // eslint-disable-next-line no-await-in-loop
-    receipt = await web3.eth.getTransactionReceipt(xferTx.transactionHash);
-    // eslint-disable-next-line no-await-in-loop
-    await new Promise((res) => { setTimeout(res, 100); });
-  }
+  await sendTxWithRetry(signedXferTx, 2);
   logger.info('Transfer done !');
 }
 

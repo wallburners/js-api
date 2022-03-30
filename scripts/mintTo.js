@@ -8,6 +8,8 @@ import Burn from '../models/Burn.js';
 
 import burnSvc from '../services/BurnService.js';
 
+import { sendTxWithRetry } from './ethUtils.js';
+
 async function mintTo(account, editionId, rank) {
   const burnOp = web3.eth.accounts.privateKeyToAccount(
     config.eth.burn_op_private_key_hex,
@@ -33,16 +35,7 @@ async function mintTo(account, editionId, rank) {
     config.eth.burn_op_private_key_hex,
   );
   logger.info(`Minting tx is ${signedMintTx.transactionHash}\n`);
-  const mintTx = await web3.eth.sendSignedTransaction(
-    signedMintTx.rawTransaction,
-  );
-  let receipt = null;
-  while (receipt === null) {
-    // eslint-disable-next-line no-await-in-loop
-    receipt = await web3.eth.getTransactionReceipt(mintTx.transactionHash);
-    // eslint-disable-next-line no-await-in-loop
-    await new Promise((res) => { setTimeout(res, 100); });
-  }
+  await sendTxWithRetry(signedMintTx, 2);
   logger.debug('Minting done !');
   const tokenId = Burn.toBurnId(editionId, rank);
   logger.info(`Transfering ${editionId}/${rank}=${tokenId} to ${ethAddr}`);
@@ -59,21 +52,12 @@ async function mintTo(account, editionId, rank) {
     data: xferInvocation.encodeABI(),
   }, config.eth.burn_op_private_key_hex);
   logger.info(`Transfer tx is ${signedXferTx.transactionHash}`);
-  const xferTx = await web3.eth.sendSignedTransaction(
-    signedXferTx.rawTransaction,
-  );
-  receipt = null;
-  while (receipt === null) {
-    // eslint-disable-next-line no-await-in-loop
-    receipt = await web3.eth.getTransactionReceipt(xferTx.transactionHash);
-    // eslint-disable-next-line no-await-in-loop
-    await new Promise((res) => { setTimeout(res, 100); });
-  }
+  await sendTxWithRetry(signedXferTx, 2);
   logger.info('Transfer done !');
 }
 
 function help() {
-  process.stdout.write('node scripts/mintTo.js ethAddr editionId rank');
+  process.stdout.write('node scripts/mintTo.js ethAddr editionId rank\n');
   sql.end();
   web3.end();
 }
