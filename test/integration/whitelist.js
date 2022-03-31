@@ -4,6 +4,8 @@ import fetch from 'node-fetch';
 import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
+import Burn from '../../models/Burn.js';
+
 import artworkSvc from '../../services/ArtworkService.js';
 import editionSvc from '../../services/EditionService.js';
 import burnSvc from '../../services/BurnService.js';
@@ -164,6 +166,45 @@ describe('Purchase a burn', () => {
     assert.strictEqual(dbOwner, wlAccount.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
     // Cannot buy again before it opens to public
+    res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 409);
+  });
+
+  it('After buying, transfer and try to buy again', async () => {
+    const { address: receiver } = await web3.eth.accounts.create();
+    const tokenId = Burn.toBurnId(editionId, rank);
+    const xferCall = web3.WBR.methods.transferFrom(
+      wlAccount,
+      receiver,
+      tokenId,
+    );
+    const gasEstimate = await xferCall.estimateGas({ from: wlAccount });
+    await xferCall.send({ from: wlAccount, gas: gasEstimate });
+    const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
+    assert.strictEqual(newOwner, receiver);
+    let rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT eth_addr dbOwner FROM pending_owner
+         WHERE edition_id=? AND rank=?`,
+        [editionId, rank],
+      );
+    }
+    const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
+    assert.strictEqual(dbOwner, receiver.toLowerCase());
+    //  Shift back ban date by 10 minutes (just to avoid being blocked
+    // by preivous purchase ban date).
+    let [res] = await sql.query(
+      `UPDATE whitelist_member
+       SET ban_date = ban_date - INTERVAL 10 MINUTE
+       WHERE whitelist_id=? AND eth_addr=${wlAccount}`,
+      [wlId],
+    );
+    assert.strictEqual(res.affectedRows, 1);
     res = await fetch(
       `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
       { headers: { Authorization: authHeaderWL } },

@@ -2,6 +2,7 @@ import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 
 import WhitelistEdition from '../models/WhitelistEdition.js';
+import Burn from '../models/Burn.js';
 
 import idSvc from './IDService.js';
 
@@ -12,12 +13,7 @@ function getWL(ethAddr) {
           AND whitelist_member.whitelist_id=whitelist.id
           AND (ban_date IS NULL OR ban_date < NOW())
           AND NOW() BETWEEN start_date AND end_date
-          AND whitelist_edition.whitelist_id=whitelist.id
-          AND NOT EXISTS (SELECT nft_id FROM burn, edition, collector
-                          WHERE burn.edition_id=edition.id
-                          AND edition.artwork_id=whitelist.artwork_id
-                          AND burn.owner_id=collector.id
-                          AND collector.eth_addr=${ethAddr})`;
+          AND whitelist_edition.whitelist_id=whitelist.id`;
 }
 
 async function getWhitelist(artworkId, ethAddr) {
@@ -80,9 +76,38 @@ async function createWhitelist(createParam) {
   return newId;
 }
 
+async function invalidateOnPurchase(burnId, buyerEth, price) {
+  logger.debug(`Look for whitelist ${burnId}/${buyerEth}/${price}`);
+  const { editionId } = Burn.fromBurnId(burnId);
+  // Do not apply ban date
+  const [rows] = await sql.query(
+    `SELECT whitelist.id, wei_price, ban_date
+     FROM whitelist_edition, whitelist_member, whitelist
+     WHERE eth_addr = ${buyerEth}
+     AND whitelist_member.whitelist_id=whitelist.id
+     AND NOW() BETWEEN start_date AND end_date
+     AND whitelist_edition.whitelist_id=whitelist.id
+     AND whitelist_edition.edition_id=?`,
+    [editionId],
+  );
+  if (rows.length === 0) {
+    logger.debug(`No whitelist found for ${editionId}/${buyerEth}.`);
+    return;
+  }
+  const wlPrice = rows[0].wei_price;
+  if (wlPrice !== price) {
+    logger.debug(`WL for ${editionId}/${buyerEth} but ${price}!=${wlPrice}`);
+    return;
+  }
+  const wlId = rows[0].id;
+  logger.debug(`Banning ${buyerEth} forever from ${wlId}/${editionId}.`);
+  await banMember(wlId, buyerEth, '9999-12-31');
+}
+
 export default {
   getWhitelist,
   getWhitelistEdition,
   banMember,
   createWhitelist,
+  invalidateOnPurchase,
 };

@@ -5,6 +5,7 @@ import TechnicalError from '../utils/TechnicalError.js';
 
 import burnSvc from '../services/BurnService.js';
 import buySvc from '../services/BuyService.js';
+import whitelistSvc from '../services/WhitelistService.js';
 import Burn from '../models/Burn.js';
 
 const [BUY_AT_PRICE] = web3.WBR.options.jsonInterface.filter(
@@ -18,6 +19,7 @@ async function handleTransfer(evt, txHash) {
   logger.info(`Handling ${evt.tokenId}/${burnId} mv ${evt.from} -> ${evt.to}`);
   if (txReceipt.to === web3.WBR.options.address
       && txReceipt.input.indexOf(BUY_AT_PRICE.signature) === 0) {
+    logger.debug(`${txHash} is a BuyAtPrice`);
     const { price } = web3.eth.abi.decodeParameters(
       BUY_AT_PRICE.inputs,
       txReceipt.input.slice(BUY_AT_PRICE.signature.length),
@@ -27,6 +29,7 @@ async function handleTransfer(evt, txHash) {
       logger.warn(`Different Value/Price (${value}/${price}) for ${txHash}.`);
     }
     await buySvc.recordPurchase(txHash, burnId, evt.from, evt.to, price);
+    await whitelistSvc.invalidateOnPurchase(burnId, evt.to, price);
   }
   try {
     await burnSvc.setOwner(burnId, evt.to);

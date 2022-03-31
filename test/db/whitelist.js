@@ -96,8 +96,8 @@ describe('getWLInfo', () => {
   });
 
   it('If you bought a token, your WL is not valid anymore', async () => {
-    const [, , account] = await web3.eth.getAccounts();
-    const accountId = await ensureWalletCollector(account);
+    const { address: account } = await web3.eth.accounts.create();
+    await ensureWalletCollector(account);
     await sql.query(
       `INSERT INTO whitelist_member (whitelist_id, eth_addr)
        VALUES (1, ${account})`,
@@ -108,8 +108,8 @@ describe('getWLInfo', () => {
     assert.strictEqual(wlInfo.length, 1);
     assert.strictEqual(wlInfo[0].whitelistid, 1);
     await sql.query(
-      'INSERT INTO burn (edition_id, rank, owner_id) VALUES (5, 2, ?)',
-      [accountId],
+      `UPDATE whitelist_member SET ban_date="9999-12-31"
+       WHERE eth_addr=${account} AND whitelist_id=1`,
     );
     wlInfo = await whitelistSvc.getWhitelist(artworkId, account);
     assert.strictEqual(wlInfo.length, 0);
