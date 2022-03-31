@@ -1982,6 +1982,10 @@ components:
                           invoiceurl:
                             type: string
                             description: only if invoice is available
+                          signedcopytxhash:
+                            type: string
+                            pattern: '^0x[A-Fa-f0-9]{64}$'
+                            description: only if there is a signed copy order
                           status:
                             type: string
                             enum:

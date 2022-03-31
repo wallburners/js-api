@@ -58,6 +58,14 @@ describe('Ordering a signed copy', () => {
     assert.strictEqual(body.status, 'accepted');
     assert.strictEqual(body.burnid, burnId);
     assert.strictEqual(body.address.fullname, `Mr ${owner}`);
+    res = await fetch(
+      `${testConfig.server}/myburns`,
+      { headers: { Authorization: ownerLogin.authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    const { works } = await res.json();
+    const [work] = works.filter((w) => w.editions[0].burns[0].id === burnId);
+    assert.strictEqual(work.editions[0].burns[0].signedcopytxhash, txHash);
   });
 
   it('Get info about signed copy order', async () => {

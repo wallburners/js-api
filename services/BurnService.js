@@ -235,6 +235,9 @@ class MyBurn extends Burn {
         `0x${row.transaction_hash.toString('hex')}`,
       );
     }
+    if (row.signed_copy_tx_hash) {
+      this.signedcopytxhash = `0x${row.signed_copy_tx_hash.toString('hex')}`;
+    }
   }
 }
 
@@ -262,7 +265,12 @@ async function getMyBurns(collectorId) {
         ( SELECT eur_cent_price FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
           ORDER BY transaction_date DESC LIMIT 1) eur_cent_price,
-        putonsale_date, device_name,
+        ( SELECT tx_hash FROM signed_copy
+          WHERE signed_copy.nft_id=burn.nft_id
+          AND (status <> 'delivered' OR created > NOW() + INTERVAL 1 MONTH)
+          AND collector_id=?
+          ORDER BY created DESC LIMIT 1) signed_copy_tx_hash,
+         putonsale_date, device_name,
         ( ${sqlSnippet.artistsForArtwork} ) artists
       FROM artwork, burn, edition
       LEFT JOIN charity ON edition.charity_id = charity.id
@@ -270,7 +278,7 @@ async function getMyBurns(collectorId) {
       AND edition.artwork_id = artwork.id
       AND burn.owner_id=?`;
   logger.debug(`Get list of burns owned by ${collectorId} with ${query}`);
-  const [rows] = await sql.query(query, [collectorId]);
+  const [rows] = await sql.query(query, [collectorId, collectorId]);
   return rows.map((oneRow) => new MyBurnInfo(oneRow));
 }
 
