@@ -97,6 +97,7 @@ async function getArtworkShortByCollector(collectorId) {
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
+        ( ${sqlSnippet.salesInfoForArtwork} ) sales_info,
         ( ${sqlSnippet.collectorsForArtwork} ) collectors
       FROM artwork,
            ( SELECT artwork_id, SUM(show_owner) showOwnerCount
@@ -116,6 +117,7 @@ async function getArtworkShortByCurator(curatorId) {
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
+        ( ${sqlSnippet.salesInfoForArtwork} ) sales_info,
         ( ${sqlSnippet.collectorsForArtwork} ) collectors
       FROM artwork
       WHERE curator_id=?`;
@@ -130,6 +132,7 @@ async function getArtworkShortByTag(tag) {
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
+        ( ${sqlSnippet.salesInfoForArtwork} ) sales_info,
         ( ${sqlSnippet.collectorsForArtwork} ) collectors
       FROM artwork, artwork_tag
       WHERE artwork_tag.artwork_id=artwork.id
@@ -145,6 +148,7 @@ async function getArtworkShortByArtist(artistId) {
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
+        ( ${sqlSnippet.salesInfoForArtwork} ) sales_info,
         ( ${sqlSnippet.collectorsForArtwork} ) collectors
       FROM artwork, creator
       WHERE creator.artwork_id=artwork.id

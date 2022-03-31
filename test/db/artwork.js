@@ -118,6 +118,8 @@ describe('findArtworkByCollector', () => {
     assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
+    assert.strictEqual(artwork.total, 1);
+    assert.strictEqual(artwork.left, 1);
     assert.strictEqual(artwork.curators.length, 1);
     assert.strictEqual(artwork.curators[0].name, 'Pest control');
     assert.strictEqual(artwork.collectors.length, 1);
@@ -152,6 +154,8 @@ describe('findArtworkByCurator', () => {
     assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
+    assert.strictEqual(artwork.total, 1);
+    assert.strictEqual(artwork.left, 1);
     assert.strictEqual(artwork.curators.length, 1);
     assert.strictEqual(artwork.collectors.length, 1);
     assert.strictEqual(artwork.collectors[0].id, 1);
@@ -185,6 +189,8 @@ describe('findArtworkByTag', () => {
     assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
+    assert.strictEqual(artwork.total, 1);
+    assert.strictEqual(artwork.left, 1);
     assert.strictEqual(artwork.curators.length, 1);
     assert.strictEqual(artwork.collectors.length, 1);
     assert.strictEqual(artwork.collectors[0].id, 1);
@@ -218,6 +224,8 @@ describe('findArtworkByArtist', () => {
     assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
+    assert.strictEqual(artwork.total, 1);
+    assert.strictEqual(artwork.left, 1);
     assert.strictEqual(artwork.curators.length, 1);
     assert.strictEqual(artwork.collectors.length, 1);
     assert.strictEqual(artwork.collectors[0].id, 1);

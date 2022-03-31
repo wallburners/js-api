@@ -8,6 +8,7 @@ import config from '../../config.js';
 
 import Burn from '../../models/Burn.js';
 import editionSvc from '../../services/EditionService.js';
+import artworkSvc from '../../services/ArtworkService.js';
 import burnSvc from '../../services/BurnService.js';
 import collectorSvc from '../../services/CollectorService.js';
 
@@ -29,6 +30,10 @@ describe('Mint a burn to a non-existing account', () => {
     const editionId = 2;
     const { address: receiver } = await web3.eth.accounts.create();
     await sql.query(`DELETE FROM collector WHERE eth_addr=${receiver}`);
+    let work = await editionSvc.getEditionInfo(editionId);
+    work = await artworkSvc.getArtworkById(work.id);
+    const totalBefore = work.editions.reduce((tmp, e) => tmp + e.total, 0);
+    const leftBefore = work.editions.reduce((tmp, e) => tmp + e.left, 0);
     const newRank = await burnSvc.createBurn(editionId);
     const mintInvocation = web3.WBR.methods.mint(editionId, newRank);
     let gasEstimate = await mintInvocation.estimateGas({ from: wbr });
@@ -68,19 +73,26 @@ describe('Mint a burn to a non-existing account', () => {
       [editionId, newRank],
     );
     assert.strictEqual(rows[0].owner_id, null);
-    let work = await editionSvc.getEditionInfo(editionId);
+    work = await editionSvc.getEditionInfo(editionId);
     let [burn] = work.editions[0].burns.filter((b) => b.rank === newRank);
     const nm = receiver.toLowerCase();
     assert.strictEqual(burn.collector.name.toLowerCase(), nm);
-    const response = await fetch(`${testConf.server}/work/${work.id}`);
+    let response = await fetch(`${testConf.server}/work/${work.id}`);
     work = await response.json();
     [burn] = work.editions.filter((e) => e.id === '2')[0].burns.filter(
       (b) => b.rank === newRank,
     );
+    response = await fetch(
+      `${testConf.server}/artist/${work.artists[0].id}/works`,
+    );
+    [work] = (await response.json()).works.filter((w) => w.id === work.id);
+    assert.strictEqual(work.total, totalBefore + 1);
+    assert.strictEqual(work.left, leftBefore);
     assert.strictEqual(burn.collector.name.toLowerCase(), nm);
     work = await burnSvc.getBurnInfo(editionId, newRank);
     [burn] = work.editions[0].burns;
     assert.strictEqual(burn.collector.name.toLowerCase(), nm);
+    // Create collector
     const name = `Mr Robot ${receiver}`;
     const collInfo = await collectorSvc.createCollector({
       name,

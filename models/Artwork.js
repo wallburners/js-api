@@ -58,6 +58,14 @@ class ArtworkCommon {
   }
 }
 
+function removeZeroPadding(str) {
+  const res = str.replace(/^0*/, '');
+  if (res === '') {
+    return '0';
+  }
+  return res;
+}
+
 class ArtworkShort extends ArtworkCommon {
   constructor(row) {
     super(row);
@@ -72,14 +80,19 @@ class ArtworkShort extends ArtworkCommon {
     if (row.showOwnerCount) {
       this.showOwnerCount = row.showOwnerCount;
     }
-    if (row.min_price) {
-      // If there is a min, there is a max.
-      this.pricetag = priceTag(
-        web3.utils.toBN(row.min_price),
-        web3.utils.toBN(row.max_price),
-      );
-      this.minprice = row.min_price;
-      this.maxprice = row.max_price;
+    if (row.sales_info) {
+      const salesInfo = JSON.parse(row.sales_info);
+      if (salesInfo.min_price) {
+        // If there is a min, there is a max.
+        this.pricetag = priceTag(
+          web3.utils.toBN(salesInfo.min_price),
+          web3.utils.toBN(salesInfo.max_price),
+        );
+        this.minprice = removeZeroPadding(salesInfo.min_price);
+        this.maxprice = removeZeroPadding(salesInfo.max_price);
+      }
+      this.total = parseInt(salesInfo.total, 10);
+      this.left = parseInt(salesInfo.left, 10);
     }
   }
 

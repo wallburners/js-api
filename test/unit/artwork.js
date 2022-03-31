@@ -45,8 +45,12 @@ function getShortArtworkRow() {
     longitude: 345678,
     birth: new Date(),
     drop_date: null,
-    min_price: '10000000000000',
-    max_price: '20000000000000',
+    sales_info: `{
+      "max_price": "000000000000000000000000000000000100000000000000",
+      "min_price": "000000000000000000000000000000000020000000000000",
+      "total": "7",
+      "left": "3"
+    }`,
     like_count: 3,
     artists: '[{"name": "gerard", "works_Count": "3", "id": 7}]',
     curators: null,
@@ -125,8 +129,11 @@ describe('Artwork', () => {
     artwork.hideInvisibleCollectors(1, mockLN);
     assert.strictEqual(artwork.collectors[0].name, 'Mr foo');
     assert.strictEqual(artwork.collectors[0].showowner, undefined);
-    assert.strictEqual(artwork.minprice, '10000000000000');
-    assert.strictEqual(artwork.maxprice, '20000000000000');
+    assert.strictEqual(artwork.minprice, '20000000000000');
+    assert.strictEqual(artwork.maxprice, '100000000000000');
+    assert.strictEqual(artwork.pricetag, '0.00002 - 0.0001 ETH');
+    assert.strictEqual(artwork.left, 3);
+    assert.strictEqual(artwork.total, 7);
   });
 
   it('non-owner does not appear in short artworks', () => {
