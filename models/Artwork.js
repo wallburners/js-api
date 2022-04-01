@@ -92,7 +92,8 @@ class ArtworkShort extends ArtworkCommon {
         this.maxprice = removeZeroPadding(salesInfo.max_price);
       }
       this.total = parseInt(salesInfo.total, 10);
-      this.left = parseInt(salesInfo.left, 10);
+      // Returns SUM(IF()) returns null when no burn but COUNT(*) returns 0
+      this.left = parseInt(salesInfo.left ?? '0', 10);
     }
   }
 

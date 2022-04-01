@@ -190,4 +190,19 @@ describe('Artwork', () => {
     });
     assert.strictEqual(artwork.artists.length, 0);
   });
+
+  it('short artwork with no burn', () => {
+    const row = getShortArtworkRow();
+    row.sales_info = `{
+      "max_price": null,
+      "min_price": null,
+      "total": "0",
+      "left": null
+    }`;
+    const artwork = new ArtworkShort(row);
+    assert.strictEqual(artwork.total, 0);
+    assert.strictEqual(artwork.left, 0);
+    assert.strictEqual(artwork.minprice, undefined);
+    assert.strictEqual(artwork.maxprice, undefined);
+  });
 });
