@@ -33,6 +33,18 @@ describe('Like/Unlike artwork', () => {
     body = await res.json();
     assert.strictEqual(body.likecount, 2);
     assert.strictEqual(body.userliked, false);
+    res = await fetch(`${testConf.server}/tags/red/works`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    body = await res.json();
+    assert.strictEqual(body.works[0].likecount, 2);
+    assert.strictEqual(body.works[0].userliked, true);
+    res = await fetch(`${testConf.server}/tags/red/works`);
+    assert.strictEqual(res.status, 200);
+    body = await res.json();
+    assert.strictEqual(body.works[0].likecount, 2);
+    assert.strictEqual(body.works[0].userliked, undefined);
     res = await fetch(
       `${testConf.server}/burn/${data.banksyEdition}/${data.banksyRank}`,
     );
@@ -61,6 +73,13 @@ describe('Like/Unlike artwork', () => {
     work = await res.json();
     assert.strictEqual(work.likecount, 1);
     assert.strictEqual(work.userliked, false);
+    res = await fetch(`${testConf.server}/tags/red/works`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    body = await res.json();
+    assert.strictEqual(body.works[0].likecount, 1);
+    assert.strictEqual(body.works[0].userliked, false);
   });
 
   it('Double like', async () => {

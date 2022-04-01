@@ -59,6 +59,7 @@ function getShortArtworkRow() {
     artwork_description: '{"en": "description in english"}',
     stats: null,
     collectors: null,
+    user_liked: 1,
   };
 }
 
@@ -136,6 +137,7 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.left, 3);
     assert.strictEqual(artwork.total, 7);
     assert.strictEqual(artwork.whitelisted, false);
+    assert.strictEqual(artwork.userliked, true);
   });
 
   it('non-owner does not appear in short artworks', () => {

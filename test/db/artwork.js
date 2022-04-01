@@ -6,8 +6,8 @@ import artworkSvc from '../../services/ArtworkService.js';
 
 describe('getArtworkInfo', () => {
   it('gets info about girl w balloon', async () => {
-    const artwork = await artworkSvc.getArtworkById(1, null);
-    assert.strictEqual(artwork.id, 1);
+    const artwork = await artworkSvc.getArtworkById(data.banksyWork, null);
+    assert.strictEqual(artwork.id, data.banksyWork);
     assert.match(artwork.img, /^http.*/);
     assert.match(artwork.img, /^.*img\/artwork\/1.jpg/);
     assert.strictEqual(artwork.name, 'Girl with Balloon');
@@ -64,12 +64,36 @@ describe('getArtworkInfo', () => {
   });
 
   it('artwork liked by user', async () => {
-    const artwork = await artworkSvc.getArtworkById(1, 1);
+    let artwork = await artworkSvc.getArtworkById(data.banksyWork, 1);
+    assert.strictEqual(artwork.userliked, true);
+    let artworkArray = await artworkSvc.getArtworkShortByCollector(1, 1);
+    [artwork] = artworkArray.filter((w) => w.id === 1);
+    assert.strictEqual(artwork.userliked, true);
+    artworkArray = await artworkSvc.getArtworkShortByCurator(1, 1);
+    [artwork] = artworkArray.filter((w) => w.id === 1);
+    assert.strictEqual(artwork.userliked, true);
+    artworkArray = await artworkSvc.getArtworkShortByTag('red', 1);
+    [artwork] = artworkArray.filter((w) => w.id === 1);
+    assert.strictEqual(artwork.userliked, true);
+    artworkArray = await artworkSvc.getArtworkShortByArtist(1, 1);
+    [artwork] = artworkArray.filter((w) => w.id === 1);
     assert.strictEqual(artwork.userliked, true);
   });
 
   it('artwork not liked by user', async () => {
-    const artwork = await artworkSvc.getArtworkById(1, 2);
+    let artwork = await artworkSvc.getArtworkById(data.banksyWork, 2);
+    assert.strictEqual(artwork.userliked, false);
+    let artworkArray = await artworkSvc.getArtworkShortByCollector(1, 2);
+    [artwork] = artworkArray.filter((w) => w.id === 1);
+    assert.strictEqual(artwork.userliked, false);
+    artworkArray = await artworkSvc.getArtworkShortByCurator(1, 2);
+    [artwork] = artworkArray.filter((w) => w.id === 1);
+    assert.strictEqual(artwork.userliked, false);
+    artworkArray = await artworkSvc.getArtworkShortByTag('red', 2);
+    [artwork] = artworkArray.filter((w) => w.id === 1);
+    assert.strictEqual(artwork.userliked, false);
+    artworkArray = await artworkSvc.getArtworkShortByArtist(1, 2);
+    [artwork] = artworkArray.filter((w) => w.id === 1);
     assert.strictEqual(artwork.userliked, false);
   });
 
@@ -99,7 +123,7 @@ describe('findArtworkByCollector', () => {
     const artworkArray = await artworkSvc.getArtworkShortByCollector(1);
     assert.strictEqual(artworkArray.length, 2);
     let artwork;
-    if (artworkArray[0].id === 1) {
+    if (artworkArray[0].id === data.banksyWork) {
       [artwork] = artworkArray;
       assert.strictEqual(artworkArray[1].id, 2);
     } else {
