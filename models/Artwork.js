@@ -95,6 +95,7 @@ class ArtworkShort extends ArtworkCommon {
       // Returns SUM(IF()) returns null when no burn but COUNT(*) returns 0
       this.left = parseInt(salesInfo.left ?? '0', 10);
     }
+    this.whitelisted = row.in_whitelist === 1;
   }
 
   hideInvisibleCollectors(collectorId) {

@@ -90,10 +90,11 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
   return new ArtworkInfo(artworkRows, wlEditionArray);
 }
 
-async function getArtworkShortByCollector(collectorId) {
+async function getArtworkShortByCollector(collectorId, userId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         showOwnerCount,
         ${sqlSnippet.likeCount(null)},
+        ${sqlSnippet.inWhitelist(userId)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -111,9 +112,10 @@ async function getArtworkShortByCollector(collectorId) {
   return rows.map((oneRow) => new ArtworkShort(oneRow));
 }
 
-async function getArtworkShortByCurator(curatorId) {
+async function getArtworkShortByCurator(curatorId, userId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         ${sqlSnippet.likeCount(null)},
+        ${sqlSnippet.inWhitelist(userId)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -126,9 +128,10 @@ async function getArtworkShortByCurator(curatorId) {
   return rows.map((oneRow) => new ArtworkShort(oneRow));
 }
 
-async function getArtworkShortByTag(tag) {
+async function getArtworkShortByTag(tag, userId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         ${sqlSnippet.likeCount(null)},
+        ${sqlSnippet.inWhitelist(userId)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -142,9 +145,10 @@ async function getArtworkShortByTag(tag) {
   return rows.map((oneRow) => new ArtworkShort(oneRow));
 }
 
-async function getArtworkShortByArtist(artistId) {
+async function getArtworkShortByArtist(artistId, userId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         ${sqlSnippet.likeCount(null)},
+        ${sqlSnippet.inWhitelist(userId)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
         ( ${sqlSnippet.curatorsForArtwork} ) curators,
         ( ${sqlSnippet.tagsForArtwork} ) tags,

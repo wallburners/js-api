@@ -133,6 +133,7 @@ describe('findArtworkByCollector', () => {
     assert.strictEqual(artwork.tags.length, 2);
     assert.ok(artwork.tags.includes('balloon'));
     assert.ok(artwork.tags.includes('red'));
+    assert.strictEqual(artwork.whitelisted, false);
   });
 });
 
@@ -168,6 +169,7 @@ describe('findArtworkByCurator', () => {
     assert.strictEqual(artwork.tags.length, 2);
     assert.ok(artwork.tags.includes('balloon'));
     assert.ok(artwork.tags.includes('red'));
+    assert.strictEqual(artwork.whitelisted, false);
   });
 });
 
@@ -203,6 +205,7 @@ describe('findArtworkByTag', () => {
     assert.strictEqual(artwork.tags.length, 2);
     assert.ok(artwork.tags.includes('balloon'));
     assert.ok(artwork.tags.includes('red'));
+    assert.strictEqual(artwork.whitelisted, false);
   });
 });
 
@@ -238,5 +241,6 @@ describe('findArtworkByArtist', () => {
     assert.strictEqual(artwork.tags.length, 2);
     assert.ok(artwork.tags.includes('balloon'));
     assert.ok(artwork.tags.includes('red'));
+    assert.strictEqual(artwork.whitelisted, false);
   });
 });

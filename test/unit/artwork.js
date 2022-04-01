@@ -52,6 +52,7 @@ function getShortArtworkRow() {
       "left": "3"
     }`,
     like_count: 3,
+    in_whitelist: 0,
     artists: '[{"name": "gerard", "works_Count": "3", "id": 7}]',
     curators: null,
     tags: null,
@@ -134,6 +135,7 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.pricetag, '0.00002 - 0.0001 ETH');
     assert.strictEqual(artwork.left, 3);
     assert.strictEqual(artwork.total, 7);
+    assert.strictEqual(artwork.whitelisted, false);
   });
 
   it('non-owner does not appear in short artworks', () => {

@@ -38,7 +38,22 @@ function likeCount(userId) {
               WHERE artwork_like.artwork_id=artwork.id
               AND liker_id=${userId}) user_liked`;
   }
-  throw new Error('Must provide number userId (even if nullish)');
+  throw new Error('Must provide number userId (even if nullish) for like');
+}
+
+function inWhitelist(userId) {
+  if (userId === null || userId === undefined) {
+    return '( 0 ) in_whitelist';
+  }
+  if (typeof userId === 'number') {
+    return `( EXISTS ( SELECT whitelist_id
+                       FROM whitelist, whitelist_member, collector
+                       WHERE collector.id=${userId}
+                       AND whitelist_member.eth_addr=collector.eth_addr
+                       AND whitelist.artwork_id=artwork.id )
+            ) in_whitelist`;
+  }
+  throw new Error('Must provide number userId (even if nullish) for WL');
 }
 
 const artistsSelect = entityWithTag(
@@ -108,6 +123,7 @@ export default {
   curatorsForArtwork,
   salesInfoForArtwork,
   likeCount,
+  inWhitelist,
   statsForArtwork,
   tagsForCollector,
   tagsForArtwork,

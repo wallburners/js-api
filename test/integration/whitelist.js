@@ -73,6 +73,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(artworkRes.works.length, 1);
     assert.strictEqual(artworkRes.works[0].id, artworkId);
     assert.strictEqual(artworkRes.works[0].droptimestamp, 7956835200);
+    assert.strictEqual(artworkRes.works[0].whitelisted, false);
     res = await fetch(
       `${testConfig.server}/work/${artworkId}`,
       { headers: { Authorization: authHeaderNotWL } },
@@ -91,7 +92,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(artwork.droptimestamp, 7956835200);
   });
 
-  it('Account in WL => drop dates only on lists', async () => {
+  it('Account in WL => drop dates on lists but whitelisted', async () => {
     let res = await fetch(
       `${testConfig.server}/tags/${tag}/works`,
       { headers: { Authorization: authHeaderWL } },
@@ -101,6 +102,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(artworkRes.works.length, 1);
     assert.strictEqual(artworkRes.works[0].id, artworkId);
     assert.strictEqual(artworkRes.works[0].droptimestamp, 7956835200);
+    assert.strictEqual(artworkRes.works[0].whitelisted, true);
     res = await fetch(
       `${testConfig.server}/work/${artworkId}`,
       { headers: { Authorization: authHeaderWL } },

@@ -6,8 +6,8 @@ import artworkSvc from '../services/ArtworkService.js';
 async function findWorkByTag(req, res) {
   try {
     const tag = req.swagger.params.tag.value;
-    const artworkArray = await artworkSvc.getArtworkShortByTag(tag);
-    const userId = req.authInfo === undefined ? null : req.authInfo.id;
+    const userId = req.authInfo?.id;
+    const artworkArray = await artworkSvc.getArtworkShortByTag(tag, userId);
     const ln = new LN(req);
     artworkArray.forEach((work) => {
       work.hideInvisibleCollectors(userId, ln);
