@@ -50,6 +50,9 @@ function inWhitelist(userId) {
                        FROM whitelist, whitelist_member, collector
                        WHERE collector.id=${userId}
                        AND whitelist_member.eth_addr=collector.eth_addr
+                       AND NOW() BETWEEN start_date AND end_date
+                       AND (ban_date IS NULL OR ban_date < NOW())
+                       AND whitelist_member.eth_addr=collector.eth_addr
                        AND whitelist.artwork_id=artwork.id )
             ) in_whitelist`;
   }

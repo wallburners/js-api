@@ -4,6 +4,7 @@ import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
 import whitelistSvc from '../../services/WhitelistService.js';
+import artworkSvc from '../../services/ArtworkService.js';
 
 import data from '../helpers/data.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
@@ -56,6 +57,11 @@ describe('getWLInfo', () => {
       data.founderAccount,
     );
     assert.strictEqual(wlEdInfo.length, 0);
+    const artworkArray = await artworkSvc.getArtworkShortByTag(
+      'wl',
+      data.founderId,
+    );
+    assert.strictEqual(artworkArray[0].whitelisted, false);
     await sql.query(
       'UPDATE whitelist SET end_date = ? WHERE artwork_id=?',
       [enddate, artworkId],
@@ -76,6 +82,11 @@ describe('getWLInfo', () => {
       data.founderAccount,
     );
     assert.strictEqual(wlInfo.length, 0);
+    let artworkArray = await artworkSvc.getArtworkShortByTag(
+      'wl',
+      data.founderId,
+    );
+    assert.strictEqual(artworkArray[0].whitelisted, false);
     await sql.query(
       `UPDATE whitelist_member SET ban_date = NOW() - INTERVAL 10 SECOND
        WHERE eth_addr=${data.founderAccount}`,
@@ -89,6 +100,11 @@ describe('getWLInfo', () => {
     );
     assert.strictEqual(wlInfo.length, 1);
     assert.strictEqual(wlInfo[0].whitelistid, 1);
+    artworkArray = await artworkSvc.getArtworkShortByTag(
+      'wl',
+      data.founderId,
+    );
+    assert.strictEqual(artworkArray[0].whitelisted, true);
     await sql.query(
       `UPDATE whitelist_member SET ban_date = NULL
        WHERE eth_addr=${data.founderAccount}`,
