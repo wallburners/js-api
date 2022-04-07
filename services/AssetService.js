@@ -507,7 +507,8 @@ EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 
 async function getExclusiveContent(burnId, pubKey) {
   const [rows] = await sql.query(
-    `SELECT type, name, asset.rank, iv, burn.edition_id ed_id, mime
+    `SELECT type, name, asset.rank, iv, burn.edition_id ed_id, mime,
+            encryption_status
      FROM asset, burn
      WHERE asset.edition_id=burn.edition_id
      AND (asset.rank=0 OR asset.rank=burn.rank)
@@ -537,6 +538,8 @@ async function getExclusiveContent(burnId, pubKey) {
       url: `${config.rootURL}/exclusive/${burnId}/${pubKey}/${name}`,
       type: `${EXTERNAL_TYPE[row.type]}`,
       mime: `${row.mime}`,
+      status: row.encryption_status === null
+        ? 'accessible' : 'encryption-in-progress',
     };
     const { name: nameNoExt } = path.parse(row.name);
     if (row.type === ASSET_TYPE.VIDEO) {

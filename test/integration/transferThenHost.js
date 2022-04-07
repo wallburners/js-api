@@ -52,6 +52,16 @@ describe('Call Transfer then host', () => {
       }),
     });
     assert.strictEqual(res.status, 200);
+    res = await fetch(
+      `${testConfig.server}/burncontent/${burnId}/0x${pubKey}`,
+    );
+    assert.strictEqual(res.status, 200);
+    body = await res.json();
+    assert.strictEqual(body.exclusivecontents.length, 3);
+    assert.strictEqual(
+      body.exclusivecontents[0].status,
+      'encryption-in-progress',
+    );
     let encStatus = '';
     while (encStatus !== 'accessible') {
       // eslint-disable-next-line no-await-in-loop

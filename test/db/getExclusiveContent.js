@@ -10,7 +10,7 @@ const pubK = '0x0000000000000000000000000000000000000000000000000000000000000000
 describe('getExclusiveContent', () => {
   before(async () => {
     await sql.query(
-      `UPDATE burn SET public_key=${pubK}, iv=0x01
+      `UPDATE burn SET public_key=${pubK}, iv=0x01, encryption_status='in-progress'
        WHERE nft_id=${data.banksyBurn}`,
     );
     await sql.query(
@@ -20,27 +20,39 @@ describe('getExclusiveContent', () => {
   });
 
   it('gets exclusive content for edition 1', async () => {
-    const excl = await assetSvc.getExclusiveContent(data.banksyBurn, pubK);
-    assert.strictEqual(excl.exclusivecontents.length, 3);
-    assert.strictEqual(excl.exclusivecontents[0].type, 'image');
-    assert.strictEqual(excl.exclusivecontents[0].thumburl, undefined);
-    assert.strictEqual(excl.exclusivecontents[0].mime, 'image/jpeg');
-    assert.match(
-      excl.exclusivecontents[0].url, /^http.*\/exclusive\/.*\/balloon.jpg/,
+    const { exclusivecontents } = await assetSvc.getExclusiveContent(
+      data.banksyBurn,
+      pubK,
     );
-    assert.strictEqual(excl.exclusivecontents[1].type, 'certificate');
-    assert.strictEqual(excl.exclusivecontents[1].thumburl, undefined);
-    assert.strictEqual(excl.exclusivecontents[1].mime, 'application/pdf');
-    assert.strictEqual(excl.exclusivecontents[2].type, 'video');
+    assert.strictEqual(exclusivecontents.length, 3);
+    assert.strictEqual(
+      exclusivecontents[0].status,
+      'encryption-in-progress',
+    );
+    assert.strictEqual(exclusivecontents[0].type, 'image');
+    assert.strictEqual(exclusivecontents[0].thumburl, undefined);
+    assert.strictEqual(exclusivecontents[0].mime, 'image/jpeg');
     assert.match(
-      excl.exclusivecontents[2].thumburl,
+      exclusivecontents[0].url,
+      /^http.*\/exclusive\/.*\/balloon.jpg/,
+    );
+    assert.strictEqual(exclusivecontents[1].type, 'certificate');
+    assert.strictEqual(exclusivecontents[1].thumburl, undefined);
+    assert.strictEqual(exclusivecontents[1].mime, 'application/pdf');
+    assert.strictEqual(exclusivecontents[2].type, 'video');
+    assert.match(
+      exclusivecontents[2].thumburl,
       /^http.*\/img\/edition\/1-shred-balloon.jpg/,
     );
     assert.match(
-      excl.exclusivecontents[2].url,
+      exclusivecontents[2].url,
       /^http.*\/exclusive\/.*\/shred-balloon.mp4/,
     );
-    assert.strictEqual(excl.exclusivecontents[2].mime, 'video/mp4');
+    assert.strictEqual(exclusivecontents[2].mime, 'video/mp4');
+    assert.strictEqual(
+      exclusivecontents[2].status,
+      'encryption-in-progress',
+    );
   });
 
   it('checks exclusive content order', async () => {
@@ -52,11 +64,13 @@ describe('getExclusiveContent', () => {
     assert.match(exclusivecontents[0].url, /ladyk-assise.jpg/);
     assert.match(exclusivecontents[1].url, /before-ladyk-arrow.jpg/);
     assert.match(exclusivecontents[2].url, /ladyk-arrow.jpg/);
+    assert.strictEqual(exclusivecontents[2].status, 'accessible');
   });
 
   after(async () => {
     await sql.query(
-      `UPDATE burn SET public_key=NULL, iv=NULL WHERE public_key=${pubK}`,
+      `UPDATE burn SET public_key=NULL, iv=NULL, encryption_status=NULL
+       WHERE public_key=${pubK}`,
     );
   });
 });

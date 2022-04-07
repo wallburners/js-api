@@ -3,7 +3,7 @@ info:
   description: >
     This is the API to burn walls, a major step forward in the evolution of
     humanity.
-  version: 2.4.14
+  version: 2.4.15
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -1450,24 +1450,26 @@ paths:
                   exclusivecontents:
                     type: array
                     items:
-                      type: object
-                      properties:
-                        thumburl:
-                          type: string
-                        url:
-                          type: string
-                        type:
-                          type: string
-                          enum:
-                            - image
-                            - video
-                            - certificate
-                          description: >
-                            Certificate is just a pdf but it is not visible by
-                            default in the carousel (special button to access
-                            it).  All these files are encrypted by the
-                            public key provided by the owner when he/she
-                            decided to host the burn on this device.
+                      allOf:
+                        - $ref: '#/components/schemas/AssetStatus'
+                        - type: object
+                          properties:
+                            thumburl:
+                              type: string
+                            url:
+                              type: string
+                            type:
+                              type: string
+                              enum:
+                                - image
+                                - video
+                                - certificate
+                              description: >
+                                Certificate is just a pdf but it is not visible
+                                by default in the carousel (special button to
+                                access it).  All these files are encrypted by
+                                the public key provided by the owner when
+                                he/she decided to host the burn on this device.
         '400':
           $ref: '#/components/responses/InvalidParameter'
         '404':
