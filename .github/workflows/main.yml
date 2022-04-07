@@ -51,7 +51,8 @@ jobs:
       - run: gcloud auth configure-docker europe-west1-docker.pkg.dev
       - name: Push to Google Artifact Repository
         if: ${{ github.ref_name != 'master'}}
-        run: docker tag wallburners/js-api:latest europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest \
-          && docker push europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest \
-          && docker tag wallburners/js-api:latest europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:${{ github.ref_name }} \
-          && docker push europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:${{ github.ref_name }}
+        run: >-
+          docker tag wallburners/js-api:latest europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest
+          docker push europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest
+          docker tag wallburners/js-api:latest europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:${{ github.ref_name }}
+          docker push europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:${{ github.ref_name }}
