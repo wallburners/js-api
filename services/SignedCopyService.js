@@ -102,7 +102,7 @@ async function newOrderEmail(orderInfo) {
     fr: {
       subject: 'Merci pour votre commande.',
       html: `<p>Bonjour ${collInfo.name},</p>
-             <p>Votre commande pout une &eacute;preuve sign&eacute;e
+             <p>Votre commande pour une &eacute;preuve sign&eacute;e
              de ${burnInfo.name} est confirm&eacute;e. Nous vous tiendrons
              inform&eacute; lors de sa mise en pr&eacute;paration et de son
              exp&eacute;dition.</p>
