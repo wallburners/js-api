@@ -116,6 +116,14 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(artwork.editions[0].total, 0);
     assert.strictEqual(artwork.editions[0].rarenesscode, undefined);
   });
+
+  it('artwork with tags with UTF8', async () => {
+    const artwork = await artworkSvc.getArtworkById(2, null);
+    assert.strictEqual(artwork.id, 2);
+    assert.strictEqual(artwork.tags.length, 2);
+    assert.strictEqual(artwork.tags[0], 'égérie');
+    assert.strictEqual(artwork.tags[1], 'ladyK');
+  });
 });
 
 describe('findArtworkByCollector', () => {

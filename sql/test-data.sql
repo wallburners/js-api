@@ -68,6 +68,7 @@ INSERT INTO artwork (id, name, description, latitude, longitude, birth, curator_
 VALUES (2, 'LadyK on wall', '{"fr":"Première oeuvre, burnée par **Fede**"}', 495086000, 1169000, '2002-10-10', 2);
 
 INSERT INTO artwork_tag (tag, artwork_id) VALUES ('ladyK', 2);
+INSERT INTO artwork_tag (tag, artwork_id) VALUES ('égérie', 2);
 
 INSERT INTO creator VALUES (2, 2);
 

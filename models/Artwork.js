@@ -38,6 +38,11 @@ class ArtworkCommon {
       this.artists.forEach((artist) => {
         artist.workscount = parseInt(artist.works_count, 10);
         artist.img = assetSvc.artistImg(artist.id);
+        if (artist.tags === null || artist.tags === undefined) {
+          artist.tags = [];
+        } else {
+          artist.tags = JSON.parse(artist.tags).map((o) => o.t);
+        }
         delete artist.works_count;
       });
     }
@@ -46,13 +51,20 @@ class ArtworkCommon {
         this.curators = [];
       } else {
         this.curators = JSON.parse(row.curators);
+        this.curators.forEach((curator) => {
+          if (curator.tags === null || curator.tags === undefined) {
+            curator.tags = [];
+          } else {
+            curator.tags = JSON.parse(curator.tags).map((o) => o.t);
+          }
+        });
       }
     }
     if (row.tags !== undefined) {
       if (row.tags === null) {
         this.tags = [];
       } else {
-        this.tags = JSON.parse(row.tags);
+        this.tags = JSON.parse(row.tags).map((o) => o.t);
       }
     }
   }
@@ -75,6 +87,13 @@ class ArtworkShort extends ArtworkCommon {
         this.collectors = [];
       } else {
         this.collectors = JSON.parse(row.collectors);
+        this.collectors.forEach((coll) => {
+          if (coll.tags === null || coll.tags === undefined) {
+            coll.tags = [];
+          } else {
+            coll.tags = JSON.parse(coll.tags).map((o) => o.t);
+          }
+        });
       }
     }
     if (row.showOwnerCount) {

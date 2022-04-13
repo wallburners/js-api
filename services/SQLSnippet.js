@@ -4,11 +4,9 @@
  *                  JSON array.
  */
 function tagFor(mainTable) {
-  return `JSON_QUERY(IFNULL(
-              ( SELECT JSON_ARRAYAGG(tag)
-                FROM ${mainTable}_tag
-                WHERE ${mainTable}_tag.${mainTable}_id=${mainTable}.id ),
-            JSON_ARRAY()), "$")`;
+  return `( SELECT JSON_ARRAYAGG(JSON_OBJECT('t', tag))
+            FROM ${mainTable}_tag
+            WHERE ${mainTable}_tag.${mainTable}_id=${mainTable}.id )`;
 }
 
 /**

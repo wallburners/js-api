@@ -15,10 +15,10 @@ class ArtistInfo {
     this.description = JSON.parse(oneRow.description);
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
     this.workscount = parseInt(oneRow.works_count, 10);
-    if (oneRow.tags === null) {
+    if (oneRow.tags === null || oneRow.tags === undefined) {
       this.tags = [];
     } else {
-      this.tags = JSON.parse(oneRow.tags);
+      this.tags = JSON.parse(oneRow.tags).map((o) => o.t);
     }
   }
 }

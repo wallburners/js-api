@@ -18,7 +18,7 @@ class CuratorInfo {
     if (oneRow.tags === null) {
       this.tags = [];
     } else {
-      this.tags = JSON.parse(oneRow.tags);
+      this.tags = JSON.parse(oneRow.tags).map((o) => o.t);
     }
   }
 }
