@@ -121,3 +121,5 @@ INSERT INTO whitelist_edition (whitelist_id, edition_id, wei_price)
 VALUES (1, 5, '1500000000000');
 INSERT INTO whitelist_member (whitelist_id, eth_addr)
 VALUES (1, 0xF4E0C82E8EF18F6217D8589135FA4C671142DA61);
+
+INSERT INTO admin (id, email) VALUES (0, 'antoine@wallburners.art');
