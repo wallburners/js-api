@@ -1,7 +1,12 @@
+import { OAuth2Client } from 'google-auth-library';
+
 import logger from '../utils/logger.js';
 import LN from '../utils/LanguageNegotiator.js';
 
+import config from '../config.js';
+
 import authSvc from '../services/AuthenticationService.js';
+import adminSvc from '../services/AdminService.js';
 
 async function wbrAuth(req, secDef, token, next) {
   let authInfo;
@@ -45,4 +50,32 @@ async function wbrAuth(req, secDef, token, next) {
   next();
 }
 
-export default wbrAuth;
+const G_CLIENT_ID = '115142756870-s1q4s5i2880h0im6hh5apq4k1ol1u7ab.apps.googleusercontent.com';
+const googleClient = new OAuth2Client(G_CLIENT_ID);
+async function googleAuth(req, secDef, token, next) {
+  try {
+    const bearerFree = token.slice(7);
+    logger.debug(`Checking google auth ${bearerFree}`);
+    const ticket = await googleClient.verifyIdToken({
+      idToken: bearerFree,
+      audience: G_CLIENT_ID,
+    });
+    const { email } = ticket.getPayload();
+    logger.debug(`Google says it's ${email}`);
+    req.authAdmin = await adminSvc.getAdminByEmail(email);
+  } catch (err) {
+    logger.error(err.stack);
+    logger.error(err.message);
+    if (config.env === 'dev' && /Token used too late/.test(err.message)) {
+      logger.error('Bypassing Google expiry - forcing id to 0');
+      req.authAdmin = { id: 0 };
+      next();
+      return;
+    }
+    next(req.res.status(403).send([{ error: err }]));
+    return;
+  }
+  next();
+}
+
+export { wbrAuth, googleAuth };

@@ -1,9 +1,13 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
 
+import sql from '../../utils/db.js';
+
 import testConf from '../config.js';
 
-describe('Tag', () => {
+import data from '../helpers/data.js';
+
+describe('Read tags', () => {
   it('gets info for tag collection', async () => {
     const res = await fetch(`${testConf.server}/tags/collection`);
     assert.strictEqual(res.status, 200);
@@ -66,5 +70,89 @@ describe('Tag', () => {
     const body = await res.json();
     assert.strictEqual(body.moreavailable, false);
     assert.strictEqual(body.tags.length, 0);
+  });
+});
+
+describe('Update work tags', () => {
+  it('sets tag for artwork 1', async () => {
+    let res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+      method: 'put',
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(res.status, 200);
+    let [rows] = await sql.query(
+      'SELECT tag FROM artwork_tag WHERE artwork_id=1',
+    );
+    const tagCount = rows.length;
+    assert.ok(rows.map((r) => r.tag).includes('testtag'));
+    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+      method: 'delete',
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(res.status, 200);
+    [rows] = await sql.query('SELECT tag FROM artwork_tag WHERE artwork_id=1');
+    assert.strictEqual(rows.length, tagCount - 1);
+    assert.ok(!rows.map((r) => r.tag).includes('testtag'));
+  });
+
+  it('double set/unset', async () => {
+    let [rows] = await sql.query(
+      'SELECT tag FROM artwork_tag WHERE artwork_id=1',
+    );
+    const tagCount = rows.length;
+    let res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+      method: 'put',
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(res.status, 200);
+    [rows] = await sql.query('SELECT tag FROM artwork_tag WHERE artwork_id=1');
+    assert.strictEqual(rows.length, tagCount + 1);
+    assert.ok(rows.map((r) => r.tag).includes('testtag'));
+    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+      method: 'put',
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(res.status, 200);
+    [rows] = await sql.query('SELECT tag FROM artwork_tag WHERE artwork_id=1');
+    assert.strictEqual(rows.length, tagCount + 1);
+    assert.ok(rows.map((r) => r.tag).includes('testtag'));
+    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+      method: 'delete',
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(res.status, 200);
+    [rows] = await sql.query('SELECT tag FROM artwork_tag WHERE artwork_id=1');
+    assert.strictEqual(rows.length, tagCount);
+    assert.ok(!rows.map((r) => r.tag).includes('testtag'));
+    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+      method: 'delete',
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(res.status, 200);
+    [rows] = await sql.query('SELECT tag FROM artwork_tag WHERE artwork_id=1');
+    assert.strictEqual(rows.length, tagCount);
+  });
+
+  it('public cannot update tags', async () => {
+    let res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+      method: 'put',
+    });
+    assert.strictEqual(res.status, 403);
+    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+      method: 'delete',
+    });
+    assert.strictEqual(res.status, 403);
+  });
+
+  it('can only create tags on existing artworks', async () => {
+    const res = await fetch(`${testConf.server}/work/404404/tags/testtag`, {
+      method: 'put',
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(res.status, 404);
+  });
+
+  after(async () => {
+    await sql.query('DELETE FROM artwork_tag WHERE tag=?', ['testtag']);
   });
 });

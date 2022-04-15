@@ -212,6 +212,18 @@ async function liked(req, res, next) {
 module.exports.likeWork = likeWork;
 module.exports.unlikeWork = unlikeWork;
 module.exports.liked = liked;
+
+async function tagWork(req, res, next) {
+  const esm = await import('../workidtagstagController.js');
+  esm.tagWork(req, res, next);
+}
+async function untagWork(req, res, next) {
+  const esm = await import('../workidtagstagController.js');
+  esm.untagWork(req, res, next);
+}
+module.exports.tagWork = tagWork;
+module.exports.untagWork = untagWork;
+
 async function qrCode(req, res, next) {
   const esm = await import('../qrController.js');
   esm.default(req, res, next);

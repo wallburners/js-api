@@ -14,7 +14,7 @@ import logger from './utils/logger.js';
 import config from './config.js';
 
 import './controllers/EventController.js';
-import wbrAuth from './controllers/AuthenticationController.js';
+import { wbrAuth, googleAuth } from './controllers/AuthenticationController.js';
 import sendBurn from './controllers/CheatController.js';
 import checkMail from './controllers/CheckMailController.js';
 import healthCheck from './controllers/HealthCheckController.js';
@@ -58,7 +58,7 @@ const oasOptions = {
   router: true,
   validator: true,
   oasSecurity: true,
-  securityFile: { wbrAuth },
+  securityFile: { wbrAuth, googleAuth },
 };
 
 oasTools.configure(oasOptions);

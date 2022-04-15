@@ -48,6 +48,7 @@ async function addTag(entity, id, tag) {
       [id, tag],
     );
     sql.checkInsertNoDupResult(res, `new ${entity} tag ${id}/${tag}`);
+    logger.debug(`added tag ${tag} to ${entity}/${id}`);
   } catch (err) {
     //  Duuplicate entry is fine: tag already present : keep it.
     if (err.message.startsWith('Duplicate entry')) {

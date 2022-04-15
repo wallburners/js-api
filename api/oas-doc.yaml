@@ -593,6 +593,59 @@ paths:
           description: No burn found or not owner
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/work/{id}/tags/{tag}':
+    put:
+      operationId: tagWork
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: tag
+          schema:
+            type: string
+          required: true
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successfully added tag
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+    delete:
+      operationId: untagWork
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: tag
+          schema:
+            type: string
+          required: true
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successfully removed tag
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/work/{id}/like':
     get:
       summary: Did the user like this artwork ?
@@ -1597,6 +1650,10 @@ components:
       bearerFormat: >
         See login for details about the format. Two levels are supported (weak
         and strong) depending on criticality of actions.
+    googleAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     AuthorityShort:
       type: object
