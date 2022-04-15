@@ -3,7 +3,11 @@ info:
   description: >
     This is the API to burn walls, a major step forward in the evolution of
     humanity.
-  version: 2.4.15
+  # X.Y.Z :
+  # - Z changes as soon as something changes (e.g. field added in response)..
+  # - Y changes when a new operation is added/modified in a compatible way
+  # - X changes on breaking change.
+  version: 2.5.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -448,6 +452,45 @@ paths:
                 $ref: '#/components/schemas/ListOfWorks'
         '400':
           $ref: '#/components/responses/InvalidParameter'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/tags':
+    get:
+      summary: Lists tags
+      operationId: getTagList
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 10
+            maximum: 1000
+            default: 100
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  moreavailable:
+                    type: boolean
+                  tags:
+                    type: array
+                    items:
+                      type: string
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/tags/{tag}':

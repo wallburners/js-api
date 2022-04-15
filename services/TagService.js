@@ -123,7 +123,24 @@ async function createTagInfo(tag, createParam) {
   return getTagInfo(tag);
 }
 
+async function getTagList(search, offset, limit) {
+  const [rows] = await sql.query(
+    `SELECT DISTINCT tag FROM (
+       SELECT tag FROM artwork_tag
+       UNION
+       SELECT tag FROM artist_tag
+       UNION
+       SELECT tag FROM curator_tag
+       UNION
+       SELECT tag FROM collector_tag
+     ) t WHERE tag like ? LIMIT ? OFFSET ?`,
+    [`%${search}%`, limit, offset ?? 0],
+  );
+  return rows.map((r) => r.tag);
+}
+
 export default {
+  getTagList,
   getTagInfo,
   createTagInfo,
   addArtworkTag,
