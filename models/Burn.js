@@ -27,7 +27,11 @@ class Burn {
       if (this.collector.tags === null || this.collector.tags === undefined) {
         this.collector.tags = [];
       } else {
-        this.collector.tags = JSON.parse(this.collector.tags).map((o) => o.t);
+        // Bug in some versions of mariadb
+        if (typeof this.collector.tags === 'string') {
+          this.collector.tags = JSON.parse(this.collector.tags);
+        }
+        this.collector.tags = this.collector.tags.map((o) => o.t);
       }
     } else if (row.pending_owner_addr) {
       this.collector = {

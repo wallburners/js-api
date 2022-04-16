@@ -41,7 +41,11 @@ class ArtworkCommon {
         if (artist.tags === null || artist.tags === undefined) {
           artist.tags = [];
         } else {
-          artist.tags = JSON.parse(artist.tags).map((o) => o.t);
+          // Bug in some versions of mariadb
+          if (typeof artist.tags === 'string') {
+            artist.tags = JSON.parse(artist.tags);
+          }
+          artist.tags = artist.tags.map((o) => o.t);
         }
         delete artist.works_count;
       });
@@ -55,7 +59,11 @@ class ArtworkCommon {
           if (curator.tags === null || curator.tags === undefined) {
             curator.tags = [];
           } else {
-            curator.tags = JSON.parse(curator.tags).map((o) => o.t);
+            // Bug in some versions of mariadb
+            if (typeof curator.tags === 'string') {
+              curator.tags = JSON.parse(curator.tags);
+            }
+            curator.tags = curator.tags.map((o) => o.t);
           }
         });
       }
@@ -91,7 +99,11 @@ class ArtworkShort extends ArtworkCommon {
           if (coll.tags === null || coll.tags === undefined) {
             coll.tags = [];
           } else {
-            coll.tags = JSON.parse(coll.tags).map((o) => o.t);
+            // Bug in some versions of mariadb
+            if (typeof coll.tags === 'string') {
+              coll.tags = JSON.parse(coll.tags);
+            }
+            coll.tags = coll.tags.map((o) => o.t);
           }
         });
       }

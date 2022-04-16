@@ -20,7 +20,7 @@ function getBaseArtwork() {
     longitude: 345678,
     birth: new Date(),
     like_count: 3,
-    artists: '[{"name": "gerard", "works_count": "3", "id": 7}]',
+    artists: '[{"name": "gerard", "works_count": "3", "id": 7, "tags": null}]',
     curators: null,
     tags: null,
     artwork_description: '{"en": "description in english"}',
@@ -193,6 +193,25 @@ describe('Artwork', () => {
       drop_date: null,
     });
     assert.strictEqual(artwork.artists.length, 0);
+  });
+
+  it('artist with tags', () => {
+    const artwork = new Artwork({
+      artwork_id: 1,
+      name: 'artwork1',
+      latitude: 123456,
+      longitude: 345678,
+      birth: new Date(),
+      artists: '[{"name": "gerard", "works_count": "3", "id": 7, "tags": [{"t": "crew156"},{"t": "girlsinstreetart"},{"t": "ladyk"}]}]',
+      like_count: 3,
+      curators: null,
+      tags: null,
+      artwork_description: '{"en": "description in english"}',
+      stats: null,
+      drop_date: null,
+    });
+    assert.strictEqual(artwork.artists.length, 1);
+    assert.strictEqual(artwork.artists[0].tags.length, 3);
   });
 
   it('short artwork with no burn', () => {
