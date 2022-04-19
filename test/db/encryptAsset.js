@@ -14,7 +14,8 @@ import hashfile from '../helpers/hashfile.js';
 
 // This is not cheating : just getting the WB pub key.
 const WB_PUB_KEY = crypto.createECDH('prime256v1').setPrivateKey(
-  config.asset.private_key_hex, 'hex',
+  config.asset.private_key_hex,
+  'hex',
 ).getPublicKey();
 
 async function waitForEncryptionToComplete() {
@@ -29,7 +30,7 @@ async function waitForEncryptionToComplete() {
     encStatus = row[0].encryption_status;
     //  Check only every 10 ms
     // eslint-disable-next-line no-await-in-loop
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
   }
 }
 
@@ -61,10 +62,15 @@ describe('Encryption when changing burn device', () => {
     await waitForEncryptionToComplete();
     const secret = keyPair.computeSecret(WB_PUB_KEY);
     const origFolder = path.join(
-      config.asset.folder, 'private', data.banksyEdition.toString(),
+      config.asset.folder,
+      'private',
+      data.banksyEdition.toString(),
     );
     const encryptFolder = path.join(
-      config.asset.folder, 'exclusive', data.banksyBurn, `0x${pubKey}`,
+      config.asset.folder,
+      'exclusive',
+      data.banksyBurn,
+      `0x${pubKey}`,
     );
     let origFileName = path.join(origFolder, 'balloon.jpg');
     let encryptedFileName = path.join(encryptFolder, 'balloon.jpg');
@@ -87,10 +93,15 @@ describe('Encryption when changing burn device', () => {
     await waitForEncryptionToComplete();
     const secret = keyPair.computeSecret(WB_PUB_KEY);
     const origFolder = path.join(
-      config.asset.folder, 'private', data.banksyEdition.toString(),
+      config.asset.folder,
+      'private',
+      data.banksyEdition.toString(),
     );
     const encryptFolder = path.join(
-      config.asset.folder, 'exclusive', data.banksyBurn, `0x${pubKey}`,
+      config.asset.folder,
+      'exclusive',
+      data.banksyBurn,
+      `0x${pubKey}`,
     );
     let origFileName = path.join(origFolder, 'balloon.jpg');
     let encryptedFileName = path.join(encryptFolder, 'balloon.jpg');
@@ -100,11 +111,76 @@ describe('Encryption when changing burn device', () => {
     await checkEncryption(origFileName, encryptedFileName, secret);
   });
 
+  it('Add certificate after hosting should encrypt', async () => {
+    const src = path.join(
+      config.asset.folder,
+      'private/2/1-certificat-authent.pdf',
+    );
+    await assetSvc.setAsset(
+      data.banksyEdition,
+      'certificat-auth-forgot',
+      fs.createReadStream(src),
+      false,
+      undefined,
+      1,
+    );
+    const [rows] = await sql.query(
+      `SELECT public_key FROM burn WHERE nft_id=${data.banksyBurn}`,
+    );
+    const pubKey = `0x${rows[0].public_key.toString('hex')}`;
+    const encryptFolder = path.join(
+      config.asset.folder,
+      'exclusive',
+      data.banksyBurn,
+      pubKey,
+    );
+    const newEncryptedFileName = path.join(
+      encryptFolder,
+      '1-certificat-auth-forgot.pdf',
+    );
+    const oldEncryptedFileName = path.join(
+      encryptFolder,
+      '1-certificat-authent.pdf',
+    );
+    const newHash = await hashfile(newEncryptedFileName);
+    const oldHash = await hashfile(oldEncryptedFileName);
+    assert.strictEqual(newHash, oldHash);
+  });
+
+  it('Add image after hosting should encrypt', async () => {
+    const src = path.join(config.asset.folder, 'private/1/balloon.jpg');
+    await assetSvc.setAsset(
+      data.banksyEdition,
+      'balloon-forgot',
+      fs.createReadStream(src),
+    );
+    const [rows] = await sql.query(
+      `SELECT public_key FROM burn WHERE nft_id=${data.banksyBurn}`,
+    );
+    const pubKey = `0x${rows[0].public_key.toString('hex')}`;
+    const encryptFolder = path.join(
+      config.asset.folder,
+      'exclusive',
+      data.banksyBurn,
+      pubKey,
+    );
+    const newEncryptedFileName = path.join(encryptFolder, 'balloon-forgot.jpg');
+    const oldEncryptedFileName = path.join(encryptFolder, 'balloon.jpg');
+    const newHash = await hashfile(newEncryptedFileName);
+    const oldHash = await hashfile(oldEncryptedFileName);
+    assert.strictEqual(newHash, oldHash);
+  });
+
   after(async () => {
     // Reset data back to original name
     await sql.query(
       `UPDATE burn SET device_name='Nokia 9110'
        WHERE nft_id=${data.banksyBurn}`,
+    );
+    await sql.query(
+      `DELETE FROM asset
+       WHERE edition_id=${data.banksyEdition}
+       AND name LIKE '%-forgot%'`,
     );
   });
 });

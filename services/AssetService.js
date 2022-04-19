@@ -274,6 +274,79 @@ async function setArtworkImg(artworkId, fileStream) {
   await setArtImg(artworkId, fileStream, 1200, `${artworkId}`);
 }
 
+function encryptOneFile(
+  burnId,
+  editionId,
+  fileName,
+  pubKey,
+  oldPubKey,
+  secret,
+  oldSecret,
+  iv,
+  oldIv,
+) {
+  const cipher = crypto.createCipheriv(ALGORITHM, secret, iv);
+
+  const outFolder = path.join(config.asset.folder, 'exclusive', burnId, pubKey);
+  const outFile = path.join(outFolder, fileName);
+  const output = fs.createWriteStream(outFile);
+  const originalFile = path.join(
+    config.asset.folder,
+    'private',
+    editionId.toString(),
+    fileName,
+  );
+  if (config.asset.donotencrypt) {
+    logger.debug(`Copy ${originalFile} to ${outFile}`);
+    return pipeline(fs.createReadStream(originalFile), output);
+  }
+  if (oldPubKey) {
+    const encryptedFile = path.join(
+      config.asset.folder,
+      'exclusive',
+      burnId,
+      oldPubKey,
+      fileName,
+    );
+    const decipher = crypto.createDecipheriv(ALGORITHM, oldSecret, oldIv);
+    const encryptedStream = fs.createReadStream(encryptedFile);
+    logger.debug(`Re-encrypt ${encryptedFile} to ${outFile}`);
+    return pipeline(encryptedStream, decipher, cipher, output);
+  }
+  logger.debug(`Encrypt ${originalFile} to ${outFile}`);
+  return pipeline(fs.createReadStream(originalFile), cipher, output);
+}
+
+async function encryptAlreadyHosted(editionId, rank, fileName) {
+  const andRank = rank ? ' AND rank=?' : '';
+  const [rows] = await sql.query(
+    `SELECT nft_id, public_key, iv, rank FROM burn
+     WHERE edition_id=? AND public_key IS NOT NULL ${andRank}`,
+    [editionId, rank],
+  );
+  if (rows.length === 0) {
+    logger.info(`No burn hosted. No need to encrypt ${fileName}`);
+    return;
+  }
+  const tasks = rows.map((row) => {
+    const ecdh = crypto.createECDH(ELLIPTIC_CURVE);
+    ecdh.setPrivateKey(config.asset.private_key_hex, 'hex');
+    const secret = ecdh.computeSecret(row.public_key, 'hex');
+    return encryptOneFile(
+      `0x${row.nft_id.toString('hex')}`,
+      editionId,
+      fileName,
+      `0x${row.public_key.toString('hex')}`,
+      undefined,
+      secret,
+      undefined,
+      row.iv,
+      undefined,
+    );
+  });
+  await Promise.all(tasks);
+}
+
 async function setAsset(
   editionId,
   name,
@@ -371,49 +444,7 @@ async function setAsset(
   );
   logger.debug(`Added asset: ${type}/${name} to ${editionId}/${rank}`);
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
-}
-
-function encryptOneFile(
-  burnId,
-  editionId,
-  fileName,
-  pubKey,
-  oldPubKey,
-  secret,
-  oldSecret,
-  iv,
-  oldIv,
-) {
-  const cipher = crypto.createCipheriv(ALGORITHM, secret, iv);
-
-  const outFolder = path.join(config.asset.folder, 'exclusive', burnId, pubKey);
-  const outFile = path.join(outFolder, fileName);
-  const output = fs.createWriteStream(outFile);
-  const originalFile = path.join(
-    config.asset.folder,
-    'private',
-    editionId.toString(),
-    fileName,
-  );
-  if (config.asset.donotencrypt) {
-    logger.debug(`Copy ${originalFile} to ${outFile}`);
-    return pipeline(fs.createReadStream(originalFile), output);
-  }
-  if (oldPubKey) {
-    const encryptedFile = path.join(
-      config.asset.folder,
-      'exclusive',
-      burnId,
-      oldPubKey,
-      fileName,
-    );
-    const decipher = crypto.createDecipheriv(ALGORITHM, oldSecret, oldIv);
-    const encryptedStream = fs.createReadStream(encryptedFile);
-    logger.debug(`Re-encrypt ${encryptedFile} to ${outFile}`);
-    return pipeline(encryptedStream, decipher, cipher, output);
-  }
-  logger.debug(`Encrypt ${originalFile} to ${outFile}`);
-  return pipeline(fs.createReadStream(originalFile), cipher, output);
+  await encryptAlreadyHosted(editionId, rank, fileName);
 }
 
 /**
