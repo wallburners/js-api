@@ -3,6 +3,8 @@ import path from 'path';
 import ffmpeg from 'fluent-ffmpeg';
 
 import logger from '../utils/logger.js';
+import NotFoundError from '../utils/NotFoundError.js';
+
 import burnSvc from '../services/BurnService.js';
 import assetSvc from '../services/AssetService.js';
 
@@ -125,9 +127,30 @@ async function setEditionAsset(editionId, dir, price) {
         );
       }
     } else if (f.endsWith('pdf')) {
-      // eslint-disable-next-line no-await-in-loop
-      const rank = await burnSvc.createBurn(editionId);
-      logger.info(`Successfully created burn ${editionId}/${rank}`);
+      // Example: 001_authent.pdff
+      const filenameRank = parseInt(f, 10);
+      let rank;
+      if (!Number.isNaN(filenameRank)) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await burnSvc.getBurnInfo(editionId, filenameRank);
+          rank = filenameRank;
+        } catch (err) {
+          if (!(err instanceof NotFoundError)) {
+            // Rethrow everything but not found
+            throw err;
+          }
+        }
+      }
+      if (rank === undefined) {
+        logger.info(`Creating burn for ${editionId}`);
+        // eslint-disable-next-line no-await-in-loop
+        rank = await burnSvc.createBurn(editionId);
+        logger.info(`Successfully created burn ${editionId}/${rank}`);
+        if (rank !== filenameRank) {
+          logger.warn(`Burn created for ${f} has rank ${rank} !!!`);
+        }
+      }
       if (price !== undefined && price !== 0 && price !== '0') {
         // eslint-disable-next-line no-await-in-loop
         const newPrice = await burnSvc.onSale(editionId, rank, price, null);
