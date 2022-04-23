@@ -4,13 +4,18 @@ import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 import config from '../config.js';
 
+let failedBefore = true;
 async function healthCheck(req, res) {
   try {
     const [rows] = await sql.query('SELECT 1');
     let burnOpRole;
-    if (Math.floor(Math.random() * 50) === 37 || config.env === 'dev') {
+    if (Math.floor(Math.random() * 50) === 37
+      || failedBefore // Force test if we just failed.
+      || config.env === 'dev'
+    ) {
       burnOpRole = await web3.WBR.methods.BURN_OPERATOR_ROLE().call();
     }
+    failedBefore = false;
     res.send(`Got ${rows.length} rows.
       Burn op role is ${burnOpRole ?? 'a great job'}`);
   } catch (err) {
