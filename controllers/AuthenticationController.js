@@ -65,8 +65,11 @@ async function googleAuth(req, secDef, token, next) {
     req.authAdmin = await adminSvc.getAdminByEmail(email);
   } catch (err) {
     logger.error(err.stack);
-    logger.error(err.message);
-    if (config.env === 'dev' && /Token used too late/.test(err.message)) {
+    if (config.env === 'dev'
+      && (/Token used too late/.test(err.message)
+        || /No pem found for envelope/.test(err.message)
+      )
+    ) {
       logger.error('Bypassing Google expiry - forcing id to 0');
       req.authAdmin = { id: 0 };
       next();
