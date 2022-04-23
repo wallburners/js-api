@@ -140,3 +140,49 @@ describe('getWLInfo', () => {
     );
   });
 });
+
+describe('User in many WL not banned bug', () => {
+  before(async () => {
+    await sql.query(`INSERT INTO artwork (id, name, description, birth)
+                     VALUES (2222, 'wlw1', '{"en":"d"}', '2000-01-01')`);
+    await sql.query(`INSERT INTO artwork (id, name, description, birth)
+                     VALUES (2223, 'wlw1', '{"en":"d"}', '2000-01-01')`);
+    await sql.query(`INSERT INTO artwork_tag (artwork_id, tag)
+                     VALUES (2222, 'wl222'), (2223, 'wl222')`);
+    await sql.query(`INSERT INTO whitelist (id, artwork_id,
+                                            start_date, end_date)
+                     VALUES (2222, 2222, '2000-01-01', '2222-01-01')`);
+    await sql.query(`INSERT INTO whitelist (id, artwork_id,
+                                            start_date, end_date)
+                     VALUES (2223, 2223, '2000-01-01', '2222-01-01')`);
+    // User in 2 WL but banned from one.
+    await sql.query(`INSERT INTO collector
+                     (id, eth_addr, name, email, description)
+                     VALUES (2222, 0xdeadbeef, 'Dead beef',
+                             'deadbeef@wallburners.art', '{"de":"ad"}')`);
+    await sql.query(`INSERT INTO whitelist_member
+                     (whitelist_id, eth_addr, ban_date)
+                     VALUES (2222, 0xdeadbeef, '9999-12-31')`);
+    await sql.query(`INSERT INTO whitelist_member
+                     (whitelist_id, eth_addr)
+                     VALUES (2223, 0xdeadbeef)`);
+  });
+
+  it('User in 2 WL, banned from one. In WL on lists', async () => {
+    const artworkArray = await artworkSvc.getArtworkShortByTag('wl222', 2222);
+    assert.strictEqual(artworkArray[0].id, 2222);
+    assert.strictEqual(artworkArray[0].whitelisted, false);
+    assert.strictEqual(artworkArray[1].id, 2223);
+    assert.strictEqual(artworkArray[1].whitelisted, true);
+  });
+
+  after(async () => {
+    await sql.query('DELETE FROM collector WHERE id=2222');
+    await sql.query(
+      'DELETE FROM whitelist_member WHERE whitelist_id IN (2222, 2223)',
+    );
+    await sql.query('DELETE FROM artwork_tag WHERE tag="wl222"');
+    await sql.query('DELETE FROM whitelist WHERE id IN (2222, 2223)');
+    await sql.query('DELETE FROM artwork WHERE id IN (2222, 2223)');
+  });
+});

@@ -132,6 +132,16 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 409);
+    res = await fetch(
+      `${testConfig.server}/tags/${tag}/works`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const artworkRes = await res.json();
+    assert.strictEqual(artworkRes.works.length, 1);
+    assert.strictEqual(artworkRes.works[0].id, artworkId);
+    assert.strictEqual(artworkRes.works[0].droptimestamp, 7956835200);
+    assert.strictEqual(artworkRes.works[0].whitelisted, false);
     await whitelistSvc.banMember(wlId, wlAccount, new Date(Date.now() - 1000));
     res = await fetch(
       `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
