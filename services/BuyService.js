@@ -15,6 +15,8 @@ import idSvc from './IDService.js';
 class NotForSaleError extends Error {}
 
 async function signPriceWithAccount(
+  domainName,
+  contractAddr,
   tokenId,
   price,
   owner,
@@ -24,10 +26,10 @@ async function signPriceWithAccount(
   cutAccount,
 ) {
   logger.debug(
-    `SP(${tokenId},${price},${owner},${buyer},${deadline},${cutAmount},${cutAccount})`,
+    `SP(${domainName},${contractAddr},${tokenId},${price},${owner},${buyer},${deadline},${cutAmount},${cutAccount})`,
   );
   const chainId = await web3.eth.getChainId();
-  const hashedName = web3.utils.soliditySha3('Wallburners');
+  const hashedName = web3.utils.soliditySha3(domainName);
   const hashedVersion = web3.utils.soliditySha3({ t: 'string', v: '1' });
   let typeHash = web3.utils.soliditySha3(
     'EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)',
@@ -37,7 +39,7 @@ async function signPriceWithAccount(
     { t: 'bytes32', v: hashedName },
     { t: 'bytes32', v: hashedVersion },
     { t: 'uint256', v: chainId },
-    { t: 'bytes32', v: web3.utils.padLeft(config.eth.WB_address, 64) },
+    { t: 'bytes32', v: web3.utils.padLeft(contractAddr, 64) },
   );
   typeHash = web3.utils.soliditySha3('SP(uint256 tokenId,uint256 price,address owner,address buyer,uint256 deadline,uint256 cutAmount,address cutAccount)');
   const structHash = web3.utils.soliditySha3(
@@ -73,13 +75,15 @@ async function signPriceWithAccount(
 async function purchaseToken(editionId, rank, buyer) {
   const wlP = whitelistSvc.getWhitelistEdition(editionId, buyer);
   const [rows] = await sql.query(`SELECT nft_id, wei_price, drop_date,
-      artwork_id,
+      artwork_id, contract_id, contract.name contract_name,
+      contract_addr, secondary_sales_addr,
       ( SELECT COUNT(*) FROM burn_purchase
         WHERE burn_purchase.nft_id=burn.nft_id) previous_sales
-      FROM burn, edition, artwork
+      FROM burn, edition, artwork, contract
       WHERE edition_id=? AND rank = ?
       AND edition.id=burn.edition_id
-      AND artwork.id=edition.artwork_id`, [editionId, rank]);
+      AND artwork.id=edition.artwork_id
+      AND artwork.contract_id=contract.id`, [editionId, rank]);
   const whitelistArray = await wlP;
   if (rows.length === 0) {
     throw new NotFoundError(`No burn for ${editionId}/${rank}`);
@@ -92,13 +96,14 @@ async function purchaseToken(editionId, rank, buyer) {
     throw new NotForSaleError(`Burn ${editionId}/${rank} is not for sale.`);
   }
   const tokenId = Burn.toBurnId(editionId, rank);
+  const contractId = rows[0].contract_id;
   let owner;
   if (rows[0].nft_id === null) {
     logger.info(`Selling non-minted burn : ${editionId}/${rank}`);
     // Anything but a valid address will fail here, so use the contract one.
-    owner = config.eth.WB_address;
+    owner = web3.PNFT[contractId].options.address;
   } else {
-    owner = await web3.WBR.methods.ownerOf(tokenId).call();
+    owner = await web3.PNFT[contractId].methods.ownerOf(tokenId).call();
   }
   const deadline = Date.now() + 120 * 1000;
   let royalty = '0';
@@ -114,27 +119,34 @@ async function purchaseToken(editionId, rank, buyer) {
       new Date(deadline + 300 * 1000),
     );
   }
+  const contractAddr = rows[0].contract_addr.toString('hex');
+  const secondarySales = `0x${rows[0].secondary_sales_addr.toString('hex')}`;
   const signature = await signPriceWithAccount(
+    rows[0].contract_name,
+    contractAddr,
     tokenId,
     price,
     owner,
     buyer,
     deadline,
     royalty,
-    config.eth.secondary_sale_account,
+    secondarySales,
   );
   if (banP !== null) {
     await banP;
   }
-  return [
-    tokenId,
-    price,
-    owner,
-    deadline,
-    royalty,
-    config.eth.secondary_sale_account,
-    signature,
-  ];
+  return {
+    contractaddr: `0x${contractAddr}`,
+    params: [
+      tokenId,
+      price,
+      owner,
+      deadline,
+      royalty,
+      secondarySales,
+      signature,
+    ],
+  };
 }
 
 async function recordPurchase(txHash, tokenId, sellerAddr, buyerAddr, price) {

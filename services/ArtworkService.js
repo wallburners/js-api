@@ -44,19 +44,31 @@ class ArtworkInfo extends Artwork {
 async function createArtwork(createParam) {
   const newId = await idSvc.getId('artwork');
   logger.debug(`Creating artwork with id ${newId}`);
+  const insertColumns = ['id', 'name', 'description', 'birth'];
+  const insertValues = [
+    newId, createParam.name, JSON.stringify(createParam.description),
+    createParam.birth,
+  ];
+  if (createParam.latitude) {
+    insertColumns.push('latitude', 'longitude');
+    insertValues.push(createParam.latitude, createParam.longitude);
+  }
+  if (createParam.dropdate) {
+    insertColumns.push('drop_date');
+    insertValues.push(createParam.dropdate);
+  }
+  if (createParam.contractid) {
+    insertColumns.push('contract_id');
+    insertValues.push(createParam.contractid);
+  }
   const [res] = await sql.query(
-    `INSERT INTO artwork
-        (id, name, description, latitude, longitude, birth, drop_date)
-        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [
-      newId, createParam.name, JSON.stringify(createParam.description),
-      createParam.latitude, createParam.longitude, createParam.birth,
-      createParam.dropdate,
-    ],
+    `INSERT INTO artwork (${insertColumns.join(',')})
+     VALUES (${insertColumns.map(() => '?').join(',')})`,
+    insertValues,
   );
   sql.checkInsertNoDupResult(
     res,
-    `Artwork ${newId} : ${JSON.stringify(createParam)}`,
+    `Artwork: ${JSON.stringify(createParam)}, ${insertColumns}/${insertValues}`,
   );
   return newId;
 }

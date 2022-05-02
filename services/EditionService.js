@@ -34,6 +34,18 @@ class EditionInfo extends Artwork {
   }
 }
 
+async function getContractIdForEdition(editionId) {
+  const [rows] = await sql.query(
+    `SELECT contract_id FROM edition, artwork
+     WHERE edition.artwork_id=artwork.id AND edition.id=?`,
+    [editionId],
+  );
+  if (rows.length === 0) {
+    throw new NotFoundError(`No smart contract for edition ${editionId}`);
+  }
+  return rows[0].contract_id;
+}
+
 async function getEditionInfo(editionId, collectorId, collectorEth) {
   const query = `SELECT ${sqlSnippet.workEditionBurnFields('artwork')}
         ${sqlSnippet.likeCount(collectorId)},
@@ -75,4 +87,4 @@ async function createEdition(createParam) {
   return newId;
 }
 
-export default { createEdition, getEditionInfo };
+export default { createEdition, getEditionInfo, getContractIdForEdition };

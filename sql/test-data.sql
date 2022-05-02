@@ -12,8 +12,8 @@ VALUES (2, 'Women in street art', '{"en":"Promoting artwork of women in the stre
 INSERT INTO artist_tag (tag, artist_id) VALUES ('england', 1);
 INSERT INTO artist_tag (tag, artist_id) VALUES ('anonymous', 1);
 
-INSERT INTO artwork (id, name, description, latitude, longitude, birth, curator_id)
-VALUES (1, 'Girl with Balloon', '{"en":"The original 2002 London stencil mural by the graffiti artist **Banksy**, depicting a young girl with her hand extended toward a red heart-shaped balloon carried away by the wind. This is the first of a series of painting located at Waterloo Bridge in London. It does no exist anymore."}', 515086000, 1169000, '2002-10-10', 1);
+INSERT INTO artwork (id, name, description, latitude, longitude, birth, curator_id, contract_id)
+VALUES (1, 'Girl with Balloon', '{"en":"The original 2002 London stencil mural by the graffiti artist **Banksy**, depicting a young girl with her hand extended toward a red heart-shaped balloon carried away by the wind. This is the first of a series of painting located at Waterloo Bridge in London. It does no exist anymore."}', 515086000, 1169000, '2002-10-10', 1, 1);
 
 INSERT INTO creator VALUES (1, 1);
 
@@ -64,8 +64,8 @@ VALUES (2, 'Lady K.', '{"fr":"Artiste de street art francaise."}');
 
 INSERT INTO artist_tag (tag, artist_id) VALUES ('ladyK', 2);
 
-INSERT INTO artwork (id, name, description, latitude, longitude, birth, curator_id)
-VALUES (2, 'LadyK on wall', '{"fr":"Première oeuvre, burnée par **Fede**"}', 495086000, 1169000, '2002-10-10', 2);
+INSERT INTO artwork (id, name, description, latitude, longitude, birth, curator_id, contract_id)
+VALUES (2, 'LadyK on wall', '{"fr":"Première oeuvre, burnée par **Fede**"}', 495086000, 1169000, '2002-10-10', 2, 1);
 
 INSERT INTO artwork_tag (tag, artwork_id) VALUES ('ladyK', 2);
 INSERT INTO artwork_tag (tag, artwork_id) VALUES ('égérie', 2);
@@ -108,9 +108,9 @@ VALUES ('collectionwithpastdrop', 'Coming soon',
         '{"fr":"C''etait il y a longtemps ca"}', '2021-02-28');
 
 INSERT INTO artwork (id, name, description, latitude, longitude,
-                     birth, drop_date)
+                     birth, drop_date, contract_id)
 VALUES (3, 'WL artwork', '{"en":"WL artwork"}', 515086, 1169000,
-        '2021-01-01', '2222-02-22');
+        '2021-01-01', '2222-02-22', 1);
 INSERT INTO artwork_tag (tag, artwork_id) VALUES ('wl', 3);
 -- Edition 4 is used by tests.
 INSERT INTO edition (id, artwork_id, description)

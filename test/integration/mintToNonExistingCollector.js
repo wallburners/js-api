@@ -4,8 +4,6 @@ import assert from 'assert';
 import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
-import config from '../../config.js';
-
 import Burn from '../../models/Burn.js';
 import editionSvc from '../../services/EditionService.js';
 import artworkSvc from '../../services/ArtworkService.js';
@@ -16,26 +14,18 @@ import testConf from '../config.js';
 
 const [wbr] = await web3.eth.getAccounts();
 describe('Mint a burn to a non-existing account', () => {
-  before(async () => {
-    const BURN_OP_ROLE = await web3.WBR.methods.BURN_OPERATOR_ROLE().call();
-    const burnOp = await web3.eth.accounts.privateKeyToAccount(
-      config.eth.burn_op_private_key_hex,
-    );
-    await web3.WBR.methods.grantRole(BURN_OP_ROLE, burnOp.address).send({
-      from: wbr,
-    });
-  });
-
   it('mints a burn then create account', async () => {
     const editionId = 2;
     const { address: receiver } = await web3.eth.accounts.create();
     await sql.query(`DELETE FROM collector WHERE eth_addr=${receiver}`);
     let work = await editionSvc.getEditionInfo(editionId);
+    const contractId = await editionSvc.getContractIdForEdition(editionId);
     work = await artworkSvc.getArtworkById(work.id);
     const totalBefore = work.editions.reduce((tmp, e) => tmp + e.total, 0);
     const leftBefore = work.editions.reduce((tmp, e) => tmp + e.left, 0);
     const newRank = await burnSvc.createBurn(editionId);
-    const mintInvocation = web3.WBR.methods.mint(editionId, newRank);
+    const contractMethods = web3.PNFT[contractId].methods;
+    const mintInvocation = contractMethods.mint(editionId, newRank);
     let gasEstimate = await mintInvocation.estimateGas({ from: wbr });
     const mintTx = await mintInvocation.send({ from: wbr, gas: gasEstimate });
     let receipt = null;
@@ -44,7 +34,7 @@ describe('Mint a burn to a non-existing account', () => {
       receipt = await web3.eth.getTransactionReceipt(mintTx.transactionHash);
     }
     const tokenId = Burn.toBurnId(editionId, parseInt(newRank, 10));
-    const xferInvocation = web3.WBR.methods.transferFrom(
+    const xferInvocation = contractMethods.transferFrom(
       wbr,
       receiver,
       tokenId,

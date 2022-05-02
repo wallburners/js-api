@@ -8,7 +8,7 @@ import buySvc from '../services/BuyService.js';
 import whitelistSvc from '../services/WhitelistService.js';
 import Burn from '../models/Burn.js';
 
-const [BUY_AT_PRICE] = web3.WBR.options.jsonInterface.filter(
+const [BUY_AT_PRICE] = web3.PNFT[1].options.jsonInterface.filter(
   (x) => x.name === 'buyAtPrice',
 );
 
@@ -17,7 +17,7 @@ async function handleTransfer(evt, txHash) {
   const txReceipt = await web3.eth.getTransaction(txHash);
   logger.debug(`Tx ${txHash} was ${JSON.stringify(txReceipt)}`);
   logger.info(`Handling ${evt.tokenId}/${burnId} mv ${evt.from} -> ${evt.to}`);
-  if (txReceipt.to === web3.WBR.options.address
+  if (web3.PNFT.map((c) => c.options.address).includes(txReceipt.to)
       && txReceipt.input.indexOf(BUY_AT_PRICE.signature) === 0) {
     logger.debug(`${txHash} is a BuyAtPrice`);
     const { price } = web3.eth.abi.decodeParameters(
@@ -57,21 +57,30 @@ async function handleMint(evt) {
   }
 }
 
-const allEvents = web3.WBR.events.allEvents();
-allEvents.on('connected', (subscriptionId) => {
-  logger.debug(`Subscribed to events with id: ${subscriptionId}`);
-}).on('changed', (log) => {
-  logger.error(`Previous events CHANGED. FIX IT: ${JSON.stringify(log)}`);
-}).on('error', (error, receipt) => {
-  logger.debug(`Rejected transaction: ${JSON.stringify(error)}
-    ${JSON.stringify(receipt)}`);
-}).on('data', async (log) => {
-  logger.debug(`Got ${log.event} from blockchain: ${JSON.stringify(log)}`);
-  if (log.event === 'Transfer') {
-    handleTransfer(log.returnValues, log.transactionHash);
-  } else if (log.event === 'Mint') {
-    handleMint(log.returnValues);
-  } else {
-    logger.debug(`Event ${log.event} ignored.`);
+for (let i = 0; i < web3.PNFT.length; i++) {
+  if (web3.PNFT[i] !== undefined) {
+    const allEvents = web3.PNFT[i].events.allEvents();
+    allEvents.on('connected', (subscriptionId) => {
+      logger.debug(
+        `Subscribed to events from #${i} with id: ${subscriptionId}`,
+      );
+    }).on('changed', (log) => {
+      logger.error(
+        `Previous events from #${i} CHANGED. FIX IT: ${JSON.stringify(log)}`,
+      );
+    }).on('error', (error, receipt) => {
+      logger.debug(
+        `Rejected trx from #${i}: ${JSON.stringify(error)} ${JSON.stringify(receipt)}`,
+      );
+    }).on('data', async (log) => {
+      logger.debug(`Got ${log.event} from #${i}: ${JSON.stringify(log)}`);
+      if (log.event === 'Transfer') {
+        handleTransfer(log.returnValues, log.transactionHash);
+      } else if (log.event === 'Mint') {
+        handleMint(log.returnValues);
+      } else {
+        logger.debug(`Event ${log.event} from contract #${i} ignored.`);
+      }
+    });
   }
-});
+}

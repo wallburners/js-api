@@ -153,7 +153,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(params[1], '1000000000000');
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[4], '0');
-    const buyCall = web3.WBR.methods.buyAtPrice(...params);
+    const buyCall = web3.PNFT[1].methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: wlAccount,
       value: 1000000000000,
@@ -163,7 +163,7 @@ describe('Purchase a burn', () => {
       value: 1000000000000,
       gas: gasEstimate,
     });
-    const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
+    const newOwner = await web3.PNFT[1].methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, wlAccount);
     let rows = { length: 0 };
     while (rows.length === 0) {
@@ -188,14 +188,14 @@ describe('Purchase a burn', () => {
   it('After buying, transfer and try to buy again', async () => {
     const { address: receiver } = await web3.eth.accounts.create();
     const tokenId = Burn.toBurnId(editionId, rank);
-    const xferCall = web3.WBR.methods.transferFrom(
+    const xferCall = web3.PNFT[1].methods.transferFrom(
       wlAccount,
       receiver,
       tokenId,
     );
     const gasEstimate = await xferCall.estimateGas({ from: wlAccount });
     await xferCall.send({ from: wlAccount, gas: gasEstimate });
-    const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
+    const newOwner = await web3.PNFT[1].methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, receiver);
     let rows = { length: 0 };
     while (rows.length === 0) {

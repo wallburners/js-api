@@ -3,6 +3,7 @@ import web3 from '../utils/web3.js';
 import sql from '../utils/db.js';
 import config from '../config.js';
 import collectorSvc from '../services/CollectorService.js';
+import editionSvc from '../services/EditionService.js';
 import Burn from '../models/Burn.js';
 
 async function sendBurn(req, res) {
@@ -30,17 +31,21 @@ async function sendBurn(req, res) {
         email: `${account}@wallburners.art`,
       });
     }
-    const mintInvocation = web3.WBR.methods.mint(editionId, newRank);
+    const contractId = await editionSvc.getContractIdForEdition(editionId);
+    const contractMethods = web3.PNFT[contractId].methods;
+    const contractAddr = web3.PNFT[contractId].options.address;
+    const mintInvocation = contractMethods.mint(editionId, newRank);
     let gasEstimate = await mintInvocation.estimateGas({ from: burnOp });
     res.write(`Start minting ${editionId}/${newRank}\n`);
     const tx = {
       from: burnOp,
-      to: config.eth.WB_address,
+      to: contractAddr,
       gas: gasEstimate,
       data: mintInvocation.encodeABI(),
     };
     const signedMintTx = await web3.eth.accounts.signTransaction(
-      tx, config.eth.burn_op_private_key_hex,
+      tx,
+      config.eth.burn_op_private_key_hex,
     );
     logger.debug(`Start minting ${editionId}/${newRank}`);
     const mintTx = await web3.eth.sendSignedTransaction(
@@ -55,13 +60,15 @@ async function sendBurn(req, res) {
     res.write('Minting done !\n');
     const tokenId = Burn.toBurnId(editionId, parseInt(newRank, 10));
     res.write(`Transfering ${editionId}/${newRank}=${tokenId} to ${account}\n`);
-    const xferInvocation = web3.WBR.methods.transferFrom(
-      burnOp, account, tokenId,
+    const xferInvocation = contractMethods.transferFrom(
+      burnOp,
+      account,
+      tokenId,
     );
     gasEstimate = await xferInvocation.estimateGas({ from: burnOp });
     const signedXferTx = await web3.eth.accounts.signTransaction({
       from: burnOp,
-      to: config.eth.WB_address,
+      to: contractAddr,
       gas: gasEstimate,
       data: xferInvocation.encodeABI(),
     }, config.eth.burn_op_private_key_hex);

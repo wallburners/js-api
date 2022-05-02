@@ -10,8 +10,11 @@ import web3 from '../utils/web3.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 
+import Burn from '../models/Burn.js';
+
 import assetSvc from './AssetService.js';
 import burnSvc from './BurnService.js';
+import editionSvc from './EditionService.js';
 
 const nonceAlgorithm = 'aes-256-ctr';
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
@@ -163,7 +166,9 @@ async function host(burnId, signednonce, publicKey, authHdr, deviceName) {
     throw new WrongNonceError(err.message);
   }
   logger.debug(`account from nonce : ${nonceAccount}`);
-  const ethOwner = await web3.WBR.methods.ownerOf(burnId).call();
+  const { editionId } = Burn.fromBurnId(burnId);
+  const contractId = await editionSvc.getContractIdForEdition(editionId);
+  const ethOwner = await web3.PNFT[contractId].methods.ownerOf(burnId).call();
   logger.debug(`owner from blockchain : ${ethOwner}`);
   if (ethOwner.toUpperCase() !== nonceAccount.toUpperCase()) {
     throw new WrongNonceError('Transfer nonce not from burn owner');

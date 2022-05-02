@@ -1,0 +1,192 @@
+import assert from 'assert';
+import fetch from 'node-fetch';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import crypto from 'crypto';
+import { pipeline } from 'stream/promises';
+
+import sql from '../../utils/db.js';
+import web3 from '../../utils/web3.js';
+
+import config from '../../config.js';
+
+import editionSvc from '../../services/EditionService.js';
+import burnSvc from '../../services/BurnService.js';
+import artworkSvc from '../../services/ArtworkService.js';
+import assetSvc from '../../services/AssetService.js';
+
+import ensureWalletCollector from '../helpers/setupAccount.js';
+import { login } from '../helpers/login.js';
+import hashfile from '../helpers/hashfile.js';
+
+import testConfig from '../config.js';
+
+const thisDirName = path.dirname(fileURLToPath(import.meta.url));
+const { abi } = JSON.parse(fs.readFileSync(path.resolve(
+  thisDirName,
+  '..',
+  '..',
+  'Wallburners.json',
+)));
+
+const CURVE = 'prime256v1';
+
+describe('Purchase a personal NFT and transfer it', () => {
+  it('put a burn on sale and buy it without minting', async () => {
+    const [, buyer] = await web3.eth.getAccounts();
+    await ensureWalletCollector(buyer);
+    const artworkId = await artworkSvc.createArtwork({
+      name: 'Artwork for second smart contract',
+      description: { en: 'Work for the other smart contract' },
+      birth: '2022-01-01',
+      contractid: 2,
+    });
+    const editionId = await editionSvc.createEdition({
+      artworkId,
+      description: { en: 'any description will do' },
+    });
+    const newRank = await burnSvc.createBurn(editionId);
+    await assetSvc.setAsset(
+      editionId,
+      'main',
+      fs.createReadStream(path.join(
+        config.asset.folder,
+        'private',
+        '2',
+        'main.png',
+      )),
+      true,
+    );
+    await sql.query(
+      'UPDATE burn SET wei_price=2000000000000 WHERE edition_id=? AND rank=?',
+      [editionId, newRank],
+    );
+    const { authHeader } = await login(buyer);
+    let res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${newRank}/purchasetoken`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    const { contractaddr, params } = await res.json();
+    const tokenId = params[0];
+    const contract = new web3.eth.Contract(abi, contractaddr);
+    const buyCall = contract.methods.buyAtPrice(...params);
+    const gasEstimate = await buyCall.estimateGas({
+      from: buyer,
+      value: 2000000000000,
+    });
+    await buyCall.send({ from: buyer, value: 2000000000000, gas: gasEstimate });
+    const newOwner = await contract.methods.ownerOf(tokenId).call();
+    assert.strictEqual(newOwner, buyer);
+    // Wait to let data propagate through blockchain to DB.
+    let rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT collector.eth_addr dbOwner, wei_price FROM burn, collector
+         WHERE burn.owner_id=collector.id AND nft_id=${tokenId}
+         AND wei_price IS NULL`,
+      );
+    }
+    [rows] = await sql.query(
+      `SELECT collector.eth_addr dbOwner, wei_price FROM burn, collector
+       WHERE burn.owner_id=collector.id AND edition_id=? AND rank=?`,
+      [editionId, newRank],
+    );
+    const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
+    assert.strictEqual(dbOwner, buyer.toLowerCase());
+    assert.strictEqual(rows[0].wei_price, null);
+
+    // Transfer it
+    res = await fetch(
+      `${testConfig.server}/burntransfer/${tokenId}`,
+      { method: 'put', headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    let body = await res.json();
+    assert.strictEqual(body.status, undefined);
+    const nonce = body.hostnonce;
+    const signed = await web3.eth.sign(nonce, newOwner);
+    const ecdh = crypto.createECDH(CURVE);
+    const pubKey = ecdh.generateKeys('hex');
+    const appSecret = Buffer.from(config.app.secret_b64, 'base64');
+    const appIV = crypto.randomBytes(16);
+    const now = Math.round(Date.now() / 1000).toString();
+    const cipher = crypto.createCipheriv('aes-256-cbc', appSecret, appIV);
+    const appToken = Buffer.concat(
+      [appIV, cipher.update(now), cipher.final()],
+    ).toString('base64');
+    res = await fetch(`${testConfig.server}/burnhost/${tokenId}`, {
+      method: 'put',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer wbr=${appToken}`,
+      },
+      body: JSON.stringify({
+        signednonce: `${nonce}-${signed}`,
+        publickey: `0x${pubKey}`,
+        devicename: 'iPhone de Gerard',
+      }),
+    });
+    assert.strictEqual(res.status, 200);
+    res = await fetch(
+      `${testConfig.server}/burncontent/${tokenId}/0x${pubKey}`,
+    );
+    assert.strictEqual(res.status, 200);
+    body = await res.json();
+    assert.strictEqual(body.exclusivecontents.length, 1);
+    assert.strictEqual(
+      body.exclusivecontents[0].status,
+      'encryption-in-progress',
+    );
+    let encStatus = '';
+    while (encStatus !== 'accessible') {
+      // eslint-disable-next-line no-await-in-loop
+      res = await fetch(
+        `${testConfig.server}/burntransfer/${tokenId}`,
+      );
+      assert.strictEqual(res.status, 200);
+      // eslint-disable-next-line no-await-in-loop
+      encStatus = (await res.json()).status;
+    }
+    res = await fetch(
+      `${testConfig.server}/burncontent/${tokenId}/0x${pubKey}`,
+    );
+    assert.strictEqual(res.status, 200);
+    body = await res.json();
+    assert.strictEqual(body.exclusivecontents.length, 1);
+    const re = new RegExp(`^.*/exclusive/${tokenId}/0x${pubKey}/.*`);
+    const content = body.exclusivecontents[0];
+    assert.match(content.url, /^http.*/, 'Starts with http.');
+    assert.match(
+      content.url,
+      re,
+      `URL form exclusive/burn/pubKey ${content.url}`,
+    );
+    assert.match(content.url, /.*main.png$/);
+    [rows] = await sql.query(`SELECT * FROM burn WHERE nft_id=${tokenId}`);
+    assert.strictEqual(rows.length, 1);
+    const wbPubKey = Buffer.from(body.wbpubkey.slice(2), 'hex');
+    const secret = ecdh.computeSecret(wbPubKey);
+    const iv = Buffer.from(body.iv.slice(2), 'hex');
+    const hashOrigF = await hashfile(
+      `${config.asset.folder}/private/2/main.png`,
+    );
+    const fileName = path.join(
+      config.asset.folder,
+      'exclusive',
+      tokenId,
+      `0x${pubKey}`,
+      'main.png',
+    );
+    const input = fs.createReadStream(fileName);
+    const tmpFile = path.join(config.asset.folder, 'tmp');
+    const output = fs.createWriteStream(tmpFile);
+    const decipher = crypto.createDecipheriv('aes-256-cbc', secret, iv);
+    await pipeline(input, decipher, output);
+    const hashAfterDec = await hashfile(tmpFile);
+    assert.strictEqual(hashAfterDec, hashOrigF);
+    await fs.promises.unlink(tmpFile);
+  });
+});

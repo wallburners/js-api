@@ -1,30 +1,28 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
-import config from '../../config.js';
+import testConfig from '../config.js';
 
 import burnSvc from '../../services/BurnService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import { login } from '../helpers/login.js';
 
-import testConfig from '../config.js';
+const thisDirName = path.dirname(fileURLToPath(import.meta.url));
+const { abi } = JSON.parse(fs.readFileSync(path.resolve(
+  thisDirName,
+  '..',
+  '..',
+  'Wallburners.json',
+)));
 
 describe('2ndary sale elsewhere', () => {
-  before(async () => {
-    const [contractOwner] = await web3.eth.getAccounts();
-    const BURN_OP_ROLE = await web3.WBR.methods.BURN_OPERATOR_ROLE().call();
-    const burnOp = await web3.eth.accounts.privateKeyToAccount(
-      config.eth.burn_op_private_key_hex,
-    );
-    await web3.WBR.methods.grantRole(BURN_OP_ROLE, burnOp.address).send({
-      from: contractOwner,
-    });
-  });
-
   it('New burn gets resold on another marketplace', async () => {
     const editionId = 2;
     const [, , buyer] = await web3.eth.getAccounts();
@@ -37,9 +35,10 @@ describe('2ndary sale elsewhere', () => {
       { headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 200);
-    const { params } = await res.json();
+    const { contractaddr, params } = await res.json();
     const tokenId = params[0];
-    const buyCall = web3.WBR.methods.buyAtPrice(...params);
+    const contract = new web3.eth.Contract(abi, contractaddr);
+    const buyCall = contract.methods.buyAtPrice(...params);
     let gasEstimate = await buyCall.estimateGas({
       from: buyer,
       value: 2000000000000,
@@ -60,7 +59,7 @@ describe('2ndary sale elsewhere', () => {
     }
     const { address: receiver } = await web3.eth.accounts.create();
     await sql.query(`DELETE FROM collector WHERE eth_addr=${receiver}`);
-    const xferInvocation = web3.WBR.methods.transferFrom(
+    const xferInvocation = contract.methods.transferFrom(
       buyer,
       receiver,
       tokenId,

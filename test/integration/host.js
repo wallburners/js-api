@@ -9,6 +9,9 @@ import config from '../../config.js';
 import { login } from '../helpers/login.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
+
+import editionSvc from '../../services/EditionService.js';
+
 import testConfig from '../config.js';
 
 const CURVE = 'prime256v1';
@@ -16,6 +19,7 @@ const CURVE = 'prime256v1';
 let ownerLogin;
 let owner;
 let burnId;
+let contractMethods;
 let signedNonce;
 let nonce;
 let appHdr;
@@ -23,7 +27,10 @@ let appHdr;
 describe('Burn host', () => {
   before(async () => {
     [owner] = await web3.eth.getAccounts();
-    burnId = (await createBurnForAccount(owner)).tokenId;
+    const { tokenId, editionId } = (await createBurnForAccount(owner));
+    burnId = tokenId;
+    const contractId = await editionSvc.getContractIdForEdition(editionId);
+    contractMethods = web3.PNFT[contractId].methods;
     ownerLogin = await login(owner);
     const res = await fetch(
       `${testConfig.server}/burntransfer/${burnId}`,
@@ -108,7 +115,7 @@ describe('Burn host', () => {
     const pubKey = ecdh.generateKeys('hex');
     const [, , anotherAccount] = await web3.eth.getAccounts();
     await ensureWalletCollector(anotherAccount);
-    const xferInvocation = web3.WBR.methods.transferFrom(
+    const xferInvocation = contractMethods.transferFrom(
       owner,
       anotherAccount,
       burnId,

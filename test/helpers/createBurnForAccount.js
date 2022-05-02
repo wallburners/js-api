@@ -14,7 +14,13 @@ async function createBurnForAccount(account, editionId = 2) {
   );
   assert.strictEqual(rows.length, 1);
   const newRank = rows[0].rank;
-  const mintInvocation = web3.WBR.methods.mint(editionId, newRank);
+  [rows] = await sql.query(
+    `SELECT contract_id FROM edition, artwork
+     WHERE edition.artwork_id=artwork.id AND edition.id=?`,
+    [editionId],
+  );
+  const contractMethods = web3.PNFT[rows[0].contract_id].methods;
+  const mintInvocation = contractMethods.mint(editionId, newRank);
   let gasEstimate = await mintInvocation.estimateGas({ from: contractOwner });
   const mintTx = await mintInvocation.send({
     from: contractOwner, gas: gasEstimate,
@@ -25,8 +31,10 @@ async function createBurnForAccount(account, editionId = 2) {
     receipt = await web3.eth.getTransactionReceipt(mintTx.transactionHash);
   }
   const tokenId = Burn.toBurnId(editionId, parseInt(newRank, 10));
-  const xferInvocation = web3.WBR.methods.transferFrom(
-    contractOwner, account, tokenId,
+  const xferInvocation = contractMethods.transferFrom(
+    contractOwner,
+    account,
+    tokenId,
   );
   gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
   await xferInvocation.send({ from: contractOwner, gas: gasEstimate });
@@ -43,7 +51,7 @@ async function createBurnForAccount(account, editionId = 2) {
        AND collector.eth_addr=${account}`,
     );
     // eslint-disable-next-line no-await-in-loop
-    await new Promise((res) => setTimeout(res, 10));
+    await new Promise((res) => { setTimeout(res, 10); });
   }
   await copyProm;
   await sql.query(

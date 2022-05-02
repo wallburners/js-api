@@ -1,19 +1,5 @@
-import fs from 'fs';
-
 const nodeEnv = process.env.NODE_ENV ?? 'dev';
 const env = process.env.APP_ENV ?? nodeEnv;
-
-let WBAddress;
-if (process.env.WB_ADDRESS) {
-  WBAddress = process.env.WB_ADDRESS;
-} else {
-  // Smart contract address is latest deployed by truffle if available
-  try {
-    WBAddress = fs.readFileSync('/var/share/wb.addr', 'utf8');
-  } catch (err) {
-    WBAddress = '0xDEADBEEFCAFEF00DDADCACA0C0FFEEB0A7B1OFAC';
-  }
-}
 
 const dev = {
   rootURL: 'http://localhost:8080',
@@ -46,9 +32,7 @@ const dev = {
   },
   eth: {
     provider: 'ws://localhost:9545',
-    WB_address: WBAddress,
     burn_op_private_key_hex: '04dd9186899094df72e2fad034ef030bdb6380e953490686fd54ae03f97cb853',
-    secondary_sale_account: '0xfe3424C7150CED6800735641eaAd2C36DdcF148D',
   },
   asset: {
     private_key_hex: '02de31e7af4943c8ff56c9b5af18db05d789a1a1e9d3b60b9b0d884ce2c0628a',
@@ -86,9 +70,7 @@ const int = {
   },
   eth: {
     provider: 'wss://rinkeby.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
-    WB_address: '0x104aEB2137c49ABD70fBed82F614DCF5AeFD6480',
     burn_op_private_key_hex: '04dd9186899094df72e2fad034ef030bdb6380e953490686fd54ae03f97cb853',
-    secondary_sale_account: '0xfe3424C7150CED6800735641eaAd2C36DdcF148D',
   },
   asset: {
     private_key_hex: '02de31e7af4943c8ff56c9b5af18db05d789a1a1e9d3b60b9b0d884ce2c0628a',
@@ -126,11 +108,8 @@ const prod = {
   eth: {
     provider: process.env.WEB3_PROVIDER
       ?? 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
-    WB_address: WBAddress,
     burn_op_private_key_hex: process.env.BURN_OP_PRIV_KEY_HEX
       ?? 'use ENV BURN_OP_PRIV_KEY_HEX',
-    secondary_sale_account: process.env.SECONDARY_SALE_ACCOUNT
-      ?? 'use ENV SECONDARY_SALE_ACCOUNT',
   },
   asset: {
     private_key_hex: process.env.ASSET_PRIV_KEY_HEX

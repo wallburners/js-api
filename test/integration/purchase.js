@@ -7,6 +7,7 @@ import web3 from '../../utils/web3.js';
 import config from '../../config.js';
 
 import buySvc from '../../services/BuyService.js';
+import editionSvc from '../../services/EditionService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
@@ -15,22 +16,13 @@ import { login } from '../helpers/login.js';
 import testConfig from '../config.js';
 
 describe('Purchase a burn', () => {
-  before(async () => {
-    const [contractOwner] = await web3.eth.getAccounts();
-    const BURN_OP_ROLE = await web3.WBR.methods.BURN_OPERATOR_ROLE().call();
-    const burnOp = await web3.eth.accounts.privateKeyToAccount(
-      config.eth.burn_op_private_key_hex,
-    );
-    await web3.WBR.methods.grantRole(BURN_OP_ROLE, burnOp.address).send({
-      from: contractOwner,
-    });
-  });
-
   it('mints a burn and buys it from another account', async () => {
     const [, , seller, buyer] = await web3.eth.getAccounts();
     await ensureWalletCollector(buyer);
     const sellerId = await ensureWalletCollector(seller);
     const { tokenId, editionId, newRank } = await createBurnForAccount(seller);
+    const contractId = await editionSvc.getContractIdForEdition(editionId);
+    const contractMethods = web3.PNFT[contractId].methods;
     await sql.query(
       'UPDATE burn SET wei_price=2000000000000 WHERE edition_id=? and rank=?',
       [editionId, newRank],
@@ -49,7 +41,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[2], seller);
     assert.strictEqual(params[4], '0');
-    const buyCall = web3.WBR.methods.buyAtPrice(...params);
+    const buyCall = contractMethods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
       value: 2000000000000,
@@ -59,7 +51,7 @@ describe('Purchase a burn', () => {
       value: 2000000000000,
       gas: gasEstimate,
     });
-    const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
+    const newOwner = await contractMethods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, buyer);
     let rows = { length: 0 };
     while (rows.length === 0) {
@@ -198,7 +190,7 @@ describe('Purchase a burn', () => {
 
     const { params } = await res.json();
     const tokenId = params[0];
-    const buyCall = web3.WBR.methods.buyAtPrice(...params);
+    const buyCall = web3.PNFT[1].methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
       value: 2000000000000,
@@ -208,7 +200,7 @@ describe('Purchase a burn', () => {
       value: 2000000000000,
       gas: gasEstimate,
     });
-    const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
+    const newOwner = await web3.PNFT[1].methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, buyer);
     // Wait to let data propagate through blockchain to DB.
     rows = { length: 0 };
@@ -300,6 +292,8 @@ describe('Purchase a burn', () => {
     const [, , owner, buyer, anotherBuyer] = await web3.eth.getAccounts();
     const { authHeader: authHeaderOwner } = await login(owner);
     const { editionId, newRank } = await createBurnForAccount(owner);
+    const contractId = await editionSvc.getContractIdForEdition(editionId);
+    const contractMethods = web3.PNFT[contractId].methods;
     let res = await fetch(
       `${testConfig.server}/burn/${editionId}/${newRank}/putonsale`,
       {
@@ -323,7 +317,7 @@ describe('Purchase a burn', () => {
     assert.match(signature, /0x[0-9a-fA-F]*/);
     assert.ok(deadline > (new Date()).getTime());
     assert.strictEqual(cutAmount, '0');
-    const buyCall = web3.WBR.methods.buyAtPrice(...params);
+    const buyCall = contractMethods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
       value: 4000000000000,
@@ -333,7 +327,7 @@ describe('Purchase a burn', () => {
       value: 4000000000000,
       gas: gasEstimate,
     });
-    const newOwner = await web3.WBR.methods.ownerOf(tokenId).call();
+    const newOwner = await contractMethods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, buyer);
     let rows = { length: 0 };
     while (rows.length === 0) {

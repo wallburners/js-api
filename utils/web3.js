@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import config from '../config.js';
+import sql from './db.js';
 
 const thisDirName = path.dirname(fileURLToPath(import.meta.url));
 const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
@@ -21,7 +22,14 @@ const options = {
 
 const wsP = new Web3.providers.WebsocketProvider(config.eth.provider, options);
 const web3 = new Web3(wsP);
-web3.WBR = new web3.eth.Contract(Wallburners.abi, config.eth.WB_address);
+web3.PNFT = [];
+const [rows] = await sql.query('SELECT id, contract_addr FROM contract');
+for (let i = 0; i < rows.length; i++) {
+  web3.PNFT[rows[i].id] = new web3.eth.Contract(
+    Wallburners.abi,
+    web3.utils.toChecksumAddress(rows[i].contract_addr.toString('hex')),
+  );
+}
 web3.end = () => {
   if (web3.currentProvider.connected) {
     web3.currentProvider.disconnect();

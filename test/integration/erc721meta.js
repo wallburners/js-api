@@ -13,7 +13,7 @@ describe('ERC721Meta', () => {
   it('gets info for Banksy burn', async () => {
     const [, , owner] = await web3.eth.getAccounts();
     const { tokenId } = await createBurnForAccount(owner);
-    const uri = await web3.WBR.methods.tokenURI(tokenId).call();
+    const uri = await web3.PNFT[1].methods.tokenURI(tokenId).call();
     // FIrst part is a rewrite.
     const end = uri.replace(/^.*meta/, '');
     const response = await fetch(`${testConf.server}/erc721meta${end}`);
@@ -26,7 +26,7 @@ describe('ERC721Meta', () => {
   });
 
   it('gets contract metadata', async () => {
-    const uri = await web3.WBR.methods.contractURI().call();
+    const uri = await web3.PNFT[1].methods.contractURI().call();
     assert.match(uri, /^http.*wallburners.art\/metacontract/);
     const response = await fetch(`${testConf.server}/metacontract`);
     assert.strictEqual(response.status, 200);

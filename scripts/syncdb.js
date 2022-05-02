@@ -51,15 +51,30 @@ async function syncBurn(tokenId, ownerId) {
 
 async function syncToken(burn) {
   const tokenId = Burn.toBurnId(burn.editionId, burn.rank);
-  try {
-    const owner = await web3.WBR.methods.ownerOf(tokenId).call();
-    logger.debug(`${burn.editionId}/${burn.rank} : ${tokenId} owned by ${owner}`);
+  let owner;
+  for (let i = 0; i < web3.PNFT.length; i++) {
+    const c = web3.PNFT[i];
+    if (c !== undefined) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        owner = await c.methods.ownerOf(tokenId).call();
+        break;
+      } catch (err) {
+        logger.debug(
+          `Contract ${i} has no owner for ${burn.editionId}/${burn.rank}`,
+        );
+      }
+    }
+  }
+  if (owner !== undefined) {
+    logger.debug(
+      `${burn.editionId}/${burn.rank} : ${tokenId} owned by ${owner}`,
+    );
     await syncBurn(tokenId, owner);
     return true;
-  } catch (err) {
-    logger.debug(`${burn.editionId}/${burn.rank} : ${tokenId} does not exist`);
-    return false;
   }
+  logger.debug(`${burn.editionId}/${burn.rank} : ${tokenId} does not exist`);
+  return false;
 }
 
 (async () => {

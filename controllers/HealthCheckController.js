@@ -13,7 +13,7 @@ async function healthCheck(req, res) {
       || failedBefore // Force test if we just failed.
       || config.env === 'dev'
     ) {
-      burnOpRole = await web3.WBR.methods.BURN_OPERATOR_ROLE().call();
+      burnOpRole = await web3.PNFT[1].methods.BURN_OPERATOR_ROLE().call();
     }
     failedBefore = false;
     res.send(`Got ${rows.length} rows.
