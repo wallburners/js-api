@@ -55,7 +55,7 @@ function help() {
   );
   await sql.query(
     `INSERT INTO contract (id, contract_addr, name, dns, secondary_sales_addr)
-     VALUES (2, ${PNFTaddress}, 'Damove', 'damove.io',
+     VALUES (2, ${PNFTaddress}, 'Perrotin', 'perrotin.com',
              0xfe3424C7150CED6800735641eaAd2C36DdcF148D)`,
   );
   logger.info('DB initialized.');
