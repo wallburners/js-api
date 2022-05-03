@@ -1,13 +1,15 @@
 To run tests, you will need :
-* A database (see sql folders to create and load)
+* A database (see below for initialization).
 * A local blockchain with Wallburners contract. Easiest way is to go to the eth
   project and run : truffle develop and migrate once you get the truffle prompt.
-  This will deploy the contract and write its address to /var/share/wb.addr to
-  be read by node config.
+  This will deploy the contracts and write their addresses to /var/share/
+  be read during DB init.
+* Init DB with node dev-initdb.js
 * Run the app (node index.js or other variant).
 * Test with npm test test/unit test/db test/integration
 * The various test folders depend on what is required to run the test:
-  unit=nothing, db=a running DB, integration=DB+truffle+node
+  unit=nothing, db=a running DB (with schema and data from sql/test-data.sql,
+  integration=DB+truffle+node
 
 If you want to change the template for invoices, please produce a new
 fully autonomous html file to put in resources folder. This might
