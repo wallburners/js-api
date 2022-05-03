@@ -23,7 +23,7 @@ class Burn {
     this.showowner = (row.show_owner === 1);
     if (row.collector) {
       [this.collector] = JSON.parse(row.collector);
-      this.collector.img = assetSvc.collectorImg(this.collector.id);
+      this.collector.img = assetSvc.collectorImg(this.collector.id, row.dns);
       if (this.collector.tags === null || this.collector.tags === undefined) {
         this.collector.tags = [];
       } else {
@@ -36,7 +36,7 @@ class Burn {
     } else if (row.pending_owner_addr) {
       this.collector = {
         name: `0x${row.pending_owner_addr.toString('hex')}`,
-        img: assetSvc.collectorImg(0),
+        img: assetSvc.collectorImg(0, row.dns),
       };
     }
   }

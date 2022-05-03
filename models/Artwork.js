@@ -37,7 +37,7 @@ class ArtworkCommon {
       this.artists = JSON.parse(row.artists);
       this.artists.forEach((artist) => {
         artist.workscount = parseInt(artist.works_count, 10);
-        artist.img = assetSvc.artistImg(artist.id);
+        artist.img = assetSvc.artistImg(artist.id, row.dns);
         if (artist.tags === null || artist.tags === undefined) {
           artist.tags = [];
         } else {
@@ -89,7 +89,7 @@ function removeZeroPadding(str) {
 class ArtworkShort extends ArtworkCommon {
   constructor(row) {
     super(row);
-    this.img = assetSvc.shortArtworkImg(row.artwork_id);
+    this.img = assetSvc.shortArtworkImg(row.artwork_id, row.dns);
     if (row.collectors !== undefined) {
       if (row.collectors === null) {
         this.collectors = [];
@@ -148,7 +148,7 @@ const ANONYMOUS_LABEL = {
 class Artwork extends ArtworkCommon {
   constructor(row) {
     super(row);
-    this.img = assetSvc.artworkImg(row.artwork_id);
+    this.img = assetSvc.artworkImg(row.artwork_id, row.dns);
     this.description = JSON.parse(row.artwork_description);
     if (row.stats !== undefined) {
       if (row.stats === null) {

@@ -8,7 +8,7 @@ import assetSvc from '../services/AssetService.js';
 class Edition {
   constructor(row) {
     this.id = `${row.edition_id}`;
-    this.img = assetSvc.editionImg(row.edition_id);
+    this.img = assetSvc.editionImg(row.edition_id, row.dns);
     if (row.edition_description) {
       this.techdetails = JSON.parse(row.edition_description);
     }
@@ -29,14 +29,17 @@ class Edition {
         if (excl.type === assetSvc.ASSET_TYPE.VIDEO) {
           return {
             type: 'video',
-            thumburl: assetSvc.thumbnail(this.id, name),
-            trailerurl: assetSvc.trailer(this.id, name),
+            thumburl: assetSvc.thumbnail(this.id, name, row.dns),
+            trailerurl: assetSvc.trailer(this.id, name, row.dns),
           };
         }
         if (excl.type !== assetSvc.ASSET_TYPE.IMG) {
           logger.error(`Unexpected ${excl.type} for preview. Assuming image.`);
         }
-        return { type: 'image', thumburl: assetSvc.thumbnail(this.id, name) };
+        return {
+          type: 'image',
+          thumburl: assetSvc.thumbnail(this.id, name, row.dns),
+        };
       });
     }
   }

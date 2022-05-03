@@ -79,7 +79,7 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
         ( ${sqlSnippet.collectorForBurn} ) collector,
         ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
       FROM ( SELECT id, description,
-               name, latitude, longitude, birth, drop_date,
+               name, latitude, longitude, birth, drop_date, contract_id,
                ${sqlSnippet.likeCount(collectorId)},
                ( ${sqlSnippet.artistsForArtwork} ) artists,
                ( ${sqlSnippet.curatorsForArtwork} ) curators,

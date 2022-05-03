@@ -34,7 +34,7 @@ const CURVE = 'prime256v1';
 
 describe('Purchase a personal NFT and transfer it', () => {
   it('put a burn on sale and buy it without minting', async () => {
-    const [, buyer] = await web3.eth.getAccounts();
+    const [,,,,, buyer] = await web3.eth.getAccounts();
     await ensureWalletCollector(buyer);
     const artworkId = await artworkSvc.createArtwork({
       name: 'Artwork for second smart contract',

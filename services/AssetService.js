@@ -155,28 +155,28 @@ async function setTagImg(tag, fileStream) {
   logger.debug(`Added ${fileName} for tag ${tag}`);
 }
 
-function artworkImg(artworkId) {
-  return `${config.rootURL}/img/artwork/${artworkId}.jpg`;
+function artworkImg(artworkId, dns) {
+  return `https://${dns}/img/artwork/${artworkId}.jpg`;
 }
 
-function shortArtworkImg(artworkId) {
-  return `${config.rootURL}/img/artwork/${artworkId}-list.jpg`;
+function shortArtworkImg(artworkId, dns) {
+  return `https://${dns}/img/artwork/${artworkId}-list.jpg`;
 }
 
-function editionImg(editionId) {
-  return `${config.rootURL}/img/edition/${editionId}.jpg`;
+function editionImg(editionId, dns) {
+  return `https://${dns}/img/edition/${editionId}.jpg`;
 }
 
-function burnImg(editionId, rank) {
-  return `${config.rootURL}/img/burn/${editionId}/${rank}.jpg`;
+function burnImg(editionId, rank, dns) {
+  return `https://${dns}/img/burn/${editionId}/${rank}.jpg`;
 }
 
-function thumbnail(editionId, nameNoExt) {
-  return `${config.rootURL}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}.jpg`;
+function thumbnail(editionId, nameNoExt, dns) {
+  return `https://${dns}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}.jpg`;
 }
 
-function trailer(editionId, nameNoExt) {
-  return `${config.rootURL}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}-trailer.mp4`;
+function trailer(editionId, nameNoExt, dns) {
+  return `https://${dns}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}-trailer.mp4`;
 }
 
 function curatorImg(curatorId) {
@@ -195,8 +195,8 @@ function tagImg(tag) {
   return `${config.rootURL}/img/tag/${encodeURIComponent(tag)}.jpg`;
 }
 
-function invoice(transactionHash) {
-  return `${config.rootURL}/invoices/${transactionHash}.pdf`;
+function invoice(transactionHash, dns) {
+  return `https://${dns}/invoices/${transactionHash}.pdf`;
 }
 
 function resizeImgTask(stream, noExtFileName) {
@@ -538,10 +538,13 @@ EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 
 async function getExclusiveContent(burnId, pubKey) {
   const [rows] = await sql.query(
-    `SELECT type, name, asset.rank, iv, burn.edition_id ed_id, mime,
-            encryption_status
-     FROM asset, burn
+    `SELECT type, asset.name name, asset.rank, iv, burn.edition_id ed_id, mime,
+            encryption_status, dns
+     FROM asset, burn, edition, artwork, contract
      WHERE asset.edition_id=burn.edition_id
+     AND burn.edition_id=edition.id
+     AND edition.artwork_id=artwork.id
+     AND artwork.contract_id=contract.id
      AND (asset.rank=0 OR asset.rank=burn.rank)
      AND nft_id=${burnId} AND public_key=${pubKey}`,
   );
@@ -566,7 +569,7 @@ async function getExclusiveContent(burnId, pubKey) {
   }).map((row) => {
     const name = row.rank === 0 ? row.name : `${row.rank}-${row.name}`;
     const res = {
-      url: `${config.rootURL}/exclusive/${burnId}/${pubKey}/${name}`,
+      url: `https://${row.dns}/exclusive/${burnId}/${pubKey}/${name}`,
       type: `${EXTERNAL_TYPE[row.type]}`,
       mime: `${row.mime}`,
       status: row.encryption_status === null
@@ -574,7 +577,7 @@ async function getExclusiveContent(burnId, pubKey) {
     };
     const { name: nameNoExt } = path.parse(row.name);
     if (row.type === ASSET_TYPE.VIDEO) {
-      res.thumburl = thumbnail(row.ed_id, nameNoExt);
+      res.thumburl = thumbnail(row.ed_id, nameNoExt, row.dns);
     }
     return res;
   });

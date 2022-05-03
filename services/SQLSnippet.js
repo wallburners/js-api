@@ -105,7 +105,9 @@ const salesInfoForArtwork = `SELECT JSON_OBJECT(
   WHERE edition.artwork_id = artwork.id
   AND burn.edition_id = edition.id`;
 const shortArtworkFields = `artwork.id artwork_id, artwork.name artwork_name,
-        latitude, longitude, birth, drop_date,`;
+        latitude, longitude, birth, drop_date,
+        ( SELECT dns FROM contract
+          WHERE contract.id=artwork.contract_id) dns,`;
 
 function workEditionBurnFields(artworkTableName) {
   return `artwork_id, ${artworkTableName}.name artwork_name,
@@ -113,7 +115,9 @@ function workEditionBurnFields(artworkTableName) {
         ${artworkTableName}.description artwork_description,
         edition.id edition_id, edition.description edition_description,
         charity_pct, charity.name charity_name,
-        nft_id, rank, wei_price, encryption_status,`;
+        nft_id, rank, wei_price, encryption_status,
+        ( SELECT dns FROM contract
+          WHERE contract.id=${artworkTableName}.contract_id) dns,`;
 }
 
 export default {

@@ -4,8 +4,6 @@ import fetch from 'node-fetch';
 import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
-import config from '../../config.js';
-
 import buySvc from '../../services/BuyService.js';
 import editionSvc from '../../services/EditionService.js';
 
@@ -251,7 +249,7 @@ describe('Purchase a burn', () => {
     );
     assert.strictEqual(
       purchasedBurn.editions[0].burns[0].invoiceurl,
-      `${config.rootURL}/invoices/${tx.transactionHash}.pdf`,
+      `https://wallburners.art/invoices/${tx.transactionHash}.pdf`,
     );
     //  Put it back on sale
     res = await fetch(`${testConfig.server}/burn/2/${newRank}/putonsale`, {

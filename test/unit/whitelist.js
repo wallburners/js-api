@@ -10,6 +10,7 @@ import data from '../helpers/data.js';
 function getArtwork() {
   const artwork = new Artwork({
     artwork_id: 1,
+    dns: 'wallburners.art',
     name: 'artwork1',
     latitude: 123456,
     longitude: 345678,
@@ -24,12 +25,14 @@ function getArtwork() {
   });
   const edition1 = new Edition({
     edition_id: 1,
+    dns: 'wallburners.art',
     total: 2,
     left: 1,
     edition_description: '{"en": "tech details in english"}',
   });
   const edition2 = new Edition({
     edition_id: 2,
+    dns: 'wallburners.art',
     total: 2,
     left: 1,
     edition_description: '{"en": "tech details in english"}',
@@ -139,6 +142,7 @@ describe('Whitelist', () => {
   it('Whitelist can apply after drop date', () => {
     const artwork = new Artwork({
       artwork_id: 1,
+      dns: 'wallburners.art',
       name: 'artwork1',
       latitude: 123456,
       longitude: 345678,
@@ -153,6 +157,7 @@ describe('Whitelist', () => {
     });
     const edition1 = new Edition({
       edition_id: 1,
+      dns: 'wallburners.art',
       total: 2,
       left: 1,
       edition_description: '{"en": "tech details in english"}',

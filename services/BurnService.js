@@ -233,6 +233,7 @@ class MyBurn extends Burn {
     if (row.eur_cent_price) {
       this.invoiceurl = assetSvc.invoice(
         `0x${row.transaction_hash.toString('hex')}`,
+        row.dns,
       );
     }
     if (row.signed_copy_tx_hash) {
@@ -254,7 +255,7 @@ class MyBurnInfo extends ArtworkShort {
 async function getMyBurns(collectorId) {
   // As long as I am the owner, the last purchase is mine.
   const query = `SELECT artwork_id, artwork.name artwork_name,
-        latitude, longitude, birth, edition_id, drop_date,
+        latitude, longitude, birth, edition_id, drop_date, dns,
         nft_id, rank, wei_price, encryption_status, show_owner,
         ( SELECT wei_price FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
@@ -272,10 +273,11 @@ async function getMyBurns(collectorId) {
           ORDER BY created DESC LIMIT 1) signed_copy_tx_hash,
          putonsale_date, device_name,
         ( ${sqlSnippet.artistsForArtwork} ) artists
-      FROM artwork, burn, edition
+      FROM contract, artwork, burn, edition
       LEFT JOIN charity ON edition.charity_id = charity.id
       WHERE burn.edition_id=edition.id
       AND edition.artwork_id = artwork.id
+      AND artwork.contract_id = contract.id
       AND burn.owner_id=?`;
   logger.debug(`Get list of burns owned by ${collectorId} with ${query}`);
   const [rows] = await sql.query(query, [collectorId, collectorId]);

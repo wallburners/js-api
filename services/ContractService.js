@@ -1,0 +1,31 @@
+import sql from '../utils/db.js';
+import logger from '../utils/logger.js';
+import NotFoundError from '../utils/NotFoundError.js';
+
+class ContractInfo {
+  constructor(oneRow) {
+    this.id = oneRow.id;
+    this.addr = `0x${oneRow.contract_addr.toString('hex')}`;
+    this.name = oneRow.name;
+    this.dns = oneRow.dns;
+    this.secondarysales = `0x${oneRow.secondary_sales_addr.toString('hex')}`;
+  }
+}
+
+async function getContractByArtwork(artworkId) {
+  const query = `SELECT * FROM contract, artwork
+                 WHERE artwork.contract_id = contract.id
+                 AND artwork.id = ?`;
+  const [rows] = await sql.query(query, [artworkId]);
+  if (rows.length === 0) {
+    throw new NotFoundError(`No contract for artwork ${artworkId}`);
+  }
+  if (rows.length > 1) {
+    logger.error(`Too many contracts for artwork ${artworkId})`);
+  }
+  return new ContractInfo(rows[0]);
+}
+
+export default {
+  getContractByArtwork,
+};

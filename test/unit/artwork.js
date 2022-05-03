@@ -15,6 +15,7 @@ const mockLN = {
 function getBaseArtwork() {
   const artwork = new Artwork({
     artwork_id: 1,
+    dns: 'wallburners.art',
     name: 'artwork1',
     latitude: 123456,
     longitude: 345678,
@@ -29,6 +30,7 @@ function getBaseArtwork() {
   });
   const edition = new Edition({
     edition_id: 1,
+    dns: 'wallburners.art',
     total: 2,
     left: 1,
     edition_description: '{"en": "tech details in english"}',
@@ -40,6 +42,7 @@ function getBaseArtwork() {
 function getShortArtworkRow() {
   return {
     artwork_id: 1,
+    dns: 'wallburners.art',
     artwork_name: 'artwork1',
     latitude: 123456,
     longitude: 345678,
@@ -159,6 +162,7 @@ describe('Artwork', () => {
   it('rareness', () => {
     const row = {
       edition_id: 1,
+      dns: 'wallburners.art',
       total: 2,
       left: 1,
       edition_description: '{"en": "tech details in english"}',
@@ -180,6 +184,7 @@ describe('Artwork', () => {
   it('no artists is a possibility', () => {
     const artwork = new Artwork({
       artwork_id: 1,
+      dns: 'wallburners.art',
       name: 'artwork1',
       latitude: 123456,
       longitude: 345678,
@@ -198,6 +203,7 @@ describe('Artwork', () => {
   it('artist with tags', () => {
     const artwork = new Artwork({
       artwork_id: 1,
+      dns: 'wallburners.art',
       name: 'artwork1',
       latitude: 123456,
       longitude: 345678,
