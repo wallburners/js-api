@@ -77,17 +77,17 @@ async function syncToken(burn) {
   return false;
 }
 
-(async () => {
-  const currentToken = { editionId: 1, rank: 1 };
+(async (argv) => {
+  const currentToken = { editionId: parseInt(argv[2], 10) ?? 1, rank: 1 };
   let holes = 0;
-  while (holes < 10) {
+  while (holes < 20) {
     // eslint-disable-next-line no-await-in-loop
     if (await syncToken(currentToken)) {
       holes = 0;
       currentToken.rank += 1;
     } else {
       holes += 1;
-      if (holes === 3) {
+      if (holes % 4 === 0) {
         currentToken.editionId += 1;
         currentToken.rank = 1;
       } else {
