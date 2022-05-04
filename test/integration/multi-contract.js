@@ -188,5 +188,5 @@ describe('Purchase a personal NFT and transfer it', () => {
     const hashAfterDec = await hashfile(tmpFile);
     assert.strictEqual(hashAfterDec, hashOrigF);
     await fs.promises.unlink(tmpFile);
-  });
+  }).timeout(3000);
 });
