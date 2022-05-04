@@ -34,6 +34,7 @@ describe('Edition tests', async () => {
     assert.match(artwork.img, /^http.*/);
     assert.match(artwork.img, /^.*img\/artwork\/1.jpg/);
     assert.strictEqual(artwork.name, 'Girl with Balloon');
+    assert.strictEqual(artwork.dns, 'wallburners.art');
     assert.strictEqual(artwork.lat, 51.5086);
     assert.strictEqual(artwork.long, 0.1169);
     assert.strictEqual(artwork.timestamp, 1034208000);

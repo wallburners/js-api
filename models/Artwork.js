@@ -15,6 +15,7 @@ function priceTag(minPriceBN, maxPriceBN) {
 class ArtworkCommon {
   constructor(row) {
     this.id = row.artwork_id;
+    this.dns = row.dns;
     this.name = row.artwork_name;
     this.lat = row.latitude / 10000000;
     this.long = row.longitude / 10000000;

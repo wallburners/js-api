@@ -33,7 +33,12 @@ function help() {
   for (let rank = firstRank; rank <= lastRank; rank++) {
     logger.info(`Buildind image for ${work.name}/${editionId}/${rank}`);
     // eslint-disable-next-line no-await-in-loop
-    await assetSvc.buildBurnImg(editionId, rank, work.editions[0].rarenesscode);
+    await assetSvc.buildBurnImg(
+      editionId,
+      rank,
+      work.editions[0].rarenesscode,
+      work.dns,
+    );
   }
   logger.info('Done');
   sql.end();

@@ -18,6 +18,7 @@ describe('getBurnInfo', () => {
     assert.match(burnBalloon.img, /^http.*/);
     assert.match(burnBalloon.img, /^.*img\/artwork\/1.jpg/);
     assert.strictEqual(burnBalloon.name, 'Girl with Balloon');
+    assert.strictEqual(burnBalloon.dns, 'wallburners.art');
     assert.strictEqual(burnBalloon.lat, 51.5086);
     assert.strictEqual(burnBalloon.long, 0.1169);
     assert.strictEqual(burnBalloon.timestamp, 1034208000);
@@ -135,6 +136,7 @@ describe('getMyBurns', () => {
     assert.match(burnBalloon.img, /^http.*/);
     assert.match(burnBalloon.img, /^.*img\/artwork\/1-list.jpg/);
     assert.strictEqual(burnBalloon.name, 'Girl with Balloon');
+    assert.strictEqual(burnBalloon.dns, 'wallburners.art');
     assert.strictEqual(burnBalloon.lat, 51.5086);
     assert.strictEqual(burnBalloon.long, 0.1169);
     assert.strictEqual(burnBalloon.timestamp, 1034208000);

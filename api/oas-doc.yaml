@@ -1740,6 +1740,10 @@ components:
         id:
           type: integer
           minimum: 1
+        dns:
+          type: string
+          description: host part of the URL for this artwork (e.g.
+            wallburners.art).
         img:
           type: string
           description: Url of the image representing the work of art

@@ -56,7 +56,7 @@ const RARENESS_LABEL = {
   rare: 'Rare',
 };
 
-async function buildBurnImg(editionId, rank, rarenessCode) {
+async function buildBurnImg(editionId, rank, rarenessCode, dns) {
   const editionFile = path.join(
     config.asset.folder,
     'img',
@@ -82,7 +82,7 @@ async function buildBurnImg(editionId, rank, rarenessCode) {
   const wallburners = await sharp(Buffer.from(`
     <svg width="190" height="48">
       <text y="30" font-size="24" font-weight="bold" fill="#fff">
-        WallBurners.art
+        ${dns}
       </text>
     </svg>`)).png().toBuffer();
   const background = '#000000';

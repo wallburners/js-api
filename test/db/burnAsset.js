@@ -8,7 +8,7 @@ import hashfile from '../helpers/hashfile.js';
 
 describe('Prepare burn image', () => {
   it('set burn image for wide image', async () => {
-    await assetSvc.buildBurnImg(1, 1, 'rare');
+    await assetSvc.buildBurnImg(1, 1, 'rare', 'Wallburners.art');
     const img = path.join(config.asset.folder, 'img', 'burn', '1', '1.jpg');
     const imgHash = await hashfile(img);
     // Expected value was calculated after visualizing image once
@@ -19,29 +19,29 @@ describe('Prepare burn image', () => {
     // value because different Os => different fonts).
     assert.strictEqual(
       imgHash,
-      'fcdd9ca04110363c3ccf355c2448359878964acff72a3f8b93d77e7c0fcf265b',
+      '504ec03c8e58f51b8977b529e67ec2299bde1e2b1feb49a6190eec12c624b48c',
     );
   });
 
   it('set burn image for narrow image', async () => {
-    await assetSvc.buildBurnImg(3, 1, 'ultrarare');
+    await assetSvc.buildBurnImg(3, 1, 'ultrarare', 'wallburners.art');
     const img = path.join(config.asset.folder, 'img', 'burn', '3', '1.jpg');
     const imgHash = await hashfile(img);
     // Same comment as above.
     assert.strictEqual(
       imgHash,
-      '419c1246cf8282d60d6b590c9a77e79a6faf3fe9e99015685740d8c044d9a172',
+      '245ed17cb60c2ffe34557a7a2fd945bcf8d2242e8c2de2ae73fc107589adaeed',
     );
   });
 
   it('set burn image for unique', async () => {
-    await assetSvc.buildBurnImg(3, 2, 'unique');
+    await assetSvc.buildBurnImg(3, 2, 'unique', 'wallburners.art');
     const img = path.join(config.asset.folder, 'img', 'burn', '3', '2.jpg');
     const imgHash = await hashfile(img);
     // Same comment as above.
     assert.strictEqual(
       imgHash,
-      'aa6a42d9146aedb2b74b11ee75311265b008f3aef2395279f39afe920fae1d4a',
+      '41c5a0ffc0cf94e2c8ed868ee0ba882327e07571a6c646b1b17b9a3925fb9141',
     );
   });
 });
