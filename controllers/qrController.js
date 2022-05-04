@@ -8,7 +8,7 @@ async function qrCode(req, res) {
   const size = req.swagger.params.s.value ?? 200;
 
   try {
-    const toOverlay = await sharp('resources/just-logo.png').resize({
+    const toOverlay = await sharp('resources/qr-logo.png').resize({
       width: Math.floor(size / 4),
     }).flatten({ background: '#FFFFFF' }).toBuffer();
     const transform = sharp().resize({ width: size }).composite([
