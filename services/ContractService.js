@@ -26,6 +26,18 @@ async function getContractByArtwork(artworkId) {
   return new ContractInfo(rows[0]);
 }
 
+let allContracts;
+
+async function getAllContracts() {
+  if (allContracts === undefined) {
+    const query = 'SELECT * FROM contract';
+    const [rows] = await sql.query(query);
+    allContracts = rows.map((row) => new ContractInfo(row));
+  }
+  return allContracts;
+}
+
 export default {
   getContractByArtwork,
+  getAllContracts,
 };

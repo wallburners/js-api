@@ -1,0 +1,2 @@
+ALTER TABLE collector
+    MODIFY COLUMN dns VARCHAR(32) NOT NULL;

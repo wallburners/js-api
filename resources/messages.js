@@ -1,0 +1,103 @@
+export default {
+  connect: {
+    'wallburners.art': {
+      en: 'Please sign this unique string to connect to Wallburners.art',
+      fr: 'Merci de signer cette chaine unique pour vous connecter à Wallburners.art',
+    },
+    'perrotin.com': {
+      en: 'Please sign this unique string to connect to perrotin.com',
+      fr: 'Merci de signer cette chaine unique pour vous connecter à perrotin.com',
+    },
+  },
+  verifemail: {
+    en: {
+      subject: 'Email verification',
+      html: (collInfo, link) => `<p>Hello ${collInfo.name},</p>
+            <p>We need you to click on this <a href="${link}">link</a> to
+            validate the email ${collInfo.email} on your wallburners
+            account. This link expires in 15 minutes.</p>
+            <p>Best regards,</p>`,
+    },
+    fr: {
+      subject: 'Validation de votre email',
+      html: (collInfo, link) => `<p>Bonjour ${collInfo.name},</p>
+            <p>Pour valider votre email ${collInfo.email} pour votre
+            compte wallburners, merci de cliquer <a href="${link}">ici</a>.
+            Ce lien expire dans 15 minutes.</p>
+            <p>Cordialement,</p>`,
+    },
+  },
+  orderemail: {
+    'wallburners.art': {
+      en: {
+        subject: 'Thank you for your order.',
+        html: (collInfo, burnInfo) => `<p>Hello ${collInfo.name},</p>
+               <p>Your order for a signed copy of ${burnInfo.name} is confirmed.
+               We will keep you updated when we start making it and when we ship
+               it.</p>
+               <p>Best regards,</p>`,
+      },
+      fr: {
+        subject: 'Merci pour votre commande.',
+        html: (collInfo, burnInfo) => `<p>Bonjour ${collInfo.name},</p>
+               <p>Votre commande pour une &eacute;preuve sign&eacute;e
+               de ${burnInfo.name} est confirm&eacute;e. Nous vous tiendrons
+               inform&eacute; lors de sa mise en pr&eacute;paration et de son
+               exp&eacute;dition.</p>
+               <p>Cordialement,</p>`,
+      },
+    },
+  },
+  startprodemail: {
+    'wallburners.art': {
+      en: {
+        subject: 'Your order is in preparation.',
+        html: (collInfo, burnInfo) => `<p>Hello ${collInfo.name},</p>
+               <p>We started working on your signed copy of ${burnInfo.name}.
+               We will let you know when we ship it.</p>
+               <p>Best regards,</p>`,
+      },
+      fr: {
+        subject: 'Votre commande est en pr&eacute;paration.',
+        html: (collInfo, burnInfo) => `<p>Bonjour ${collInfo.name},</p>
+               <p>Votre commande pout une &eacute;preuve sign&eacute;e
+               de ${burnInfo.name} est en cours de r&eacute;alisation.
+               Nous vous tiendrons inform&eacute; de son exp&eacute;dition.</p>
+               <p>Cordialement,</p>`,
+      },
+    },
+  },
+  shippedemail: {
+    'wallburners.art': {
+      en: {
+        subject: 'Your order has been shipped.',
+        html: (collInfo, burnInfo, htmlAddr) => `<p>Hello ${collInfo.name},</p>
+               <p>We just shipped your signed copy of ${burnInfo.name} to:<br />
+               ${htmlAddr}<br />
+               </p>
+               <p>Best regards,</p>`,
+      },
+      fr: {
+        subject: 'Votre commande est en pr&eacute;paration.',
+        html: (collInfo, burnInfo, htmlAddr) => `<p>Bonjour ${collInfo.name},</p>
+               <p>Nous venons d'exp&eacute;dier votre &eacute;preuve
+               sign&eacute;e de ${burnInfo.name} &agrave;:<br />
+               ${htmlAddr}<br />
+               </p>
+               <p>Cordialement,</p>`,
+      },
+    },
+  },
+  rarenesslabel: {
+    en: {
+      unique: 'Unique',
+      ultrarare: 'Hyper-rare',
+      rare: 'Rare',
+    },
+    fr: {
+      unique: 'Unique',
+      ultrarare: 'Hyper-rare',
+      rare: 'Rare',
+    },
+  },
+};

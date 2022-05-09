@@ -90,30 +90,13 @@ async function newOrderEmail(orderInfo) {
     orderInfo.collectorid,
   );
   const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
-  const mailCustomer = new LN(collInfo.language).best({
-    en: {
-      subject: 'Thank you for your order.',
-      html: `<p>Hello ${collInfo.name},</p>
-             <p>Your order for a signed copy of ${burnInfo.name} is confirmed.
-             We will keep you updated when we start making it and when we ship
-             it.</p>
-             <p>Best regards,</p>`,
-    },
-    fr: {
-      subject: 'Merci pour votre commande.',
-      html: `<p>Bonjour ${collInfo.name},</p>
-             <p>Votre commande pour une &eacute;preuve sign&eacute;e
-             de ${burnInfo.name} est confirm&eacute;e. Nous vous tiendrons
-             inform&eacute; lors de sa mise en pr&eacute;paration et de son
-             exp&eacute;dition.</p>
-             <p>Cordialement,</p>`,
-    },
-  });
+  const ln = new LN(collInfo.language, collInfo.dns);
+  const mailCustomer = ln.bestForKey('orderemail');
   mail.send({
     from: mail.SUPPORT_EMAIL,
     to: collInfo.email,
     subject: mailCustomer.subject,
-    html: mailCustomer.html,
+    html: mailCustomer.html(collInfo, burnInfo),
   });
   mail.send({
     from: mail.SUPPORT_EMAIL,
@@ -240,28 +223,13 @@ async function startProdEmail(orderInfo) {
     orderInfo.collectorid,
   );
   const collInfo = await collectorSvc.getCollectorById(orderInfo.collectorid);
-  const mailCustomer = new LN(collInfo.language).best({
-    en: {
-      subject: 'Your order is in preparation.',
-      html: `<p>Hello ${collInfo.name},</p>
-             <p>We started working on your signed copy of ${burnInfo.name}.
-             We will let you know when we ship it.</p>
-             <p>Best regards,</p>`,
-    },
-    fr: {
-      subject: 'Votre commande est en pr&eacute;paration.',
-      html: `<p>Bonjour ${collInfo.name},</p>
-             <p>Votre commande pout une &eacute;preuve sign&eacute;e
-             de ${burnInfo.name} est en cours de r&eacute;alisation.
-             Nous vous tiendrons inform&eacute; de son exp&eacute;dition.</p>
-             <p>Cordialement,</p>`,
-    },
-  });
+  const ln = new LN(collInfo.language, collInfo.dns);
+  const mailCustomer = ln.bestForKey('startprodemail');
   mail.send({
     from: mail.SUPPORT_EMAIL,
     to: collInfo.email,
     subject: mailCustomer.subject,
-    html: mailCustomer.html,
+    html: mailCustomer.html(collInfo, burnInfo),
   });
 }
 
@@ -288,30 +256,13 @@ async function shipEmail(orderInfo) {
   }
   addrArray.push(`${orderInfo.postalcode} ${orderInfo.country}`);
   const htmlAddr = addrArray.join('<br />');
-  const mailCustomer = new LN(collInfo.language).best({
-    en: {
-      subject: 'Your order has been shipped.',
-      html: `<p>Hello ${collInfo.name},</p>
-             <p>We just shipped your signed copy of ${burnInfo.name} to:<br />
-             ${htmlAddr}<br />
-             </p>
-             <p>Best regards,</p>`,
-    },
-    fr: {
-      subject: 'Votre commande est en pr&eacute;paration.',
-      html: `<p>Bonjour ${collInfo.name},</p>
-             <p>Nous venons d'exp&eacute;dier votre &eacute;preuve
-             sign&eacute;e de ${burnInfo.name} &agrave;:<br />
-             ${htmlAddr}<br />
-             </p>
-             <p>Cordialement,</p>`,
-    },
-  });
+  const ln = new LN(collInfo.language, collInfo.dns);
+  const mailCustomer = ln.bestForKey('shippedemail');
   mail.send({
     from: mail.SUPPORT_EMAIL,
     to: collInfo.email,
     subject: mailCustomer.subject,
-    html: mailCustomer.html,
+    html: mailCustomer.html(collInfo, burnInfo, htmlAddr),
   });
 }
 

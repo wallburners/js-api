@@ -8,6 +8,7 @@ import { spawn } from 'child_process';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
+import LN from '../utils/LanguageNegotiator.js';
 import TechnicalError from '../utils/TechnicalError.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
@@ -50,12 +51,6 @@ async function buildDefaultCollectorImg(collectorId, ethAddr) {
   logger.debug('Avatar generated. \\o/');
 }
 
-const RARENESS_LABEL = {
-  unique: 'Unique',
-  ultrarare: 'Hyper-rare',
-  rare: 'Rare',
-};
-
 async function buildBurnImg(editionId, rank, rarenessCode, dns) {
   const editionFile = path.join(
     config.asset.folder,
@@ -73,10 +68,11 @@ async function buildBurnImg(editionId, rank, rarenessCode, dns) {
   await fs.promises.mkdir(burnFolder, { recursive: true });
   const burnFile = path.join(burnFolder, `${rank}.jpg`);
   logger.debug(`Creating burn image ${burnFile} from ${editionFile}`);
+  const rarenessLabel = new LN('en', dns).bestForKey('rarenesslabel');
   const burnNo = await sharp(Buffer.from(`
     <svg width="210" height="48">
       <text y="30" x="24" font-size="24" font-weight="bold" fill="#ff8a00">
-        #${rank.toString().padStart(3, '0')} - ${RARENESS_LABEL[rarenessCode]}
+        #${rank.toString().padStart(3, '0')} - ${rarenessLabel[rarenessCode]}
       </text>
     </svg>`)).png().toBuffer();
   const wallburners = await sharp(Buffer.from(`

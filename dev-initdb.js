@@ -1,9 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import mysql from 'mysql2';
+import Web3 from 'web3';
+import { fileURLToPath } from 'url';
 
 import logger from './utils/logger.js';
-import web3 from './utils/web3.js';
 
 import config from './config.js';
 
@@ -16,10 +17,15 @@ const cnx = mysql.createPool({
 });
 const sql = cnx.promise();
 
+const thisDirName = path.dirname(fileURLToPath(import.meta.url));
+const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
+  thisDirName,
+  'Wallburners.json',
+)));
+
 function help() {
   process.stdout.write('node dev-initdb.js');
   cnx.end();
-  web3.end();
 }
 
 (async (argv) => {
@@ -34,6 +40,7 @@ function help() {
   ];
   for (let i = 0; i < fileList.length; i++) {
     const f = fileList[i];
+    logger.debug(`Running script ${f}`);
     const query = fs.readFileSync(path.join('sql', f), { encoding: 'utf-8' });
     // eslint-disable-next-line no-await-in-loop
     await sql.query(query);
@@ -59,20 +66,30 @@ function help() {
              0xfe3424C7150CED6800735641eaAd2C36DdcF148D)`,
   );
   logger.info('DB initialized.');
+  const wsP = new Web3.providers.WebsocketProvider(config.eth.provider);
+  const web3 = new Web3(wsP);
   const [cOwner] = await web3.eth.getAccounts();
   const burnOp = web3.eth.accounts.privateKeyToAccount(
     config.eth.burn_op_private_key_hex,
   ).address;
-  for (let i = 0; i < web3.PNFT.length; i++) {
-    const c = web3.PNFT[i];
-    if (c !== undefined) {
-      // eslint-disable-next-line no-await-in-loop
-      const BURN_OP_ROLE = await c.methods.BURN_OPERATOR_ROLE().call();
-      // eslint-disable-next-line no-await-in-loop
-      await c.methods.grantRole(BURN_OP_ROLE, burnOp).send({ from: cOwner });
-    }
+  const contract = [
+    new web3.eth.Contract(
+      Wallburners.abi,
+      web3.utils.toChecksumAddress(WBaddress),
+    ),
+    new web3.eth.Contract(
+      Wallburners.abi,
+      web3.utils.toChecksumAddress(PNFTaddress),
+    ),
+  ];
+  for (let i = 0; i < 2; i++) {
+    const c = contract[i];
+    // eslint-disable-next-line no-await-in-loop
+    const BURN_OP_ROLE = await c.methods.BURN_OPERATOR_ROLE().call();
+    // eslint-disable-next-line no-await-in-loop
+    await c.methods.grantRole(BURN_OP_ROLE, burnOp).send({ from: cOwner });
   }
   logger.info('Contracts initialized.');
+  web3.currentProvider.disconnect();
   cnx.end();
-  web3.end();
 })(process.argv);

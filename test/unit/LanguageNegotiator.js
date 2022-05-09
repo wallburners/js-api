@@ -2,6 +2,7 @@ import assert from 'assert';
 import accepts from 'accepts';
 
 import LN from '../../utils/LanguageNegotiator.js';
+import NotFoundError from '../../utils/NotFoundError.js';
 
 class MockReq {
   constructor(acceptLanguageHeader) {
@@ -58,6 +59,12 @@ describe('Language Negotiator for requests', () => {
     assert.strictEqual(ln.best({ fr: 'Franc', it: 'Intaliano' }), 'Franc');
   });
 
+  it('No message gives nothing', () => {
+    const req = new MockReq('fr-FR');
+    const ln = new LN(req);
+    assert.strictEqual(ln.best({}), '');
+  });
+
   it('No header defaults to EN', () => {
     const req = new MockReq('ru-RU');
     delete req.headers['accept-language'];
@@ -69,20 +76,49 @@ describe('Language Negotiator for requests', () => {
 
 describe('Language Negotiator for string', () => {
   it('Simple string', () => {
-    const ln = new LN('fr');
+    const ln = new LN('fr', 'wallburners.art');
     assert.strictEqual(ln.best(), 'fr');
     assert.strictEqual(ln.best({ en: 'English', fr: 'Franc' }), 'Franc');
   });
 
   it('No match defaults to EN', () => {
-    const ln = new LN('ru');
+    const ln = new LN('ru', 'foo');
     assert.strictEqual(ln.best(), 'ru');
     assert.strictEqual(ln.best({ fr: 'Franc', en: 'English' }), 'English');
   });
 
   it('No match defaults to first if no EN', () => {
-    const ln = new LN('ru');
+    const ln = new LN('ru', 'bar');
     assert.strictEqual(ln.best(), 'ru');
     assert.strictEqual(ln.best({ it: 'Italiano', fr: 'Franc' }), 'Italiano');
+  });
+});
+
+describe('With partner', () => {
+  const messages = {
+    'wallburners.art': { en: 'Wall burners', fr: 'bruleur de murs' },
+    'perrotin.com': { en: 'Paris Gallery', fr: 'Gallerie parisienne' },
+  };
+  it('Simple string', () => {
+    const ln = new LN('fr', 'wallburners.art');
+    assert.strictEqual(ln.best(messages), 'bruleur de murs');
+  });
+
+  it('Invalid partner no default', () => {
+    const ln = new LN('fr', 'nobody.art');
+    try {
+      ln.best(messages);
+      assert.fail('When invalid partner, throw error');
+    } catch (err) {
+      assert.ok(err instanceof NotFoundError, 'Error should be NotFound');
+    }
+  });
+
+  it('Key', () => {
+    const ln = new LN('en', 'wallburners.art');
+    assert.match(
+      ln.bestForKey('connect'),
+      /Please sign.*to connect to Wallburners.art/,
+    );
   });
 });

@@ -1,6 +1,4 @@
 import crypto from 'crypto';
-import path from 'path';
-import { readFile } from 'fs/promises';
 
 import config from '../config.js';
 import logger from '../utils/logger.js';
@@ -14,11 +12,6 @@ const ALGORITHM = 'aes-256-ctr';
 const AUTH_SECRET = Buffer.from(config.auth.secret_b64, 'base64');
 const WEAK_DELAY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const STRONG_DELAY_MS = 20 * 60 * 1000; // 20 Minutes
-
-const CONNECT_MSG = JSON.parse(await readFile(
-  path.join('resources', 'connect.msg.json'),
-  'utf8',
-));
 
 /**
  * Authorization header is Invalid
@@ -35,7 +28,7 @@ class ExpiredHeaderError extends Error {}
  *                address of collector and id (if user in DB)
  * @throws {InvalidHeaderError, ExpiredHeaderError, NoCollectorForWalletError}
  */
-async function getAuthentication(authHeader, lang) {
+async function getAuthentication(authHeader, lang, dns) {
   logger.debug(`Analyzing auth header: ${authHeader}`);
   if (!(authHeader && authHeader.startsWith('Bearer '))) {
     throw new InvalidHeaderError();
@@ -77,7 +70,10 @@ async function getAuthentication(authHeader, lang) {
   const signingAccount = web3.eth.accounts.recover(challenge, sign);
   logger.debug(`authentication challenge signed by: ${signingAccount}`);
   try {
-    const coll = await collectorSvc.getCollectorByWallet(signingAccount);
+    const coll = await collectorSvc.getCollectorByWalletAndDomain(
+      signingAccount,
+      dns,
+    );
     logger.debug(`Found collector ${coll.id} for ${signingAccount}`);
     if (lang !== coll.language) {
       logger.debug(`Updating language for collector ${coll.id} to ${lang}`);
@@ -104,7 +100,7 @@ function createChallenge(ln) {
     [cipher.update(message, 'utf8'), cipher.final()],
   );
   const unique = `${iv.toString('base64')}.${encrypted.toString('base64')}`;
-  const pleaseConnect = ln.best(CONNECT_MSG);
+  const pleaseConnect = ln.bestForKey('connect');
   const res = `${pleaseConnect} ${unique}`;
   logger.debug(`created challenge: ${res}`);
   return res;

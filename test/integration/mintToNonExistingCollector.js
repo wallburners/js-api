@@ -89,6 +89,7 @@ describe('Mint a burn to a non-existing account', () => {
       description: { en: 'No bio!' },
       ethAddr: receiver,
       email: `${receiver}@wallburners.art`,
+      dns: 'wallburners.art',
     });
     rows = [{ owner_id: null }];
     while (rows[0].owner_id === null) {

@@ -16,6 +16,7 @@ class CreateCollectorParam {
       this.description[new LN(req).best()] = '';
     }
     this.email = body.email;
+    this.dns = req.partnerDNS;
   }
 }
 

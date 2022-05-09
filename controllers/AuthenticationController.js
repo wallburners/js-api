@@ -13,7 +13,11 @@ async function wbrAuth(req, secDef, token, next) {
   const ln = new LN(req);
   try {
     const authorizationHdr = req.headers.authorization;
-    authInfo = await authSvc.getAuthentication(authorizationHdr, ln.best());
+    authInfo = await authSvc.getAuthentication(
+      authorizationHdr,
+      ln.best(),
+      req.partnerDNS,
+    );
   } catch (err) {
     if (secDef.rolesArr.includes('public')) {
       logger.debug('not authentified but public role');

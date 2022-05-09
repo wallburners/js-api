@@ -7,6 +7,7 @@ import artworkSvc from '../../services/ArtworkService.js';
 import editionSvc from '../../services/EditionService.js';
 
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
+import ensureWalletCollector from '../helpers/setupAccount.js';
 
 import config from '../../config.js';
 
@@ -53,6 +54,7 @@ describe('Meta for non-WB contract', () => {
       description: { en: 'any description will do' },
     });
     const [, , , , owner] = await web3.eth.getAccounts();
+    await ensureWalletCollector(owner, 'perrotin.com');
     const { tokenId } = await createBurnForAccount(owner, editionId);
     const uri = await web3.PNFT[2].methods.tokenURI(tokenId).call();
     // FIrst part is a rewrite.

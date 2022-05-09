@@ -157,9 +157,10 @@ describe('User in many WL not banned bug', () => {
                      VALUES (2223, 2223, '2000-01-01', '2222-01-01')`);
     // User in 2 WL but banned from one.
     await sql.query(`INSERT INTO collector
-                     (id, eth_addr, name, email, description)
+                     (id, eth_addr, name, email, description, dns)
                      VALUES (2222, 0xdeadbeef, 'Dead beef',
-                             'deadbeef@wallburners.art', '{"de":"ad"}')`);
+                             'deadbeef@wallburners.art', '{"de":"ad"}',
+                             'wallburners.art')`);
     await sql.query(`INSERT INTO whitelist_member
                      (whitelist_id, eth_addr, ban_date)
                      VALUES (2222, 0xdeadbeef, '9999-12-31')`);

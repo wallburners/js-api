@@ -67,10 +67,12 @@ async function getBurnInfoById(burnId, collectorId) {
   return getBurnInfo(editionId, rank, collectorId);
 }
 
-async function setOwner(burnId, ownerAddr) {
+async function setOwner(burnId, ownerAddr, dns) {
   // Not using collectorSvc to avoid a circular import
-  const [rows] = await sql.query(`SELECT id FROM collector
-                                  WHERE eth_addr=${ownerAddr}`);
+  const [rows] = await sql.query(
+    `SELECT id FROM collector WHERE eth_addr=${ownerAddr} AND dns=?`,
+    [dns],
+  );
   if (rows.length !== 0) {
     // nft_id is binary. parameters on query don't work with this.
     const queryBurn = `UPDATE burn
@@ -89,10 +91,11 @@ async function setOwner(burnId, ownerAddr) {
     let [res] = await sql.query(queryBurn);
     sql.checkUpdateResult(res, `clear owner+price for ${burnId}`);
     const queryPO = `INSERT INTO pending_owner (edition_id, rank, eth_addr)
-                     VALUES (?, ?, ${ownerAddr})`;
+                     VALUES (?, ?, ${ownerAddr})
+                     ON DUPLICATE KEY UPDATE eth_addr=${ownerAddr}`;
     logger.debug(`New pending owner for ${burnId} with ${queryPO}`);
     [res] = await sql.query(queryPO, [editionId, rank]);
-    sql.checkInsertNoDupResult(
+    sql.checkInsertDupResult(
       res,
       `insert pending owner ${ownerAddr} for ${burnId}`,
     );

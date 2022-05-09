@@ -29,6 +29,7 @@ async function sendBurn(req, res) {
         name: `Mr ${account}`,
         description: { en: `My name is ${account} and I burn walls.` },
         email: `${account}@wallburners.art`,
+        dns: 'wallburners.art',
       });
     }
     const contractId = await editionSvc.getContractIdForEdition(editionId);

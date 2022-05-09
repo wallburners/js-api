@@ -35,7 +35,7 @@ const CURVE = 'prime256v1';
 describe('Purchase a personal NFT and transfer it', () => {
   it('put a burn on sale and buy it without minting', async () => {
     const [,,,,, buyer] = await web3.eth.getAccounts();
-    await ensureWalletCollector(buyer);
+    await ensureWalletCollector(buyer, 'perrotin.com');
     const artworkId = await artworkSvc.createArtwork({
       name: 'Artwork for second smart contract',
       description: { en: 'Work for the other smart contract' },
@@ -62,10 +62,10 @@ describe('Purchase a personal NFT and transfer it', () => {
       'UPDATE burn SET wei_price=2000000000000 WHERE edition_id=? AND rank=?',
       [editionId, newRank],
     );
-    const { authHeader } = await login(buyer);
+    const { authHeader } = await login(buyer, 'perrotin.com');
     let res = await fetch(
       `${testConfig.server}/burn/${editionId}/${newRank}/purchasetoken`,
-      { headers: { Authorization: authHeader } },
+      { headers: { Authorization: authHeader, Host: 'perrotin.com' } },
     );
     assert.strictEqual(res.status, 200);
     const { contractaddr, params } = await res.json();
@@ -99,10 +99,10 @@ describe('Purchase a personal NFT and transfer it', () => {
     assert.strictEqual(rows[0].wei_price, null);
 
     // Transfer it
-    res = await fetch(
-      `${testConfig.server}/burntransfer/${tokenId}`,
-      { method: 'put', headers: { Authorization: authHeader } },
-    );
+    res = await fetch(`${testConfig.server}/burntransfer/${tokenId}`, {
+      method: 'put',
+      headers: { Authorization: authHeader, Host: 'perrotin.com' },
+    });
     assert.strictEqual(res.status, 200);
     let body = await res.json();
     assert.strictEqual(body.status, undefined);

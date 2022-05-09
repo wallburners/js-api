@@ -6,6 +6,7 @@ import TechnicalError from '../utils/TechnicalError.js';
 import burnSvc from '../services/BurnService.js';
 import buySvc from '../services/BuyService.js';
 import whitelistSvc from '../services/WhitelistService.js';
+import contractSvc from '../services/ContractService.js';
 import Burn from '../models/Burn.js';
 
 const [BUY_AT_PRICE] = web3.PNFT[1].options.jsonInterface.filter(
@@ -17,9 +18,16 @@ async function handleTransfer(evt, txHash) {
   const txReceipt = await web3.eth.getTransaction(txHash);
   logger.debug(`Tx ${txHash} was ${JSON.stringify(txReceipt)}`);
   logger.info(`Handling ${evt.tokenId}/${burnId} mv ${evt.from} -> ${evt.to}`);
-  if (web3.PNFT.map((c) => c.options.address).includes(txReceipt.to)
-      && txReceipt.input.indexOf(BUY_AT_PRICE.signature) === 0) {
-    logger.debug(`${txHash} is a BuyAtPrice`);
+  const contracts = await contractSvc.getAllContracts();
+  let contract;
+  for (let i = 0; i < contracts.length; i++) {
+    if (txReceipt.to.toLowerCase() === contracts[i].addr.toLowerCase()) {
+      contract = contracts[i];
+    }
+  }
+  if (txReceipt.input.indexOf(BUY_AT_PRICE.signature) === 0
+    && contract !== undefined) {
+    logger.debug(`${txHash} is a BuyAtPrice from ${contract.name}`);
     const { price } = web3.eth.abi.decodeParameters(
       BUY_AT_PRICE.inputs,
       txReceipt.input.slice(BUY_AT_PRICE.signature.length),
@@ -32,9 +40,11 @@ async function handleTransfer(evt, txHash) {
     await whitelistSvc.invalidateOnPurchase(burnId, evt.to, price);
   }
   try {
-    await burnSvc.setOwner(burnId, evt.to);
+    await burnSvc.setOwner(burnId, evt.to, contract.dns);
   } catch (err) {
-    logger.error(`setOwner failed for ${burnId} -> ${evt.to} : ${err.name}`);
+    logger.error(
+      `setOwner failed for ${burnId}->${evt.to}@${contract.name}: ${err.name}`,
+    );
     throw err;
   }
 }

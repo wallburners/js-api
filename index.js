@@ -19,12 +19,15 @@ import sendBurn from './controllers/CheatController.js';
 import checkMail from './controllers/CheckMailController.js';
 import healthCheck from './controllers/HealthCheckController.js';
 import demoQRCode from './controllers/DemoQRCodeController.js';
+import partnerMW from './controllers/PartnerMiddleware.js';
 
 const app = express();
 const upload = multer();
 // Increase default limit to accept images for collectors avatars.
 app.use(bodyParser.json({ strict: false, limit: '5mb' }));
 app.use(upload.any());
+app.use(partnerMW);
+
 if (config.cors) {
   app.use(cors({
     origin: '*',

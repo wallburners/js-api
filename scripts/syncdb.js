@@ -4,6 +4,9 @@ import web3 from '../utils/web3.js';
 
 import Burn from '../models/Burn.js';
 import collectorSvc from '../services/CollectorService.js';
+import contractSvc from '../services/ContractService.js';
+
+const allContracts = await contractSvc.getAllContracts();
 
 async function createOrUpdateBurn(tokenId, editionId, rank, collectorId) {
   const [rows] = await sql.query(
@@ -27,11 +30,12 @@ async function createOrUpdateBurn(tokenId, editionId, rank, collectorId) {
   }
 }
 
-async function syncBurn(tokenId, ownerId) {
+async function syncBurn(tokenId, ownerId, dns) {
   const { editionId, rank } = Burn.fromBurnId(tokenId);
-  logger.debug(`Sync burn ${editionId}/${rank}=${tokenId}@${ownerId}`);
+  logger.debug(`Sync burn ${editionId}/${rank}=${tokenId}:${ownerId}@${dns}`);
   const [rows] = await sql.query(
-    `SELECT id FROM collector WHERE eth_addr = ${ownerId}`,
+    `SELECT id FROM collector WHERE eth_addr = ${ownerId} AND dns = ?`,
+    [dns],
   );
   let collectorId;
   if (rows.length === 0) {
@@ -41,6 +45,7 @@ async function syncBurn(tokenId, ownerId) {
       name: `Mr Robot ${ownerId}`,
       description: { en: `I am ${ownerId} and I am a noob.` },
       email: `${ownerId}@wallburners.art`,
+      dns,
     });
     collectorId = collectorInfo.id;
   } else {
@@ -52,16 +57,18 @@ async function syncBurn(tokenId, ownerId) {
 async function syncToken(burn) {
   const tokenId = Burn.toBurnId(burn.editionId, burn.rank);
   let owner;
-  for (let i = 0; i < web3.PNFT.length; i++) {
-    const c = web3.PNFT[i];
+  let dns;
+  for (let i = 0; i < allContracts.length; i++) {
+    const c = web3.PNFT[allContracts[i].id];
     if (c !== undefined) {
       try {
         // eslint-disable-next-line no-await-in-loop
         owner = await c.methods.ownerOf(tokenId).call();
+        dns = allContracts[i].dns;
         break;
       } catch (err) {
         logger.debug(
-          `Contract ${i} has no owner for ${burn.editionId}/${burn.rank}`,
+          `Contract ${allContracts[i].name} has no owner for ${burn.editionId}/${burn.rank}`,
         );
       }
     }
@@ -70,7 +77,7 @@ async function syncToken(burn) {
     logger.debug(
       `${burn.editionId}/${burn.rank} : ${tokenId} owned by ${owner}`,
     );
-    await syncBurn(tokenId, owner);
+    await syncBurn(tokenId, owner, dns);
     return true;
   }
   logger.debug(`${burn.editionId}/${burn.rank} : ${tokenId} does not exist`);
@@ -78,7 +85,7 @@ async function syncToken(burn) {
 }
 
 (async (argv) => {
-  const currentToken = { editionId: parseInt(argv[2], 10) ?? 1, rank: 1 };
+  const currentToken = { editionId: parseInt(argv[2] ?? '1', 10), rank: 1 };
   let holes = 0;
   while (holes < 20) {
     // eslint-disable-next-line no-await-in-loop

@@ -21,6 +21,7 @@ const LINK_VALIDITY_MS = 15 * 60 * 1000; // 15 minutes
 class CollectorInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
+    this.dns = oneRow.dns;
     this.img = assetSvc.collectorImg(oneRow.id);
     this.ethAddr = `0x${oneRow.eth_addr.toString('hex')}`;
     this.name = oneRow.name;
@@ -39,7 +40,7 @@ class CollectorInfo {
 }
 
 const SELECT_FIELDS = `SELECT id, eth_addr, name, description, email,
-                              email_valid, language, social_json,
+                              email_valid, language, social_json, dns,
                               ( ${sqlSnippet.tagsForCollector} ) tags`;
 async function getCollectorById(collectorId, selfView = false) {
   const worksCountSQL = selfView
@@ -65,17 +66,18 @@ async function getCollectorById(collectorId, selfView = false) {
   return new CollectorInfo(rows[0]);
 }
 
-async function getCollectorByWallet(ethAddr) {
+async function getCollectorByWalletAndDomain(ethAddr, dns) {
   const [rows] = await sql.query(
-    `${SELECT_FIELDS} FROM collector WHERE eth_addr = ${ethAddr}`,
+    `${SELECT_FIELDS} FROM collector WHERE eth_addr = ${ethAddr} AND dns = ?`,
+    [dns],
   );
   if (rows.length === 0) {
-    const msg = `No collector found for ${ethAddr}`;
+    const msg = `No collector found for ${ethAddr}/${dns}`;
     logger.debug(msg);
     throw new NotFoundError(msg);
   }
   if (rows.length > 1) {
-    logger.error(`Too many collectors for ${ethAddr}. Using first one.`);
+    logger.error(`Too many collectors for ${ethAddr}/${dns}. Using first one.`);
   }
   return new CollectorInfo(rows[0]);
 }
@@ -118,30 +120,15 @@ async function validationEmail(collInfo) {
   );
   const tkn = `${iv.toString('base64url')}.${encrypted.toString('base64url')}`;
   const link = `${config.rootURL}/checkmail/${tkn}`;
-  const mailCustomer = new LN(collInfo.language).best({
-    en: {
-      subject: 'Email verification',
-      html: `<p>Hello ${collInfo.name},</p>
-             <p>We need you to click on this <a href="${link}">link</a> to
-             validate the email ${collInfo.email} on your wallburners
-             account. This link expires in 15 minutes.</p>
-             <p>Best regards,</p>`,
-    },
-    fr: {
-      subject: 'Validation de votre email',
-      html: `<p>Bonjour ${collInfo.name},</p>
-             <p>Pour valider votre email ${collInfo.email} pour votre
-             compte wallburners, merci de cliquer <a href="${link}">ici</a>.
-             Ce lien expire dans 15 minutes.
-             </p>
-             <p>Cordialement,</p>`,
-    },
-  });
+  const mailCustomer = new LN(
+    collInfo.language,
+    collInfo.dns,
+  ).bestForKey('verifemail');
   mail.send({
     from: mail.SUPPORT_EMAIL,
     to: collInfo.email,
     subject: mailCustomer.subject,
-    html: mailCustomer.html,
+    html: mailCustomer.html(collInfo, link),
   });
 }
 
@@ -149,10 +136,10 @@ async function createCollector(createParam) {
   const newId = await idSvc.getId('collector');
   const name = createParam.name ?? createParam.ethAddr;
   const [res] = await sql.query(
-    `INSERT INTO collector (id, eth_addr, name, description, email)
-        VALUES (?, ${createParam.ethAddr}, ?, ?, ?)`,
+    `INSERT INTO collector (id, dns, eth_addr, name, description, email)
+        VALUES (?, ?, ${createParam.ethAddr}, ?, ?, ?)`,
     [
-      newId, name, JSON.stringify(createParam.description),
+      newId, createParam.dns, name, JSON.stringify(createParam.description),
       createParam.email,
     ],
   );
@@ -225,7 +212,7 @@ async function removeSocialMedia(collectorId, media) {
 
 export default {
   getCollectorById,
-  getCollectorByWallet,
+  getCollectorByWalletAndDomain,
   createCollector,
   updateCollector,
   setLanguage,

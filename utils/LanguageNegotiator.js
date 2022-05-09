@@ -1,16 +1,51 @@
 import accepts from 'accepts';
 
+import NotFoundError from './NotFoundError.js';
+
+import MESSAGES from '../resources/messages.js';
+
 class LanguageNegotiator {
-  constructor(o) {
+  constructor(o, p) {
     if (typeof o === 'string') {
-      this.best = this.bestLanguageString;
+      this.bestImpl = this.bestLanguageString;
+      this.source = o;
+      this.partner = p;
     } else {
-      this.best = this.bestLanguageReq;
+      this.bestImpl = this.bestLanguageReq;
       if (o.headers['accept-language'] === undefined) {
         o.headers['accept-language'] = 'en';
       }
+      this.source = o;
+      this.partner = o.partnerDNS;
     }
-    this.source = o;
+  }
+
+  best(source) {
+    if (source === undefined) {
+      return this.bestImpl();
+    }
+    if (Object.keys(source).length === 0) {
+      return '';
+    }
+    if (source[this.partner] === undefined) {
+      // Partner is not present
+      const onlyLang = {};
+      // Extract default messages per lang.
+      Object.keys(source).forEach((k) => {
+        if (k.length === 2) {
+          onlyLang[k] = source[k];
+        }
+      });
+      if (Object.keys(onlyLang).length === 0) {
+        throw new NotFoundError(`No partner ${this.parnter} and no default.`);
+      }
+      return this.bestImpl(onlyLang);
+    }
+    return this.bestImpl(source[this.partner]);
+  }
+
+  bestForKey(key) {
+    return this.best(MESSAGES[key]);
   }
 
   bestLanguageReq(polyglotSource) {

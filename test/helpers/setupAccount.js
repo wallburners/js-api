@@ -5,9 +5,9 @@ import collectorSvc from '../../services/CollectorService.js';
 /**
  * @params {string} eth address of the wallet (starts with 0x).
  */
-async function ensureWalletCollector(eth) {
+async function ensureWalletCollector(eth, dns = 'wallburners.art') {
   try {
-    const coll = await collectorSvc.getCollectorByWallet(eth);
+    const coll = await collectorSvc.getCollectorByWalletAndDomain(eth, dns);
     return coll.id;
   } catch (err) {
     if (err instanceof NotFoundError) {
@@ -16,6 +16,7 @@ async function ensureWalletCollector(eth) {
         description: { en: 'No bio!' },
         ethAddr: eth,
         email: `${eth}@wallburners.art`,
+        dns,
       });
       return collInfo.id;
     }

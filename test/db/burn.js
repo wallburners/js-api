@@ -7,11 +7,13 @@ import Burn from '../../models/Burn.js';
 
 import data from '../helpers/data.js';
 
+const wbDNS = 'wallburners.art';
+
 describe('BurnService - sale', () => {
   it('sets owner', async () => {
     await sql.query(`UPDATE burn SET owner_id=NULL
                      WHERE nft_id=${data.banksyBurn}`);
-    await burnSvc.setOwner(data.banksyBurn, data.founderAccount);
+    await burnSvc.setOwner(data.banksyBurn, data.founderAccount, wbDNS);
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
@@ -23,8 +25,8 @@ describe('BurnService - sale', () => {
   it('sets owner twice', async () => {
     await sql.query(`UPDATE burn SET owner_id=NULL
                      WHERE nft_id=${data.banksyBurn}`);
-    await burnSvc.setOwner(data.banksyBurn, data.founderAccount);
-    await burnSvc.setOwner(data.banksyBurn, data.founderAccount);
+    await burnSvc.setOwner(data.banksyBurn, data.founderAccount, wbDNS);
+    await burnSvc.setOwner(data.banksyBurn, data.founderAccount, wbDNS);
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
