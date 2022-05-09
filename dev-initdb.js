@@ -36,6 +36,7 @@ function help() {
   await sql.query('DROP DATABASE IF EXISTS wallburners');
   const fileList = ['000-create.sql', '001-whitelist.sql',
     '002-pending-owner.sql', '003-admin-users.sql', '004-multi-contract.sql',
+    '005-multi-contract-step2.sql',
     'test-data.sql',
   ];
   for (let i = 0; i < fileList.length; i++) {

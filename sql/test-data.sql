@@ -25,10 +25,11 @@ INSERT INTO charity (id, name) VALUES (1, 'Samu social');
 INSERT INTO edition (id, artwork_id, description, charity_id, charity_pct)
 VALUES (1, 1, '{"en":"The picture was taken by the artist **Banksy** himself. The makingof was produced in 2021 especially for Wallburners."}', 1, 12);
 
-INSERT INTO collector (id, eth_addr, name, description, email, social_json)
+INSERT INTO collector (id, eth_addr, name, description, email, social_json, dns)
 VALUES (1, 0xF4e0C82E8EF18F6217d8589135fa4c671142dA61, 'Antoine',
         '{"en":"Highly-available, fault-tolerant low-latency technology exec", "fr":"Geek repenti mais *pas totalement*"}',
-        'antoine@wallburners.art', '{"instagram":"ab_rtfm"}');
+        'antoine@wallburners.art', '{"instagram":"ab_rtfm"}',
+        'wallburners.art');
 
 INSERT INTO burn (nft_id, edition_id, rank, wei_price, putonsale_date,
                   owner_id, device_name)
