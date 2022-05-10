@@ -1,6 +1,4 @@
 import crypto from 'crypto';
-import path from 'path';
-import { readFile } from 'fs/promises';
 
 import config from '../config.js';
 
@@ -22,11 +20,6 @@ const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
 const EXPIRE_TRANSFER_TOKEN_DELAY_MS = config.xfer.validity_ms ?? 600 * 1000;
 // Allow device clock to be off by 1 minute.
 const EXPIRE_HOST_TOKEN_DELAY_MS = 60 * 1000;
-
-const TRANSFER_MSG = JSON.parse(await readFile(
-  path.join('resources', 'transfer.msg.json'),
-  'utf8',
-));
 
 /**
  * Transfer was generated more than EXPIRE_TRANSFER_TOKEN_DELAY_MS
@@ -72,7 +65,8 @@ async function initTransfer(burnId, userId, ln) {
   const encrypted = Buffer.concat(
     [iv, cipher.update(message), cipher.final()],
   );
-  const hostnonce = `${ln.best(TRANSFER_MSG)} ${encrypted.toString('base64')}`;
+  const transferMsg = ln.bestForKey('transfer');
+  const hostnonce = `${transferMsg} ${encrypted.toString('base64')}`;
   logger.debug(`encrypted: ${hostnonce}`);
   return { hostnonce };
 }

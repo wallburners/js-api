@@ -100,4 +100,12 @@ export default {
       rare: 'Rare',
     },
   },
+  transfer: {
+    'wallburners.art': {
+      en: 'Please sign this unique string to prove you own this burn and validate its transfer',
+      fr: 'Merci de signer cette chaine unique pour prouver que vous êtes bien le propriétaire de ce burn et valider le transfert',
+    },
+    en: 'Please sign this unique string to validate this NFT transfer',
+    fr: 'Merci de signer cette chaine unique pour prouver que vous êtes bien le propriétaire de ce NFT et en valider le transfert',
+  },
 };
