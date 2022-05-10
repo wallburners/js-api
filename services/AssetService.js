@@ -12,6 +12,8 @@ import LN from '../utils/LanguageNegotiator.js';
 import TechnicalError from '../utils/TechnicalError.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
+import Rareness from '../models/Rareness.js';
+
 import config from '../config.js';
 
 class UnsupportedFormatError extends Error {}
@@ -195,16 +197,17 @@ function invoice(transactionHash, dns) {
   return `https://${dns}/invoices/${transactionHash}.pdf`;
 }
 
-function resizeImgTask(stream, noExtFileName) {
+function resizeImgTask(stream, noExtFileName, dns) {
   const fileName = path.join(
     config.asset.folder,
     'img/edition',
     `${noExtFileName}.jpg`,
   );
-  logger.debug(`Resizing, marking and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width: 600 })
-    .composite([{ input: 'resources/low-res-extract.png', gravity: 'south' }])
-    .jpeg();
+  logger.debug(`Resizing, marking (${dns}) and converting to jpg ${fileName}`);
+  const resizer = sharp().resize({ width: 600 }).composite([{
+    input: `resources/${dns}/low-res-extract.png`,
+    gravity: 'south',
+  }]).jpeg();
   return new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => { resolve(); });
@@ -343,6 +346,29 @@ async function encryptAlreadyHosted(editionId, rank, fileName) {
   await Promise.all(tasks);
 }
 
+async function buildAllBurnImg(editionId, dns) {
+  const [rows] = await sql.query(
+    'SELECT rank FROM burn WHERE edition_id=?',
+    [editionId],
+  );
+  const rarenessCode = (new Rareness(rows.length)).rarenesscode;
+  const tasks = rows.map(
+    (row) => buildBurnImg(editionId, row.rank, rarenessCode, dns),
+  );
+  await Promise.all(tasks);
+}
+
+async function getDNS(editionId) {
+  const [rows] = await sql.query(
+    `SELECT dns FROM edition, artwork, contract
+     WHERE edition.artwork_id=artwork.id
+     AND artwork.contract_id=contract.id
+     AND edition.id=?`,
+    [editionId],
+  );
+  return rows[0].dns;
+}
+
 async function setAsset(
   editionId,
   name,
@@ -352,6 +378,7 @@ async function setAsset(
   rank = undefined,
   thumbnailFileStream = null,
 ) {
+  const dns = await getDNS(editionId);
   const mainStream = await fileType.stream(fileStream);
   const { ext: format, mime } = mainStream.fileType;
   let trailerStream = null;
@@ -379,11 +406,11 @@ async function setAsset(
     }
     type = ASSET_TYPE.DEFAULT_IMG;
     //  Prepares cover edition pic
-    tasks.push(resizeImgTask(mainStream, editionId));
+    tasks.push(resizeImgTask(mainStream, editionId, dns));
   } else if (IMG_FORMATS.includes(format)) {
     type = ASSET_TYPE.IMG;
     //  Prepares thumbnail
-    tasks.push(resizeImgTask(mainStream, `${editionId}-${name}`));
+    tasks.push(resizeImgTask(mainStream, `${editionId}-${name}`, dns));
   } else if (VIDEO_FORMATS.includes(format)) {
     type = ASSET_TYPE.VIDEO;
     if (trailerFileStream === null) {
@@ -440,7 +467,11 @@ async function setAsset(
   );
   logger.debug(`Added asset: ${type}/${name} to ${editionId}/${rank}`);
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
-  await encryptAlreadyHosted(editionId, rank, fileName);
+  const wrapupTasks = [encryptAlreadyHosted(editionId, rank, fileName)];
+  if (defaultAsset) {
+    wrapupTasks.push(buildAllBurnImg(editionId, dns));
+  }
+  await Promise.all(wrapupTasks);
 }
 
 /**

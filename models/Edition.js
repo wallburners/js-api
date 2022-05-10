@@ -1,9 +1,10 @@
 import path from 'path';
 
 import logger from '../utils/logger.js';
-import TechnicalError from '../utils/TechnicalError.js';
 
 import assetSvc from '../services/AssetService.js';
+
+import Rareness from './Rareness.js';
 
 class Edition {
   constructor(row) {
@@ -45,17 +46,7 @@ class Edition {
   }
 
   setRareness() {
-    if (this.total === undefined || this.total < 0) {
-      throw new TechnicalError(`Bad total to set rarenesscode: ${this.total}.`);
-    }
-    if (this.total >= 16) {
-      this.rarenesscode = 'rare';
-    } else if (this.total > 1) {
-      this.rarenesscode = 'ultrarare';
-    } else if (this.total === 1) { // Pre drop-date this is not defined
-      this.rarenesscode = 'unique';
-    }
-    // 0 means pre drop-date => rarenesscode is not defined
+    this.rarenesscode = (new Rareness(this.total)).rarenesscode;
   }
 }
 
