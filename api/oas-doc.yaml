@@ -1822,6 +1822,9 @@ components:
             whitelisted:
               type: boolean
               description: is current user in an open whitelist for this work
+            editioncount:
+              type: integer
+              minimum: 0
     WorkOfArt:
       allOf:
         - $ref: '#/components/schemas/WorkOfArtCommon'

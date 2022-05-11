@@ -128,6 +128,7 @@ class ArtworkShort extends ArtworkCommon {
       this.left = parseInt(salesInfo.left ?? '0', 10);
     }
     this.whitelisted = row.in_whitelist === 1;
+    this.editioncount = row.edition_count;
   }
 
   hideInvisibleCollectors(collectorId) {

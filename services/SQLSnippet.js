@@ -107,7 +107,9 @@ const salesInfoForArtwork = `SELECT JSON_OBJECT(
 const shortArtworkFields = `artwork.id artwork_id, artwork.name artwork_name,
         latitude, longitude, birth, drop_date,
         ( SELECT dns FROM contract
-          WHERE contract.id=artwork.contract_id) dns,`;
+          WHERE contract.id=artwork.contract_id ) dns,
+        ( SELECT COUNT(*) FROM edition
+          WHERE edition.artwork_id=artwork.id ) edition_count,`;
 
 function workEditionBurnFields(artworkTableName) {
   return `artwork_id, ${artworkTableName}.name artwork_name,

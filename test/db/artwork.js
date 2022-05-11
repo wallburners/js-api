@@ -153,6 +153,7 @@ describe('findArtworkByCollector', () => {
     assert.strictEqual(artwork.likecount, 1);
     assert.strictEqual(artwork.total, 1);
     assert.strictEqual(artwork.left, 1);
+    assert.strictEqual(artwork.editioncount, 1);
     assert.strictEqual(artwork.curators.length, 1);
     assert.strictEqual(artwork.curators[0].name, 'Pest control');
     assert.strictEqual(artwork.collectors.length, 1);
@@ -275,5 +276,14 @@ describe('findArtworkByArtist', () => {
     assert.ok(artwork.tags.includes('balloon'));
     assert.ok(artwork.tags.includes('red'));
     assert.strictEqual(artwork.whitelisted, false);
+  });
+});
+
+describe('findArtworkByArtist for editioncount', () => {
+  it('gets short info for artist 2', async () => {
+    const artworkArray = await artworkSvc.getArtworkShortByArtist(2);
+    const [artwork] = artworkArray;
+    assert.strictEqual(artwork.id, 2);
+    assert.strictEqual(artwork.editioncount, 2);
   });
 });
