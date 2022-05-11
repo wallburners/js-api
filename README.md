@@ -15,3 +15,7 @@ If you want to change the template for invoices, please produce a new
 fully autonomous html file to put in resources folder. This might
 be tricky to have images embedded in the file. For libreoffice the
 mantra to use is: soffice --convert-to html:HTML:EmbedImages file.odt
+
+Exchange rates from Binance can be retrieved at:
+https://www.binance.com/api/v3/klines?symbol=ETHEUR&interval=1d&startTime=1640991600000
+Doc at: https://binance-docs.github.io/apidocs/spot/en/#kline-candlestick-data
