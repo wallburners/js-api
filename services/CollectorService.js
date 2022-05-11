@@ -149,7 +149,11 @@ async function createCollector(createParam) {
   );
   //  Do something else before interacting with existiong collector in DB
   // in case of DB load-balancing
-  await assetSvc.buildDefaultCollectorImg(newId, createParam.ethAddr);
+  await assetSvc.buildDefaultCollectorImg(
+    newId,
+    createParam.ethAddr,
+    createParam.dns,
+  );
   const pendingOwnershipP = burnSvc.applyPendingOwnership(
     newId,
     createParam.ethAddr,

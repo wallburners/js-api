@@ -20,7 +20,11 @@ function help() {
   const [,, collectorId] = argv;
   const collector = await collectorSvc.getCollectorById(collectorId);
   logger.info(`Buildind image for ${collector.id}/${collector.ethAddr}`);
-  await assetSvc.buildDefaultCollectorImg(collectorId, collector.ethAddr);
+  await assetSvc.buildDefaultCollectorImg(
+    collectorId,
+    collector.ethAddr,
+    collector.dns,
+  );
   logger.info('Done');
   sql.end();
   web3.end();

@@ -190,3 +190,37 @@ describe('Purchase a personal NFT and transfer it', () => {
     await fs.promises.unlink(tmpFile);
   });
 });
+
+describe('Create a collector and check avatar', () => {
+  it('create a collector for domain 2', async () => {
+    const account = await web3.eth.accounts.create();
+    let res = await fetch(`${testConfig.server}/login`, {
+      headers: { Host: 'perrotin.com' },
+    });
+    const authenticateHdr = res.headers.get('www-authenticate');
+    const bearerStart = 'Bearer realm="wbr", challenge="';
+    const challenge = authenticateHdr.slice(bearerStart.length, -1);
+    const signed = await account.sign(challenge);
+    const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
+    res = await fetch(`${testConfig.server}/collector`, {
+      method: 'post',
+      body: JSON.stringify({
+        name: account.address,
+        rawdescription: '{ fr: "description" }',
+        email: `${account.address}@perrotin.com`,
+      }),
+      headers: {
+        Authorization: authHeader,
+        Host: 'perrotin.com',
+        'Content-Type': 'application/json',
+      },
+    });
+    assert.strictEqual(res.status, 200);
+    const coll = await res.json();
+    assert.strictEqual(coll.dns, 'perrotin.com');
+    const hash = await hashfile(
+      `${config.asset.folder}/img/collector/${coll.id}.jpg`,
+    );
+    // Color changes based on address => cannot really check hash...
+  });
+});

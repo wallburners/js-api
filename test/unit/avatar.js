@@ -12,7 +12,11 @@ import data from '../helpers/data.js';
 
 describe('avatar', () => {
   it('set default image', async () => {
-    await assetSvc.buildDefaultCollectorImg(4242, data.founderAccount);
+    await assetSvc.buildDefaultCollectorImg(
+      4242,
+      data.founderAccount,
+      'wallburners.art',
+    );
     const img = path.join(config.asset.folder, 'img', 'collector', '4242.jpg');
     const imgHash = await hashfile(img);
     // Expected value was calculated after visualizing image once.

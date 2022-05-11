@@ -39,8 +39,8 @@ const WB_PUB_KEY_HEX = crypto.createECDH(ELLIPTIC_CURVE).setPrivateKey(
   'hex',
 ).getPublicKey('hex');
 
-async function buildDefaultCollectorImg(collectorId, ethAddr) {
-  const logo = path.join('resources', 'avatar-logo.png');
+async function buildDefaultCollectorImg(collectorId, ethAddr, dns) {
+  const logo = path.join('resources', dns, 'avatar-logo.png');
   const background = `#${ethAddr.slice(-6)}`;
   logger.debug(`Default avatar for ${collectorId} : ${background}`);
   const fileName = path.join(
