@@ -39,6 +39,10 @@ async function createBurnForAccount(account, editionId = 2) {
   gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
   await xferInvocation.send({ from: contractOwner, gas: gasEstimate });
   rows = { length: 0 };
+  await fs.promises.mkdir(
+    `sample-assets/private/${editionId}`,
+    { recursive: true },
+  );
   const copyProm = fs.promises.copyFile(
     'sample-assets/private/1/1-certificat-authent.pdf',
     `sample-assets/private/${editionId}/${newRank}-certificat-authent.pdf`,
