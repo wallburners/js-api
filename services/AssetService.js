@@ -622,8 +622,9 @@ async function generateInvoice(
   totalBurns,
   ethPrice,
   eurCentPrice,
+  dns,
 ) {
-  const templateFile = path.join('resources', 'wb-invoice.html');
+  const templateFile = path.join('resources', dns, 'invoice.html');
   const outFolder = path.join(config.asset.folder, 'invoices');
   await fs.promises.mkdir(outFolder, { recursive: true });
   const destFile = path.join(outFolder, `${transactionHash}.pdf`);

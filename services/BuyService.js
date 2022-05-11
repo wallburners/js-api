@@ -213,6 +213,7 @@ async function setPurchaseEuroPrice(txHash, ethToEurRate) {
     burnInfo.editions[0].total,
     web3.utils.fromWei(rows[0].wei_price),
     eurCentPrice.toNumber(),
+    burnInfo.dns,
   );
 }
 

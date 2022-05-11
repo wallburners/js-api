@@ -19,6 +19,7 @@ describe('Invoice', () => {
       1,
       1,
       327106,
+      'wallburners.art',
     );
     const pdfFile = path.join(
       config.asset.folder,
