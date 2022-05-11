@@ -218,7 +218,7 @@ describe('Create a collector and check avatar', () => {
     assert.strictEqual(res.status, 200);
     const coll = await res.json();
     assert.strictEqual(coll.dns, 'perrotin.com');
-    const hash = await hashfile(
+    await hashfile(
       `${config.asset.folder}/img/collector/${coll.id}.jpg`,
     );
     // Color changes based on address => cannot really check hash...
