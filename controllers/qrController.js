@@ -10,7 +10,7 @@ async function qrCode(req, res) {
   try {
     const toOverlay = await sharp('resources/qr-logo.png').resize({
       width: Math.floor(size / 4),
-    }).flatten({ background: '#FFFFFF' }).toBuffer();
+    }).toBuffer();
     const transform = sharp().resize({ width: size }).composite([
       { input: toOverlay, gravity: 'center' },
     ]);
