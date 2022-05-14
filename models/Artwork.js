@@ -76,6 +76,7 @@ class ArtworkCommon {
         this.tags = JSON.parse(row.tags).map((o) => o.t);
       }
     }
+    this.whitelisted = false;
   }
 }
 
@@ -190,6 +191,7 @@ class Artwork extends ArtworkCommon {
       const edition = this.editions[i];
       if (wlByEdition[edition.id]) {
         delete this.droptimestamp;
+        this.whitelisted = true;
         for (let j = 0; j < edition.burns.length; j++) {
           const burn = edition.burns[j];
           // Whitelists price apply only to first sale

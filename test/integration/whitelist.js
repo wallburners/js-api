@@ -111,6 +111,7 @@ describe('Purchase a burn', () => {
     let artwork = await res.json();
     assert.strictEqual(artwork.id, artworkId);
     assert.strictEqual(artwork.droptimestamp, undefined);
+    assert.strictEqual(artwork.whitelisted, true);
     res = await fetch(
       `${testConfig.server}/edition/${editionId}`,
       { headers: { Authorization: authHeaderWL } },
@@ -119,6 +120,7 @@ describe('Purchase a burn', () => {
     artwork = await res.json();
     assert.strictEqual(artwork.id, artworkId);
     assert.strictEqual(artwork.droptimestamp, undefined);
+    assert.strictEqual(artwork.whitelisted, true);
   });
 
   it('Try to buy from account in WL twice', async () => {
