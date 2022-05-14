@@ -30,7 +30,7 @@ app.use(partnerMW);
 
 if (config.cors) {
   app.use(cors({
-    origin: '*',
+    origin: true,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     exposedHeaders: 'WWW-Authenticate',
   }));
