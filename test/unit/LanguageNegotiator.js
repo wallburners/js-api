@@ -7,6 +7,7 @@ import NotFoundError from '../../utils/NotFoundError.js';
 class MockReq {
   constructor(acceptLanguageHeader) {
     this.headers = { 'accept-language': acceptLanguageHeader };
+    this.partnerDNS = 'wallburners.art';
   }
 
   acceptsLanguages() {
@@ -101,6 +102,11 @@ describe('With partner', () => {
   };
   it('Simple string', () => {
     const ln = new LN('fr', 'wallburners.art');
+    assert.strictEqual(ln.best(messages), 'bruleur de murs');
+  });
+
+  it('Platform suffix is ignored', () => {
+    const ln = new LN('fr', 'int.wallburners.art');
     assert.strictEqual(ln.best(messages), 'bruleur de murs');
   });
 

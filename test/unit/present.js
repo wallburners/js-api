@@ -6,6 +6,7 @@ import present from '../../utils/present.js';
 class MockReq {
   constructor(acceptLanguageHeader) {
     this.headers = { 'accept-language': acceptLanguageHeader };
+    this.partnerDNS = 'wallburners.art';
   }
 
   acceptsLanguages() {

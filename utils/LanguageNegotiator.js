@@ -6,17 +6,23 @@ import MESSAGES from '../resources/messages.js';
 
 class LanguageNegotiator {
   constructor(o, p) {
+    //  Because the prefix identifying the platform should not be used
+    // to lookup custom strings/labels.
+    function cleanPlatform(hostname) {
+      return hostname.replace(/^(dev[0-9]*|int|pp)\./, '');
+    }
+
     if (typeof o === 'string') {
       this.bestImpl = this.bestLanguageString;
       this.source = o;
-      this.partner = p;
+      this.partner = cleanPlatform(p);
     } else {
       this.bestImpl = this.bestLanguageReq;
       if (o.headers['accept-language'] === undefined) {
         o.headers['accept-language'] = 'en';
       }
       this.source = o;
-      this.partner = o.partnerDNS;
+      this.partner = cleanPlatform(o.partnerDNS);
     }
   }
 
