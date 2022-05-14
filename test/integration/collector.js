@@ -111,6 +111,7 @@ describe('Collector', () => {
         body: JSON.stringify({ name, rawdescription: description, email }),
         headers: {
           Authorization: authHeader,
+          Host: 'int.wallburners.art',
           'Content-Type': 'application/json',
         },
       });

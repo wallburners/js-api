@@ -11,6 +11,7 @@ import sql from '../utils/db.js';
 import LN from '../utils/LanguageNegotiator.js';
 import TechnicalError from '../utils/TechnicalError.js';
 import NotFoundError from '../utils/NotFoundError.js';
+import cleanPlatform from '../utils/cleanPlatform.js';
 
 import Rareness from '../models/Rareness.js';
 
@@ -40,7 +41,7 @@ const WB_PUB_KEY_HEX = crypto.createECDH(ELLIPTIC_CURVE).setPrivateKey(
 ).getPublicKey('hex');
 
 async function buildDefaultCollectorImg(collectorId, ethAddr, dns) {
-  const logo = path.join('resources', dns, 'avatar-logo.png');
+  const logo = path.join('resources', cleanPlatform(dns), 'avatar-logo.png');
   const background = `#${ethAddr.slice(-6)}`;
   logger.debug(`Default avatar for ${collectorId} : ${background}`);
   const fileName = path.join(
@@ -80,7 +81,7 @@ async function buildBurnImg(editionId, rank, rarenessCode, dns) {
   const wallburners = await sharp(Buffer.from(`
     <svg width="190" height="48">
       <text y="30" font-size="24" font-weight="bold" fill="#fff">
-        ${dns}
+        ${cleanPlatform(dns)}
       </text>
     </svg>`)).png().toBuffer();
   const background = '#000000';
@@ -205,7 +206,7 @@ function resizeImgTask(stream, noExtFileName, dns) {
   );
   logger.debug(`Resizing, marking (${dns}) and converting to jpg ${fileName}`);
   const resizer = sharp().resize({ width: 600 }).composite([{
-    input: `resources/${dns}/low-res-extract.png`,
+    input: `resources/${cleanPlatform(dns)}/low-res-extract.png`,
     gravity: 'south',
   }]).jpeg();
   return new Promise((resolve) => {
@@ -624,7 +625,11 @@ async function generateInvoice(
   eurCentPrice,
   dns,
 ) {
-  const templateFile = path.join('resources', dns, 'invoice.html');
+  const templateFile = path.join(
+    'resources',
+    cleanPlatform(dns),
+    'invoice.html',
+  );
   const outFolder = path.join(config.asset.folder, 'invoices');
   await fs.promises.mkdir(outFolder, { recursive: true });
   const destFile = path.join(outFolder, `${transactionHash}.pdf`);

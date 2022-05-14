@@ -1,17 +1,12 @@
 import accepts from 'accepts';
 
 import NotFoundError from './NotFoundError.js';
+import cleanPlatform from './cleanPlatform.js';
 
 import MESSAGES from '../resources/messages.js';
 
 class LanguageNegotiator {
   constructor(o, p) {
-    //  Because the prefix identifying the platform should not be used
-    // to lookup custom strings/labels.
-    function cleanPlatform(hostname) {
-      return hostname.replace(/^(dev[0-9]*|int|pp)\./, '');
-    }
-
     if (typeof o === 'string') {
       this.bestImpl = this.bestLanguageString;
       this.source = o;
