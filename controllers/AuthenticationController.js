@@ -74,7 +74,7 @@ async function googleAuth(req, secDef, token, next) {
         || /No pem found for envelope/.test(err.message)
       )
     ) {
-      logger.error('Bypassing Google expiry - forcing id to 0');
+      logger.error('Bypassing Google expiry (dev) - forcing id to 0');
       req.authAdmin = { id: 0 };
       next();
       return;
