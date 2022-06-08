@@ -229,3 +229,9 @@ async function qrCode(req, res, next) {
   esm.default(req, res, next);
 }
 module.exports.qrCode = qrCode;
+
+async function getWorkList(req, res, next) {
+  const esm = await import('../worksController.js');
+  esm.default(req, res, next);
+}
+module.exports.getWorkList = getWorkList;

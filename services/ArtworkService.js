@@ -174,6 +174,29 @@ async function getArtworkShortByArtist(artistId, userId) {
   return rows.map((oneRow) => new ArtworkShort(oneRow));
 }
 
+async function getArtworkShortByTerm(term, contractId, limit, offset) {
+  const params = [`%${term}%`];
+  let andContract = '';
+  if (contractId !== undefined && contractId !== null) {
+    andContract = 'AND contract_id=?';
+    params.push(contractId);
+  }
+  params.push(limit, offset ?? 0);
+  const query = `SELECT ${sqlSnippet.shortArtworkFields}
+        ${sqlSnippet.likeCount(null)},
+        ( ${sqlSnippet.artistsForArtwork} ) artists,
+        ( ${sqlSnippet.curatorsForArtwork} ) curators,
+        ( ${sqlSnippet.tagsForArtwork} ) tags,
+        ( ${sqlSnippet.salesInfoForArtwork} ) sales_info,
+        ( ${sqlSnippet.collectorsForArtwork} ) collectors
+      FROM artwork
+      WHERE name LIKE ? ${andContract}
+      LIMIT ? OFFSET ?`;
+  logger.debug(`Get list of artworks by term with ${query} and ${params}`);
+  const [rows] = await sql.query(query, params);
+  return rows.map((oneRow) => new ArtworkShort(oneRow));
+}
+
 export default {
   createArtwork,
   getArtworkById,
@@ -181,4 +204,5 @@ export default {
   getArtworkShortByCurator,
   getArtworkShortByTag,
   getArtworkShortByArtist,
+  getArtworkShortByTerm,
 };

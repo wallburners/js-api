@@ -279,6 +279,47 @@ describe('findArtworkByArtist', () => {
   });
 });
 
+describe('findArtworkByTerm', () => {
+  it('gets short info for Girl with Balloon', async () => {
+    const artworkArray = await artworkSvc.getArtworkShortByTerm(
+      'girl with balloon',
+      undefined,
+      10,
+      0,
+    );
+    assert.strictEqual(artworkArray.length, 1);
+    const [artwork] = artworkArray;
+    assert.strictEqual(artwork.id, 1);
+    assert.match(artwork.img, /^http.*/);
+    assert.match(artwork.img, /^.*img\/artwork\/1-list.jpg/);
+    assert.strictEqual(artwork.name, 'Girl with Balloon');
+    assert.strictEqual(artwork.lat, 51.5086);
+    assert.strictEqual(artwork.long, 0.1169);
+    assert.strictEqual(artwork.timestamp, 1034208000);
+    assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.strictEqual(artwork.minprice, '2000000000000');
+    assert.strictEqual(artwork.maxprice, '2000000000000');
+    assert.strictEqual(artwork.userliked, undefined);
+    assert.strictEqual(artwork.likeCount, undefined);
+    assert.strictEqual(artwork.likecount, 1);
+    assert.strictEqual(artwork.total, 1);
+    assert.strictEqual(artwork.left, 1);
+    assert.strictEqual(artwork.curators.length, 1);
+    assert.strictEqual(artwork.collectors.length, 1);
+    assert.strictEqual(artwork.collectors[0].id, 1);
+    assert.strictEqual(artwork.artists.length, 1);
+    assert.strictEqual(artwork.artists[0].name, 'Banksy');
+    assert.strictEqual(artwork.artists[0].tags.length, 2);
+    assert.strictEqual(artwork.artists[0].workscount, 1);
+    assert.ok(artwork.artists[0].tags.includes('england'));
+    assert.ok(artwork.artists[0].tags.includes('anonymous'));
+    assert.strictEqual(artwork.tags.length, 2);
+    assert.ok(artwork.tags.includes('balloon'));
+    assert.ok(artwork.tags.includes('red'));
+    assert.strictEqual(artwork.whitelisted, undefined);
+  });
+});
+
 describe('findArtworkByArtist for editioncount', () => {
   it('gets short info for artist 2', async () => {
     const artworkArray = await artworkSvc.getArtworkShortByArtist(2);

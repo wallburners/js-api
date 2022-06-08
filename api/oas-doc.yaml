@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.5.2
+  version: 2.6.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -758,6 +758,40 @@ paths:
         '403':
           $ref: '#/components/responses/NotAuthorized'
           description: Not authorized. Must create a collector to like.
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/works':
+    get:
+      summary: Lists works
+      operationId: getWorkList
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 10
+            maximum: 1000
+            default: 100
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListOfWorks'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/email':

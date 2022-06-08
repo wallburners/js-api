@@ -76,7 +76,6 @@ class ArtworkCommon {
         this.tags = JSON.parse(row.tags).map((o) => o.t);
       }
     }
-    this.whitelisted = false;
   }
 }
 
@@ -128,7 +127,9 @@ class ArtworkShort extends ArtworkCommon {
       // Returns SUM(IF()) returns null when no burn but COUNT(*) returns 0
       this.left = parseInt(salesInfo.left ?? '0', 10);
     }
-    this.whitelisted = row.in_whitelist === 1;
+    if (row.in_whitelist !== undefined) {
+      this.whitelisted = row.in_whitelist === 1;
+    }
     this.editioncount = row.edition_count;
   }
 
@@ -151,6 +152,7 @@ const ANONYMOUS_LABEL = {
 class Artwork extends ArtworkCommon {
   constructor(row) {
     super(row);
+    this.whitelisted = false;
     this.img = assetSvc.artworkImg(row.artwork_id, row.dns);
     this.description = JSON.parse(row.artwork_description);
     if (row.stats !== undefined) {

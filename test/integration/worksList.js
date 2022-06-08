@@ -3,17 +3,19 @@ import assert from 'assert';
 
 import testConf from '../config.js';
 
+import data from '../helpers/data.js';
+
 describe('Artworks for collector', () => {
   it('gets works owned by collector', async () => {
     const response = await fetch(`${testConf.server}/collector/1/works`);
     assert.strictEqual(response.status, 200);
-    const data = await response.json();
-    assert.strictEqual(data.works.length, 2);
-    if (data.works[0].id === 1) {
-      assert.strictEqual(data.works[1].id, 2);
+    const result = await response.json();
+    assert.strictEqual(result.works.length, 2);
+    if (result.works[0].id === 1) {
+      assert.strictEqual(result.works[1].id, 2);
     } else {
-      assert.strictEqual(data.works[1].id, 1);
-      assert.strictEqual(data.works[0].id, 2);
+      assert.strictEqual(result.works[1].id, 1);
+      assert.strictEqual(result.works[0].id, 2);
     }
   });
 
@@ -25,8 +27,8 @@ describe('Artworks for collector', () => {
   it('Collector ID does not exist', async () => {
     const response = await fetch(`${testConf.server}/collector/99999999/works`);
     assert.strictEqual(response.status, 200);
-    const data = await response.json();
-    assert.strictEqual(data.works.length, 0);
+    const result = await response.json();
+    assert.strictEqual(result.works.length, 0);
   });
 });
 
@@ -85,5 +87,32 @@ describe('Artist', () => {
     assert.strictEqual(response.status, 200);
     const body = await response.json();
     assert.strictEqual(body.works.length, 0);
+  });
+});
+
+describe('List works as admin', () => {
+  it('public cannot list works', async () => {
+    const response = await fetch(`${testConf.server}/works?search=a`);
+    assert.strictEqual(response.status, 403);
+  });
+
+  it('gets girl with balloon', async () => {
+    const response = await fetch(`${testConf.server}/works?search=with`, {
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(response.status, 200);
+    const body = await response.json();
+    assert.strictEqual(body.moreavailable, false);
+    assert.strictEqual(body.works.length, 1);
+    assert.strictEqual(body.works[0].name, 'Girl with Balloon');
+  });
+
+  it('gets many works', async () => {
+    const response = await fetch(`${testConf.server}/works?search=a`, {
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(response.status, 200);
+    const body = await response.json();
+    assert.ok(body.works.length > 2, '3 works like %a% in test dataset');
   });
 });
