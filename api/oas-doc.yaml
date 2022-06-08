@@ -593,61 +593,6 @@ paths:
           description: No burn found or not owner
         '500':
           $ref: '#/components/responses/UncaughtException'
-  '/work/{id}/tags/{tag}':
-    put:
-      operationId: tagWork
-      parameters:
-        - in: path
-          name: id
-          schema:
-            type: integer
-            minimum: 1
-          required: true
-        - in: path
-          name: tag
-          schema:
-            type: string
-          required: true
-      security:
-        - googleAuth: []
-      responses:
-        '200':
-          description: successfully added tag
-        '400':
-          $ref: '#/components/responses/InvalidParameter'
-        '403':
-          $ref: '#/components/responses/NotAuthorized'
-          description: Not authorized. Must be admin
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/UncaughtException'
-    delete:
-      operationId: untagWork
-      parameters:
-        - in: path
-          name: id
-          schema:
-            type: integer
-            minimum: 1
-          required: true
-        - in: path
-          name: tag
-          schema:
-            type: string
-          required: true
-      security:
-        - googleAuth: []
-      responses:
-        '200':
-          description: successfully removed tag
-        '400':
-          $ref: '#/components/responses/InvalidParameter'
-        '403':
-          $ref: '#/components/responses/NotAuthorized'
-          description: Not authorized. Must be admin
-        '500':
-          $ref: '#/components/responses/UncaughtException'
   '/work/{id}/like':
     get:
       summary: Did the user like this artwork ?
@@ -758,40 +703,6 @@ paths:
         '403':
           $ref: '#/components/responses/NotAuthorized'
           description: Not authorized. Must create a collector to like.
-        '500':
-          $ref: '#/components/responses/UncaughtException'
-  '/works':
-    get:
-      summary: Lists works
-      operationId: getWorkList
-      parameters:
-        - in: query
-          name: search
-          schema:
-            type: string
-          required: true
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            minimum: 10
-            maximum: 1000
-            default: 100
-        - in: query
-          name: offset
-          schema:
-            type: integer
-            minimum: 0
-            default: 0
-      security:
-        - googleAuth: []
-      responses:
-        '200':
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ListOfWorks'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/email':
@@ -1642,6 +1553,98 @@ paths:
           $ref: '#/components/responses/InvalidParameter'
         '500':
           $ref: '#/components/responses/UncaughtException'
+#############################################
+##              Admin section              ##
+#############################################
+  '/works':
+    get:
+      summary: Lists works
+      operationId: getWorkList
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 10
+            maximum: 1000
+            default: 100
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListOfWorks'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/work/{id}/tags/{tag}':
+    put:
+      operationId: tagWork
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: tag
+          schema:
+            type: string
+          required: true
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successfully added tag
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+    delete:
+      operationId: untagWork
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: tag
+          schema:
+            type: string
+          required: true
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successfully removed tag
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '500':
+          $ref: '#/components/responses/UncaughtException'
 components:
   responses:
     InvalidParameter:
@@ -1767,6 +1770,68 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WorkOfArtShort'
+    AdminArtwork:
+      description: The artwork object manipulated in the backend. Suitable
+        for read and write, includes all languages versions.
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        dns:
+          type: string
+          description: host part of the URL for this artwork (e.g.
+            wallburners.art).
+        img:
+          type: string
+          description: Url of the image representing the work of art
+        name:
+          type: string
+          description: Name of the work of art
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+          description: Latitude of the art work.
+          example:
+            - 38.889722
+        long:
+          type: number
+          minimum: -180
+          maximum: 180
+          description: Longitude of the art work.
+          example:
+            - -77.008889
+        timestamp:
+          type: integer
+          description: When the artwork was created/performed
+        droptimestamp:
+          type: integer
+          description: When the artwork will be available on sale.
+        likecount:
+          type: integer
+          description: Number of likes for this work of art.
+        description:
+          type: object
+          description: one key per language
+          additionalProperties:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        artists:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArtistShort'
+        curators:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthorityShort'
+        editions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Edition'
     WorkOfArtCommon:
       description: Not returned by any API. Modeling only.
       type: object
