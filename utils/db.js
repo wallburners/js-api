@@ -40,6 +40,15 @@ db.checkUpdateResult = (res, message) => {
     );
   }
 };
+db.checkDelete = (res, message) => {
+  if (res.affectedRows === 0) {
+    logger.warn(`${message} - no row deleted : ${JSON.stringify(res)}`);
+  } else {
+    logger.debug(
+      `${message} - deleted ${res.affectedRows} rows.`,
+    );
+  }
+};
 
 export default db;
 

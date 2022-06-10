@@ -197,8 +197,61 @@ async function getArtworkShortByTerm(term, contractId, limit, offset) {
   return rows.map((oneRow) => new ArtworkShort(oneRow));
 }
 
+class UndeletableArtworkHasNFTError extends Error {
+  constructor(id) {
+    super(`Cannot delete artwork ${id} : it had NFTs minted !!!`);
+  }
+}
+
+async function deleteArtwork(artworkId) {
+  const query = `SELECT nft_id FROM edition, burn
+        WHERE artwork_id=?
+        AND burn.edition_id=edition.id
+        AND nft_id IS NOT NULL`;
+  const [rows] = await sql.query(query, [artworkId]);
+  if (rows.length !== 0) {
+    throw new UndeletableArtworkHasNFTError(artworkId);
+  }
+  logger.debug(`Deleting artwork ${artworkId}`);
+  let [res] = await sql.query(
+    'DELETE FROM artwork_tag WHERE artwork_id=?',
+    [artworkId],
+  );
+  sql.checkDelete(res, `Delete tags for work ${artworkId}`);
+  [res] = await sql.query(
+    'DELETE FROM creator WHERE artwork_id=?',
+    [artworkId],
+  );
+  sql.checkDelete(res, `Delete creator for work ${artworkId}`);
+  [res] = await sql.query(
+    `DELETE FROM asset
+     WHERE edition_id IN (SELECT edition.id FROM edition WHERE artwork_id=?)`,
+    [artworkId],
+  );
+  sql.checkDelete(res, `Delete assets for work ${artworkId}`);
+  [res] = await sql.query(
+    `DELETE FROM burn
+     WHERE edition_id IN (SELECT edition.id FROM edition WHERE artwork_id=?)`,
+    [artworkId],
+  );
+  sql.checkDelete(res, `Delete burns for work ${artworkId}`);
+  [res] = await sql.query(
+    'DELETE FROM edition WHERE artwork_id=?',
+    [artworkId],
+  );
+  sql.checkDelete(res, `Delete edition for work ${artworkId}`);
+  [res] = await sql.query(
+    'DELETE FROM artwork WHERE id=?',
+    [artworkId],
+  );
+  sql.checkDelete(res, `Delete artwork ${artworkId}`);
+  logger.debug(`Artwork ${artworkId} deleted.`);
+}
+
 export default {
   createArtwork,
+  deleteArtwork,
+  UndeletableArtworkHasNFTError,
   getArtworkById,
   getArtworkShortByCollector,
   getArtworkShortByCurator,
