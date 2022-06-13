@@ -7,6 +7,7 @@ import config from '../config.js';
 import Burn from '../models/Burn.js';
 
 import burnSvc from '../services/BurnService.js';
+import editionSvc from '../services/EditionService.js';
 
 import { sendTxWithRetry } from './ethUtils.js';
 
@@ -16,10 +17,13 @@ async function xferTo(account, editionId, rank) {
   ).address;
   const ethAddr = web3.utils.toChecksumAddress(account);
   const work = await burnSvc.getBurnInfo(editionId, rank, null);
-  logger.info(`Transfering ${work.name} by ${work.artists[0].name}`);
+  logger.info(`Transfering ${work.name} by ${work.artists?.[0]?.name}`);
   const tokenId = Burn.toBurnId(editionId, rank);
   logger.info(`Transfering ${editionId}/${rank}=${tokenId} to ${ethAddr}`);
-  const xferInvocation = web3.WBR.methods.transferFrom(
+  const contractId = await editionSvc.getContractIdForEdition(editionId);
+  const contractMethods = web3.PNFT[contractId].methods;
+  const contractAddress = web3.PNFT[contractId].options.address;
+  const xferInvocation = contractMethods.transferFrom(
     burnOp,
     account,
     tokenId,
@@ -27,7 +31,7 @@ async function xferTo(account, editionId, rank) {
   const gasEstimate = await xferInvocation.estimateGas({ from: burnOp });
   const signedXferTx = await web3.eth.accounts.signTransaction({
     from: burnOp,
-    to: config.eth.WB_address,
+    to: contractAddress,
     gas: gasEstimate,
     data: xferInvocation.encodeABI(),
   }, config.eth.burn_op_private_key_hex);

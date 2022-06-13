@@ -7,6 +7,7 @@ import config from '../config.js';
 import Burn from '../models/Burn.js';
 
 import burnSvc from '../services/BurnService.js';
+import editionSvc from '../services/EditionService.js';
 
 import { sendTxWithRetry } from './ethUtils.js';
 
@@ -21,12 +22,15 @@ async function mintTo(account, editionId, rank) {
     logger.warn(`${editionId}/${rank} already owned by ${collector.id}`);
     return;
   }
-  const mintInvocation = web3.WBR.methods.mint(editionId, rank);
+  const contractId = await editionSvc.getContractIdForEdition(editionId);
+  const contractMethods = web3.PNFT[contractId].methods;
+  const contractAddress = web3.PNFT[contractId].options.address;
+  const mintInvocation = contractMethods.mint(editionId, rank);
   let gasEstimate = await mintInvocation.estimateGas({ from: burnOp });
   logger.debug(`Start minting ${editionId}/${rank}`);
   const tx = {
     from: burnOp,
-    to: config.eth.WB_address,
+    to: contractAddress,
     gas: gasEstimate,
     data: mintInvocation.encodeABI(),
   };
@@ -39,7 +43,7 @@ async function mintTo(account, editionId, rank) {
   logger.debug('Minting done !');
   const tokenId = Burn.toBurnId(editionId, rank);
   logger.info(`Transfering ${editionId}/${rank}=${tokenId} to ${ethAddr}`);
-  const xferInvocation = web3.WBR.methods.transferFrom(
+  const xferInvocation = contractMethods.transferFrom(
     burnOp,
     account,
     tokenId,
@@ -47,7 +51,7 @@ async function mintTo(account, editionId, rank) {
   gasEstimate = await xferInvocation.estimateGas({ from: burnOp });
   const signedXferTx = await web3.eth.accounts.signTransaction({
     from: burnOp,
-    to: config.eth.WB_address,
+    to: contractAddress,
     gas: gasEstimate,
     data: xferInvocation.encodeABI(),
   }, config.eth.burn_op_private_key_hex);
