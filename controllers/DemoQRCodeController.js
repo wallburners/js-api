@@ -19,7 +19,7 @@ const demoEdition = {
 
 async function demoQRCode(req, res) {
   try {
-    const editionId = demoEdition[req.params.id?.value ?? 'ladyk'] ?? 1;
+    const editionId = demoEdition[req.query?.id ?? 'ladyk'] ?? 1;
     const rank = 1;
     const burnId = Burn.toBurnId(editionId, rank);
     const userId = await burnSvc.getOwner(burnId);
