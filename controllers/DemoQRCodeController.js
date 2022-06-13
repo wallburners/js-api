@@ -9,9 +9,17 @@ import burnSvc from '../services/BurnService.js';
 
 import config from '../config.js';
 
+const demoEdition = {
+  negroni: 38,
+  martini: 39,
+  'sgroppino-di-capri': 40,
+  fizz: 41,
+  tonic: 42,
+};
+
 async function demoQRCode(req, res) {
   try {
-    const editionId = 1;
+    const editionId = demoEdition[req.params.id?.value ?? 'ladyk'] ?? 1;
     const rank = 1;
     const burnId = Burn.toBurnId(editionId, rank);
     const userId = await burnSvc.getOwner(burnId);
@@ -27,11 +35,7 @@ async function demoQRCode(req, res) {
       config.eth.burn_op_private_key_hex,
     );
     const qrCode = encodeURIComponent(`${nonce}-${signed.signature}-${burnId}`);
-    if (req.query.wbr) {
-      res.redirect(302, `/api/v2/qr?d=${qrCode}`);
-    } else {
-      res.redirect(302, `https://qrickit.com/api/qr.php?d=${qrCode}&qrsize=200`);
-    }
+    res.redirect(302, `/api/v2/qr?d=${qrCode}`);
   } catch (err) {
     logger.error(err);
     logger.error(`Error stack: ${err.stack}`);
