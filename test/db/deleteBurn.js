@@ -6,10 +6,14 @@ import config from '../../config.js';
 
 import sql from '../../utils/db.js';
 import NotFoundError from '../../utils/NotFoundError.js';
+
+import Burn from '../../models/Burn.js';
+
 import burnSvc from '../../services/BurnService.js';
 import artworkSvc from '../../services/ArtworkService.js';
 import editionSvc from '../../services/EditionService.js';
 import assetSvc from '../../services/AssetService.js';
+import purgeBurnSvc from '../../services/PurgeBurnService.js';
 
 import data from '../helpers/data.js';
 
@@ -110,5 +114,139 @@ describe('Burn deletion', () => {
       [editionId, rank],
     );
     assert.strictEqual(rows.length, 0);
+  });
+});
+
+describe('Purge unsold burns', () => {
+  it('Out of five, keep 2 and only one on sale', async () => {
+    const artworkId = await artworkSvc.createArtwork({
+      name: 'Test deletion burn',
+      description: {},
+      latitude: 495086000,
+      longitude: 1169000,
+      birth: '2021-01-01',
+      dropdate: '2222-02-22',
+    });
+    const editionId = await editionSvc.createEdition({
+      artworkId,
+      description: {},
+    });
+    for (let i = 0; i < 5; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      const rank = await burnSvc.createBurn(editionId);
+      // eslint-disable-next-line no-await-in-loop
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+    }
+    await purgeBurnSvc.purgeUnsold(editionId, 1);
+    const [rows] = await sql.query(
+      'SELECT rank, wei_price FROM burn WHERE edition_id=? ORDER BY rank',
+      [editionId],
+    );
+    assert.strictEqual(rows.length, 2);
+    assert.strictEqual(rows[0].wei_price, '200000000000000000');
+    assert.strictEqual(rows[1].wei_price, null);
+  });
+
+  it('Out of five, keep 2 and only one on sale', async () => {
+    const artworkId = await artworkSvc.createArtwork({
+      name: 'Test purge burn',
+      description: {},
+      latitude: 495086000,
+      longitude: 1169000,
+      birth: '2021-01-01',
+      dropdate: '2222-02-22',
+    });
+    const editionId = await editionSvc.createEdition({
+      artworkId,
+      description: {},
+    });
+    for (let i = 0; i < 5; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      const rank = await burnSvc.createBurn(editionId);
+      // eslint-disable-next-line no-await-in-loop
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+    }
+    await purgeBurnSvc.purgeUnsold(editionId, 1);
+    const [rows] = await sql.query(
+      'SELECT rank, wei_price FROM burn WHERE edition_id=? ORDER BY rank',
+      [editionId],
+    );
+    assert.strictEqual(rows.length, 2);
+    assert.strictEqual(rows[0].wei_price, '200000000000000000');
+    assert.strictEqual(rows[1].wei_price, null);
+  });
+
+  it('Lock everything', async () => {
+    const artworkId = await artworkSvc.createArtwork({
+      name: 'Test purge burn',
+      description: {},
+      latitude: 495086000,
+      longitude: 1169000,
+      birth: '2021-01-01',
+      dropdate: '2222-02-22',
+    });
+    const editionId = await editionSvc.createEdition({
+      artworkId,
+      description: {},
+    });
+    for (let i = 0; i < 5; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      const rank = await burnSvc.createBurn(editionId);
+      // eslint-disable-next-line no-await-in-loop
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+    }
+    await purgeBurnSvc.purgeUnsold(editionId, 0, purgeBurnSvc.MODE.STOP_SALE);
+    const [rows] = await sql.query(
+      'SELECT rank, wei_price FROM burn WHERE edition_id=? ORDER BY rank',
+      [editionId],
+    );
+    assert.strictEqual(rows.length, 5);
+    rows.forEach((row) => {
+      assert.strictEqual(row.wei_price, null);
+    });
+  });
+
+  it('Sold stuff does not change even if on sale', async () => {
+    const artworkId = await artworkSvc.createArtwork({
+      name: 'Test purge burn',
+      description: {},
+      latitude: 495086000,
+      longitude: 1169000,
+      birth: '2021-01-01',
+      dropdate: '2222-02-22',
+    });
+    const editionId = await editionSvc.createEdition({
+      artworkId,
+      description: {},
+    });
+    for (let i = 0; i < 5; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      const rank = await burnSvc.createBurn(editionId);
+      // eslint-disable-next-line no-await-in-loop
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+    }
+    const burn3 = Burn.toBurnId(editionId, 3);
+    await sql.query(
+      `UPDATE burn SET nft_id=${burn3}, owner_id=1
+       WHERE edition_id=? AND rank=3`,
+      [editionId],
+    );
+    await purgeBurnSvc.purgeUnsold(editionId, 0, purgeBurnSvc.MODE.STOP_SALE);
+    const [rows] = await sql.query(
+      'SELECT rank, wei_price FROM burn WHERE edition_id=? ORDER BY rank',
+      [editionId],
+    );
+    assert.strictEqual(rows.length, 5);
+    assert.strictEqual(rows[2].wei_price, '200000000000000000');
+    rows.forEach((row) => {
+      if (row.rank !== 3) {
+        assert.strictEqual(row.wei_price, null);
+      }
+    });
+    // Clean up
+    await sql.query(
+      'UPDATE burn SET owner_id=NULL WHERE edition_id=? AND rank=3',
+      [editionId],
+    );
   });
 });

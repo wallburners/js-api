@@ -2,6 +2,7 @@ import assert from 'assert';
 
 import burnSvc from '../../services/BurnService.js';
 import sql from '../../utils/db.js';
+import web3 from '../../utils/web3.js';
 
 import Burn from '../../models/Burn.js';
 
@@ -82,5 +83,23 @@ describe('BurnService - create', () => {
     const artwork = await burnSvc.getBurnInfo(2, rnd, null);
     assert.strictEqual(artwork.editions[0].burns[0].id, randomMintId);
     await sql.query(`DELETE FROM burn WHERE nft_id=${randomMintId}`);
+  });
+});
+
+describe('Put on sale with pending', () => {
+  it('Cannot put burn on sale if pending owner', async () => {
+    const editionId = 2;
+    const { address } = await web3.eth.accounts.create();
+    const rank = await burnSvc.createBurn(editionId);
+    const burnId = Burn.toBurnId(editionId, rank);
+    await burnSvc.setOwner(burnId, address, 'wallburners.art');
+    try {
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+      assert.fail('Should not set price if pending owner');
+    } catch (e) {
+      if (!(e instanceof burnSvc.NotOwnerError)) {
+        throw e;
+      }
+    }
   });
 });

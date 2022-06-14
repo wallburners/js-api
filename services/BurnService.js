@@ -166,7 +166,17 @@ async function getOwnerAndPrice(editionId, rank) {
   } else if (rows.length !== 1) {
     logger.error(`Found too many burns for ${editionId}/${rank}. Using first`);
   }
-  return { price: rows[0].wei_price, ownerId: rows[0].owner_id };
+  const res = { price: rows[0].wei_price, ownerId: rows[0].owner_id };
+  if (rows[0].owner_id === null) {
+    const [po] = await sql.query(
+      'SELECT eth_addr FROM pending_owner WHERE edition_id=? AND rank=?',
+      [editionId, rank],
+    );
+    if (po.length > 0) {
+      res.pendingOwner = `0x${po[0].eth_addr.toString('hex')}`;
+    }
+  }
+  return res;
 }
 
 async function setPrice(editionId, rank, salePrice) {
@@ -178,8 +188,8 @@ async function setPrice(editionId, rank, salePrice) {
 }
 
 async function onSale(editionId, rank, salePrice, userId) {
-  const { ownerId } = await getOwnerAndPrice(editionId, rank);
-  if (ownerId !== userId) {
+  const { ownerId, pendingOwner } = await getOwnerAndPrice(editionId, rank);
+  if (ownerId !== userId || (userId === null && pendingOwner !== undefined)) {
     throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
   }
   await setPrice(editionId, rank, salePrice);
@@ -188,8 +198,11 @@ async function onSale(editionId, rank, salePrice, userId) {
 }
 
 async function stopSale(editionId, rank, userId) {
-  const { price, ownerId } = await getOwnerAndPrice(editionId, rank);
-  if (ownerId !== userId) {
+  const { price, ownerId, pendingOwner } = await getOwnerAndPrice(
+    editionId,
+    rank,
+  );
+  if (ownerId !== userId || (userId === null && pendingOwner !== undefined)) {
     throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
   }
   if (price === null) {
