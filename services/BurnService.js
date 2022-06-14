@@ -7,6 +7,7 @@ import TechnicalError from '../utils/TechnicalError.js';
 import { Artwork, ArtworkShort } from '../models/Artwork.js';
 import Edition from '../models/Edition.js';
 import Burn from '../models/Burn.js';
+import Rareness from '../models/Rareness.js';
 
 import sqlSnippet from './SQLSnippet.js';
 import assetSvc from './AssetService.js';
@@ -287,9 +288,39 @@ async function getMyBurns(collectorId) {
   return rows.map((oneRow) => new MyBurnInfo(oneRow));
 }
 
+class NFTExistsError extends Error {}
+class RarenessChangeError extends Error {}
+
+async function deleteBurn(editionId, rank) {
+  const query = 'SELECT nft_id FROM burn WHERE edition_id=? AND rank=?';
+  const [rows] = await sql.query(query, [editionId, rank]);
+  if (rows.length === 0) {
+    throw new NotFoundError(`No burn for ${editionId}/${rank}: cannot delete.`);
+  }
+  const [burn] = rows;
+  if (burn.nft_id !== null) {
+    throw new NFTExistsError(`NFT for ${editionId}/${rank}: cannot delete.`);
+  }
+  const currentRareness = new Rareness(rank);
+  const futureRareness = new Rareness(rank - 1);
+  if (currentRareness.rarenesscode !== futureRareness.rarenesscode) {
+    throw new RarenessChangeError(
+      `Deleting ${editionId}/${rank} would change rareness!`,
+    );
+  }
+  const [res] = await sql.query(
+    'DELETE FROM burn WHERE edition_id=? AND rank=?',
+    [editionId, rank],
+  );
+  sql.checkDelete(res, `Delete burn ${editionId}/${rank}`);
+  await assetSvc.deleteBurnImgAndAsset(editionId, rank);
+}
+
 export default {
   NotOwnerError,
   NotOnSaleError,
+  NFTExistsError,
+  RarenessChangeError,
   getBurnInfo,
   getBurnInfoById,
   getMyBurns,
@@ -301,4 +332,5 @@ export default {
   onSale,
   setShowOwner,
   applyPendingOwnership,
+  deleteBurn,
 };

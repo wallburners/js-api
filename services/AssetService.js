@@ -103,6 +103,40 @@ async function buildBurnImg(editionId, rank, rarenessCode, dns) {
   logger.debug(`Image for burn ${editionId}/${rank} generated. \\o/`);
 }
 
+async function deleteAssetAndFile(editionId, rank, name) {
+  logger.debug(`Deleting asset ${editionId}/${rank}/${name}`);
+  const file = path.join(
+    config.asset.folder,
+    'private',
+    editionId,
+    `${rank}-${name}`,
+  );
+  await fs.promises.rm(file, { force: true });
+  const [res] = await sql.query(
+    'DELETE FROM asset WHERE edition_id=? AND rank=? AND name=?',
+    [editionId, rank, name],
+  );
+  sql.checkDelete(res, `Delete asset ${editionId}/${rank}/${name}`);
+}
+
+async function deleteBurnImgAndAsset(editionId, rank) {
+  const burnFile = path.join(
+    config.asset.folder,
+    'img',
+    'burn',
+    `${editionId}`,
+    `${rank}.jpg`,
+  );
+  logger.debug(`Deleting ${burnFile}`);
+  await fs.promises.rm(burnFile, { force: true });
+  const query = 'SELECT name FROM asset WHERE edition_id=? AND rank=?';
+  const [rows] = await sql.query(query, [editionId, rank]);
+  await Promise.all(rows.map(
+    (row) => deleteAssetAndFile(editionId, rank, row.name),
+  ));
+  logger.info(`Cleaned up assets for ${editionId}/${rank}`);
+}
+
 async function setAuthorityImg(authId, folder, fileBuffer) {
   const input = sharp(fileBuffer);
   const { ext: format } = await fileType.fromBuffer(fileBuffer);
@@ -688,4 +722,5 @@ export default {
   getExclusiveContent,
   changeBurnDevice,
   generateInvoice,
+  deleteBurnImgAndAsset,
 };
