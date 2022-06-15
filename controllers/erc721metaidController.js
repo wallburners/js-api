@@ -16,8 +16,9 @@ async function getERC721Meta(req, res) {
     const artists = work.artists.map((a) => a.name).join(', ');
     const { rank } = work.editions[0].burns[0];
     const { id } = work.editions[0];
+    const byArtists = `${artists.length > 0 ? ' by ' : ''}${artists}`;
     const meta = {
-      name: `${work.name} by ${artists} - ${rank}`,
+      name: `${work.name}${byArtists} - ${rank}`,
       description: work.description,
       image: assetSvc.burnImg(id, rank, contract.dns),
       external_url: `https://${contract.dns}/edition/${id}`,
