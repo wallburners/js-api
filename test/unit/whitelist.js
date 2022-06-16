@@ -126,6 +126,8 @@ describe('Whitelist', () => {
       wei_price: null,
     });
     artwork.editions[0].burns = [burn1];
+    artwork.editions[0].total = 1;
+    artwork.editions[0].left = 0;
     artwork.editions[1].burns = [];
     const wl = new WhitelistEdition({
       whitelist_id: 1,
@@ -136,6 +138,8 @@ describe('Whitelist', () => {
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.000005 ETH');
     assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
+    assert.strictEqual(artwork.editions[0].total, 1);
+    assert.strictEqual(artwork.editions[0].left, 1);
     assert.strictEqual(artwork.droptimestamp, undefined);
   });
 

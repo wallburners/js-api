@@ -199,6 +199,10 @@ class Artwork extends ArtworkCommon {
           // Whitelists price apply only to first sale
           if (burn.collector === undefined) {
             burn.status = 'for-sale';
+            // Whitelist changes the availability is rare cases.
+            if (burn.price === null || burn.price === undefined) {
+              edition.left += 1;
+            }
             burn.price = wlByEdition[edition.id].price;
           } else if (burn.price) {
             // Current owner is reselling, do not change price

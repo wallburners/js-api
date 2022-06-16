@@ -111,6 +111,8 @@ describe('Purchase a burn', () => {
     let artwork = await res.json();
     assert.strictEqual(artwork.id, artworkId);
     assert.strictEqual(artwork.droptimestamp, undefined);
+    assert.strictEqual(artwork.editions[0].total, 1);
+    assert.strictEqual(artwork.editions[0].left, 1);
     assert.strictEqual(artwork.whitelisted, true);
     res = await fetch(
       `${testConfig.server}/edition/${editionId}`,
@@ -121,6 +123,43 @@ describe('Purchase a burn', () => {
     assert.strictEqual(artwork.id, artworkId);
     assert.strictEqual(artwork.droptimestamp, undefined);
     assert.strictEqual(artwork.whitelisted, true);
+  });
+
+  it('Account in WL for burn not on sale => available for sale', async () => {
+    await burnSvc.stopSale(editionId, rank, null);
+    let res = await fetch(
+      `${testConfig.server}/tags/${tag}/works`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const artworkRes = await res.json();
+    assert.strictEqual(artworkRes.works.length, 1);
+    assert.strictEqual(artworkRes.works[0].id, artworkId);
+    assert.strictEqual(artworkRes.works[0].droptimestamp, 7956835200);
+    assert.strictEqual(artworkRes.works[0].whitelisted, true);
+    res = await fetch(
+      `${testConfig.server}/work/${artworkId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    let artwork = await res.json();
+    assert.strictEqual(artwork.id, artworkId);
+    assert.strictEqual(artwork.droptimestamp, undefined);
+    assert.strictEqual(artwork.editions[0].total, 1);
+    assert.strictEqual(artwork.editions[0].left, 1);
+    assert.strictEqual(artwork.whitelisted, true);
+    res = await fetch(
+      `${testConfig.server}/edition/${editionId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    artwork = await res.json();
+    assert.strictEqual(artwork.id, artworkId);
+    assert.strictEqual(artwork.droptimestamp, undefined);
+    assert.strictEqual(artwork.editions[0].total, 1);
+    assert.strictEqual(artwork.editions[0].left, 1);
+    assert.strictEqual(artwork.whitelisted, true);
+    await burnSvc.onSale(editionId, rank, '2000000000000', null);
   });
 
   it('Try to buy from account in WL twice', async () => {
