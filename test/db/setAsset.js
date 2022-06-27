@@ -43,6 +43,7 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].type, 'default-img');
     assert.strictEqual(row[0].name, 'balloon.jpg');
     assert.strictEqual(row[0].mime, 'image/jpeg');
+    assert.strictEqual(row[0].size_bytes, 1112745);
     assert.strictEqual(row[0].rank, 0);
   });
 
@@ -81,6 +82,7 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].edition_id, 4);
     assert.strictEqual(row[0].type, 'img');
     assert.strictEqual(row[0].name, 'another-balloon.jpg');
+    assert.strictEqual(row[0].size_bytes, 1112745);
     assert.strictEqual(row[0].rank, 0);
   });
 
@@ -127,6 +129,7 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].rank, 0);
     assert.strictEqual(row[0].type, 'video');
     assert.strictEqual(row[0].mime, 'video/mp4');
+    assert.strictEqual(row[0].size_bytes, 19498192);
   }).timeout(3000);
 
   it('set certificate', async () => {
@@ -158,6 +161,7 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].rank, 1);
     assert.strictEqual(row[0].name, 'certificat-auth.pdf');
     assert.strictEqual(row[0].mime, 'application/pdf');
+    assert.strictEqual(row[0].size_bytes, 98808);
   });
 
   after(async () => {

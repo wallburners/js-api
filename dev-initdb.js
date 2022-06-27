@@ -3,6 +3,7 @@ import path from 'path';
 import mysql from 'mysql2';
 import Web3 from 'web3';
 import { fileURLToPath } from 'url';
+import { spawnSync } from 'child_process';
 
 import logger from './utils/logger.js';
 
@@ -36,15 +37,23 @@ function help() {
   await sql.query('DROP DATABASE IF EXISTS wallburners');
   const fileList = ['000-create.sql', '001-whitelist.sql',
     '002-pending-owner.sql', '003-admin-users.sql', '004-multi-contract.sql',
-    '005-multi-contract-step2.sql',
-    'test-data.sql',
+    '005-multi-contract-step2.sql', '006-asset-size.sql',
+    'test-data.sql', 'setSizeForAssets.js',
+    '007-asset-size-step2.sql',
   ];
   for (let i = 0; i < fileList.length; i++) {
     const f = fileList[i];
-    logger.debug(`Running script ${f}`);
-    const query = fs.readFileSync(path.join('sql', f), { encoding: 'utf-8' });
-    // eslint-disable-next-line no-await-in-loop
-    await sql.query(query);
+    if (f.slice(-4) === '.sql') {
+      logger.debug(`Running SQL script ${f}`);
+      const query = fs.readFileSync(path.join('sql', f), { encoding: 'utf-8' });
+      // eslint-disable-next-line no-await-in-loop
+      await sql.query(query);
+    } else if (f.slice(-3) === '.js') {
+      logger.debug(`Running JS script ${f}`);
+      spawnSync('node', [`scripts/${f}`], { stdio: 'inherit' });
+    } else {
+      logger.error(`Script ${f} ignored`);
+    }
   }
   const vs = path.join('/var', 'share');
   const WBaddress = fs.readFileSync(

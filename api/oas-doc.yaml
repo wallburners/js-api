@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.6.0
+  version: 2.6.1
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -1516,6 +1516,10 @@ paths:
                                 access it).  All these files are encrypted by
                                 the public key provided by the owner when
                                 he/she decided to host the burn on this device.
+                            size:
+                              type: integer
+                              minimum: 1
+                              description: size of file in bytes
         '400':
           $ref: '#/components/responses/InvalidParameter'
         '404':

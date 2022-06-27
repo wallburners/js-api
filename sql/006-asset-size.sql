@@ -1,0 +1,1 @@
+ALTER TABLE asset ADD COLUMN size_bytes BIGINT UNSIGNED;

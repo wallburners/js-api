@@ -88,11 +88,14 @@ describe('Call Transfer then host', () => {
       );
       if (content.type === 'image') {
         assert.match(content.url, /.*ladyk-v0-full.jpg$/);
+        assert.strictEqual(content.size, 1153442);
       } else if (content.type === 'video') {
         assert.match(content.url, /.*ladyk-peint.mp4$/);
+        assert.strictEqual(content.size, 12497015);
       } else if (content.type === 'certificate') {
         const recert = new RegExp(`^.*${newRank}-certificat-authent.pdf$`);
         assert.match(content.url, recert);
+        assert.strictEqual(content.size, 98808);
       }
     });
     let [rows] = await sql.query(`SELECT * FROM burn WHERE nft_id=${burnId}`);

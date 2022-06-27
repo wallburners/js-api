@@ -255,7 +255,9 @@ function copyFileTask(stream, destFolder, destName) {
   logger.debug(`Copying file to ${fileName}`);
   return new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
-    writeStream.on('finish', () => { resolve(); });
+    let count = 0;
+    stream.on('data', (chunk) => { count += chunk.length; });
+    writeStream.on('finish', () => { resolve(count); });
     stream.pipe(writeStream);
   });
 }
@@ -492,13 +494,16 @@ async function setAsset(
     throw new UnsupportedFormatError(`${format} not supported for asset.`);
   }
   tasks.push(copyFileTask(mainStream, `private/${editionId}`, fileName));
+  // Copy task resolves with size of copied file.
+  const assetSize = (await Promise.all(tasks)).pop();
   // await allowed only beyond this point
-  await Promise.all(tasks);
   const [res] = await sql.query(
-    `INSERT INTO asset (edition_id, type, rank, name, mime)
-     VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE type=?, mime=?`,
+    `INSERT INTO asset (edition_id, type, rank, name, mime, size_bytes)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE type=VALUES(type), mime=VALUES(mime),
+                             size_bytes=VALUES(size_bytes)`,
     [editionId, type, rank === undefined ? 0 : rank, nameWithExt, mime,
-      type, mime],
+      assetSize],
   );
   logger.debug(`Added asset: ${type}/${name} to ${editionId}/${rank}`);
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
@@ -601,7 +606,7 @@ EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 async function getExclusiveContent(burnId, pubKey) {
   const [rows] = await sql.query(
     `SELECT type, asset.name name, asset.rank, iv, burn.edition_id ed_id, mime,
-            encryption_status, dns
+            encryption_status, dns, size_bytes
      FROM asset, burn, edition, artwork, contract
      WHERE asset.edition_id=burn.edition_id
      AND burn.edition_id=edition.id
@@ -636,6 +641,7 @@ async function getExclusiveContent(burnId, pubKey) {
       mime: `${row.mime}`,
       status: row.encryption_status === null
         ? 'accessible' : 'encryption-in-progress',
+      size: row.size_bytes,
     };
     const { name: nameNoExt } = path.parse(row.name);
     if (row.type === ASSET_TYPE.VIDEO) {
