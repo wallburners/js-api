@@ -14,7 +14,8 @@ info:
 servers:
   - url: 'https://wallburners.art/api/v2'
     description: Production server
-  - url: 'https://staging.wallburners.art/api/v2'
+  - url: 'https://pp.wallburners.art/api/v2'
+    description: Preprod
 paths:
   '/login':
     get:
