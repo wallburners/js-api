@@ -38,7 +38,7 @@ function help() {
   const fileList = ['000-create.sql', '001-whitelist.sql',
     '002-pending-owner.sql', '003-admin-users.sql', '004-multi-contract.sql',
     '005-multi-contract-step2.sql', '006-asset-size.sql',
-    'test-data.sql', 'setSizeForAssets.js',
+    'test-data/001.sql', 'setSizeForAssets.js',
     '007-asset-size-step2.sql', '008-admin-rights.sql', 'test-data/002.sql',
   ];
   for (let i = 0; i < fileList.length; i++) {
