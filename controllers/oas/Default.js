@@ -235,3 +235,20 @@ async function getWorkList(req, res, next) {
   esm.default(req, res, next);
 }
 module.exports.getWorkList = getWorkList;
+
+async function getWorkAdmin(req, res, next) {
+  const esm = await import('../workadminidController.js');
+  esm.getWorkAdmin(req, res, next);
+}
+async function updateWork(req, res, next) {
+  const esm = await import('../workadminidController.js');
+  esm.updateWork(req, res, next);
+}
+module.exports.getWorkAdmin = getWorkAdmin;
+module.exports.updateWork = updateWork;
+
+async function createWork(req, res, next) {
+  const esm = await import('../workadminController.js');
+  esm.default(req, res, next);
+}
+module.exports.createWork = createWork;

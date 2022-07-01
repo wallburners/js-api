@@ -45,8 +45,8 @@ describe('Meta for non-WB contract', () => {
   it('gets info for burn on contract 2', async () => {
     const artworkId = await artworkSvc.createArtwork({
       name: 'Artwork for second smart contract',
-      description: { en: 'Work for the other smart contract' },
-      birth: '2022-01-01',
+      rawdescription: { en: 'Work for the other smart contract' },
+      timestamp: new Date('2022-01-01').getTime() / 1000,
       contractid: 2,
     });
     const editionId = await editionSvc.createEdition({

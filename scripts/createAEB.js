@@ -63,8 +63,19 @@ async function setArtist(artworkId, artistName) {
   const descFr = fs.readFileSync(path.join(dir, 'description.fr.md'), 'utf8');
   const descEn = fs.readFileSync(path.join(dir, 'description.en.md'), 'utf8');
   const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json')));
-  meta.description = { fr: descFr, en: descEn };
-  const artworkId = await artworkSvc.createArtwork(meta);
+  if (meta.latitude > 90 || meta.latitude < -90) {
+    meta.latitude /= 1e7;
+    meta.longitude /= 1e7;
+  }
+  const adminWork = {
+    name: meta.name,
+    lat: meta.latitude,
+    long: meta.longitude,
+    timestamp: new Date(meta.birth).getTime() / 1000,
+    droptimesamp: new Date(meta.dropdate).getTime() / 1000,
+    rawdescription: { en: descEn, fr: descFr },
+  };
+  const artworkId = await artworkSvc.createArtwork(adminWork);
   logger.info(`Successfully created artwork ${meta.name} : ${artworkId}`);
   if (meta.artist) {
     await setArtist(artworkId, meta.artist);

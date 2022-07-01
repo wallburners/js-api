@@ -29,11 +29,11 @@ describe('Purchase a burn', () => {
   before(async () => {
     artworkId = await artworkSvc.createArtwork({
       name: 'Test integration WWL',
-      description: {},
-      latitude: 495086000,
-      longitude: 1169000,
-      birth: '2021-01-01',
-      dropdate: '2222-02-22',
+      rawdescription: {},
+      lat: 49.5086000,
+      long: 0.1169000,
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
       tags: { tag },
     });
     await tagSvc.addArtworkTag(artworkId, tag);

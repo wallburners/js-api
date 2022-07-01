@@ -12,16 +12,18 @@ import hashfile from '../helpers/hashfile.js';
 describe('Artwork creation', () => {
   it('creates an artwork', async () => {
     const src = path.join(config.asset.folder, 'private/1', 'balloon.jpg');
+    const birthDate = new Date();
+    const dropDate = new Date('2022-02-14');
     const createParam = {
       name: 'New artwork',
-      description: {
+      rawdescription: {
         en: 'An english artwork',
         fr: 'Une oeuvre d\'art a la francaise',
       },
-      latitude: 407128567,
-      longitude: -740060567,
-      birth: new Date(),
-      dropdate: new Date('2022-02-14'),
+      lat: 40.7128567,
+      long: -74.0060567,
+      timestamp: birthDate.getTime() / 1000,
+      droptimestamp: dropDate.getTime() / 1000,
     };
     const newId = await artworkSvc.createArtwork(createParam);
     const [rows] = await sql.query('SELECT * FROM artwork WHERE id=?', [newId]);
@@ -29,22 +31,25 @@ describe('Artwork creation', () => {
     assert.strictEqual(rows[0].name, createParam.name);
     assert.strictEqual(
       rows[0].description,
-      JSON.stringify(createParam.description),
+      JSON.stringify(createParam.rawdescription),
     );
-    assert.strictEqual(rows[0].latitude, createParam.latitude);
-    assert.strictEqual(rows[0].longitude, createParam.longitude);
+    assert.strictEqual(rows[0].latitude, Math.floor(createParam.lat * 1e7));
+    assert.strictEqual(rows[0].longitude, Math.floor(createParam.long * 1e7));
     assert.strictEqual(
       rows[0].birth.getTime() / 1000,
-      Math.floor(createParam.birth.getTime() / 1000),
+      Math.floor(birthDate.getTime() / 1000),
     );
     assert.strictEqual(
       rows[0].drop_date.getTime(),
-      createParam.dropdate.getTime(),
+      dropDate.getTime(),
     );
     await assetSvc.setArtworkImg(newId, fs.createReadStream(src));
     await assetSvc.setShortArtworkImg(newId, fs.createReadStream(src));
     const mainImageHash = await hashfile(path.join(
-      config.asset.folder, 'img', 'artwork', `${newId}.jpg`,
+      config.asset.folder,
+      'img',
+      'artwork',
+      `${newId}.jpg`,
     ));
     // Expected value was calculated after visualizing result
     assert.strictEqual(
@@ -52,7 +57,10 @@ describe('Artwork creation', () => {
       '1e7034017f815aaca05a0fdba841cbcbb95253b55616b635bad848487cdd7149',
     );
     const smallImageHash = await hashfile(path.join(
-      config.asset.folder, 'img', 'artwork', `${newId}-list.jpg`,
+      config.asset.folder,
+      'img',
+      'artwork',
+      `${newId}-list.jpg`,
     ));
     // Expected value was calculated after visualizing thumbnail once.
     assert.strictEqual(

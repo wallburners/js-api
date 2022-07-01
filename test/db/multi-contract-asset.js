@@ -15,8 +15,8 @@ describe('Exported assets in multi-contract', () => {
   it('Make sure watermark and name are from customer', async () => {
     const artworkId = await artworkSvc.createArtwork({
       name: 'Artwork for second smart contract',
-      description: { en: 'Work for the other smart contract' },
-      birth: '2022-01-01',
+      rawdescription: { en: 'Work for the other smart contract' },
+      timestamp: new Date('2022-01-01').getTime() / 1000,
       contractid: 2,
     });
     const editionId = await editionSvc.createEdition({

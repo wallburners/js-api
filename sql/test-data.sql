@@ -13,7 +13,7 @@ INSERT INTO artist_tag (tag, artist_id) VALUES ('england', 1);
 INSERT INTO artist_tag (tag, artist_id) VALUES ('anonymous', 1);
 
 INSERT INTO artwork (id, name, description, latitude, longitude, birth, curator_id, contract_id)
-VALUES (1, 'Girl with Balloon', '{"en":"The original 2002 London stencil mural by the graffiti artist **Banksy**, depicting a young girl with her hand extended toward a red heart-shaped balloon carried away by the wind. This is the first of a series of painting located at Waterloo Bridge in London. It does no exist anymore."}', 515086000, 1169000, '2002-10-10', 1, 1);
+VALUES (1, 'Girl with Balloon', '{"en":"The original 2002 London stencil mural by the graffiti artist **Banksy**, depicting a young girl with her hand extended toward a red heart-shaped balloon carried away by the wind. This is the first of a series of painting located at Waterloo Bridge in London. It does no exist anymore.","fr":"L''original peint par **Banksy** en 2002"}', 515086000, 1169000, '2002-10-10', 1, 1);
 
 INSERT INTO creator VALUES (1, 1);
 

@@ -45,11 +45,11 @@ describe('Burn deletion', () => {
   it('Cannot delete if it changes rareness', async () => {
     const artworkId = await artworkSvc.createArtwork({
       name: 'Test deletion burn',
-      description: {},
-      latitude: 495086000,
-      longitude: 1169000,
-      birth: '2021-01-01',
-      dropdate: '2222-02-22',
+      rawdescription: {},
+      lat: 49.5086000,
+      long: 0.1169000,
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
     });
     const editionId = await editionSvc.createEdition({
       artworkId,
@@ -71,11 +71,11 @@ describe('Burn deletion', () => {
   it('Deletion deletes files', async () => {
     const artworkId = await artworkSvc.createArtwork({
       name: 'Test deletion burn',
-      description: {},
-      latitude: 495086000,
-      longitude: 1169000,
-      birth: '2021-01-01',
-      dropdate: '2222-02-22',
+      rawdescription: {},
+      lat: 49.5086000,
+      long: 0.1169000,
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
     });
     const editionId = await editionSvc.createEdition({
       artworkId,
@@ -121,11 +121,11 @@ describe('Purge unsold burns', () => {
   it('Out of five, keep 2 and only one on sale', async () => {
     const artworkId = await artworkSvc.createArtwork({
       name: 'Test deletion burn',
-      description: {},
-      latitude: 495086000,
-      longitude: 1169000,
-      birth: '2021-01-01',
-      dropdate: '2222-02-22',
+      rawdescription: {},
+      lat: 49.5086000,
+      long: 0.1169000,
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
     });
     const editionId = await editionSvc.createEdition({
       artworkId,
@@ -150,11 +150,11 @@ describe('Purge unsold burns', () => {
   it('Out of five, keep 2 and only one on sale', async () => {
     const artworkId = await artworkSvc.createArtwork({
       name: 'Test purge burn',
-      description: {},
-      latitude: 495086000,
-      longitude: 1169000,
-      birth: '2021-01-01',
-      dropdate: '2222-02-22',
+      rawdescription: {},
+      lat: 49.5086000,
+      long: 0.1169000,
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
     });
     const editionId = await editionSvc.createEdition({
       artworkId,
@@ -179,11 +179,11 @@ describe('Purge unsold burns', () => {
   it('Lock everything', async () => {
     const artworkId = await artworkSvc.createArtwork({
       name: 'Test purge burn',
-      description: {},
-      latitude: 495086000,
-      longitude: 1169000,
-      birth: '2021-01-01',
-      dropdate: '2222-02-22',
+      rawdescription: {},
+      lat: 49.5086000,
+      long: 0.1169000,
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
     });
     const editionId = await editionSvc.createEdition({
       artworkId,
@@ -209,11 +209,11 @@ describe('Purge unsold burns', () => {
   it('Sold stuff does not change even if on sale', async () => {
     const artworkId = await artworkSvc.createArtwork({
       name: 'Test purge burn',
-      description: {},
-      latitude: 495086000,
-      longitude: 1169000,
-      birth: '2021-01-01',
-      dropdate: '2222-02-22',
+      rawdescription: {},
+      lat: 49.5086000,
+      long: 0.1169000,
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
     });
     const editionId = await editionSvc.createEdition({
       artworkId,

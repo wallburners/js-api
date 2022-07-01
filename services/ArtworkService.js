@@ -41,25 +41,31 @@ class ArtworkInfo extends Artwork {
   }
 }
 
-async function createArtwork(createParam) {
+async function createArtwork(adminWork) {
   const newId = await idSvc.getId('artwork');
-  logger.debug(`Creating artwork with id ${newId}`);
+  logger.debug(`Creating work with id ${newId}`);
   const insertColumns = ['id', 'name', 'description', 'birth'];
   const insertValues = [
-    newId, createParam.name, JSON.stringify(createParam.description),
-    createParam.birth,
+    newId, adminWork.name, JSON.stringify(adminWork.rawdescription),
+    new Date(adminWork.timestamp * 1000),
   ];
-  if (createParam.latitude) {
+  if (adminWork.lat) {
     insertColumns.push('latitude', 'longitude');
-    insertValues.push(createParam.latitude, createParam.longitude);
+    insertValues.push(adminWork.lat * 1e7, adminWork.long * 1e7);
   }
-  if (createParam.dropdate) {
+  if (adminWork.droptimestamp) {
     insertColumns.push('drop_date');
-    insertValues.push(createParam.dropdate);
+    insertValues.push(new Date(adminWork.droptimestamp * 1000));
   }
-  if (createParam.contractid) {
+  if (adminWork.contractid) {
     insertColumns.push('contract_id');
-    insertValues.push(createParam.contractid);
+    insertValues.push(adminWork.contractid);
+  } else if (adminWork.contractaddr) {
+    insertColumns.push('contract_id');
+    const [[{ id }]] = await sql.query(
+      `SELECT id FROM contract WHERE contract_addr=${adminWork.contractaddr}`,
+    );
+    insertValues.push(id);
   }
   const [res] = await sql.query(
     `INSERT INTO artwork (${insertColumns.join(',')})
@@ -68,7 +74,7 @@ async function createArtwork(createParam) {
   );
   sql.checkInsertNoDupResult(
     res,
-    `Artwork: ${JSON.stringify(createParam)}, ${insertColumns}/${insertValues}`,
+    `Artwork: ${JSON.stringify(adminWork)}, ${insertColumns}/${insertValues}`,
   );
   return newId;
 }
@@ -248,6 +254,58 @@ async function deleteArtwork(artworkId) {
   logger.debug(`Artwork ${artworkId} deleted.`);
 }
 
+class AdminWork {
+  constructor(row) {
+    this.id = row.work_id;
+    this.name = row.work_name;
+    this.rawdescription = JSON.parse(row.description);
+    this.lat = row.latitude / 10000000;
+    this.long = row.longitude / 10000000;
+    this.timestamp = row.birth.getTime() / 1000;
+    if (row.drop_date) {
+      this.droptimestamp = row.drop_date.getTime() / 1000;
+    }
+    this.dns = row.dns;
+    this.contractaddr = `0x${row.contract_addr.toString('hex')}`;
+  }
+}
+
+async function getAdminWork(workId) {
+  const query = `SELECT artwork.id work_id, artwork.name work_name, description,
+                        latitude, longitude,
+                        birth, drop_date, dns, contract_addr
+                 FROM artwork, contract
+                 WHERE contract.id=contract_id AND artwork.id=?`;
+  const [rows] = await sql.query(query, [workId]);
+  if (rows.length === 0) {
+    throw new NotFoundError(`Work ${workId} not found`);
+  }
+  return new AdminWork(rows[0]);
+}
+
+async function updateAdminWork(workId, work) {
+  const query = `UPDATE artwork SET name=?, description=?,
+                        latitude=?, longitude=?,
+                        birth=?, drop_date=?
+                 WHERE id=?`;
+  const params = [
+    work.name,
+    JSON.stringify(work.rawdescription),
+    work.lat * 1e7,
+    work.long * 1e7,
+    new Date(work.timestamp * 1000),
+    new Date(work.droptimestamp * 1000),
+    workId,
+  ];
+  logger.debug(`Update work with "${query}" and ${params}`);
+  const [res] = await sql.query(query, params);
+  sql.checkUpdateResult(
+    res,
+    `Update work ${workId} with ${JSON.stringify(work)}`,
+  );
+  return getAdminWork(workId);
+}
+
 export default {
   createArtwork,
   deleteArtwork,
@@ -258,4 +316,6 @@ export default {
   getArtworkShortByTag,
   getArtworkShortByArtist,
   getArtworkShortByTerm,
+  getAdminWork,
+  updateAdminWork,
 };

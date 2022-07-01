@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.6.1
+  version: 2.7.1
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -1595,6 +1595,97 @@ paths:
                 $ref: '#/components/schemas/ListOfWorks'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/work/admin':
+    post:
+      summary: creates an artwork
+      operationId: createWork
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminWork'
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successful creation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminWork'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/work/admin/{id}':
+    get:
+      operationId: getWorkAdmin
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          $ref: '#/components/schemas/AdminWork'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+    put:
+      summary: updates a work with the provided information
+      operationId: updateWork
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              description: >
+                Replace the current version with the one provided, so if you
+                want to update one field, you must send the current value for
+                all other fields. Of course, this does not apply to the
+                contract address which is immutable. This assumes the
+                client GETs the AdminWork first then changes it and PUTs it
+                back.
+              $ref: '#/components/schemas/AdminWork'
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successful creation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminWork'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/work/{id}/tags/{tag}':
     put:
       operationId: tagWork
@@ -1775,21 +1866,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WorkOfArtShort'
-    AdminArtwork:
-      description: The artwork object manipulated in the backend. Suitable
-        for read and write, includes all languages versions.
+    AdminWork:
+      description: Used to create/update a work
       type: object
       properties:
         id:
           type: integer
+          description: >
+            ignored when provided for creation, returned after creation
           minimum: 1
-        dns:
-          type: string
-          description: host part of the URL for this artwork (e.g.
-            wallburners.art).
-        img:
-          type: string
-          description: Url of the image representing the work of art
         name:
           type: string
           description: Name of the work of art
@@ -1797,46 +1882,37 @@ components:
           type: number
           minimum: -90
           maximum: 90
-          description: Latitude of the art work.
+          description: Latitude of the work.
           example:
             - 38.889722
         long:
           type: number
           minimum: -180
           maximum: 180
-          description: Longitude of the art work.
+          description: Longitude of the work.
           example:
             - -77.008889
         timestamp:
           type: integer
-          description: When the artwork was created/performed
+          description: When the work was created/performed
         droptimestamp:
           type: integer
-          description: When the artwork will be available on sale.
-        likecount:
-          type: integer
-          description: Number of likes for this work of art.
-        description:
-          type: object
-          description: one key per language
-          additionalProperties:
-            type: string
-        tags:
-          type: array
-          items:
-            type: string
-        artists:
-          type: array
-          items:
-            $ref: '#/components/schemas/ArtistShort'
-        curators:
-          type: array
-          items:
-            $ref: '#/components/schemas/AuthorityShort'
-        editions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Edition'
+          description: When will the work be available for sale
+        rawdescription:
+          $ref: '#/components/schemas/I18NRawDescription'
+        contractaddr:
+          type: string
+          pattern: '^0x[A-Fa-f0-9]{40}$'
+          description: >
+            address of the smart contract this work is associated with. When an
+            admin has rights on multiple contracts, he/she has to pick the
+            right one before creating the work. Cannot be changed afterwards.
+            To do so, you need to delete the work (which requires that no NFT
+            has been minted) and create a new one.
+        dns:
+          type: string
+          description: host part of the URL for this artwork (e.g.
+            wallburners.art).
     WorkOfArtCommon:
       description: Not returned by any API. Modeling only.
       type: object
@@ -2113,6 +2189,15 @@ components:
           type: string
           description: |
             Free (unformatted) text from the owner.
+    I18NRawDescription:
+      type: object
+      additionalProperties:
+        type: string
+        description: |
+          A localized version of the description (this is the markdown
+          version for each available language). Useful when editing
+          artwork/edition/artist/collection description in the backoffice.
+          Keys are the ISO 2-letter codes.
     MyBurns:
       type: object
       properties:
