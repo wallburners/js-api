@@ -283,7 +283,7 @@ describe('findArtworkByTerm', () => {
   it('gets short info for Girl with Balloon', async () => {
     const artworkArray = await artworkSvc.getArtworkShortByTerm(
       'girl with balloon',
-      undefined,
+      ['wallburners.art'],
       10,
       0,
     );

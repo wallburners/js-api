@@ -6,11 +6,11 @@ async function getWorkList(req, res) {
   const search = req.swagger.params.search.value;
   const limit = req.swagger.params.limit.value ?? 100;
   const offset = req.swagger.params.offset.value ?? 0;
-  const { contractId } = req.authAdmin;
+  const { authorized: { dns } } = req.authAdmin;
   try {
     const works = await artworkSvc.getArtworkShortByTerm(
       search,
-      contractId,
+      Array.from(dns),
       limit,
       offset,
     );

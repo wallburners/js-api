@@ -114,5 +114,10 @@ describe('List works as admin', () => {
     assert.strictEqual(response.status, 200);
     const body = await response.json();
     assert.ok(body.works.length > 2, '3 works like %a% in test dataset');
+    // Do not find artworks for which you are not authorized
+    assert.strictEqual(
+      body.works.filter((w) => w.name === 'Rabbit with flower').length,
+      0,
+    );
   });
 });

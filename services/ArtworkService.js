@@ -180,13 +180,10 @@ async function getArtworkShortByArtist(artistId, userId) {
   return rows.map((oneRow) => new ArtworkShort(oneRow));
 }
 
-async function getArtworkShortByTerm(term, contractId, limit, offset) {
+async function getArtworkShortByTerm(term, dns, limit, offset) {
   const params = [`%${term}%`];
-  let andContract = '';
-  if (contractId !== undefined && contractId !== null) {
-    andContract = 'AND contract_id=?';
-    params.push(contractId);
-  }
+  const dnsIN = dns.map(() => '?').join(',');
+  params.push(dns);
   params.push(limit, offset ?? 0);
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         ${sqlSnippet.likeCount(null)},
@@ -195,8 +192,10 @@ async function getArtworkShortByTerm(term, contractId, limit, offset) {
         ( ${sqlSnippet.tagsForArtwork} ) tags,
         ( ${sqlSnippet.salesInfoForArtwork} ) sales_info,
         ( ${sqlSnippet.collectorsForArtwork} ) collectors
-      FROM artwork
-      WHERE name LIKE ? ${andContract}
+      FROM artwork, contract
+      WHERE artwork.name LIKE ?
+      AND contract_id = contract.id
+      AND contract.dns IN (${dnsIN})
       LIMIT ? OFFSET ?`;
   logger.debug(`Get list of artworks by term with ${query} and ${params}`);
   const [rows] = await sql.query(query, params);
