@@ -252,3 +252,9 @@ async function createWork(req, res, next) {
   esm.default(req, res, next);
 }
 module.exports.createWork = createWork;
+
+async function updateWorkImg(req, res, next) {
+  const esm = await import('../workadminidimgusageController.js');
+  esm.default(req, res, next);
+}
+module.exports.updateWorkImg = updateWorkImg;

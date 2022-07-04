@@ -1684,6 +1684,58 @@ paths:
         '403':
           $ref: '#/components/responses/NotAuthorized'
           description: Not authorized. Must be admin
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/work/admin/{id}/img/{usage}':
+    put:
+      summary: updates the image used to show a work in lists
+      operationId: updateWorkImg
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: usage
+          schema:
+            type: string
+            enum: [list, banner]
+          required: true
+      requestBody:
+        x-name: body
+        #  Should be true but then we need to parse before reaching the
+        # controller, which is unnecessary.
+        required: false
+        content:
+          image/*:
+            schema:
+              type: string
+              format: binary
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successful upload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    description: URL of the uploaded image.
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+          description: this includes files with invalid/unsupported formats
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/work/{id}/tags/{tag}':

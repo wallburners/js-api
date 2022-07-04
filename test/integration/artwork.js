@@ -1,11 +1,16 @@
+import path from 'path';
+import fs from 'fs';
 import fetch from 'node-fetch';
 import assert from 'assert';
 
 import testConf from '../config.js';
 
+import config from '../../config.js';
+
 import sql from '../../utils/db.js';
 
 import data from '../helpers/data.js';
+import hashfile from '../helpers/hashfile.js';
 
 describe('Artwork', () => {
   it('gets info for Banksy artwork wihtout being logged', async () => {
@@ -66,5 +71,68 @@ describe('Artwork admin', () => {
       headers: { Authorization: data.adminAuth },
     });
     assert.strictEqual(response.status, 404);
+  });
+});
+
+const { buffer } = await fs.promises.readFile(path.join(
+  config.asset.folder,
+  'private',
+  '1',
+  'balloon.jpg',
+));
+
+describe('Artwork setting images', () => {
+  it('Upload list image', async () => {
+    const response = await fetch(`${testConf.server}/work/admin/1/img/list`, {
+      method: 'put',
+      headers: { Authorization: data.adminAuth },
+      body: buffer,
+    });
+    assert.strictEqual(response.status, 200);
+    const { url } = await response.json();
+    assert.match(url, /^http.*\/img\/artwork\/1-list.jpg/);
+    const file = path.join(config.asset.folder, 'img/artwork/1-list.jpg');
+    const hash = await hashfile(file);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      '808f77f9085663818e5ba75960b6f57a77373fc34ecaddc04a134ac70855df78',
+    );
+  });
+
+  it('Upload banner image', async () => {
+    const response = await fetch(`${testConf.server}/work/admin/1/img/banner`, {
+      method: 'put',
+      headers: { Authorization: data.adminAuth },
+      body: buffer,
+    });
+    assert.strictEqual(response.status, 200);
+    const { url } = await response.json();
+    assert.match(url, /^http.*\/img\/artwork\/1.jpg/);
+    const file = path.join(config.asset.folder, 'img/artwork/1.jpg');
+    const hash = await hashfile(file);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      '1e7034017f815aaca05a0fdba841cbcbb95253b55616b635bad848487cdd7149',
+    );
+  });
+
+  it('Not found', async () => {
+    const resp = await fetch(`${testConf.server}/work/admin/404404/img/list`, {
+      method: 'put',
+      headers: { Authorization: data.adminAuth },
+      body: buffer,
+    });
+    assert.strictEqual(resp.status, 404);
+  });
+
+  it('Not authorized', async () => {
+    const response = await fetch(`${testConf.server}/work/admin/4/img/list`, {
+      method: 'put',
+      headers: { Authorization: data.adminAuth },
+      body: buffer,
+    });
+    assert.strictEqual(response.status, 403);
   });
 });
