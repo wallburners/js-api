@@ -29,10 +29,10 @@ function help() {
   await sql.query('DROP DATABASE IF EXISTS wallburners');
   const fileList = ['000-create.sql', '001-whitelist.sql',
     '002-pending-owner.sql', '003-admin-users.sql', '004-multi-contract.sql',
-    '005-multi-contract-step2.sql', '006-asset-size.sql',
-    'test-data/001.sql', 'setSizeForAssets.js',
-    '007-asset-size-step2.sql', 'dev-init-contract.js',
-    '008-admin-rights.sql', 'test-data/002.sql',
+    '005-multi-contract-step2.sql', '006-asset-size.sql', 'test-data/001.sql',
+    'setSizeForAssets.js', '007-asset-size-step2.sql', 'dev-init-contract.js',
+    '008-admin-rights.sql', '009-dns-isolation.sql',
+    '010-dns-isolation-step2.sql', 'test-data/002.sql', 'syncdb.js',
   ];
   for (let i = 0; i < fileList.length; i++) {
     const f = fileList[i];
