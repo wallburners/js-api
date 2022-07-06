@@ -59,6 +59,7 @@ describe('getWLInfo', () => {
     assert.strictEqual(wlEdInfo.length, 0);
     const artworkArray = await artworkSvc.getArtworkShortByTag(
       'wl',
+      'wallburners.art',
       data.founderId,
     );
     assert.strictEqual(artworkArray[0].whitelisted, false);
@@ -84,6 +85,7 @@ describe('getWLInfo', () => {
     assert.strictEqual(wlInfo.length, 0);
     let artworkArray = await artworkSvc.getArtworkShortByTag(
       'wl',
+      'wallburners.art',
       data.founderId,
     );
     assert.strictEqual(artworkArray[0].whitelisted, false);
@@ -102,6 +104,7 @@ describe('getWLInfo', () => {
     assert.strictEqual(wlInfo[0].whitelistid, 1);
     artworkArray = await artworkSvc.getArtworkShortByTag(
       'wl',
+      'wallburners.art',
       data.founderId,
     );
     assert.strictEqual(artworkArray[0].whitelisted, true);
@@ -170,7 +173,11 @@ describe('User in many WL not banned bug', () => {
   });
 
   it('User in 2 WL, banned from one. In WL on lists', async () => {
-    const artworkArray = await artworkSvc.getArtworkShortByTag('wl222', 2222);
+    const artworkArray = await artworkSvc.getArtworkShortByTag(
+      'wl222',
+      'wallburners.art',
+      2222,
+    );
     assert.strictEqual(artworkArray[0].id, 2222);
     assert.strictEqual(artworkArray[0].whitelisted, false);
     assert.strictEqual(artworkArray[1].id, 2223);

@@ -73,7 +73,11 @@ describe('getArtworkInfo', () => {
     artworkArray = await artworkSvc.getArtworkShortByCurator(1, 1);
     [artwork] = artworkArray.filter((w) => w.id === 1);
     assert.strictEqual(artwork.userliked, true);
-    artworkArray = await artworkSvc.getArtworkShortByTag('red', 1);
+    artworkArray = await artworkSvc.getArtworkShortByTag(
+      'red',
+      'wallburners.art',
+      1,
+    );
     [artwork] = artworkArray.filter((w) => w.id === 1);
     assert.strictEqual(artwork.userliked, true);
     artworkArray = await artworkSvc.getArtworkShortByArtist(1, 1);
@@ -90,7 +94,11 @@ describe('getArtworkInfo', () => {
     artworkArray = await artworkSvc.getArtworkShortByCurator(1, 2);
     [artwork] = artworkArray.filter((w) => w.id === 1);
     assert.strictEqual(artwork.userliked, false);
-    artworkArray = await artworkSvc.getArtworkShortByTag('red', 2);
+    artworkArray = await artworkSvc.getArtworkShortByTag(
+      'red',
+      'wallburners.art',
+      2,
+    );
     [artwork] = artworkArray.filter((w) => w.id === 1);
     assert.strictEqual(artwork.userliked, false);
     artworkArray = await artworkSvc.getArtworkShortByArtist(1, 2);
@@ -207,39 +215,39 @@ describe('findArtworkByCurator', () => {
   });
 });
 
-describe('findArtworkByTag', () => {
+describe('findWorkByTag', () => {
   it('gets short info for tag red', async () => {
-    const artworkArray = await artworkSvc.getArtworkShortByTag('red');
-    assert.strictEqual(artworkArray.length, 1);
-    const [artwork] = artworkArray;
-    assert.strictEqual(artwork.id, 1);
-    assert.match(artwork.img, /^http.*/);
-    assert.match(artwork.img, /^.*img\/artwork\/1-list.jpg/);
-    assert.strictEqual(artwork.name, 'Girl with Balloon');
-    assert.strictEqual(artwork.lat, 51.5086);
-    assert.strictEqual(artwork.long, 0.1169);
-    assert.strictEqual(artwork.timestamp, 1034208000);
-    assert.strictEqual(artwork.pricetag, '0.000002 ETH');
-    assert.strictEqual(artwork.minprice, '2000000000000');
-    assert.strictEqual(artwork.maxprice, '2000000000000');
-    assert.strictEqual(artwork.userliked, undefined);
-    assert.strictEqual(artwork.likeCount, undefined);
-    assert.strictEqual(artwork.likecount, 1);
-    assert.strictEqual(artwork.total, 1);
-    assert.strictEqual(artwork.left, 1);
-    assert.strictEqual(artwork.curators.length, 1);
-    assert.strictEqual(artwork.collectors.length, 1);
-    assert.strictEqual(artwork.collectors[0].id, 1);
-    assert.strictEqual(artwork.artists.length, 1);
-    assert.strictEqual(artwork.artists[0].name, 'Banksy');
-    assert.strictEqual(artwork.artists[0].tags.length, 2);
-    assert.strictEqual(artwork.artists[0].workscount, 1);
-    assert.ok(artwork.artists[0].tags.includes('england'));
-    assert.ok(artwork.artists[0].tags.includes('anonymous'));
-    assert.strictEqual(artwork.tags.length, 2);
-    assert.ok(artwork.tags.includes('balloon'));
-    assert.ok(artwork.tags.includes('red'));
-    assert.strictEqual(artwork.whitelisted, false);
+    const res = await artworkSvc.getArtworkShortByTag('red', 'wallburners.art');
+    assert.strictEqual(res.length, 1);
+    const [work] = res;
+    assert.strictEqual(work.id, 1);
+    assert.match(work.img, /^http.*/);
+    assert.match(work.img, /^.*img\/artwork\/1-list.jpg/);
+    assert.strictEqual(work.name, 'Girl with Balloon');
+    assert.strictEqual(work.lat, 51.5086);
+    assert.strictEqual(work.long, 0.1169);
+    assert.strictEqual(work.timestamp, 1034208000);
+    assert.strictEqual(work.pricetag, '0.000002 ETH');
+    assert.strictEqual(work.minprice, '2000000000000');
+    assert.strictEqual(work.maxprice, '2000000000000');
+    assert.strictEqual(work.userliked, undefined);
+    assert.strictEqual(work.likeCount, undefined);
+    assert.strictEqual(work.likecount, 1);
+    assert.strictEqual(work.total, 1);
+    assert.strictEqual(work.left, 1);
+    assert.strictEqual(work.curators.length, 1);
+    assert.strictEqual(work.collectors.length, 1);
+    assert.strictEqual(work.collectors[0].id, 1);
+    assert.strictEqual(work.artists.length, 1);
+    assert.strictEqual(work.artists[0].name, 'Banksy');
+    assert.strictEqual(work.artists[0].tags.length, 2);
+    assert.strictEqual(work.artists[0].workscount, 1);
+    assert.ok(work.artists[0].tags.includes('england'));
+    assert.ok(work.artists[0].tags.includes('anonymous'));
+    assert.strictEqual(work.tags.length, 2);
+    assert.ok(work.tags.includes('balloon'));
+    assert.ok(work.tags.includes('red'));
+    assert.strictEqual(work.whitelisted, false);
   });
 });
 

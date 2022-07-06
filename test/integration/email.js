@@ -9,7 +9,8 @@ import testConf from '../config.js';
 
 async function clean() {
   await sql.query(
-    'DELETE FROM prospect WHERE artwork_id = ?', [data.banksyWork],
+    'DELETE FROM prospect WHERE artwork_id = ?',
+    [data.banksyWork],
   );
   await sql.query('DELETE FROM prospect WHERE tag = ?', ['collection']);
 }
@@ -102,7 +103,9 @@ describe('Register email for artwork', () => {
     const body = await res.json();
     assert.strictEqual(body, email);
     const [rows] = await sql.query(
-      'SELECT created FROM prospect WHERE tag=? AND email=?', [tag, email],
+      `SELECT created FROM prospect
+       WHERE tag=? AND email=? AND dns='wallburners.art'`,
+      [tag, email],
     );
     assert.strictEqual(rows.length, 1);
     const createdts = rows[0].created.getTime();
@@ -111,7 +114,7 @@ describe('Register email for artwork', () => {
     assert.ok(nowts - createdts < 1000);
   });
 
-  it('Register non-existing work', async () => {
+  it('Register non-existing collection', async () => {
     const email = 'antoine@wallburners.art';
     const res = await fetch(
       `${testConf.server}/email`,

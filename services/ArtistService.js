@@ -10,6 +10,7 @@ import sqlSnippet from './SQLSnippet.js';
 class ArtistInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
+    this.dns = oneRow.dns;
     this.img = assetSvc.artistImg(oneRow.id);
     this.name = oneRow.name;
     this.description = JSON.parse(oneRow.description);
@@ -24,7 +25,7 @@ class ArtistInfo {
 }
 
 async function getArtistById(artistId) {
-  const query = `SELECT id, name, description, social_json,
+  const query = `SELECT id, name, dns, description, social_json,
                         ( ${sqlSnippet.tagsForArtist} ) tags,
                         ( SELECT COUNT(*) FROM creator
                           WHERE creator.artist_id = artist.id ) works_count
@@ -44,10 +45,11 @@ async function getArtistById(artistId) {
 async function createArtist(createParam) {
   const newId = await idSvc.getId('artist');
   const [res] = await sql.query(
-    `INSERT INTO artist (id, name, description)
-        VALUES (?, ?, ?)`,
+    `INSERT INTO artist (id, name, dns, description)
+        VALUES (?, ?, ?, ?)`,
     [
-      newId, createParam.name, JSON.stringify(createParam.description),
+      newId, createParam.name, createParam.dns,
+      JSON.stringify(createParam.description),
     ],
   );
   sql.checkInsertNoDupResult(

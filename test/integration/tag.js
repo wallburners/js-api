@@ -26,7 +26,9 @@ describe('Read tags', () => {
   });
 
   it('lists tags with n', async () => {
-    const res = await fetch(`${testConf.server}/tags?search=n`);
+    const res = await fetch(
+      `${testConf.server}/tags?search=n&dns=wallburners.art`,
+    );
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     assert.strictEqual(body.moreavailable, false);
@@ -41,21 +43,27 @@ describe('Read tags', () => {
   });
 
   it('tags pagination', async () => {
-    let res = await fetch(`${testConf.server}/tags?search=n&limit=2`);
+    let res = await fetch(
+      `${testConf.server}/tags?search=n&limit=2&dns=wallburners.art`,
+    );
     assert.strictEqual(res.status, 200);
     let body = await res.json();
     assert.strictEqual(body.moreavailable, true);
     assert.strictEqual(body.tags.length, 2);
     assert.strictEqual(body.tags[0], 'balloon');
     assert.strictEqual(body.tags[1], 'anonymous');
-    res = await fetch(`${testConf.server}/tags?search=n&offset=2&limit=2`);
+    res = await fetch(
+      `${testConf.server}/tags?search=n&offset=2&limit=2&dns=wallburners.art`,
+    );
     assert.strictEqual(res.status, 200);
     body = await res.json();
     assert.strictEqual(body.moreavailable, true);
     assert.strictEqual(body.tags.length, 2);
     assert.strictEqual(body.tags[0], 'england');
     assert.strictEqual(body.tags[1], 'founder');
-    res = await fetch(`${testConf.server}/tags?search=n&offset=4&limit=2`);
+    res = await fetch(
+      `${testConf.server}/tags?search=n&offset=4&limit=2&dns=wallburners.art`,
+    );
     assert.strictEqual(res.status, 200);
     body = await res.json();
     assert.strictEqual(body.moreavailable, false);
@@ -64,7 +72,7 @@ describe('Read tags', () => {
 
   it('SQL injection', async () => {
     const res = await fetch(
-      `${testConf.server}/tags?search=%27;SELECT * FROMartwork`,
+      `${testConf.server}/tags?search=%27;SELECT * FROMartwork&dns=wallburners.art`,
     );
     assert.strictEqual(res.status, 200);
     const body = await res.json();

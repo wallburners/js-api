@@ -20,10 +20,12 @@ describe('Artist creation', () => {
     let artist = await artistSvc.createArtist({
       name: 'Michel A.',
       description: { en: 'Ninja turtle when not painting.' },
+      dns: 'wallburners.art',
     });
     await tagSvc.addArtistTag(artist.id, 'pizza eater');
     artist = await artistSvc.setSocialMedia(artist.id, 'discord', '2029089238');
     assert.strictEqual(artist.id, maxId + 1);
+    assert.strictEqual(artist.dns, 'wallburners.art');
     assert.strictEqual(artist.name, 'Michel A.');
     assert.strictEqual(
       artist.description.en,

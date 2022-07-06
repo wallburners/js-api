@@ -3,16 +3,23 @@ import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
 
-async function registerEmail(field, id, email) {
-  if (!['tag', 'artwork_id'].includes(field)) {
-    throw new TechnicalError(`Entity ${field} does not support prospects`);
+async function registerEmail(entity, id, email, dns) {
+  let query;
+  const params = [id, email];
+  if (entity === 'tag') {
+    query = 'INSERT INTO prospect (tag, email, dns) VALUES (?, ?, ?)';
+    params.push(dns);
+  } else if (entity === 'artwork') {
+    query = 'INSERT INTO prospect (artwork_id, email) VALUES (?, ?)';
+  } else {
+    throw new TechnicalError(`Entity ${entity} does not support prospects`);
   }
   try {
-    const [res] = await sql.query(
-      `INSERT INTO prospect (${field}, email) VALUES (?, ?)`,
-      [id, email],
+    const [res] = await sql.query(query, params);
+    sql.checkInsertNoDupResult(
+      res,
+      `new prospect ${entity}/${id}/${email}/${dns}`,
     );
-    sql.checkInsertNoDupResult(res, `new prospect ${id}/${email}`);
   } catch (err) {
     //  Duuplicate entry is fine. Already present : keep it.
     if (err.message.startsWith('Duplicate entry')) {
@@ -29,11 +36,11 @@ async function registerEmail(field, id, email) {
 }
 
 async function registerEmailForWork(artworkId, email) {
-  return registerEmail('artwork_id', artworkId, email);
+  return registerEmail('artwork', artworkId, email);
 }
 
-async function registerEmailForTag(tag, email) {
-  return registerEmail('tag', tag, email);
+async function registerEmailForTag(tag, dns, email) {
+  return registerEmail('tag', tag, email, dns);
 }
 
 export default { registerEmailForWork, registerEmailForTag };

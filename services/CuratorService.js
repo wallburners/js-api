@@ -10,6 +10,7 @@ import sqlSnippet from './SQLSnippet.js';
 class CuratorInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
+    this.dns = oneRow.dns;
     this.img = assetSvc.curatorImg(oneRow.id);
     this.name = oneRow.name;
     this.description = JSON.parse(oneRow.description);
@@ -24,7 +25,7 @@ class CuratorInfo {
 }
 
 async function getCuratorById(curatorId) {
-  const query = `SELECT id, name, description, social_json,
+  const query = `SELECT id, dns, name, description, social_json,
                         ( ${sqlSnippet.tagsForCurator} ) tags,
                         ( SELECT COUNT(*) FROM artwork
                           WHERE artwork.curator_id = curator.id ) works_count
@@ -44,10 +45,11 @@ async function getCuratorById(curatorId) {
 async function createCurator(createParam) {
   const newId = await idSvc.getId('curator');
   const [res] = await sql.query(
-    `INSERT INTO curator (id, name, description)
-        VALUES (?, ?, ?)`,
+    `INSERT INTO curator (id, dns, name, description)
+        VALUES (?, ?, ?, ?)`,
     [
-      newId, createParam.name, JSON.stringify(createParam.description),
+      newId, createParam.dns, createParam.name,
+      JSON.stringify(createParam.description),
     ],
   );
   sql.checkInsertNoDupResult(

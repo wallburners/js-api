@@ -7,6 +7,7 @@ import assetSvc from './AssetService.js';
 class TagInfo {
   constructor(row) {
     this.tag = row.tag;
+    this.dns = row.dns;
     this.name = row.name;
     this.img = assetSvc.tagImg(row.tag);
     if (row.url !== null) {
@@ -24,16 +25,17 @@ class TagInfo {
   }
 }
 
-async function getTagInfo(tag) {
+async function getTagInfo(tag, dns) {
   const [rows] = await sql.query(
-    'SELECT tag, name, url, description, drop_date FROM tag WHERE tag=?',
-    [tag],
+    `SELECT tag, dns, name, url, description, drop_date
+     FROM tag WHERE tag=? AND dns=?`,
+    [tag, dns],
   );
   if (rows.length === 0) {
-    throw new NotFoundError(`No extra information for tag: ${tag}`);
+    throw new NotFoundError(`No extra information for tag: ${tag}/${dns}`);
   }
   if (rows.length > 1) {
-    logger.warn(`Too many rows for tag ${tag}, using first only`);
+    logger.warn(`Too many rows for tag ${tag}/${dns}, using first only`);
   }
   return new TagInfo(rows[0]);
 }
@@ -110,10 +112,10 @@ async function createTagInfo(tag, createParam) {
   const name = createParam.name ? createParam.name : tag;
   const description = createParam.description ? createParam.description : {};
   const [res] = await sql.query(
-    `INSERT INTO tag (tag, name, url, description, drop_date)
-        VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO tag (tag, name, dns, url, description, drop_date)
+        VALUES (?, ?, ?, ?, ?, ?)`,
     [
-      tag, name, createParam.url, JSON.stringify(description),
+      tag, name, createParam.dns, createParam.url, JSON.stringify(description),
       createParam.dropdate,
     ],
   );
@@ -121,21 +123,26 @@ async function createTagInfo(tag, createParam) {
     res,
     `insert tag info ${tag} - ${JSON.stringify(createParam)}`,
   );
-  return getTagInfo(tag);
+  return getTagInfo(tag, createParam.dns);
 }
 
-async function getTagList(search, offset, limit) {
+async function getTagList(search, dns, offset, limit) {
   const [rows] = await sql.query(
     `SELECT DISTINCT tag FROM (
-       SELECT tag FROM artwork_tag
+         SELECT tag, dns FROM artwork_tag, artwork, contract
+         WHERE artwork_tag.artwork_id=artwork.id
+         AND artwork.contract_id=contract.id
        UNION
-       SELECT tag FROM artist_tag
+         SELECT tag, dns FROM artist_tag, artist
+         WHERE artist_tag.artist_id=artist.id
        UNION
-       SELECT tag FROM curator_tag
+         SELECT tag, dns FROM curator_tag, curator
+         WHERE curator_tag.curator_id=curator.id
        UNION
-       SELECT tag FROM collector_tag
-     ) t WHERE tag like ? LIMIT ? OFFSET ?`,
-    [`%${search}%`, limit, offset ?? 0],
+         SELECT tag, dns FROM collector_tag, collector
+         WHERE collector_tag.collector_id=collector.id
+     ) t WHERE dns=? AND tag LIKE ? LIMIT ? OFFSET ?`,
+    [dns, `%${search}%`, limit, offset ?? 0],
   );
   return rows.map((r) => r.tag);
 }

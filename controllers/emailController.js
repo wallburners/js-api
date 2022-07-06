@@ -10,7 +10,7 @@ async function registerEmail(req, res) {
       await prospectSvc.registerEmailForWork(workid, email);
     }
     if (tag !== undefined) {
-      await prospectSvc.registerEmailForTag(tag, email);
+      await prospectSvc.registerEmailForTag(tag, req.partnerDNS, email);
     }
     res.send(email);
   } catch (err) {

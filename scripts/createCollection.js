@@ -22,6 +22,10 @@ async function createCollectionFromFolder(dir) {
   const descEn = fs.readFileSync(path.join(dir, 'description.en.md'), 'utf8');
   const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json')));
   meta.description = { fr: descFr, en: descEn };
+  if (meta.dns === undefined) {
+    meta.dns = 'wallburners.art';
+    logger.warn('Assuming this is a wallburners.art collection.');
+  }
   const coll = await tagSvc.createTagInfo(meta.tag, meta);
   logger.info(`Successfully created collection ${coll.tag} : ${coll.name}`);
   logger.info('Setting image.');
