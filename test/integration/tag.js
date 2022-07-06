@@ -83,7 +83,7 @@ describe('Read tags', () => {
 
 describe('Update work tags', () => {
   it('sets tag for artwork 1', async () => {
-    let res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+    let res = await fetch(`${testConf.server}/work/admin/1/tags/testtag`, {
       method: 'put',
       headers: { Authorization: data.adminAuth },
     });
@@ -93,7 +93,7 @@ describe('Update work tags', () => {
     );
     const tagCount = rows.length;
     assert.ok(rows.map((r) => r.tag).includes('testtag'));
-    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+    res = await fetch(`${testConf.server}/work/admin/1/tags/testtag`, {
       method: 'delete',
       headers: { Authorization: data.adminAuth },
     });
@@ -108,7 +108,7 @@ describe('Update work tags', () => {
       'SELECT tag FROM artwork_tag WHERE artwork_id=1',
     );
     const tagCount = rows.length;
-    let res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+    let res = await fetch(`${testConf.server}/work/admin/1/tags/testtag`, {
       method: 'put',
       headers: { Authorization: data.adminAuth },
     });
@@ -116,7 +116,7 @@ describe('Update work tags', () => {
     [rows] = await sql.query('SELECT tag FROM artwork_tag WHERE artwork_id=1');
     assert.strictEqual(rows.length, tagCount + 1);
     assert.ok(rows.map((r) => r.tag).includes('testtag'));
-    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+    res = await fetch(`${testConf.server}/work/admin/1/tags/testtag`, {
       method: 'put',
       headers: { Authorization: data.adminAuth },
     });
@@ -124,7 +124,7 @@ describe('Update work tags', () => {
     [rows] = await sql.query('SELECT tag FROM artwork_tag WHERE artwork_id=1');
     assert.strictEqual(rows.length, tagCount + 1);
     assert.ok(rows.map((r) => r.tag).includes('testtag'));
-    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+    res = await fetch(`${testConf.server}/work/admin/1/tags/testtag`, {
       method: 'delete',
       headers: { Authorization: data.adminAuth },
     });
@@ -132,7 +132,7 @@ describe('Update work tags', () => {
     [rows] = await sql.query('SELECT tag FROM artwork_tag WHERE artwork_id=1');
     assert.strictEqual(rows.length, tagCount);
     assert.ok(!rows.map((r) => r.tag).includes('testtag'));
-    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+    res = await fetch(`${testConf.server}/work/admin/1/tags/testtag`, {
       method: 'delete',
       headers: { Authorization: data.adminAuth },
     });
@@ -142,21 +142,21 @@ describe('Update work tags', () => {
   });
 
   it('public cannot update tags', async () => {
-    let res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+    let res = await fetch(`${testConf.server}/work/admin/1/tags/testtag`, {
       method: 'put',
     });
     assert.strictEqual(res.status, 403);
-    res = await fetch(`${testConf.server}/work/1/tags/testtag`, {
+    res = await fetch(`${testConf.server}/work/admin/1/tags/testtag`, {
       method: 'delete',
     });
     assert.strictEqual(res.status, 403);
   });
 
   it('can only create tags on existing artworks', async () => {
-    const res = await fetch(`${testConf.server}/work/404404/tags/testtag`, {
-      method: 'put',
-      headers: { Authorization: data.adminAuth },
-    });
+    const res = await fetch(
+      `${testConf.server}/work/admin/404404/tags/testtag`,
+      { method: 'put', headers: { Authorization: data.adminAuth } },
+    );
     assert.strictEqual(res.status, 404);
   });
 

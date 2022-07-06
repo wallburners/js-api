@@ -214,11 +214,11 @@ module.exports.unlikeWork = unlikeWork;
 module.exports.liked = liked;
 
 async function tagWork(req, res, next) {
-  const esm = await import('../workidtagstagController.js');
+  const esm = await import('../workadminidtagstagController.js');
   esm.tagWork(req, res, next);
 }
 async function untagWork(req, res, next) {
-  const esm = await import('../workidtagstagController.js');
+  const esm = await import('../workadminidtagstagController.js');
   esm.untagWork(req, res, next);
 }
 module.exports.tagWork = tagWork;
