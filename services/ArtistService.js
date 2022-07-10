@@ -7,20 +7,26 @@ import socialJsonSvc from './SocialJsonService.js';
 import assetSvc from './AssetService.js';
 import sqlSnippet from './SQLSnippet.js';
 
-class ArtistInfo {
+class ArtistShort {
   constructor(oneRow) {
     this.id = oneRow.id;
     this.dns = oneRow.dns;
     this.img = assetSvc.artistImg(oneRow.id);
     this.name = oneRow.name;
-    this.description = JSON.parse(oneRow.description);
-    this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
-    this.workscount = parseInt(oneRow.works_count, 10);
     if (oneRow.tags === null || oneRow.tags === undefined) {
       this.tags = [];
     } else {
       this.tags = JSON.parse(oneRow.tags).map((o) => o.t);
     }
+  }
+}
+
+class ArtistInfo extends ArtistShort {
+  constructor(oneRow) {
+    super(oneRow);
+    this.description = JSON.parse(oneRow.description);
+    this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
+    this.workscount = parseInt(oneRow.works_count, 10);
   }
 }
 
@@ -70,6 +76,27 @@ async function removeSocialMedia(artistId, media) {
   return getArtistById(artistId);
 }
 
+async function getArtistShortByTerm(term, dnsList, limit, offset) {
+  if (dnsList.length === 0) {
+    throw new Error('List of domains is mandatory');
+  }
+  const qMarkList = dnsList.map(() => '?').join(',');
+  const query = `SELECT id, name, dns,
+                        ( ${sqlSnippet.tagsForArtist} ) tags
+                 FROM artist
+                 WHERE name LIKE ? AND dns IN (${qMarkList})
+                 LIMIT ? OFFSET ?`;
+  const [rows] = await sql.query(
+    query,
+    [`%${term}%`, ...dnsList, limit, offset],
+  );
+  return rows.map((row) => new ArtistShort(row));
+}
+
 export default {
-  getArtistById, createArtist, setSocialMedia, removeSocialMedia,
+  getArtistById,
+  getArtistShortByTerm,
+  createArtist,
+  setSocialMedia,
+  removeSocialMedia,
 };

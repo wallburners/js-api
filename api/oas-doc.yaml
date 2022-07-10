@@ -1802,6 +1802,49 @@ paths:
           description: Not authorized. Must be admin
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/artists':
+    get:
+      summary: Search for artists
+      operationId: getArtistList
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: dns
+          schema:
+            type: string
+            description: >
+              limit the search to artists of this domain. The result is
+              always filtered to show only artists from a domain on which the
+              admin has authority. This parameter allows further restriction
+              when editing a work to offer only artists from the same domain.
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 10
+            maximum: 1000
+            default: 100
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListOfAuthorities'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
 components:
   responses:
     InvalidParameter:
@@ -1917,6 +1960,16 @@ components:
                 from browser headers when user logged in
               type: string
               pattern: '^[A-Za-z]{2}$'
+    ListOfAuthorities:
+      type: object
+      properties:
+        moreavailable:
+          type: boolean
+          description: Was the list limited due to the limit parameter
+        works:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthorityShort'
     ListOfWorks:
       type: object
       properties:

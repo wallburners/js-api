@@ -49,3 +49,68 @@ describe('Artist creation', () => {
     );
   });
 });
+
+describe('findArtist', () => {
+  it('gets short info for bank@wb', async () => {
+    const artistArray = await artistSvc.getArtistShortByTerm(
+      'bank',
+      ['wallburners.art'],
+      10,
+      0,
+    );
+    assert.strictEqual(artistArray.length, 1);
+    const [artist] = artistArray;
+    assert.strictEqual(artist.id, 1);
+    assert.match(artist.img, /^http.*/);
+    assert.match(artist.img, /^.*img\/artist\/1.jpg/);
+    assert.strictEqual(artist.name, 'Banksy');
+    assert.strictEqual(artist.tags.length, 2);
+    assert.ok(artist.tags.includes('england'));
+    assert.ok(artist.tags.includes('anonymous'));
+  });
+
+  it('gets short info for bank@perrotin', async () => {
+    const artistArray = await artistSvc.getArtistShortByTerm(
+      'bank',
+      ['perrotin.com'],
+      10,
+      0,
+    );
+    assert.strictEqual(artistArray.length, 1);
+    const [artist] = artistArray;
+    assert.strictEqual(artist.id, 3);
+    assert.strictEqual(artist.name, 'Ze bank robber');
+    assert.strictEqual(artist.tags.length, 0);
+  });
+
+  it('limit and offset', async () => {
+    let artistArray = await artistSvc.getArtistShortByTerm(
+      'bank',
+      ['perrotin.com', 'wallburners.art'],
+      1,
+      0,
+    );
+    assert.strictEqual(artistArray.length, 1);
+    artistArray = await artistSvc.getArtistShortByTerm(
+      'bank',
+      ['perrotin.com', 'wallburners.art'],
+      10,
+      1,
+    );
+    assert.strictEqual(artistArray.length, 1);
+  });
+
+  it('No dns provided throws exception ', async () => {
+    try {
+      await artistSvc.getArtistShortByTerm(
+        'bank',
+        [],
+        10,
+        0,
+      );
+      assert.fail('Should not get list of artists without dns to rescrict');
+    } catch (e) {
+      assert.strictEqual(e.message, 'List of domains is mandatory');
+    }
+  });
+});

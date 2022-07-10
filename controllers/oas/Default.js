@@ -258,3 +258,9 @@ async function updateWorkImg(req, res, next) {
   esm.default(req, res, next);
 }
 module.exports.updateWorkImg = updateWorkImg;
+
+async function getArtistList(req, res, next) {
+  const esm = await import('../artistsController.js');
+  esm.default(req, res, next);
+}
+module.exports.getArtistList = getArtistList;
