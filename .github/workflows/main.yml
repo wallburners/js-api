@@ -40,11 +40,14 @@ jobs:
           local-image: wallburners/js-api:latest
           image: wallburners/js-api:latest
 
-      - name: Push to Docker Hub
-        if: ${{ github.ref_name != 'master'}}
+      - name: Push latest to Docker Hub
         run: |
           docker login -uantoinewallburners -p555aa349-009b-46c7-aa1f-a24f4587a6a5
           docker tag wallburners/js-api:latest antoinewallburners/js-api:latest
           docker push antoinewallburners/js-api:latest
+
+      - name: Push version to Docker Hub
+        if: ${{ github.ref_name != 'master'}}
+        run: |
           docker tag wallburners/js-api:latest antoinewallburners/js-api:${{ github.ref_name }}
           docker push antoinewallburners/js-api:${{ github.ref_name }}
