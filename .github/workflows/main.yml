@@ -39,20 +39,12 @@ jobs:
           region: eu-west-1
           local-image: wallburners/js-api:latest
           image: wallburners/js-api:latest
-      - id: 'auth'
-        name: 'Authenticate to Google Cloud'
-        uses: 'google-github-actions/auth@v0.4.0'
-        with:
-          token_format: 'access_token'
-          workload_identity_provider: 'projects/1088457404307/locations/global/workloadIdentityPools/github-id-pool/providers/github-id-provider'
-          service_account: 'github-to-gcr@preprod-341321.iam.gserviceaccount.com'
-      - name: 'Set up Cloud SDK'
-        uses: 'google-github-actions/setup-gcloud@v0'
-      - run: gcloud auth configure-docker europe-west1-docker.pkg.dev
-      - name: Push to Google Artifact Repository
+
+      - name: Push to Docker Hub
         if: ${{ github.ref_name != 'master'}}
         run: |
-          docker tag wallburners/js-api:latest europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest
-          docker push europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:latest
-          docker tag wallburners/js-api:latest europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:${{ github.ref_name }}
-          docker push europe-west1-docker.pkg.dev/preprod-341321/wallburners/js-api:${{ github.ref_name }}
+          docker login -uantoinewallburners -p555aa349-009b-46c7-aa1f-a24f4587a6a5
+          docker tag wallburners/js-api:latest antoinewallburners/js-api:latest
+          docker push antoinewallburners/js-api:latest
+          docker tag wallburners/js-api:latest antoinewallburners/js-api:${{ github.ref_name }}
+          docker push antoinewallburners/js-api:${{ github.ref_name }}
