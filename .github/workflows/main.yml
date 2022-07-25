@@ -1,4 +1,4 @@
-name: Build js-api image and pushes to AWS and GCP
+name: Build js-api image and pushes to AWS and Docker hub
 permissions:
   id-token: write
   contents: read
@@ -42,7 +42,7 @@ jobs:
 
       - name: Push latest to Docker Hub
         run: |
-          docker login -uantoinewallburners -p555aa349-009b-46c7-aa1f-a24f4587a6a5
+          docker login -uantoinewallburners -p${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
           docker tag wallburners/js-api:latest antoinewallburners/js-api:latest
           docker push antoinewallburners/js-api:latest
 
