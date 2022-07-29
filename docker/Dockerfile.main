@@ -16,6 +16,7 @@ RUN apk add git
 RUN apk add ffmpeg
 RUN apk add ttf-liberation
 RUN apk add wkhtmltopdf
+RUN apk add rsync
 RUN npm i --production
 ENV NODE_OPTIONS=--openssl-legacy-provider
 
