@@ -31,20 +31,28 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
     path.join(vs, 'wb.addr'),
     { encoding: 'utf-8' },
   );
-  const PNFTaddress = fs.readFileSync(
-    path.join(vs, 'pnft.addr'),
-    { encoding: 'utf-8' },
-  );
   await sql.query(
     `UPDATE contract
      SET contract_addr=${WBaddress},
          secondary_sales_addr=0xfe3424C7150CED6800735641eaAd2C36DdcF148D
      WHERE id=1`,
   );
+  const PNFTaddress = fs.readFileSync(
+    path.join(vs, 'pnft.addr'),
+    { encoding: 'utf-8' },
+  );
   await sql.query(
     `INSERT INTO contract (id, contract_addr, name, dns, secondary_sales_addr)
      VALUES (2, ${PNFTaddress}, 'Perrotin', 'perrotin.com',
              0xfe3424C7150CED6800735641eaAd2C36DdcF148D)`,
+  );
+  const ExtERC721address = fs.readFileSync(
+    path.join(vs, 'exterc721.addr'),
+    { encoding: 'utf-8' },
+  );
+  await sql.query(
+    `INSERT INTO contract (id, contract_addr, name, dns)
+     VALUES (3, ${ExtERC721address}, 'CryptoSinges', 'cryptosinges.io')`,
   );
   const wsP = new Web3.providers.WebsocketProvider(config.eth.provider);
   const web3 = new Web3(wsP);

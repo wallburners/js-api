@@ -8,7 +8,9 @@ class ContractInfo {
     this.addr = `0x${oneRow.contract_addr.toString('hex')}`;
     this.name = oneRow.name;
     this.dns = oneRow.dns;
-    this.secondarysales = `0x${oneRow.secondary_sales_addr.toString('hex')}`;
+    if (oneRow.secondary_sales_addr) {
+      this.secondarysales = `0x${oneRow.secondary_sales_addr.toString('hex')}`;
+    }
   }
 }
 
