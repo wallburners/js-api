@@ -8,8 +8,8 @@ const dev = {
     host: 'smtp.ethereal.email',
     port: 587,
     secure: false,
-    user: 'kzx2so5od23w7drf@ethereal.email',
-    password: 'F6YRaPxw9cEgXV7GsG',
+    user: 'tom.damore@ethereal.email',
+    password: 'GpvChwvmGvUPeHEdvJ',
     support: 'support@wallburners.art',
   },
   db: {
