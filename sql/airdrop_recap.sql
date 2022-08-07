@@ -9,6 +9,7 @@ WHERE owner_id IS NOT NULL
 AND NOT EXISTS ( SELECT transaction_hash
                 FROM burn_purchase p, collector
                 WHERE p.nft_id=burn.nft_id
+                AND p.contract_id=burn.contract_id
                 AND p.buyer_eth_addr=collector.eth_addr
                 AND collector.id=burn.owner_id)
 AND burn.edition_id=edition.id

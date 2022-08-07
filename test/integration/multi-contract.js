@@ -99,10 +99,13 @@ describe('Purchase a personal NFT and transfer it', () => {
     assert.strictEqual(rows[0].wei_price, null);
 
     // Transfer it
-    res = await fetch(`${testConfig.server}/burntransfer/${tokenId}`, {
-      method: 'put',
-      headers: { Authorization: authHeader, Host: 'perrotin.com' },
-    });
+    res = await fetch(
+      `${testConfig.server}/burntransfer/${editionId}/${newRank}`,
+      {
+        method: 'put',
+        headers: { Authorization: authHeader, Host: 'perrotin.com' },
+      },
+    );
     assert.strictEqual(res.status, 200);
     let body = await res.json();
     assert.strictEqual(body.status, undefined);
@@ -117,7 +120,7 @@ describe('Purchase a personal NFT and transfer it', () => {
     const appToken = Buffer.concat(
       [appIV, cipher.update(now), cipher.final()],
     ).toString('base64');
-    res = await fetch(`${testConfig.server}/burnhost/${tokenId}`, {
+    res = await fetch(`${testConfig.server}/burnhost/${editionId}/${newRank}`, {
       method: 'put',
       headers: {
         'Content-Type': 'application/json',
@@ -131,7 +134,7 @@ describe('Purchase a personal NFT and transfer it', () => {
     });
     assert.strictEqual(res.status, 200);
     res = await fetch(
-      `${testConfig.server}/burncontent/${tokenId}/0x${pubKey}`,
+      `${testConfig.server}/burncontent/${editionId}/${newRank}/0x${pubKey}`,
     );
     assert.strictEqual(res.status, 200);
     body = await res.json();
@@ -144,19 +147,21 @@ describe('Purchase a personal NFT and transfer it', () => {
     while (encStatus !== 'accessible') {
       // eslint-disable-next-line no-await-in-loop
       res = await fetch(
-        `${testConfig.server}/burntransfer/${tokenId}`,
+        `${testConfig.server}/burntransfer/${editionId}/${newRank}`,
       );
       assert.strictEqual(res.status, 200);
       // eslint-disable-next-line no-await-in-loop
       encStatus = (await res.json()).status;
     }
     res = await fetch(
-      `${testConfig.server}/burncontent/${tokenId}/0x${pubKey}`,
+      `${testConfig.server}/burncontent/${editionId}/${newRank}/0x${pubKey}`,
     );
     assert.strictEqual(res.status, 200);
     body = await res.json();
     assert.strictEqual(body.exclusivecontents.length, 1);
-    const re = new RegExp(`^.*/exclusive/${tokenId}/0x${pubKey}/.*`);
+    const re = new RegExp(
+      `^.*/exclusive/${editionId}/${newRank}/0x${pubKey}/.*`,
+    );
     const content = body.exclusivecontents[0];
     assert.match(content.url, /^http.*/, 'Starts with http.');
     assert.match(
@@ -176,7 +181,8 @@ describe('Purchase a personal NFT and transfer it', () => {
     const fileName = path.join(
       config.asset.folder,
       'exclusive',
-      tokenId,
+      editionId.toString(),
+      newRank.toString(),
       `0x${pubKey}`,
       'main.png',
     );

@@ -4,11 +4,15 @@ import NotFoundError from '../utils/NotFoundError.js';
 import LN from '../utils/LanguageNegotiator.js';
 
 import burnSvc from '../services/BurnService.js';
+import contractSvc from '../services/ContractService.js';
 
 async function getBurnInfoById(req, res) {
+  // DEPRECATED. death@3.0.0
   try {
     const collectorId = req.authInfo === undefined ? null : req.authInfo.id;
-    const burn = await burnSvc.getBurnInfoById(
+    const contract = await contractSvc.getWBRContract();
+    const burn = await burnSvc.getBurnInfoByContractAndNFT(
+      contract.addr,
       req.swagger.params.id.value,
       collectorId,
     );

@@ -21,7 +21,8 @@ describe('getExclusiveContent', () => {
 
   it('gets exclusive content for edition 1', async () => {
     const { exclusivecontents } = await assetSvc.getExclusiveContent(
-      data.banksyBurn,
+      data.banksyEdition,
+      data.banksyRank,
       pubK,
     );
     assert.strictEqual(exclusivecontents.length, 3);
@@ -57,7 +58,8 @@ describe('getExclusiveContent', () => {
 
   it('checks exclusive content order', async () => {
     const { exclusivecontents } = await assetSvc.getExclusiveContent(
-      '0x0000000000000000000000000000000000000000000000000000000300000001',
+      3,
+      1,
       pubK,
     );
     assert.strictEqual(exclusivecontents.length, 3);

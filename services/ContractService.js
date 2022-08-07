@@ -29,17 +29,39 @@ async function getContractByArtwork(artworkId) {
 }
 
 let allContracts;
+let contractsByAddr;
 
 async function getAllContracts() {
   if (allContracts === undefined) {
+    contractsByAddr = {};
     const query = 'SELECT * FROM contract';
     const [rows] = await sql.query(query);
     allContracts = rows.map((row) => new ContractInfo(row));
+    contractsByAddr = allContracts.reduce(
+      (previous, current) => {
+        previous[`${current.addr.toLowerCase()}`] = current;
+        return previous;
+      },
+      {},
+    );
   }
   return allContracts;
 }
 
+async function getWBRContract() {
+  logger.warn('DEPRECATED. death@3.0.0');
+  const contracts = await getAllContracts();
+  return contracts.filter((c) => c.id === 1)[0];
+}
+
+async function getContractByAddr(addr) {
+  await getAllContracts();
+  return contractsByAddr[addr.toLowerCase()];
+}
+
 export default {
   getContractByArtwork,
+  getContractByAddr,
+  getWBRContract,
   getAllContracts,
 };

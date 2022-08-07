@@ -14,7 +14,7 @@ import config from '../../config.js';
 import testConf from '../config.js';
 
 describe('ERC721Meta', () => {
-  it('gets info for Banksy burn', async () => {
+  it('gets info for new Lady K burn', async () => {
     const [, , owner] = await web3.eth.getAccounts();
     const { tokenId } = await createBurnForAccount(owner);
     const uri = await web3.PNFT[1].methods.tokenURI(tokenId).call();

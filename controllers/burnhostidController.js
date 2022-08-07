@@ -1,7 +1,10 @@
 import LN from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
+import NotFoundError from '../utils/NotFoundError.js';
 
 import xferSvc from '../services/BurnTransferService.js';
+import burnSvc from '../services/BurnService.js';
+import contractSvc from '../services/ContractService.js';
 
 async function host(req, res) {
   const authHeader = req.headers.authorization;
@@ -9,8 +12,25 @@ async function host(req, res) {
     ? req.swagger.params.body.value.devicename
     : new LN(req).best({ en: 'Unknown', fr: 'Inconnu' });
   try {
+    let editionId;
+    let rank;
+    let contractAddr;
+    const nftId = req.swagger.params.id?.value;
+    if (nftId) {
+      // DEPRECATED. death@3.0.0
+      ({ addr: contractAddr } = await contractSvc.getWBRContract());
+      const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+        contractAddr,
+        nftId,
+      );
+      ({ editions: [{ id: editionId, burns: [{ rank }] }] } = burnInfo);
+    } else {
+      editionId = req.swagger.params.editionId.value;
+      rank = req.swagger.params.rank.value;
+    }
     const assetStatus = await xferSvc.host(
-      req.swagger.params.id.value,
+      editionId,
+      rank,
       req.swagger.params.body.value.signednonce,
       req.swagger.params.body.value.publickey,
       authHeader,
@@ -19,6 +39,9 @@ async function host(req, res) {
     res.send({ status: assetStatus });
   } catch (err) {
     if (err instanceof xferSvc.WrongNonceError) {
+      res.status(409).send([{ message: err.message }]);
+    } else if (err instanceof NotFoundError) {
+      // DEPRECATED - death@3.0.0
       res.status(409).send([{ message: err.message }]);
     } else if (err instanceof xferSvc.TransferExpiredError) {
       res.status(409).send([{ message: err.message }]);

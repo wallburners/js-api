@@ -20,6 +20,7 @@ class NotOwnerError extends Error {}
 class SignedCopyInfo {
   constructor(oneRow) {
     this.txhash = `0x${oneRow.tx_hash.toString('hex')}`;
+    this.contractaddr = `0x${oneRow.contract_addr.toString('hex')}`;
     this.burnid = `0x${oneRow.nft_id.toString('hex')}`;
     this.collectorid = oneRow.collector_id;
     this.address = {};
@@ -43,11 +44,11 @@ class SignedCopyInfo {
   }
 }
 
-async function getSignedCopyOffers(burnId, userId) {
+async function getSignedCopyOffers(contractAddr, burnId, userId) {
   logger.warn('For now, we are ofering only two sizes hardcoded for all burns');
-  const ownerId = await burnSvc.getOwner(burnId);
+  const ownerId = await burnSvc.getOwnerByContractAndNFT(contractAddr, burnId);
   if (ownerId !== userId) {
-    throw new NotOwnerError(`${userId} does not own ${burnId}`);
+    throw new NotOwnerError(`${userId} does not own ${contractAddr}/${burnId}`);
   }
   return [
     { width: 120, height: 160, price: '50000000000000000' },
@@ -58,11 +59,13 @@ async function getSignedCopyOffers(burnId, userId) {
 
 async function getSignedCopyByTxHash(txHash) {
   const [rows] = await sql.query(
-    `SELECT tx_hash, nft_id, full_name, street1, street2, postal_code, city,
-            country, height, width, order_comment, processing_comment, status,
+    `SELECT tx_hash, contract_addr, nft_id,
+            full_name, street1, street2, postal_code, city, country,
+            height, width, order_comment, processing_comment, status,
             collector_id
-     FROM signed_copy
-     WHERE tx_hash = ${txHash}`,
+     FROM signed_copy, contract
+     WHERE contract.id=contract_id
+     AND tx_hash = ${txHash}`,
   );
   if (rows.length === 0) {
     throw new NotFoundError(`No signed copy order for ${txHash}`);
@@ -85,7 +88,8 @@ function onlyAddressAndComment(signedCopyParam) {
 }
 
 async function newOrderEmail(orderInfo) {
-  const burnInfo = await burnSvc.getBurnInfoById(
+  const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+    orderInfo.contractaddr,
     orderInfo.burnid,
     orderInfo.collectorid,
   );
@@ -108,13 +112,15 @@ async function newOrderEmail(orderInfo) {
   });
 }
 
-async function insertSignedCopy(txHash, param) {
+async function insertSignedCopy(txHash, contractAddr, nftId, param) {
   const [res] = await sql.query(
-    `INSERT INTO signed_copy (status, tx_hash, nft_id, collector_id, full_name,
+    `INSERT INTO signed_copy (status, tx_hash, contract_id, nft_id,
+        collector_id, full_name,
         street1, street2, postal_code, city, country, height, width,
         order_comment)
-     VALUES ('accepted', ${txHash}, ${param.burnid}, ?,
-        ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES ('accepted', ${txHash},
+             ( SELECT id FROM contract WHERE contract_addr=${contractAddr} ),
+             ${nftId}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [param.collectorid, param.address.fullname,
       param.address.street1, param.address.street2, param.address.postalcode,
       param.address.city, param.address.country, param.height, param.width,
@@ -124,10 +130,15 @@ async function insertSignedCopy(txHash, param) {
     res,
     `new signed copy - ${txHash} - ${JSON.stringify(param)}`,
   );
-  await newOrderEmail(param);
+  await newOrderEmail({ burnid: nftId, contractaddr: contractAddr, ...param });
 }
 
-async function createOrUpdateSignedCopy(txHash, signedCopyParam) {
+async function createOrUpdateSignedCopy(
+  txHash,
+  contractAddr,
+  nftId,
+  signedCopyParam,
+) {
   try {
     const order = await getSignedCopyByTxHash(txHash);
     if ([SHIPPED, DELIVERED, REJECTED].includes(order.status)) {
@@ -193,18 +204,18 @@ async function createOrUpdateSignedCopy(txHash, signedCopyParam) {
     if (!(err instanceof NotFoundError)) {
       throw err;
     }
-    if (signedCopyParam.burnid === undefined) {
+    if (nftId === undefined || contractAddr === undefined) {
       throw new NotFoundError(
         `Transaction ${txHash} does not exist and not creating (no burnid)`,
       );
     }
-    const ownerId = await burnSvc.getOwner(signedCopyParam.burnid);
+    const ownerId = await burnSvc.getOwnerByContractAndNFT(contractAddr, nftId);
     if (ownerId !== signedCopyParam.collectorid) {
       throw new NotOwnerError(
-        `${signedCopyParam.collectorid} does not own ${signedCopyParam.burnid}`,
+        `${signedCopyParam.collectorid} does not own ${contractAddr}/${nftId}`,
       );
     }
-    await insertSignedCopy(txHash, signedCopyParam);
+    await insertSignedCopy(txHash, contractAddr, nftId, signedCopyParam);
   }
   return getSignedCopyByTxHash(txHash);
 }
@@ -218,7 +229,8 @@ async function updateStatus(txHash, newStatus) {
 }
 
 async function startProdEmail(orderInfo) {
-  const burnInfo = await burnSvc.getBurnInfoById(
+  const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+    orderInfo.contractaddr,
     orderInfo.burnid,
     orderInfo.collectorid,
   );
@@ -245,7 +257,8 @@ async function startProduction(txHash) {
 }
 
 async function shipEmail(orderInfo) {
-  const burnInfo = await burnSvc.getBurnInfoById(
+  const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+    orderInfo.contractaddr,
     orderInfo.burnid,
     orderInfo.collectorid,
   );

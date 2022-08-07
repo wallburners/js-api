@@ -9,6 +9,7 @@ class Burn {
   constructor(row) {
     if (row.nft_id !== null) {
       this.id = this.constructor.toBurnId(row.nft_id);
+      this.contractaddr = `0x${row.contract_addr.toString('hex')}`;
     }
     if (row.wei_price) {
       this.status = 'for-sale';

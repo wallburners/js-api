@@ -9,6 +9,7 @@ import testConfig from '../config.js';
 
 describe('Burn Transfer', () => {
   it('get status', async () => {
+    // DEPRECATED. death@3.0.0
     const res = await fetch(
       `${testConfig.server}/burntransfer/${data.banksyBurn}`,
     );
@@ -17,14 +18,33 @@ describe('Burn Transfer', () => {
     assert.strictEqual(encStatus, 'accessible');
   });
 
+  it('get status', async () => {
+    // DEPRECATED. death@3.0.0
+    const res = await fetch(
+      `${testConfig.server}/burntransfer/${data.banksyEdition}/${data.banksyRank}`,
+    );
+    assert.strictEqual(res.status, 200);
+    const encStatus = (await res.json()).status;
+    assert.strictEqual(encStatus, 'accessible');
+  });
+
   it('burn not found', async () => {
+    // DEPRECATED. death@3.0.0
     const res = await fetch(
       `${testConfig.server}/burntransfer/0x1111111111111111111111111111111111111111111111111111111111111111`,
     );
     assert.strictEqual(res.status, 404);
   });
 
+  it('burn not found', async () => {
+    const res = await fetch(
+      `${testConfig.server}/burntransfer/404404/1`,
+    );
+    assert.strictEqual(res.status, 404);
+  });
+
   it('cannot init transfer for burn you don\'t own', async () => {
+    // DEPRECATED. death@3.0.0
     const account = (await web3.eth.getAccounts())[1];
     const { authHeader } = await login(account);
     const res = await fetch(
@@ -34,11 +54,32 @@ describe('Burn Transfer', () => {
     assert.strictEqual(res.status, 403);
   });
 
+  it('cannot init transfer for burn you don\'t own', async () => {
+    const account = (await web3.eth.getAccounts())[1];
+    const { authHeader } = await login(account);
+    const res = await fetch(
+      `${testConfig.server}/burntransfer/${data.banksyEdition}/${data.banksyRank}`,
+      { method: 'put', headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 403);
+  });
+
   it('cannot init transfer for burn not found', async () => {
+    // DEPRECATED. death@3.0.0
     const account = (await web3.eth.getAccounts())[0];
     const { authHeader } = await login(account);
     const res = await fetch(
       `${testConfig.server}/burntransfer/0x1111111111111111111111111111111111111111111111111111111111111111`,
+      { method: 'put', headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 404);
+  });
+
+  it('cannot init transfer for burn not found', async () => {
+    const account = (await web3.eth.getAccounts())[0];
+    const { authHeader } = await login(account);
+    const res = await fetch(
+      `${testConfig.server}/burntransfer/404404/1`,
       { method: 'put', headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 404);

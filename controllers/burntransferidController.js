@@ -4,12 +4,28 @@ import NotFoundError from '../utils/NotFoundError.js';
 import LN from '../utils/LanguageNegotiator.js';
 
 import transferSvc from '../services/BurnTransferService.js';
+import burnSvc from '../services/BurnService.js';
+import contractSvc from '../services/ContractService.js';
 
 async function transferStatus(req, res) {
   try {
-    const encryptionStatus = await transferSvc.transferStatus(
-      req.swagger.params.id.value,
-    );
+    let editionId;
+    let rank;
+    let contractAddr;
+    const nftId = req.swagger.params.id?.value;
+    if (nftId) {
+      // DEPRECATED. death@3.0.0
+      ({ addr: contractAddr } = await contractSvc.getWBRContract());
+      const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+        contractAddr,
+        nftId,
+      );
+      ({ editions: [{ id: editionId, burns: [{ rank }] }] } = burnInfo);
+    } else {
+      editionId = req.swagger.params.editionId.value;
+      rank = req.swagger.params.rank.value;
+    }
+    const encryptionStatus = await transferSvc.transferStatus(editionId, rank);
     res.send({ status: encryptionStatus });
   } catch (err) {
     if (err instanceof NotFoundError) {
@@ -28,8 +44,27 @@ async function initTransfer(req, res) {
       res.status(403).send([{ message: 'No user for this wallet' }]);
       return;
     }
+    let editionId;
+    let rank;
+    let contractAddr;
+    const nftId = req.swagger.params.id?.value;
+    if (nftId) {
+      // DEPRECATED. death@3.0.0
+      ({ addr: contractAddr } = await contractSvc.getWBRContract());
+      const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+        contractAddr,
+        nftId,
+      );
+      ({ editions: [{ id: editionId, burns: [{ rank }] }] } = burnInfo);
+    } else {
+      editionId = req.swagger.params.editionId.value;
+      rank = req.swagger.params.rank.value;
+    }
     const nonce = await transferSvc.initTransfer(
-      req.swagger.params.id.value, userId, new LN(req),
+      editionId,
+      rank,
+      userId,
+      new LN(req),
     );
     res.send(nonce);
   } catch (err) {
@@ -51,8 +86,25 @@ async function unhost(req, res) {
       res.status(403).send([{ message: 'No user for this wallet' }]);
       return;
     }
+    let editionId;
+    let rank;
+    let contractAddr;
+    const nftId = req.swagger.params.id?.value;
+    if (nftId) {
+      // DEPRECATED. death@3.0.0
+      ({ addr: contractAddr } = await contractSvc.getWBRContract());
+      const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+        contractAddr,
+        nftId,
+      );
+      ({ editions: [{ id: editionId, burns: [{ rank }] }] } = burnInfo);
+    } else {
+      editionId = req.swagger.params.editionId.value;
+      rank = req.swagger.params.rank.value;
+    }
     const encryptionStatus = await transferSvc.unhost(
-      req.swagger.params.id.value,
+      editionId,
+      rank,
       userId,
     );
     res.send({ status: encryptionStatus });

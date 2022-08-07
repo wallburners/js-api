@@ -75,7 +75,7 @@ async function signPriceWithAccount(
 async function purchaseToken(editionId, rank, buyer) {
   const wlP = whitelistSvc.getWhitelistEdition(editionId, buyer);
   const [rows] = await sql.query(`SELECT nft_id, wei_price, drop_date,
-      artwork_id, contract_id, contract.name contract_name,
+      artwork_id, artwork.contract_id, contract.name contract_name,
       contract_addr, secondary_sales_addr,
       ( SELECT COUNT(*) FROM burn_purchase
         WHERE burn_purchase.nft_id=burn.nft_id) previous_sales
@@ -149,27 +149,37 @@ async function purchaseToken(editionId, rank, buyer) {
   };
 }
 
-async function recordPurchase(txHash, tokenId, sellerAddr, buyerAddr, price) {
+async function recordPurchase(
+  txHash,
+  contractId,
+  tokenId,
+  sellerAddr,
+  buyerAddr,
+  price,
+) {
   const query = `INSERT INTO burn_purchase
-                   (transaction_hash, nft_id, wei_price, buyer_eth_addr,
-                    seller_id)
-                 VALUES (${txHash}, ${tokenId}, ?, ${buyerAddr},
+                   (transaction_hash, contract_id, nft_id,
+                    wei_price, buyer_eth_addr, seller_id)
+                 VALUES (${txHash}, ?, ${tokenId}, ?, ${buyerAddr},
                          (SELECT id FROM collector
                           WHERE eth_addr=${sellerAddr}))`;
   logger.debug(`Recording purchase with ${query}`);
-  const [res] = await sql.query(query, [price]);
+  const [res] = await sql.query(query, [contractId, price]);
   sql.checkInsertNoDupResult(res, `record purchase ${txHash}`);
 }
 
 async function setPurchaseEuroPrice(txHash, ethToEurRate) {
   const [rows] = await sql.query(
-    `SELECT nft_id, wei_price FROM burn_purchase
-     WHERE transaction_hash=${txHash}`,
+    `SELECT contract_addr, nft_id, wei_price
+     FROM burn_purchase, contract
+     WHERE contract_id=contract.id
+     AND transaction_hash=${txHash}`,
   );
   if (rows.length !== 1) {
     throw new NotFoundError(`No purchase for ${txHash}`);
   }
-  const burnP = burnSvc.getBurnInfoById(
+  const burnP = burnSvc.getBurnInfoByContractAndNFT(
+    `0x${rows[0].contract_addr.toString('hex')}`,
     `0x${rows[0].nft_id.toString('hex')}`,
     null,
   );

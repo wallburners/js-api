@@ -118,6 +118,8 @@ function workEditionBurnFields(artworkTableName) {
         edition.id edition_id, edition.description edition_description,
         charity_pct, charity.name charity_name,
         nft_id, rank, wei_price, encryption_status,
+        ( SELECT contract_addr FROM contract
+          WHERE contract.id=burn.contract_id) contract_addr,
         ( SELECT dns FROM contract
           WHERE contract.id=${artworkTableName}.contract_id) dns,`;
 }

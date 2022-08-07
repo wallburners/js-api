@@ -35,6 +35,7 @@ describe('Invisible owner of burn', () => {
   });
 
   it('Setting invisibility', async () => {
+    // DEPRECATED. death@3.0.0
     const { authHeader } = await login(owner);
     const res = await fetch(`${testConf.server}/burnshowowner/${tokenId}`, {
       method: 'put',
@@ -49,7 +50,26 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(showOwner, false);
   });
 
+  it('Setting invisibility', async () => {
+    const { authHeader } = await login(owner);
+    const res = await fetch(
+      `${testConf.server}/burnshowowner/${editionId}/${newRank}`,
+      {
+        method: 'put',
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ showowner: false }),
+      },
+    );
+    assert.strictEqual(res.status, 200);
+    const showOwner = await res.json();
+    assert.strictEqual(showOwner, false);
+  });
+
   it('Not owner', async () => {
+    // DEPRECATED. death@3.0.0
     const [, notOwner] = await web3.eth.getAccounts();
     const { authHeader } = await login(notOwner);
     const res = await fetch(`${testConf.server}/burnshowowner/${tokenId}`, {
@@ -63,10 +83,41 @@ describe('Invisible owner of burn', () => {
     assert.strictEqual(res.status, 403);
   });
 
+  it('Not owner', async () => {
+    const [, notOwner] = await web3.eth.getAccounts();
+    const { authHeader } = await login(notOwner);
+    const res = await fetch(
+      `${testConf.server}/burnshowowner/${editionId}/${newRank}`,
+      {
+        method: 'put',
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ showowner: false }),
+      },
+    );
+    assert.strictEqual(res.status, 403);
+  });
+
   it('Burn not found', async () => {
+    // DEPRECATED. death@3.0.0
     const { authHeader } = await login(owner);
     const noSuchBurn = '0x0000000000000000000000000000001111111111111111111111111111111111';
     const res = await fetch(`${testConf.server}/burnshowowner/${noSuchBurn}`, {
+      method: 'put',
+      headers: {
+        Authorization: authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ showowner: false }),
+    });
+    assert.strictEqual(res.status, 404);
+  });
+
+  it('Burn not found', async () => {
+    const { authHeader } = await login(owner);
+    const res = await fetch(`${testConf.server}/burnshowowner/404404/1`, {
       method: 'put',
       headers: {
         Authorization: authHeader,

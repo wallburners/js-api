@@ -9,16 +9,20 @@ import data from '../helpers/data.js';
 import rowCount from '../helpers/rowCount.js';
 
 const txHash = '0xe32df7d6c22cd31c7067f394c5646e89d385e9f9d4978e3dd9133eacea9a7cc7';
+let wbContractAddr;
 
 describe('Signed copy', () => {
   before(async () => {
     await sql.query(`DELETE FROM signed_copy WHERE tx_hash=${txHash}`);
+    const [[{ contract_addr: addr }]] = await sql.query(
+      'SELECT contract_addr FROM contract WHERE dns="wallburners.art"',
+    );
+    wbContractAddr = `0x${addr.toString('hex')}`;
   });
 
   it('Create signed copy', async () => {
     const scBefore = await rowCount('signed_copy');
     const params = {
-      burnid: data.banksyBurn,
       collectorid: data.founderId,
       address: {
         fullname: 'Antoine Bonavita',
@@ -33,7 +37,12 @@ describe('Signed copy', () => {
       comment: 'Cadre en alu, svp',
     };
     mail.history = [];
-    const scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
+    const scInfo = await signedCopySvc.createOrUpdateSignedCopy(
+      txHash,
+      wbContractAddr,
+      data.banksyBurn,
+      params,
+    );
     assert.strictEqual(mail.history.length, 2);
     assert.strictEqual(mail.history[0].from, 'support@wallburners.art');
     assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
@@ -63,6 +72,7 @@ describe('Signed copy', () => {
     assert.strictEqual(rows[0].status, 'accepted');
     assert.strictEqual(scInfo.txhash, txHash);
     assert.strictEqual(scInfo.burnid, data.banksyBurn);
+    assert.strictEqual(scInfo.contractaddr, wbContractAddr);
     assert.deepStrictEqual(scInfo.address, params.address);
     assert.strictEqual(scInfo.height, params.height);
     assert.strictEqual(scInfo.width, params.width);
@@ -76,13 +86,23 @@ describe('Signed copy', () => {
       address: { fullname: 'Alain Dupont' },
       comment: 'Please change size',
     };
-    let scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
+    let scInfo = await signedCopySvc.createOrUpdateSignedCopy(
+      txHash,
+      undefined,
+      undefined,
+      params,
+    );
     assert.strictEqual(scInfo.address.fullname, params.address.fullname);
     assert.strictEqual(scInfo.height, 120);
     assert.strictEqual(scInfo.comment, params.comment);
     params = { height: 666 };
     try {
-      scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
+      scInfo = await signedCopySvc.createOrUpdateSignedCopy(
+        txHash,
+        undefined,
+        undefined,
+        params,
+      );
       assert.fail('Was able to change height on command');
     } catch (err) {
       assert.ok(
@@ -101,7 +121,12 @@ describe('Signed copy', () => {
     );
     params = { comment: 'A comment after production.' };
     try {
-      scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
+      scInfo = await signedCopySvc.createOrUpdateSignedCopy(
+        txHash,
+        undefined,
+        undefined,
+        params,
+      );
       assert.fail('Was able to change comment on command in progress');
     } catch (err) {
       assert.ok(
@@ -110,7 +135,12 @@ describe('Signed copy', () => {
       );
     }
     params = { address: { fullname: 'Gerard Oogle' } };
-    scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
+    scInfo = await signedCopySvc.createOrUpdateSignedCopy(
+      txHash,
+      undefined,
+      undefined,
+      params,
+    );
     assert.strictEqual(scInfo.address.fullname, params.address.fullname);
     assert.strictEqual(scInfo.comment, 'Please change size');
     assert.strictEqual(scInfo.status, 'in-progress');
@@ -122,7 +152,12 @@ describe('Signed copy', () => {
     assert.strictEqual(mail.history[0].subject, 'Your order has been shipped.');
     params = { address: { fullname: 'Antoine Bonavita' } };
     try {
-      scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
+      scInfo = await signedCopySvc.createOrUpdateSignedCopy(
+        txHash,
+        undefined,
+        undefined,
+        params,
+      );
       assert.fail('Was able to change address after shipping');
     } catch (err) {
       assert.ok(
@@ -134,7 +169,12 @@ describe('Signed copy', () => {
     assert.strictEqual(scInfo.status, 'shipped');
     await signedCopySvc.delivered(txHash);
     try {
-      scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
+      scInfo = await signedCopySvc.createOrUpdateSignedCopy(
+        txHash,
+        undefined,
+        undefined,
+        params,
+      );
       assert.fail('Was able to change address after shipping');
     } catch (err) {
       assert.ok(
@@ -161,7 +201,6 @@ describe('Signed copy', () => {
     const txHash2 = '0xefbbc22a2bbf86c74b84eb4b459530d3d3e5d53d7b4af98cd2230971c37db20c';
     await sql.query(`DELETE FROM signed_copy WHERE tx_hash=${txHash2}`);
     const params = {
-      burnid: data.banksyBurn,
       collectorid: data.founderId,
       address: {
         fullname: 'Gerard Oogle',
@@ -173,7 +212,12 @@ describe('Signed copy', () => {
       height: 120,
       width: 160,
     };
-    let scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash2, params);
+    let scInfo = await signedCopySvc.createOrUpdateSignedCopy(
+      txHash2,
+      wbContractAddr,
+      data.banksyBurn,
+      params,
+    );
     assert.strictEqual(scInfo.address.street2, undefined);
     assert.strictEqual(scInfo.comment, undefined);
     await signedCopySvc.reject(txHash2);

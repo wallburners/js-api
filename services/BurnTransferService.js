@@ -8,11 +8,8 @@ import web3 from '../utils/web3.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 
-import Burn from '../models/Burn.js';
-
 import assetSvc from './AssetService.js';
 import burnSvc from './BurnService.js';
-import editionSvc from './EditionService.js';
 
 const nonceAlgorithm = 'aes-256-ctr';
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
@@ -34,15 +31,17 @@ class NotOwnerError extends Error {}
 
 class NotAppHostingError extends Error {}
 
-async function transferStatus(burnId) {
+async function transferStatus(editionId, rank) {
   const [rows] = await sql.query(
-    `SELECT encryption_status, public_key FROM burn WHERE nft_id = ${burnId}`,
+    `SELECT encryption_status, public_key FROM burn
+     WHERE edition_id=? AND rank=?`,
+    [editionId, rank],
   );
   if (rows.length === 0) {
-    throw new NotFoundError(`No burn for ${burnId}`);
+    throw new NotFoundError(`No burn for ${editionId}/${rank}`);
   }
   if (rows.length > 1) {
-    logger.error(`Too many rows (${rows.length}) for ${burnId}. Using first`);
+    logger.error(`Too many rows for ${editionId}/${rank}. Using first`);
   }
   const encStatus = rows[0].encryption_status;
   const hasKey = rows[0].public_key !== undefined;
@@ -52,16 +51,16 @@ async function transferStatus(burnId) {
   return encStatus === null ? 'accessible' : 'encryption-in-progress';
 }
 
-async function initTransfer(burnId, userId, ln) {
-  const ownerId = await burnSvc.getOwner(burnId);
-  logger.debug(`Does ${userId} own ${burnId} ? ${ownerId} does.`);
+async function initTransfer(editionId, rank, userId, ln) {
+  const ownerId = await burnSvc.getOwnerByEditionAndRank(editionId, rank);
+  logger.debug(`Does ${userId} own ${editionId}/${rank} ? ${ownerId} does.`);
   if (ownerId !== userId) {
-    throw new NotOwnerError(`${userId} does not own ${burnId}`);
+    throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
   }
   const iv = crypto.randomBytes(16);
   logger.debug(`iv: ${iv.toString('hex')}`);
   const cipher = crypto.createCipheriv(nonceAlgorithm, XFER_SECRET, iv);
-  const message = `${Date.now().toString()}-${burnId}`;
+  const message = `${Date.now().toString()}-${editionId}-${rank}`;
   const encrypted = Buffer.concat(
     [iv, cipher.update(message), cipher.final()],
   );
@@ -71,18 +70,18 @@ async function initTransfer(burnId, userId, ln) {
   return { hostnonce };
 }
 
-async function unhost(burnId, userId) {
-  logger.debug(`${userId} requested to unhosting burn ${burnId}`);
-  const ownerId = await burnSvc.getOwner(burnId);
+async function unhost(editionId, rank, userId) {
+  logger.debug(`${userId} requested to unhosting burn ${editionId}/${rank}`);
+  const ownerId = await burnSvc.getOwnerByEditionAndRank(editionId, rank);
   if (ownerId !== userId) {
-    throw new NotOwnerError(`${userId} does not own ${burnId}`);
+    throw new NotOwnerError(`${userId} does not own ${editionId}${rank}`);
   }
   // Use our own public key to encrypt contents
   const wbPubKey = crypto.createECDH('prime256v1').setPrivateKey(
     config.asset.private_key_hex,
     'hex',
   ).getPublicKey('hex');
-  await assetSvc.changeBurnDevice(burnId, `0x${wbPubKey}`, null);
+  await assetSvc.changeBurnDevice(editionId, rank, `0x${wbPubKey}`, null);
   return 'encryption-in-progress';
 }
 
@@ -114,7 +113,14 @@ function checkHeader(authHeader) {
   }
 }
 
-async function host(burnId, signednonce, publicKey, authHdr, deviceName) {
+async function host(
+  editionId,
+  rank,
+  signednonce,
+  publicKey,
+  authHdr,
+  deviceName,
+) {
   checkHeader(authHdr);
   logger.debug(`signednonce: ${signednonce}`);
   const startSignature = signednonce.lastIndexOf('-');
@@ -126,7 +132,8 @@ async function host(burnId, signednonce, publicKey, authHdr, deviceName) {
   const iv = encrypted.slice(0, 16);
   const content = encrypted.slice(16);
   let genTime;
-  let xferBurnId;
+  let xferEditionId;
+  let xferRank;
   try {
     const decipher = crypto.createDecipheriv(nonceAlgorithm, XFER_SECRET, iv);
 
@@ -134,7 +141,7 @@ async function host(burnId, signednonce, publicKey, authHdr, deviceName) {
       decipher.update(content),
       decipher.final(),
     ]).toString('utf8');
-    [genTime, xferBurnId] = decrypted.split('-');
+    [genTime, xferEditionId, xferRank] = decrypted.split('-');
   } catch (err) {
     logger.error(err.stack);
     throw new WrongNonceError(err.message);
@@ -148,8 +155,10 @@ async function host(burnId, signednonce, publicKey, authHdr, deviceName) {
     logger.error('Tranfer nonce generated in the future.');
     throw new TransferExpiredError('Transfer nonce not valid');
   }
-  if (xferBurnId !== burnId) {
-    logger.error(`Tranfer for ${xferBurnId} invalid to host burn ${burnId}`);
+  if (xferEditionId !== editionId || xferRank !== rank.toString()) {
+    logger.error(
+      `Tranfer for ${xferEditionId}/${xferRank} invalid to host ${editionId}/${rank}`,
+    );
     throw new WrongNonceError('Transfer nonce not for this burn');
   }
   let nonceAccount;
@@ -160,14 +169,20 @@ async function host(burnId, signednonce, publicKey, authHdr, deviceName) {
     throw new WrongNonceError(err.message);
   }
   logger.debug(`account from nonce : ${nonceAccount}`);
-  const { editionId } = Burn.fromBurnId(burnId);
-  const contractId = await editionSvc.getContractIdForEdition(editionId);
-  const ethOwner = await web3.PNFT[contractId].methods.ownerOf(burnId).call();
-  logger.debug(`owner from blockchain : ${ethOwner}`);
-  if (ethOwner.toUpperCase() !== nonceAccount.toUpperCase()) {
-    throw new WrongNonceError('Transfer nonce not from burn owner');
+  const { contractid, tokenid } = await burnSvc.getContractAndNFT(
+    editionId,
+    rank,
+  );
+  if (contractid) {
+    const ethOwnr = await web3.PNFT[contractid].methods.ownerOf(tokenid).call();
+    logger.debug(`owner from blockchain : ${ethOwnr}`);
+    if (ethOwnr.toUpperCase() !== nonceAccount.toUpperCase()) {
+      throw new WrongNonceError('Transfer nonce not from burn owner');
+    }
+  } else {
+    logger.error(`Transfer burn ${editionId}/${rank} not on chain !`);
   }
-  await assetSvc.changeBurnDevice(burnId, publicKey, deviceName);
+  await assetSvc.changeBurnDevice(editionId, rank, publicKey, deviceName);
   return 'encryption-in-progress';
 }
 

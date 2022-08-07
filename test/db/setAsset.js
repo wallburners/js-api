@@ -13,7 +13,9 @@ describe('AssetService', () => {
   before(async () => {
     await sql.query(`INSERT INTO edition (id, artwork_id, description)
                      VALUES (4, 1, '{"en":"description for edition"}')`);
-    await sql.query('INSERT INTO burn (edition_id, rank) VALUES (4, 1)');
+    await sql.query(
+      'INSERT INTO burn (edition_id, rank) VALUES (4, 1)',
+    );
   });
 
   it('set default image', async () => {

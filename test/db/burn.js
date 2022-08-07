@@ -9,12 +9,17 @@ import Burn from '../../models/Burn.js';
 import data from '../helpers/data.js';
 
 const wbDNS = 'wallburners.art';
+const wbCId = 1;
 
 describe('BurnService - sale', () => {
   it('sets owner', async () => {
-    await sql.query(`UPDATE burn SET owner_id=NULL
-                     WHERE nft_id=${data.banksyBurn}`);
-    await burnSvc.setOwner(data.banksyBurn, data.founderAccount, wbDNS);
+    await sql.query(
+      `UPDATE burn SET owner_id=NULL
+       WHERE nft_id=${data.banksyBurn}
+       AND contract_id=?`,
+      [wbCId],
+    );
+    await burnSvc.setOwner(wbCId, data.banksyBurn, data.founderAccount, wbDNS);
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
@@ -26,8 +31,8 @@ describe('BurnService - sale', () => {
   it('sets owner twice', async () => {
     await sql.query(`UPDATE burn SET owner_id=NULL
                      WHERE nft_id=${data.banksyBurn}`);
-    await burnSvc.setOwner(data.banksyBurn, data.founderAccount, wbDNS);
-    await burnSvc.setOwner(data.banksyBurn, data.founderAccount, wbDNS);
+    await burnSvc.setOwner(wbCId, data.banksyBurn, data.founderAccount, wbDNS);
+    await burnSvc.setOwner(wbCId, data.banksyBurn, data.founderAccount, wbDNS);
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
@@ -79,10 +84,33 @@ describe('BurnService - create', () => {
   it('creates entry in mint', async () => {
     const rnd = Math.floor(Math.random() * 1000);
     const randomMintId = Burn.toBurnId(1e3, rnd);
-    await burnSvc.createOrUpdateBurn(randomMintId, 2, rnd);
+    await burnSvc.createOrUpdateBurn(wbCId, randomMintId, 2, rnd);
     const artwork = await burnSvc.getBurnInfo(2, rnd, null);
     assert.strictEqual(artwork.editions[0].burns[0].id, randomMintId);
-    await sql.query(`DELETE FROM burn WHERE nft_id=${randomMintId}`);
+    await sql.query(
+      `DELETE FROM burn WHERE nft_id=${randomMintId} AND contract_id=?`,
+      [wbCId],
+    );
+  });
+});
+
+describe('BurnService - get', () => {
+  it('get contract from edition and rank', async () => {
+    const contractAndNFT = await burnSvc.getContractAndNFT(
+      data.banksyEdition,
+      data.banksyRank,
+    );
+    assert.strictEqual(contractAndNFT.contractid, 1);
+    assert.strictEqual(contractAndNFT.tokenid, data.banksyBurn);
+  });
+
+  it('get contract from non minted edition and rank', async () => {
+    const editionId = 2;
+    const rank = await burnSvc.createBurn(editionId);
+    const contractAndNFT = await burnSvc.getContractAndNFT(editionId, rank);
+    assert.strictEqual(contractAndNFT.contractid, undefined);
+    assert.strictEqual(contractAndNFT.contractaddress, undefined);
+    assert.strictEqual(contractAndNFT.tokenid, undefined);
   });
 });
 
@@ -92,7 +120,7 @@ describe('Put on sale with pending', () => {
     const { address } = await web3.eth.accounts.create();
     const rank = await burnSvc.createBurn(editionId);
     const burnId = Burn.toBurnId(editionId, rank);
-    await burnSvc.setOwner(burnId, address, 'wallburners.art');
+    await burnSvc.setOwner(wbCId, burnId, address, 'wallburners.art');
     try {
       await burnSvc.onSale(editionId, rank, 200000000000000000, null);
       assert.fail('Should not set price if pending owner');

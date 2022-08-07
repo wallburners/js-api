@@ -17,14 +17,8 @@ async function handleTransfer(evt, txHash) {
   const burnId = Burn.toBurnId(evt.tokenId);
   const txReceipt = await web3.eth.getTransaction(txHash);
   logger.debug(`Tx ${txHash} was ${JSON.stringify(txReceipt)}`);
-  logger.info(`Handling ${evt.tokenId}/${burnId} mv ${evt.from} -> ${evt.to}`);
-  const contracts = await contractSvc.getAllContracts();
-  let contract;
-  for (let i = 0; i < contracts.length; i++) {
-    if (txReceipt.to.toLowerCase() === contracts[i].addr.toLowerCase()) {
-      contract = contracts[i];
-    }
-  }
+  logger.info(`Handling ${evt.tokenId}=${burnId} mv ${evt.from} -> ${evt.to}`);
+  const contract = await contractSvc.getContractByAddr(txReceipt.to);
   if (txReceipt.input.indexOf(BUY_AT_PRICE.signature) === 0
     && contract !== undefined) {
     logger.debug(`${txHash} is a BuyAtPrice from ${contract.name}`);
@@ -36,20 +30,29 @@ async function handleTransfer(evt, txHash) {
     if (value !== price) {
       logger.warn(`Different Value/Price (${value}/${price}) for ${txHash}.`);
     }
-    await buySvc.recordPurchase(txHash, burnId, evt.from, evt.to, price);
+    await buySvc.recordPurchase(
+      txHash,
+      contract.id,
+      burnId,
+      evt.from,
+      evt.to,
+      price,
+    );
     await whitelistSvc.invalidateOnPurchase(burnId, evt.to, price);
   }
   try {
-    await burnSvc.setOwner(burnId, evt.to, contract.dns);
+    await burnSvc.setOwner(contract.id, burnId, evt.to, contract.dns);
   } catch (err) {
     logger.error(
-      `setOwner failed for ${burnId}->${evt.to}@${contract.name}: ${err.name}`,
+      `setOwner failed for ${contract.id}/${burnId}->${evt.to}@${contract.name}: ${err.name}`,
     );
     throw err;
   }
 }
 
-async function handleMint(evt) {
+async function handleMint(evt, txHash) {
+  const txReceipt = await web3.eth.getTransaction(txHash);
+  const contract = await contractSvc.getContractByAddr(txReceipt.to);
   const burnId = Burn.toBurnId(evt.tokenId);
   const editionId = evt.editionId.toString();
   const rank = parseInt(evt.rank.toString(), 10);
@@ -60,7 +63,7 @@ async function handleMint(evt) {
   }
   logger.info(`Handling mint of ${burnId}/${editionId}/${rank}`);
   try {
-    await burnSvc.createOrUpdateBurn(burnId, editionId, rank);
+    await burnSvc.createOrUpdateBurn(contract.id, burnId, editionId, rank);
   } catch (err) {
     logger.error(`Creating burn failed for ${burnId}/${editionId}/${rank}`);
     throw err;
@@ -87,7 +90,7 @@ for (let i = 0; i < web3.PNFT.length; i++) {
       if (log.event === 'Transfer') {
         handleTransfer(log.returnValues, log.transactionHash);
       } else if (log.event === 'Mint') {
-        handleMint(log.returnValues);
+        handleMint(log.returnValues, log.transactionHash);
       } else {
         logger.debug(`Event ${log.event} from contract #${i} ignored.`);
       }

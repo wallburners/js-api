@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.7.1
+  version: 2.8.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -790,9 +790,64 @@ paths:
           description: No edtion with this ID.
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/burnshowowner/{editionId}/{rank}':
+    put:
+      summary: >
+        Allow users to see who is the owner of this burn. Only the owner can
+        set/unset that.
+      operationId: changeShowOwner
+      parameters:
+        - in: path
+          name: editionId
+          schema:
+            type: string
+            pattern: '^\d{1,20}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - showowner
+              properties:
+                showowner:
+                  type: boolean
+      security:
+        - wbrAuth: [strong]
+      responses:
+        '200':
+          description: successfully changed
+          content:
+            application/json:
+              schema:
+                type: boolean
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: |
+            Not authorized to change this burn's ownership visibility
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn found
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burnshowowner/{id}':
     put:
       summary: >
+        DEPRECATED. Will be removed with 3.0.0.
+        Use /burnshowowner/{contract}/{id}.
         Allow users to see who is the owner of this burn. Only the owner can
         set/unset that.
       operationId: changeShowOwner
@@ -936,6 +991,7 @@ paths:
   '/signedcopy/{burnId}':
     get:
       summary: |
+        DEPRECATED. Removed in 3.0.0. Use /signedcopy/{contract}/{id}
         Available formats and their prices (in WEI). Can only request it for
         a burn you own.
       operationId: getSignedCopyOffers
@@ -1038,6 +1094,9 @@ paths:
                 burnid:
                   type: string
                   pattern: '^0x[A-Fa-f0-9]{64}$'
+                contractaddr:
+                  type: string
+                  pattern: '^0x[A-Fa-f0-9]{40}$'
                 address:
                   type: object
                   properties:
@@ -1099,6 +1158,62 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/signedcopy/{contract}/{id}':
+    get:
+      summary: |
+        Available formats and their prices (in WEI). Can only request it for
+        a burn you own.
+      operationId: getSignedCopyOffers
+      parameters:
+        - in: path
+          name: contract
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{40}$'
+          required: true
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    width:
+                      type: integer
+                      minimum: 20
+                      maximum: 2000
+                      description: width in centimeters
+                    height:
+                      type: integer
+                      minimum: 20
+                      maximum: 2000
+                      description: height in centimeters
+                    price:
+                      type: string
+                      description: price in wei
+                      pattern: '^\d{1,78}$'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn found or not owner
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}':
     get:
       summary: |
@@ -1130,9 +1245,41 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/nft/{contract}/{id}':
+    get:
+      summary: |
+        Gives information about a burn, its edition and its artwork.
+      operationId: getBurnInfoByContractAndNFT
+      parameters:
+        - in: path
+          name: contract
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{40}$'
+          required: true
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+      security:
+        - wbrAuth: [weak, public]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOfArt'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burn/{id}':
     get:
       summary: |
+        DEPRECATED. Will be removed in 3.0.0. use /nft/{contract}/{id}
         Gives information about a burn, its edition and its artwork.
       operationId: getBurnInfoById
       parameters:
@@ -1188,8 +1335,61 @@ paths:
     get:
       summary: |
         Gives information about a burn in compliance with ERC721 requirements.
+        Assumes Wallburners contract. Cannot be deprecated because used by
+        smart contract.
       operationId: getERC721Meta
       parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{10,}$'
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  description:
+                    type: string
+                  image:
+                    type: string
+                  external_url:
+                    type: string
+                  attributes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        trait_type:
+                          type: string
+                        display_type:
+                          type: string
+                        value:
+                          oneOf:
+                            - type: string
+                            - type: integer
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/erc721meta/{contract}/{id}':
+    get:
+      summary: |
+        Gives information about a burn in compliance with ERC721 requirements.
+      operationId: getERC721Meta
+      parameters:
+        - in: path
+          name: contract
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{40}$'
+          required: true
         - in: path
           name: id
           schema:
@@ -1325,6 +1525,7 @@ paths:
   '/burntransfer/{id}':
     get:
       summary: |
+        DEPRECATED. To be removed in 3.0.0. Use /burntransfer/{editionId}/{rank}
         Gives the status of a previously initiated transfer.
       operationId: transferStatus
       parameters:
@@ -1421,9 +1622,127 @@ paths:
           description: No burn found or not owner
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/burntransfer/{editionId}/{rank}':
+    get:
+      summary: |
+        Gives the status of a previously initiated transfer.
+      operationId: transferStatus
+      parameters:
+        - in: path
+          name: editionId
+          schema:
+            type: string
+            pattern: '\d{1,20}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetStatus'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+    put:
+      summary: >
+        Initiates a transfer. The user must be the owner of the burn. to call
+        the host method to submit the key pair.
+      operationId: initTransfer
+      parameters:
+        - in: path
+          name: editionId
+          schema:
+            type: string
+            pattern: '\d{1,20}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: transaction submitted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    properties:
+                      hostnonce:
+                        type: string
+                        description: >
+                          This nonce has to be signed by the wallet and
+                          transmitted to the app for it to be authorized to host
+                          the burn
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: No user for wallet or not owner
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn found
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+    delete:
+      summary: >
+        Called from the marketplace to remove rights from the device currently
+        holding them. De facto will return the asset to its original state
+        (before first sale).
+      operationId: unhost
+      parameters:
+        - in: path
+          name: editionId
+          schema:
+            type: string
+            pattern: '\d{1,20}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: unhosting accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetStatus'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn found or not owner
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burnhost/{id}':
     put:
       summary: >
+        DEPRECATED. To be removed in 3.0.0. Use /burnhost/{editionId}/{rank}
         Called from the application to set the keypair for a burn. This will
         trigger the re-encryption of the assets with the new keys.
       operationId: host
@@ -1471,9 +1790,67 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/burnhost/{editionId}/{rank}':
+    put:
+      summary: >
+        Called from the application to set the keypair for a burn. This will
+        trigger the re-encryption of the assets with the new keys.
+      operationId: host
+      parameters:
+        - in: path
+          name: editionId
+          schema:
+            type: string
+            pattern: '\d{1,20}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [publickey, signednonce]
+              properties:
+                publickey:
+                  type: string
+                  pattern: '0x[A-Fa-f0-9]{130}$'
+                signednonce:
+                  type: string
+                devicename:
+                  type: string
+                  description: Name of the device. Server truncates to 254 chars
+      responses:
+        '200':
+          description: hosting accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetStatus'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Transfer nonce not signed by owner or not from app
+        '409':
+          description: Problem with the nonce.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burncontent/{id}/{devicePubKey}':
     get:
       summary: |
+        DEPRECATED. To be removed in 3.0.0.
+        Use /burncontent/{editionId}/{rank}
         Gives the list of URLs for the exclusive content of this burn.
       operationId: getExclusiveContent
       parameters:
@@ -1482,6 +1859,78 @@ paths:
           schema:
             type: string
             pattern: '^0x[A-Fa-f0-9]{64}$'
+          required: true
+        - in: path
+          name: devicePubKey
+          schema:
+            type: string
+            pattern: '^0x[A-Fa-f0-9]{130}$'
+          required: true
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  iv:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{32}$'
+                  wbpubkey:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{130}$'
+                  exclusivecontents:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/AssetStatus'
+                        - type: object
+                          properties:
+                            thumburl:
+                              type: string
+                            url:
+                              type: string
+                            type:
+                              type: string
+                              enum:
+                                - image
+                                - video
+                                - certificate
+                              description: >
+                                Certificate is just a pdf but it is not visible
+                                by default in the carousel (special button to
+                                access it).  All these files are encrypted by
+                                the public key provided by the owner when
+                                he/she decided to host the burn on this device.
+                            size:
+                              type: integer
+                              minimum: 1
+                              description: size of file in bytes
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: Not a valid burnId/pubKey combination
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/burncontent/{editionId}/{rank}/{devicePubKey}':
+    get:
+      summary: |
+        Gives the list of URLs for the exclusive content of this burn.
+      operationId: getExclusiveContent
+      parameters:
+        - in: path
+          name: editionId
+          schema:
+            type: string
+            pattern: '\d{1,20}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
           required: true
         - in: path
           name: devicePubKey
@@ -2223,6 +2672,9 @@ components:
                 type: string
                 pattern: '^0x[A-Fa-f0-9]{64}$'
                 description: Present only after first sale.
+              contractaddr:
+                type: string
+                pattern: '^0x[A-Fa-f0-9]{40}$'
               collector:
                 $ref: '#/components/schemas/AuthorityShort'
               pricetag:
@@ -2378,6 +2830,9 @@ components:
                           tokenId:
                             type: string
                             pattern: '^0x[A-Fa-f0-9]{64}$'
+                          contractaddr:
+                            type: string
+                            pattern: '^0x[A-Fa-f0-9]{40}$'
                           price:
                             type: string
                             description: Real price in wei
@@ -2461,4 +2916,3 @@ components:
                 type: string
                 example:
                 - This is the mockup controller for findPets
-      

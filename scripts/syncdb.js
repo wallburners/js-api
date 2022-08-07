@@ -8,7 +8,13 @@ import contractSvc from '../services/ContractService.js';
 
 const allContracts = await contractSvc.getAllContracts();
 
-async function createOrUpdateBurn(tokenId, editionId, rank, collectorId) {
+async function createOrUpdateBurn(
+  contractId,
+  tokenId,
+  editionId,
+  rank,
+  collectorId,
+) {
   const [rows] = await sql.query(
     'SELECT nft_id FROM burn WHERE edition_id =  ? AND rank = ?',
     [editionId, rank],
@@ -16,21 +22,21 @@ async function createOrUpdateBurn(tokenId, editionId, rank, collectorId) {
   if (rows.length === 0) {
     logger.debug(`Creating burn ${tokenId}`);
     await sql.query(
-      `INSERT INTO burn (nft_id, edition_id, rank, owner_id)
-       VALUES (${tokenId}, ?, ?, ?)`,
-      [editionId, rank, collectorId],
+      `INSERT INTO burn (contract_id, nft_id, edition_id, rank, owner_id)
+       VALUES (?, ${tokenId}, ?, ?, ?)`,
+      [contractId, editionId, rank, collectorId],
     );
   } else {
     logger.debug(`Updating burn ${tokenId}`);
     await sql.query(
-      `UPDATE burn SET nft_id=${tokenId}, owner_id=?
+      `UPDATE burn SET nft_id=${tokenId}, owner_id=?, contract_id=?
        WHERE edition_id = ? AND rank = ?`,
-      [collectorId, editionId, rank],
+      [collectorId, contractId, editionId, rank],
     );
   }
 }
 
-async function syncBurn(tokenId, ownerId, dns) {
+async function syncBurn(contractId, tokenId, ownerId, dns) {
   const { editionId, rank } = Burn.fromBurnId(tokenId);
   logger.debug(`Sync burn ${editionId}/${rank}=${tokenId}:${ownerId}@${dns}`);
   const [rows] = await sql.query(
@@ -51,13 +57,14 @@ async function syncBurn(tokenId, ownerId, dns) {
   } else {
     collectorId = rows[0].id;
   }
-  await createOrUpdateBurn(tokenId, editionId, rank, collectorId);
+  await createOrUpdateBurn(contractId, tokenId, editionId, rank, collectorId);
 }
 
 async function syncToken(burn) {
   const tokenId = Burn.toBurnId(burn.editionId, burn.rank);
   let owner;
   let dns;
+  let contractId;
   for (let i = 0; i < allContracts.length; i++) {
     const c = web3.PNFT[allContracts[i].id];
     if (c !== undefined) {
@@ -65,6 +72,7 @@ async function syncToken(burn) {
         // eslint-disable-next-line no-await-in-loop
         owner = await c.methods.ownerOf(tokenId).call();
         dns = allContracts[i].dns;
+        contractId = allContracts[i].id;
         break;
       } catch (err) {
         logger.debug(
@@ -75,9 +83,9 @@ async function syncToken(burn) {
   }
   if (owner !== undefined) {
     logger.debug(
-      `${burn.editionId}/${burn.rank} : ${tokenId} owned by ${owner}`,
+      `${burn.editionId}/${burn.rank} : ${contractId}/${tokenId} owned by ${owner}`,
     );
-    await syncBurn(tokenId, owner, dns);
+    await syncBurn(contractId, tokenId, owner, dns);
     return true;
   }
   logger.debug(`${burn.editionId}/${burn.rank} : ${tokenId} does not exist`);

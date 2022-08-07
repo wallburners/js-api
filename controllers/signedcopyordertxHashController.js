@@ -1,6 +1,7 @@
 import NotFoundError from '../utils/NotFoundError.js';
 
 import signedCopySvc from '../services/SignedCopyService.js';
+import contractSvc from '../services/ContractService.js';
 
 async function getSignedCopy(req, res) {
   const txHash = req.swagger.params.txHash.value;
@@ -20,10 +21,11 @@ async function getSignedCopy(req, res) {
   }
 }
 
+const wbCAddr = (await contractSvc.getWBRContract()).addr;
+
 class SignedCopyParam {
   constructor(req) {
     const body = req.swagger.params.body.value;
-    this.burnid = body.burnid;
     this.collectorid = req.authInfo.id;
     this.address = body.address;
     this.comment = body.comment;
@@ -35,8 +37,15 @@ class SignedCopyParam {
 async function orderSignedCopy(req, res) {
   const txHash = req.swagger.params.txHash.value;
   const params = new SignedCopyParam(req);
+  const burnId = req.swagger.params.body.value.burnid;
+  const contractAddr = req.swagger.params.body.value.contractaddr ?? wbCAddr;
   try {
-    const scInfo = await signedCopySvc.createOrUpdateSignedCopy(txHash, params);
+    const scInfo = await signedCopySvc.createOrUpdateSignedCopy(
+      txHash,
+      contractAddr,
+      burnId,
+      params,
+    );
     res.send(scInfo);
   } catch (err) {
     if (err instanceof NotFoundError) {

@@ -58,7 +58,12 @@ describe('Encryption when changing burn device', () => {
     const keyPair = crypto.createECDH('prime256v1');
     const pubKey = keyPair.generateKeys('hex');
 
-    await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`, 'WBR7');
+    await assetSvc.changeBurnDevice(
+      data.banksyEdition.toString(),
+      data.banksyRank,
+      `0x${pubKey}`,
+      'WBR7',
+    );
     await waitForEncryptionToComplete();
     const secret = keyPair.computeSecret(WB_PUB_KEY);
     const origFolder = path.join(
@@ -69,7 +74,8 @@ describe('Encryption when changing burn device', () => {
     const encryptFolder = path.join(
       config.asset.folder,
       'exclusive',
-      data.banksyBurn,
+      data.banksyEdition.toString(),
+      data.banksyRank.toString(),
       `0x${pubKey}`,
     );
     let origFileName = path.join(origFolder, 'balloon.jpg');
@@ -89,7 +95,12 @@ describe('Encryption when changing burn device', () => {
     const keyPair = crypto.createECDH('prime256v1');
     const pubKey = keyPair.generateKeys('hex');
 
-    await assetSvc.changeBurnDevice(data.banksyBurn, `0x${pubKey}`, 'ABO2');
+    await assetSvc.changeBurnDevice(
+      data.banksyEdition,
+      data.banksyRank,
+      `0x${pubKey}`,
+      'ABO2',
+    );
     await waitForEncryptionToComplete();
     const secret = keyPair.computeSecret(WB_PUB_KEY);
     const origFolder = path.join(
@@ -100,7 +111,8 @@ describe('Encryption when changing burn device', () => {
     const encryptFolder = path.join(
       config.asset.folder,
       'exclusive',
-      data.banksyBurn,
+      data.banksyEdition.toString(),
+      data.banksyRank.toString(),
       `0x${pubKey}`,
     );
     let origFileName = path.join(origFolder, 'balloon.jpg');
@@ -117,7 +129,7 @@ describe('Encryption when changing burn device', () => {
       'private/2/1-certificat-authent.pdf',
     );
     await assetSvc.setAsset(
-      data.banksyEdition,
+      data.banksyEdition.toString(),
       'certificat-auth-forgot',
       fs.createReadStream(src),
       false,
@@ -131,7 +143,8 @@ describe('Encryption when changing burn device', () => {
     const encryptFolder = path.join(
       config.asset.folder,
       'exclusive',
-      data.banksyBurn,
+      data.banksyEdition.toString(),
+      data.banksyRank.toString(),
       pubKey,
     );
     const newEncryptedFileName = path.join(
@@ -150,7 +163,7 @@ describe('Encryption when changing burn device', () => {
   it('Add image after hosting should encrypt', async () => {
     const src = path.join(config.asset.folder, 'private/1/balloon.jpg');
     await assetSvc.setAsset(
-      data.banksyEdition,
+      data.banksyEdition.toString(),
       'balloon-forgot',
       fs.createReadStream(src),
     );
@@ -161,7 +174,8 @@ describe('Encryption when changing burn device', () => {
     const encryptFolder = path.join(
       config.asset.folder,
       'exclusive',
-      data.banksyBurn,
+      data.banksyEdition.toString(),
+      data.banksyRank.toString(),
       pubKey,
     );
     const newEncryptedFileName = path.join(encryptFolder, 'balloon-forgot.jpg');

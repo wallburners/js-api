@@ -16,6 +16,7 @@ describe('setRate', () => {
   it('sets euro price for an existing burn purchase', async () => {
     await buySvc.recordPurchase(
       txHash,
+      1,
       data.banksyBurn,
       null,
       data.founderAccount,

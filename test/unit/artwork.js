@@ -12,6 +12,12 @@ const mockLN = {
   best: (o) => o.en,
 };
 
+// This is not a real contract address, just something that looks like one.
+const contractAddr = Buffer.from(
+  '0x69DEF295D1757EFA32862A074F17853AD64FB7C1',
+  'hex',
+);
+
 function getBaseArtwork() {
   const artwork = new Artwork({
     artwork_id: 1,
@@ -71,12 +77,14 @@ describe('Artwork', () => {
     const artwork = getBaseArtwork();
     const burn1 = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       wei_price: '200000000000000',
       rank: 1,
       collector: null,
     });
     const burn2 = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       wei_price: '10000000000000',
       rank: 2,
       collector: null,
@@ -90,6 +98,7 @@ describe('Artwork', () => {
     const artwork = getBaseArtwork();
     const burn = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       wei_price: '10000000000000',
       rank: 2,
       collector: '[{"id": 1, "name": "Mr foo", "showowner": 0}]',
@@ -104,6 +113,7 @@ describe('Artwork', () => {
     const artwork = getBaseArtwork();
     const burn = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       wei_price: '10000000000000',
       rank: 2,
       collector: '[{"id": 1, "name": "Mr foo", "showowner": 0}]',
@@ -118,6 +128,7 @@ describe('Artwork', () => {
     const artwork = getBaseArtwork();
     const burn = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       wei_price: '10000000000000',
       rank: 2,
       collector: '[{"id": 1, "name": "Mr foo", "showowner": 0}]',

@@ -34,6 +34,12 @@ async function getBurnInfoById(req, res, next) {
 }
 module.exports.getBurnInfoById = getBurnInfoById;
 
+async function getBurnInfoByContractAndNFT(req, res, next) {
+  const esm = await import('../nftcontractidController.js');
+  esm.default(req, res, next);
+}
+module.exports.getBurnInfoByContractAndNFT = getBurnInfoByContractAndNFT;
+
 async function getERC721Meta(req, res, next) {
   const esm = await import('../erc721metaidController.js');
   esm.default(req, res, next);

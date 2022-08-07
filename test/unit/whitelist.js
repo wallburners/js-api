@@ -7,6 +7,12 @@ import WhitelistEdition from '../../models/WhitelistEdition.js';
 
 import data from '../helpers/data.js';
 
+// This is not a real contract address, just something that looks like one.
+const contractAddr = Buffer.from(
+  '0x69DEF295D1757EFA32862A074F17853AD64FB7C1',
+  'hex',
+);
+
 function getArtwork() {
   const artwork = new Artwork({
     artwork_id: 1,
@@ -46,6 +52,7 @@ describe('Whitelist', () => {
     const artwork = getArtwork();
     const burn1 = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       wei_price: '200000000000000',
       rank: 1,
       collector: null,
@@ -53,6 +60,7 @@ describe('Whitelist', () => {
     });
     const burn2 = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       wei_price: '10000000000000',
       rank: 1,
       collector: null,
@@ -77,6 +85,7 @@ describe('Whitelist', () => {
     const artwork = getArtwork();
     const burn1 = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       wei_price: '200000000000000',
       rank: 1,
       collector: '[{"id":1, "name":"collector"}]',
@@ -100,6 +109,7 @@ describe('Whitelist', () => {
     const artwork = getArtwork();
     const burn1 = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       rank: 1,
       wei_price: null,
       drop_date: new Date('2222-02-02'),
@@ -122,6 +132,7 @@ describe('Whitelist', () => {
     const artwork = getArtwork();
     const burn1 = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       rank: 1,
       wei_price: null,
     });
@@ -168,6 +179,7 @@ describe('Whitelist', () => {
     });
     const burn1 = new Burn({
       nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
       wei_price: '200000000000000',
       rank: 1,
       drop_date: new Date('2021-02-02'),

@@ -311,8 +311,8 @@ async function setArtworkImg(artworkId, fileStream) {
 }
 
 function encryptOneFile(
-  burnId,
   editionId,
+  rank,
   fileName,
   pubKey,
   oldPubKey,
@@ -323,7 +323,13 @@ function encryptOneFile(
 ) {
   const cipher = crypto.createCipheriv(ALGORITHM, secret, iv);
 
-  const outFolder = path.join(config.asset.folder, 'exclusive', burnId, pubKey);
+  const outFolder = path.join(
+    config.asset.folder,
+    'exclusive',
+    editionId.toString(),
+    rank.toString(),
+    pubKey,
+  );
   const outFile = path.join(outFolder, fileName);
   const output = fs.createWriteStream(outFile);
   const originalFile = path.join(
@@ -340,7 +346,8 @@ function encryptOneFile(
     const encryptedFile = path.join(
       config.asset.folder,
       'exclusive',
-      burnId,
+      editionId.toString(),
+      rank.toString(),
       oldPubKey,
       fileName,
     );
@@ -356,7 +363,7 @@ function encryptOneFile(
 async function encryptAlreadyHosted(editionId, rank, fileName) {
   const andRank = rank ? ' AND rank=?' : '';
   const [rows] = await sql.query(
-    `SELECT nft_id, public_key, iv, rank FROM burn
+    `SELECT public_key, iv, rank FROM burn
      WHERE edition_id=? AND public_key IS NOT NULL ${andRank}`,
     [editionId, rank],
   );
@@ -369,8 +376,8 @@ async function encryptAlreadyHosted(editionId, rank, fileName) {
     ecdh.setPrivateKey(config.asset.private_key_hex, 'hex');
     const secret = ecdh.computeSecret(row.public_key, 'hex');
     return encryptOneFile(
-      `0x${row.nft_id.toString('hex')}`,
       editionId,
+      row.rank,
       fileName,
       `0x${row.public_key.toString('hex')}`,
       undefined,
@@ -516,20 +523,19 @@ async function setAsset(
 
 /**
  *  Updates DB and launches the re-encryption with openssl
- *  @param {string} burnId starting with 0x
+ *  @param {string} editionId
+ *  @param {integer} rank
  *  @param {string} newPubKey provided by new device starting with 0x
  */
-async function changeBurnDevice(burnId, newPubKey, deviceName) {
+async function changeBurnDevice(editionId, rank, newPubKey, deviceName) {
   let [rows] = await sql.query(
-    `SELECT edition_id, rank, public_key, iv FROM burn
-     WHERE nft_id = ${burnId}`,
+    'SELECT nft_id, public_key, iv FROM burn WHERE edition_id=? AND rank=?',
+    [editionId, rank],
   );
   const dbPubKey = rows[0].public_key;
   const oldPubKey = dbPubKey ? `0x${dbPubKey.toString('hex')}` : undefined;
-  const editionId = rows[0].edition_id;
   const oldIv = rows[0].iv;
   const iv = Buffer.alloc(16);
-  const burnRank = rows[0].rank;
   crypto.randomFillSync(iv);
   logger.debug(`oldPubKey : ${oldPubKey}`);
   logger.debug(`newPubKey : ${newPubKey}`);
@@ -540,30 +546,34 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
     `UPDATE burn SET old_public_key=public_key, public_key=${newPubKey},
                      old_iv=iv, iv=${dbIv}, encryption_status='in-progress',
                      device_name = ?
-     WHERE nft_id=${burnId}`,
-    [deviceName === null ? null : deviceName.slice(0, 254)],
+     WHERE edition_id=? AND rank=?`,
+    [deviceName === null ? null : deviceName.slice(0, 254), editionId, rank],
   );
-  sql.checkUpdateResult(res, `set pub key ${newPubKey} to burn ${burnId}`);
+  sql.checkUpdateResult(
+    res,
+    `set pub key ${newPubKey} to burn ${editionId}/${rank}`,
+  );
   const ecdh = crypto.createECDH(ELLIPTIC_CURVE);
   ecdh.setPrivateKey(config.asset.private_key_hex, 'hex');
   const secret = ecdh.computeSecret(newPubKey.substr(2), 'hex');
   const oldSecret = dbPubKey ? ecdh.computeSecret(dbPubKey) : undefined;
   [rows] = await sql.query(
     'SELECT rank, name FROM asset WHERE edition_id = ? AND rank in (0, ?)',
-    [editionId, burnRank],
+    [editionId, rank],
   );
   const newFolder = path.join(
     config.asset.folder,
     'exclusive',
-    burnId,
+    editionId.toString(),
+    rank.toString(),
     newPubKey,
   );
   logger.debug(`Making folder ${newFolder}`);
   await fs.promises.mkdir(newFolder, { recursive: true });
-  const tasks = rows.map(({ rank, name }) => encryptOneFile(
-    burnId,
+  const tasks = rows.map(({ rank: assetRank, name }) => encryptOneFile(
     editionId,
-    rank === 0 ? name : `${rank}-${name}`,
+    rank,
+    assetRank === 0 ? name : `${assetRank}-${name}`,
     newPubKey,
     oldPubKey,
     secret,
@@ -572,27 +582,29 @@ async function changeBurnDevice(burnId, newPubKey, deviceName) {
     oldIv,
   ));
   Promise.all(tasks).then(async () => {
-    logger.debug(`All files encrypted for ${burnId}/${newPubKey}`);
+    logger.debug(`All files encrypted for ${editionId}/${rank}/${newPubKey}`);
     [res] = await sql.query(
       `UPDATE burn SET old_public_key=NULL, encryption_status=NULL, old_iv=NULL
-       WHERE nft_id =${burnId}`,
+       WHERE edition_id=? AND rank=?`,
+      [editionId, rank],
     );
     sql.checkUpdateResult(
       res,
-      `Mark encryption complete for burn/key ${burnId}/${newPubKey}`,
+      `Mark encryption complete for ${editionId}/${rank}/${newPubKey}`,
     );
     if (oldPubKey && oldPubKey !== newPubKey) {
       const oldFolder = path.join(
         config.asset.folder,
         'exclusive',
-        burnId,
+        editionId.toString(),
+        rank.toString(),
         oldPubKey,
       );
       logger.debug(`Cleaning up folder ${oldFolder}`);
       await fs.promises.rm(oldFolder, { recursive: true, force: true });
       logger.debug(`Cleaned up folder ${oldFolder}`);
     } else {
-      logger.debug(`No clean up needed for ${burnId}. oldPubKey=${oldPubKey}`);
+      logger.debug(`No clean up needed for ${editionId}/${rank}/${oldPubKey}`);
     }
   });
 }
@@ -603,7 +615,7 @@ EXTERNAL_TYPE[ASSET_TYPE.IMG] = 'image';
 EXTERNAL_TYPE[ASSET_TYPE.VIDEO] = 'video';
 EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 
-async function getExclusiveContent(burnId, pubKey) {
+async function getExclusiveContent(editionId, rank, pubKey) {
   const [rows] = await sql.query(
     `SELECT type, asset.name name, asset.rank, iv, burn.edition_id ed_id, mime,
             encryption_status, dns, size_bytes
@@ -613,10 +625,13 @@ async function getExclusiveContent(burnId, pubKey) {
      AND edition.artwork_id=artwork.id
      AND artwork.contract_id=contract.id
      AND (asset.rank=0 OR asset.rank=burn.rank)
-     AND nft_id=${burnId} AND public_key=${pubKey}`,
+     AND burn.edition_id=?
+     AND burn.rank=?
+     AND public_key=${pubKey}`,
+    [editionId, rank],
   );
   if (rows.length === 0) {
-    throw new NotFoundError(`No burn/asset for ${burnId}/${pubKey}`);
+    throw new NotFoundError(`No burn/asset for ${editionId}/${rank}/${pubKey}`);
   }
   const exclusivecontents = rows.sort((a, b) => {
     // Default img always comes first. After that, it's lexical order.
@@ -636,7 +651,7 @@ async function getExclusiveContent(burnId, pubKey) {
   }).map((row) => {
     const name = row.rank === 0 ? row.name : `${row.rank}-${row.name}`;
     const res = {
-      url: `https://${row.dns}/exclusive/${burnId}/${pubKey}/${name}`,
+      url: `https://${row.dns}/exclusive/${editionId}/${rank}/${pubKey}/${name}`,
       type: `${EXTERNAL_TYPE[row.type]}`,
       mime: `${row.mime}`,
       status: row.encryption_status === null

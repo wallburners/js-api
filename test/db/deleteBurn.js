@@ -227,7 +227,7 @@ describe('Purge unsold burns', () => {
     }
     const burn3 = Burn.toBurnId(editionId, 3);
     await sql.query(
-      `UPDATE burn SET nft_id=${burn3}, owner_id=1
+      `UPDATE burn SET nft_id=${burn3}, contract_id=1, owner_id=1
        WHERE edition_id=? AND rank=3`,
       [editionId],
     );
