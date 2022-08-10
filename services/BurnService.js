@@ -1,4 +1,5 @@
 import sql from '../utils/db.js';
+import web3 from '../utils/web3.js';
 import logger from '../utils/logger.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
@@ -75,25 +76,41 @@ async function getBurnInfoByContractAndNFT(contractAddr, nftId, collectorId) {
   throw new NotFoundError(`Burn ${contractAddr}/${nftId} not found`);
 }
 
-async function setOwner(contractId, burnId, ownerAddr, dns) {
+/**
+ *  Gets the ID of the collector corresponding to ownerAddr for ownership
+ * of NFTs from contractId.
+ *  Returns undefined if there is no such collector (not registered yet).
+ */
+async function getIdOfOwner(contractId, ownerAddr) {
   // Not using collectorSvc to avoid a circular import
   const [rows] = await sql.query(
-    `SELECT id FROM collector WHERE eth_addr=${ownerAddr} AND dns=?`,
-    [dns],
+    `SELECT collector.id FROM collector, contract
+     WHERE eth_addr=${ownerAddr}
+     AND collector.dns=contract.dns
+     AND contract.id=?`,
+    [contractId],
   );
-  if (rows.length !== 0) {
+  if (rows.length === 0) {
+    return undefined;
+  }
+  return rows[0].id;
+}
+
+async function setOwner(contractId, burnId, ownerAddr) {
+  const ownerId = await getIdOfOwner(contractId, ownerAddr);
+  if (ownerId) {
     // nft_id is binary. parameters on query don't work with this.
     const updateBurn = `UPDATE burn
                         SET wei_price=NULL, owner_id=?
                         WHERE nft_id=${burnId}
                         AND contract_id=?`;
     logger.debug(
-      `Setting burn owner with ${updateBurn}, o=${rows[0].id}, c=${contractId}`,
+      `Setting burn owner with ${updateBurn}, o=${ownerId}, c=${contractId}`,
     );
-    const [res] = await sql.query(updateBurn, [rows[0].id, contractId]);
+    const [res] = await sql.query(updateBurn, [ownerId, contractId]);
     sql.checkUpdateResult(
       res,
-      `set owner ${ownerAddr} for ${contractId}/${burnId}`,
+      `set owner ${ownerAddr}=${ownerId} for ${contractId}/${burnId}`,
     );
   } else {
     const { editionId, rank } = Burn.fromBurnId(burnId);
@@ -426,9 +443,184 @@ async function getERC721Meta(contractAddr, nftId) {
   };
 }
 
+async function createBurnOnMint(contractId, nftId, ownerAddr) {
+  const contract = await contractSvc.getContractById(contractId);
+  if (contract.type === 'ERC721') {
+    logger.debug(`Create burn on mint for ERC721 ${contractId}/${nftId}`);
+    const [burnRows] = await sql.query(
+      `SELECT edition_id, rank FROM burn
+       WHERE nft_id=${nftId} AND contract_id=?`,
+      [contractId],
+    );
+    if (burnRows.length > 0) {
+      logger.info(`Burn ${contractId}/${nftId} for ERC721 already exists`);
+      setOwner(contractId, nftId, ownerAddr, contract.dns);
+    } else {
+      logger.info(`Creating pending burn for ERC721:${contractId}/${nftId}`);
+      const ownerId = await getIdOfOwner(contractId, ownerAddr);
+      const valuesClause = ['?', nftId, ownerAddr];
+      const boundParams = [contractId];
+      const dupKeyClause = [`owner_eth_addr=${ownerAddr}`];
+      if (ownerId) {
+        valuesClause.push('?');
+        dupKeyClause.push('owner_id=?');
+        boundParams.push(ownerId).push(ownerId);
+      }
+      const query = `INSERT INTO pending_burn
+                     (contract_id, nft_id, owner_eth_addr)
+                     VALUES (${valuesClause.join(',')})
+                     ON DUPLICATE KEY UPDATE ${dupKeyClause.join(',')}`;
+      logger.debug(`Upsert pending burn with:${query} [${boundParams}]`);
+      const [res] = await sql.query(query, boundParams);
+      sql.checkInsertDupResult(
+        res,
+        `create pending burn ${contractId}/${nftId} owned by ${ownerAddr}`,
+      );
+    }
+  } else {
+    // For our smart contracts, editionId and rank are in the nftId.
+    const { editionId, rank } = Burn.fromBurnId(nftId);
+    if (editionId === 0) {
+      logger.info(
+        `Update pending burn owner (${ownerAddr}) for ${contractId}/${nftId}`,
+      );
+      const ownerId = await getIdOfOwner(contractId, ownerAddr);
+      const boundParams = [];
+      const setClause = [`owner_eth_addr=${ownerAddr}`];
+      if (ownerId) {
+        setClause.push('owner_id=?');
+        boundParams.push(ownerId);
+      }
+      boundParams.push(contractId);
+      const query = `UPDATE pending_burn
+                     SET ${setClause.join(',')}
+                     WHERE contract_id=? AND nft_id=${nftId}`;
+      logger.debug(`Update pending burn with:${query} [${boundParams}]`);
+      const [res] = await sql.query(query, boundParams);
+      sql.checkUpdateResult(
+        res,
+        `upd pending burn ${contractId}/${nftId} owner ${ownerAddr}=${ownerId}`,
+      );
+    } else {
+      await createOrUpdateBurn(contractId, nftId, editionId, rank);
+    }
+  }
+}
+
+async function createUnrevealedBurn(contractId, workId) {
+  const firstNFTWithEdition = Burn.toBurnId(1, 0);
+  const [[{ maxNFTId }]] = await sql.query(
+    `SELECT max(nft_id) maxNFTId
+     FROM ( SELECT nft_id FROM burn WHERE contract_id=?
+            AND nft_id < ${firstNFTWithEdition}
+            UNION
+            SELECT nft_id FROM pending_burn WHERE contract_id=?
+            AND nft_id < ${firstNFTWithEdition} ) trial`,
+    [contractId, contractId],
+  );
+  let nftId;
+  if (maxNFTId === null) {
+    nftId = '0x0000000000000000000000000000000000000000000000000000000000000001';
+  } else {
+    const newId = web3.utils.toBN(`0x${maxNFTId.toString('hex')}`);
+    newId.iaddn(1);
+    nftId = web3.utils.padLeft(web3.utils.toHex(newId), 64);
+  }
+  const query = `INSERT INTO pending_burn
+                 (contract_id, nft_id, artwork_id)
+                 VALUES (?, ${nftId}, ?)`;
+  const [res] = await sql.query(query, [contractId, workId]);
+  sql.checkInsertNoDupResult(
+    res,
+    `create unrevealed burn ${contractId}/${nftId} work ${workId}`,
+  );
+  return nftId;
+}
+
+class BadContractError extends Error {}
+class BadWorkError extends Error {}
+class BurnAlreadyRevealedError extends Error {}
+
+async function revealBurn(contractId, nftId, editionId, rank) {
+  const getPBProm = sql.query(
+    `SELECT * FROM pending_burn
+     WHERE contract_id=? AND nft_id=${nftId}`,
+    [contractId],
+  );
+  const [bRows] = await sql.query(
+    `SELECT artwork_id, edition_id, contract_id, nft_id
+     FROM edition LEFT JOIN burn ON burn.edition_id=edition.id AND rank=?
+     WHERE edition.id=?`,
+    [rank, editionId],
+  );
+  const [pbRows] = await getPBProm;
+  if (pbRows.length === 0) {
+    throw new NotFoundError(`No burn to reveal for ${contractId}/${nftId}`);
+  }
+  if (bRows.length === 0) {
+    throw new NotFoundError(`Edition to reveal (${editionId}) does not exist`);
+  }
+  if (bRows[0].edition_id === null) {
+    throw new NotFoundError(
+      `Burn to reveal (${editionId}/${rank}) does not exist`,
+    );
+  }
+  if (bRows[0].artwork_id !== pbRows[0].artwork_id) {
+    throw new BadWorkError(`Different works for burn to reveal (${bRows[0].artwork_id}) and pending (${pbRows[0].artwork_id})`);
+  }
+  if (bRows[0].contract_id !== null && bRows[0].contract_id !== contractId) {
+    throw new BadContractError(`Different contract for burn to reveal (${bRows[0].contract_id}) and pending (${contractId})`);
+  }
+  if (
+    bRows[0].nft_id !== null && `0x${bRows[0].nft_id.toString('hex')}` !== nftId
+  ) {
+    throw new BurnAlreadyRevealedError(`Different nftId for burn to reveal (${bRows[0].nft_id.toString('hex')}) and pending (${nftId})`);
+  }
+  const setBurnClause = ['contract_id=?', `nft_id=${nftId}`, 'show_owner=?'];
+  const boundParams = [contractId, pbRows[0].show_owner];
+  let res;
+  if (pbRows[0].owner_id) {
+    setBurnClause.push('owner_id=?');
+    boundParams.push(pbRows[0].owner_id);
+  } else if (pbRows[0].owner_eth_addr) {
+    const addr = `0x${pbRows[0].owner_eth_addr.toString('hex')}`;
+    logger.info(`Pending burn (${contractId}/${nftId} owned by non-collector`);
+    const queryPO = `INSERT INTO pending_owner (edition_id, rank, eth_addr)
+                     VALUES (?, ?, ${addr})
+                     ON DUPLICATE KEY UPDATE eth_addr=${addr}`;
+    [res] = await sql.query(queryPO, [editionId, rank]);
+    sql.checkInsertDupResult(
+      res,
+      `insert pending owner ${addr} for ${editionId}/${rank}`,
+    );
+  }
+  // TODO: await sql.query('START TRANSACTION');
+  // This opens a pandora box on db.js and closing connections...
+  [res] = await sql.query(
+    `UPDATE burn SET ${setBurnClause.join(',')} WHERE edition_id=? AND rank=?`,
+    [...boundParams, editionId, rank],
+  );
+  sql.checkUpdateResult(
+    res,
+    `Transfer pending burn ${contractId}/${nftId} to ${editionId}/${rank}`,
+  );
+  [res] = await sql.query(
+    `DELETE FROM pending_burn WHERE contract_id=? AND nft_id=${nftId}`,
+    [contractId],
+  );
+  sql.checkDelete(
+    res,
+    `Delete pending burn ${contractId}/${nftId} after tranfer`,
+  );
+  // TODO: await sql.query('COMMIT');
+}
+
 export default {
-  NotOwnerError,
+  BadContractError,
+  BadWorkError,
+  BurnAlreadyRevealedError,
   NotOnSaleError,
+  NotOwnerError,
   NFTExistsError,
   RarenessChangeError,
   getBurnInfo,
@@ -440,7 +632,10 @@ export default {
   getOwnerByContractAndNFT,
   getContractAndNFT,
   createOrUpdateBurn,
+  createBurnOnMint,
+  createUnrevealedBurn,
   createBurn,
+  revealBurn,
   stopSale,
   onSale,
   setShowOwner,

@@ -34,6 +34,7 @@ function help() {
     '008-admin-rights.sql', '009-dns-isolation.sql',
     '010-dns-isolation-step2.sql', 'test-data/002.sql',
     '011-any-contract.sql', '012-any-contract-step2.sql',
+    '013-reveal.sql', 'test-data/003.sql',
     'syncdb.js',
   ];
   for (let i = 0; i < fileList.length; i++) {

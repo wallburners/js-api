@@ -8,6 +8,7 @@ class ContractInfo {
     this.addr = `0x${oneRow.contract_addr.toString('hex')}`;
     this.name = oneRow.name;
     this.dns = oneRow.dns;
+    this.type = oneRow.contract_type;
     if (oneRow.secondary_sales_addr) {
       this.secondarysales = `0x${oneRow.secondary_sales_addr.toString('hex')}`;
     }
@@ -30,6 +31,7 @@ async function getContractByArtwork(artworkId) {
 
 let allContracts;
 let contractsByAddr;
+let contractsById;
 
 async function getAllContracts() {
   if (allContracts === undefined) {
@@ -40,6 +42,13 @@ async function getAllContracts() {
     contractsByAddr = allContracts.reduce(
       (previous, current) => {
         previous[`${current.addr.toLowerCase()}`] = current;
+        return previous;
+      },
+      {},
+    );
+    contractsById = allContracts.reduce(
+      (previous, current) => {
+        previous[`${current.id}`] = current;
         return previous;
       },
       {},
@@ -59,9 +68,15 @@ async function getContractByAddr(addr) {
   return contractsByAddr[addr.toLowerCase()];
 }
 
+async function getContractById(id) {
+  await getAllContracts();
+  return contractsById[id];
+}
+
 export default {
   getContractByArtwork,
   getContractByAddr,
+  getContractById,
   getWBRContract,
   getAllContracts,
 };
