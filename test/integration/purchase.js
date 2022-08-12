@@ -9,6 +9,7 @@ import editionSvc from '../../services/EditionService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
+import createBurnToReveal from '../helpers/createBurnToReveal.js';
 import { login } from '../helpers/login.js';
 
 import testConfig from '../config.js';
@@ -357,5 +358,75 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.status, 200);
     const [, , , , anotherCutAmount] = (await res.json()).params;
     assert.strictEqual(anotherCutAmount, '200000000000');
+  }).timeout(3000);
+});
+
+describe('Purchase unrevealed burn', () => {
+  it('buy a burn that has yet to be revealed', async () => {
+    const [, buyer] = (await web3.eth.getAccounts());
+    const { authHeader } = await login(buyer);
+    const { workId, editionId, nftIds } = await createBurnToReveal();
+    const contractId = await editionSvc.getContractIdForEdition(editionId);
+    const contractMethods = web3.PNFT[contractId].methods;
+    await sql.query(
+      `UPDATE artwork
+       SET reveal_date="2122-10-01", prereveal_wei_price=3000000000000
+       WHERE id=?`,
+      [workId],
+    );
+    const res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    const { price, params } = await res.json();
+    assert.strictEqual(params[0], nftIds[0]);
+    assert.strictEqual(params[1], '3000000000000');
+    assert.strictEqual(params[1], price);
+    assert.ok(params[3] - Date.now() > 115000, 'Deadline in 2 mins at least');
+    assert.strictEqual(params[4], '0');
+    const buyCall = contractMethods.buyAtPrice(...params);
+    const gasEstimate = await buyCall.estimateGas({
+      from: buyer,
+      value: 3000000000000,
+    });
+    const tx = await buyCall.send({
+      from: buyer,
+      value: 3000000000000,
+      gas: gasEstimate,
+    });
+    const newOwner = await contractMethods.ownerOf(nftIds[0]).call();
+    assert.strictEqual(newOwner, buyer);
+    let rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT owner_eth_addr dbOwner FROM pending_burn
+         WHERE nft_id=${nftIds[0]}`,
+      );
+    }
+    const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
+    assert.strictEqual(dbOwner, buyer.toLowerCase());
+    [rows] = await sql.query(
+      `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
+              wei_price
+       FROM burn_purchase WHERE nft_id = ${nftIds[0]}
+       ORDER BY transaction_date DESC LIMIT 1`,
+    );
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(
+      rows[0].transaction_hash.toString('hex'),
+      tx.transactionHash.slice(2),
+    );
+    assert.strictEqual(rows[0].seller_id, null);
+    assert.strictEqual(
+      `0x${rows[0].buyer_eth_addr.toString('hex')}`,
+      buyer.toLowerCase(),
+    );
+    assert.ok(
+      (rows[0].transaction_date - Date.now()) < 2000,
+      'Tx registered >2s ago',
+    );
+    assert.strictEqual(rows[0].wei_price, '3000000000000');
   }).timeout(3000);
 });

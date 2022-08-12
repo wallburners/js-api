@@ -14,11 +14,30 @@ const [BUY_AT_PRICE] = web3.PNFT[1].options.jsonInterface.filter(
 );
 
 async function handleTransfer(evt, txHash) {
-  const burnId = Burn.toBurnId(evt.tokenId);
+  const nftId = Burn.toBurnId(evt.tokenId);
   const txReceipt = await web3.eth.getTransaction(txHash);
   logger.debug(`Tx ${txHash} was ${JSON.stringify(txReceipt)}`);
-  logger.info(`Handling ${evt.tokenId}=${burnId} mv ${evt.from} -> ${evt.to}`);
+  logger.info(`Handling ${evt.tokenId}=${nftId} mv ${evt.from} -> ${evt.to}`);
   const contract = await contractSvc.getContractByAddr(txReceipt.to);
+  if (evt.from === '0x0000000000000000000000000000000000000000') {
+    try {
+      await burnSvc.createBurnOnMint(contract.id, nftId, evt.to);
+    } catch (err) {
+      logger.error(
+        `create burn on mint failed for ${contract.id}/${nftId}->${evt.to}: ${err.stack}`,
+      );
+      throw err;
+    }
+  } else {
+    try {
+      await burnSvc.setOwner(contract.id, nftId, evt.to, contract.dns);
+    } catch (err) {
+      logger.error(
+        `setOwner failed for ${contract.id}/${nftId}->${evt.to}@${contract.dns}: ${err.stack}`,
+      );
+      throw err;
+    }
+  }
   if (txReceipt.input.indexOf(BUY_AT_PRICE.signature) === 0
     && contract !== undefined) {
     logger.debug(`${txHash} is a BuyAtPrice from ${contract.name}`);
@@ -33,26 +52,16 @@ async function handleTransfer(evt, txHash) {
     await buySvc.recordPurchase(
       txHash,
       contract.id,
-      burnId,
+      nftId,
       evt.from,
       evt.to,
       price,
     );
-    await whitelistSvc.invalidateOnPurchase(burnId, evt.to, price);
-  }
-  try {
-    await burnSvc.setOwner(contract.id, burnId, evt.to, contract.dns);
-  } catch (err) {
-    logger.error(
-      `setOwner failed for ${contract.id}/${burnId}->${evt.to}@${contract.name}: ${err.name}`,
-    );
-    throw err;
+    await whitelistSvc.invalidateOnPurchase(nftId, evt.to, price);
   }
 }
 
 async function handleMint(evt, txHash) {
-  const txReceipt = await web3.eth.getTransaction(txHash);
-  const contract = await contractSvc.getContractByAddr(txReceipt.to);
   const burnId = Burn.toBurnId(evt.tokenId);
   const editionId = evt.editionId.toString();
   const rank = parseInt(evt.rank.toString(), 10);
@@ -61,13 +70,9 @@ async function handleMint(evt, txHash) {
     logger.error(msg);
     throw new TechnicalError(msg);
   }
-  logger.info(`Handling mint of ${burnId}/${editionId}/${rank}`);
-  try {
-    await burnSvc.createOrUpdateBurn(contract.id, burnId, editionId, rank);
-  } catch (err) {
-    logger.error(`Creating burn failed for ${burnId}/${editionId}/${rank}`);
-    throw err;
-  }
+  logger.info(
+    `Handling mint of ${burnId}/${editionId}/${rank} - ${txHash} - NOP`,
+  );
 }
 
 for (let i = 0; i < web3.PNFT.length; i++) {

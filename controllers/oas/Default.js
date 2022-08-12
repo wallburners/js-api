@@ -70,6 +70,12 @@ async function purchaseToken(req, res, next) {
 }
 module.exports.purchaseToken = purchaseToken;
 
+async function purchaseUnrevealedToken(req, res, next) {
+  const esm = await import('../burnpurchasetokenworkIdController.js');
+  esm.default(req, res, next);
+}
+module.exports.purchaseUnrevealedToken = purchaseUnrevealedToken;
+
 async function putOnSale(req, res, next) {
   const esm = await import('../burneditionIdrankputonsaleController.js');
   esm.default(req, res, next);

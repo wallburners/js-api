@@ -10,6 +10,8 @@ CREATE TABLE pending_burn (
     owner_eth_addr BINARY(20) NULL,
     show_owner BOOLEAN NOT NULL DEFAULT TRUE,
     created DATETIME DEFAULT CURRENT_TIMESTAMP(),
+    -- Do not move higher or it gets updated by MariaDB
+    sale_in_progress_since DATETIME NULL,
     PRIMARY KEY (contract_id, nft_id),
     CONSTRAINT CHECK ( owner_id IS NULL OR owner_eth_addr IS NOT NULL ),
     CONSTRAINT CHECK ( (contract_id IS NULL AND nft_id IS NULL)

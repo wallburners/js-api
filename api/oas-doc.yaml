@@ -1449,6 +1449,74 @@ paths:
           $ref: '#/components/responses/NotAuthorized'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/burnpurchasetoken/{workId}':
+    get:
+      summary: |
+        Gives a token (containing price, owner, nftid and expiration date)
+        that is needed to send the buy transaction to the smart contract to
+        buy a NFT that will be later revealed.
+      operationId: purchaseUnrevealedToken
+      parameters:
+        - in: path
+          name: workId
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: query
+          name: cgvcheck
+          schema:
+            type: boolean
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tokenId:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{64}$'
+                  price:
+                    type: string
+                    description: Real price in wei
+                    pattern: '^\d{1,78}$'
+                  owner:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{40}$'
+                  deadline:
+                    type: integer
+                    description: Expiration (number of ms since epoch)
+                    minimum: 1637343159273
+                  signature:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{130}$'
+                  contractaddr:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{40}$'
+                  params:
+                    type: array
+                    description: parameters to use in the call to buyAtPrice
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn to purchase found
+        '409':
+          description: This burn is not for sale.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}/purchasetoken':
     get:
       summary: |

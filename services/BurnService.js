@@ -96,43 +96,83 @@ async function getIdOfOwner(contractId, ownerAddr) {
   return rows[0].id;
 }
 
-async function setOwner(contractId, burnId, ownerAddr) {
-  const ownerId = await getIdOfOwner(contractId, ownerAddr);
-  if (ownerId) {
-    // nft_id is binary. parameters on query don't work with this.
+/**
+ *  Gets the type of burn (pending or normal) from nftId and contractId.
+ *  Returns undefined if there is no such burn.
+ */
+async function getTypeOfBurnWithInfo(contractId, nftId) {
+  const [rows] = await sql.query(
+    `SELECT 'pending' type, null edition_id, null rank FROM pending_burn
+     WHERE nft_id=${nftId}
+     AND contract_id=?
+     UNION
+     SELECT 'normal' type, edition_id, rank FROM burn
+     WHERE nft_id=${nftId}
+     AND contract_id=?`,
+    [contractId, contractId],
+  );
+  if (rows.length === 0) {
+    return undefined;
+  }
+  return {
+    type: rows[0].type,
+    editionId: rows[0].edition_id,
+    rank: rows[0].rank,
+  };
+}
+
+async function setOwner(contractId, nftId, ownerAddr) {
+  const [ownerId, burnInfo] = await Promise.all([
+    getIdOfOwner(contractId, ownerAddr),
+    getTypeOfBurnWithInfo(contractId, nftId),
+  ]);
+  if (burnInfo === undefined) {
+    throw new NotFoundError(`No (pending_)burn for ${contractId}/${nftId}`);
+  }
+  const dbOwnerId = ownerId ?? null;
+  // nft_id is binary. parameters on query don't work with this.
+  if (burnInfo.type === 'normal') {
     const updateBurn = `UPDATE burn
                         SET wei_price=NULL, owner_id=?
-                        WHERE nft_id=${burnId}
+                        WHERE nft_id=${nftId}
                         AND contract_id=?`;
     logger.debug(
-      `Setting burn owner with ${updateBurn}, o=${ownerId}, c=${contractId}`,
+      `Setting burn owner with ${updateBurn}, o=${dbOwnerId}, c=${contractId}`,
     );
-    const [res] = await sql.query(updateBurn, [ownerId, contractId]);
+    const [res] = await sql.query(updateBurn, [dbOwnerId, contractId]);
     sql.checkUpdateResult(
       res,
-      `set owner ${ownerAddr}=${ownerId} for ${contractId}/${burnId}`,
+      `set owner ${ownerAddr}=${dbOwnerId} for burn ${contractId}/${nftId}`,
+    );
+    if (ownerId === undefined) {
+      const queryPO = `INSERT INTO pending_owner (edition_id, rank, eth_addr)
+                       VALUES (?, ?, ${ownerAddr})
+                       ON DUPLICATE KEY UPDATE eth_addr=${ownerAddr}`;
+      logger.debug(
+        `New pending owner for ${contractId}/${nftId} with ${queryPO}`,
+      );
+      const { editionId, rank } = burnInfo;
+      const [resPO] = await sql.query(queryPO, [editionId, rank]);
+      sql.checkInsertDupResult(
+        resPO,
+        `insert pending owner ${ownerAddr} for ${editionId}/${rank}`,
+      );
+    }
+  } else if (burnInfo.type === 'pending') {
+    const updatePendingBurn = `UPDATE pending_burn
+                               SET owner_eth_addr=${ownerAddr}, owner_id=?
+                               WHERE nft_id=${nftId}
+                               AND contract_id=?`;
+    logger.debug(
+      `Setting pending_burn owner with ${updatePendingBurn}, o=${dbOwnerId}, c=${contractId}`,
+    );
+    const [res] = await sql.query(updatePendingBurn, [ownerId, contractId]);
+    sql.checkUpdateResult(
+      res,
+      `set owner ${ownerAddr}=${ownerId} for pending_burn ${contractId}/${nftId}`,
     );
   } else {
-    const { editionId, rank } = Burn.fromBurnId(burnId);
-    // Clean up old owner and price
-    const updateBurn = `UPDATE burn
-                        SET owner_id=NULL, wei_price=NULL
-                        WHERE nft_id=${burnId}
-                        AND contract_id=?`;
-    logger.debug(`Clearing burn owner with ${updateBurn}`);
-    let [res] = await sql.query(updateBurn, [contractId]);
-    sql.checkUpdateResult(res, `clear owner+price for ${burnId}`);
-    const queryPO = `INSERT INTO pending_owner (edition_id, rank, eth_addr)
-                     VALUES (?, ?, ${ownerAddr})
-                     ON DUPLICATE KEY UPDATE eth_addr=${ownerAddr}`;
-    logger.debug(
-      `New pending owner for ${contractId}/${burnId} with ${queryPO}`,
-    );
-    [res] = await sql.query(queryPO, [editionId, rank]);
-    sql.checkInsertDupResult(
-      res,
-      `insert pending owner ${ownerAddr} for ${burnId}`,
-    );
+    logger.warn(`Unknown burn type ${burnInfo.type} when setting owner`);
   }
 }
 
@@ -454,7 +494,7 @@ async function createBurnOnMint(contractId, nftId, ownerAddr) {
     );
     if (burnRows.length > 0) {
       logger.info(`Burn ${contractId}/${nftId} for ERC721 already exists`);
-      setOwner(contractId, nftId, ownerAddr, contract.dns);
+      await setOwner(contractId, nftId, ownerAddr, contract.dns);
     } else {
       logger.info(`Creating pending burn for ERC721:${contractId}/${nftId}`);
       const ownerId = await getIdOfOwner(contractId, ownerAddr);
@@ -480,7 +520,7 @@ async function createBurnOnMint(contractId, nftId, ownerAddr) {
   } else {
     // For our smart contracts, editionId and rank are in the nftId.
     const { editionId, rank } = Burn.fromBurnId(nftId);
-    if (editionId === 0) {
+    if (editionId === '0') {
       logger.info(
         `Update pending burn owner (${ownerAddr}) for ${contractId}/${nftId}`,
       );
@@ -503,6 +543,7 @@ async function createBurnOnMint(contractId, nftId, ownerAddr) {
       );
     } else {
       await createOrUpdateBurn(contractId, nftId, editionId, rank);
+      await setOwner(contractId, nftId, ownerAddr, contract.dns);
     }
   }
 }

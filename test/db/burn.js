@@ -120,6 +120,7 @@ describe('Put on sale with pending', () => {
     const { address } = await web3.eth.accounts.create();
     const rank = await burnSvc.createBurn(editionId);
     const burnId = Burn.toBurnId(editionId, rank);
+    await burnSvc.createBurnOnMint(wbCId, burnId, address);
     await burnSvc.setOwner(wbCId, burnId, address, 'wallburners.art');
     try {
       await burnSvc.onSale(editionId, rank, 200000000000000000, null);

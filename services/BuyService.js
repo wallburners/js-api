@@ -149,6 +149,86 @@ async function purchaseToken(editionId, rank, buyer) {
   };
 }
 
+async function purchaseUnrevealedToken(workId, buyer) {
+  // const wlP = whitelistSvc.getWhitelistEdition(editionId, buyer);
+  //  Sales can be in progress for 4 minutes max (that's 2x the deadline of
+  // the purchase token): pending burns are locked from sale for this period.
+  const [rows] = await sql.query(`SELECT nft_id, prereveal_wei_price,
+      reveal_date, drop_date,
+      artwork_id, artwork.contract_id, contract.name contract_name,
+      contract_addr, secondary_sales_addr
+      FROM pending_burn, artwork, contract
+      WHERE artwork_id=?
+      AND artwork.id=pending_burn.artwork_id
+      AND artwork.contract_id=contract.id
+      AND owner_eth_addr IS NULL
+      AND (
+        sale_in_progress_since IS NULL
+        OR
+        TIMESTAMPDIFF(MINUTE, sale_in_progress_since, CURRENT_TIMESTAMP()) > 4
+      )`, [workId]);
+  const whitelistArray = []; // TODO
+  logger.info(`${rows.length} pending burns on sale for work ${workId}`);
+  if (rows.length === 0) {
+    throw new NotFoundError(`No pending burn on sale for ${workId}`);
+  }
+  const dropDate = rows[0].drop_date;
+  let price = rows[0].prereveal_wei_price;
+  if (whitelistArray.length !== 0) {
+    price = whitelistArray[0].price;
+  } else if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
+    throw new NotForSaleError(`Unrevealed burn ${workId} is not for sale.`);
+  }
+  const nftId = `0x${rows[0].nft_id.toString('hex')}`;
+  const contractId = rows[0].contract_id;
+  // Anything but a valid address will fail here, so use the contract one.
+  const contractAddr = rows[0].contract_addr.toString('hex');
+  const owner = `0x${contractAddr}`;
+  const deadline = Date.now() + 120 * 1000;
+  const banTasks = [];
+  if (whitelistArray.length !== 0) {
+    banTasks.push(whitelistSvc.banMember(
+      whitelistArray[0].whitelistid,
+      buyer,
+      new Date(deadline + 300 * 1000),
+    ));
+  }
+  banTasks.push(sql.query(
+    `UPDATE pending_burn SET sale_in_progress_since=CURRENT_TIMESTAMP()
+     WHERE nft_id=${nftId} AND contract_id=?`,
+    [contractId],
+  ));
+  // It is always a first sale (comes from pending_burn), so no royalty.
+  // But account MUST be a valid address.
+  const royalty = '0';
+  const secondarySales = `0x${rows[0].secondary_sales_addr.toString('hex')}`;
+  const signature = await signPriceWithAccount(
+    rows[0].contract_name,
+    contractAddr,
+    nftId,
+    price,
+    owner,
+    buyer,
+    deadline,
+    royalty,
+    secondarySales,
+  );
+  await Promise.all(banTasks);
+  return {
+    contractaddr: `0x${contractAddr}`,
+    price,
+    params: [
+      nftId,
+      price,
+      owner,
+      deadline,
+      royalty,
+      secondarySales,
+      signature,
+    ],
+  };
+}
+
 async function recordPurchase(
   txHash,
   contractId,
@@ -230,6 +310,7 @@ async function setPurchaseEuroPrice(txHash, ethToEurRate) {
 export default {
   NotForSaleError,
   purchaseToken,
+  purchaseUnrevealedToken,
   recordPurchase,
   setPurchaseEuroPrice,
 };
