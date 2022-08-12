@@ -1,7 +1,7 @@
 import assert from 'assert';
+import crypto from 'crypto';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import whitelistSvc from '../../services/WhitelistService.js';
 import artworkSvc from '../../services/ArtworkService.js';
@@ -115,7 +115,7 @@ describe('getWLInfo', () => {
   });
 
   it('If you bought a token, your WL is not valid anymore', async () => {
-    const { address: account } = await web3.eth.accounts.create();
+    const account = `0x${crypto.randomBytes(20).toString('hex')}`;
     await ensureWalletCollector(account);
     await sql.query(
       `INSERT INTO whitelist_member (whitelist_id, eth_addr)

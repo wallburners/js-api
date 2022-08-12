@@ -1,8 +1,8 @@
 import assert from 'assert';
+import crypto from 'crypto';
 
 import burnSvc from '../../services/BurnService.js';
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import Burn from '../../models/Burn.js';
 
@@ -117,7 +117,7 @@ describe('BurnService - get', () => {
 describe('Put on sale with pending', () => {
   it('Cannot put burn on sale if pending owner', async () => {
     const editionId = 2;
-    const { address } = await web3.eth.accounts.create();
+    const address = `0x${crypto.randomBytes(20).toString('hex')}`;
     const rank = await burnSvc.createBurn(editionId);
     const burnId = Burn.toBurnId(editionId, rank);
     await burnSvc.createBurnOnMint(wbCId, burnId, address);

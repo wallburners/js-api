@@ -1,7 +1,7 @@
 import assert from 'assert';
+import crypto from 'crypto';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import Burn from '../../models/Burn.js';
 
@@ -13,7 +13,7 @@ import data from '../helpers/data.js';
 
 const wbCId = 1;
 const cryptoSingeCId = 3;
-const account = (await web3.eth.accounts.create()).address;
+const account = `0x${crypto.randomBytes(20).toString('hex')}`;
 
 async function createWorkEditionBurn() {
   const workId = await artworkSvc.createArtwork({
@@ -35,8 +35,7 @@ describe('BurnService - create', () => {
   it('create erc721 pending burn', async () => {
     let nftId;
     while (nftId === undefined) {
-      const rnd = Math.floor(Math.random() * 10000);
-      nftId = web3.utils.padLeft(web3.utils.numberToHex(rnd), 64);
+      nftId = `0x${'0'.repeat(60)}${crypto.randomBytes(2).toString('hex')}`;
       // eslint-disable-next-line no-await-in-loop
       const [rows] = await sql.query(
         `SELECT 'b' FROM burn WHERE nft_id=${nftId} AND contract_id=?
