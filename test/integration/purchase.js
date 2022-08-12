@@ -429,4 +429,52 @@ describe('Purchase unrevealed burn', () => {
     );
     assert.strictEqual(rows[0].wei_price, '3000000000000');
   }).timeout(3000);
+
+  it('purchase is locked for 4 minutes', async () => {
+    const [, buyer] = (await web3.eth.getAccounts());
+    const { authHeader } = await login(buyer);
+    const { workId, nftIds } = await createBurnToReveal(2);
+    await sql.query(
+      `UPDATE artwork
+       SET reveal_date="2122-10-01", prereveal_wei_price=3000000000000
+       WHERE id=?`,
+      [workId],
+    );
+    let res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    let { price, params } = await res.json();
+    assert.strictEqual(params[0], nftIds[0]);
+    assert.strictEqual(params[1], price);
+    res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    ({ price, params } = await res.json());
+    assert.strictEqual(params[0], nftIds[1]);
+    assert.strictEqual(params[1], price);
+    res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 404);
+    ({ price, params } = await res.json());
+    await sql.query(
+      `UPDATE pending_burn
+       SET sale_in_progress_since=TIMESTAMPADD(MINUTE,-5,sale_in_progress_since)
+       WHERE artwork_id=? AND nft_id=${nftIds[0]}`,
+      [workId],
+    );
+    res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    ({ price, params } = await res.json());
+    assert.strictEqual(params[0], nftIds[0]);
+    assert.strictEqual(params[1], price);
+  });
 });
