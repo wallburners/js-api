@@ -28,6 +28,8 @@ function getArtwork() {
     artwork_description: '{"en": "description in english"}',
     stats: null,
     drop_date: new Date('2222-02-02'),
+    reveal_date: null,
+    prereveal_wei_price: null,
   });
   const edition1 = new Edition({
     edition_id: 1,
@@ -169,6 +171,8 @@ describe('Whitelist', () => {
       artwork_description: '{"en": "description in english"}',
       stats: null,
       drop_date: new Date('2021-02-02'),
+      reveal_date: null,
+      prereveal_wei_price: null,
     });
     const edition1 = new Edition({
       edition_id: 1,

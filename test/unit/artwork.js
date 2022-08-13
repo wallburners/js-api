@@ -33,6 +33,8 @@ function getBaseArtwork() {
     artwork_description: '{"en": "description in english"}',
     stats: null,
     drop_date: null,
+    reveal_date: null,
+    prereveal_wei_price: null,
   });
   const edition = new Edition({
     edition_id: 1,
@@ -54,6 +56,8 @@ function getShortArtworkRow() {
     longitude: 345678,
     birth: new Date(),
     drop_date: null,
+    reveal_date: null,
+    prereveal_wei_price: null,
     sales_info: `{
       "max_price": "000000000000000000000000000000000100000000000000",
       "min_price": "000000000000000000000000000000000020000000000000",
@@ -207,6 +211,8 @@ describe('Artwork', () => {
       artwork_description: '{"en": "description in english"}',
       stats: null,
       drop_date: null,
+      reveal_date: null,
+      prereveal_wei_price: null,
     });
     assert.strictEqual(artwork.artists.length, 0);
   });
@@ -226,6 +232,8 @@ describe('Artwork', () => {
       artwork_description: '{"en": "description in english"}',
       stats: null,
       drop_date: null,
+      reveal_date: null,
+      prereveal_wei_price: null,
     });
     assert.strictEqual(artwork.artists.length, 1);
     assert.strictEqual(artwork.artists[0].tags.length, 3);
