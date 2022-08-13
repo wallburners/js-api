@@ -1,5 +1,6 @@
 import assert from 'assert';
 
+import createBurnToReveal from '../helpers/createBurnToReveal.js';
 import data from '../helpers/data.js';
 
 import artworkSvc from '../../services/ArtworkService.js';
@@ -18,6 +19,8 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
     assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
+    assert.strictEqual(artwork.revealtimestamp, undefined);
+    assert.strictEqual(artwork.prerevealprice, undefined);
     assert.strictEqual(artwork.likecount, 1);
     assert.strictEqual(artwork.curators.length, 1);
     assert.strictEqual(artwork.collectors, undefined);
@@ -334,5 +337,18 @@ describe('findArtworkByArtist for editioncount', () => {
     const [artwork] = artworkArray;
     assert.strictEqual(artwork.id, 2);
     assert.strictEqual(artwork.editioncount, 2);
+  });
+});
+
+describe('Artwork to be revealed', () => {
+  it('gets reveal info', async () => {
+    const { workId } = await createBurnToReveal();
+    const work = await artworkSvc.getArtworkById(workId, null);
+    assert.strictEqual(work.id, workId);
+    assert.strictEqual(
+      work.revealtimestamp,
+      new Date('2122-01-01').getTime() / 1000,
+    );
+    assert.strictEqual(work.prerevealprice, '3000000000000');
   });
 });

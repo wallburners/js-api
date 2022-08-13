@@ -57,6 +57,14 @@ async function createArtwork(adminWork) {
     insertColumns.push('drop_date');
     insertValues.push(new Date(adminWork.droptimestamp * 1000));
   }
+  if (adminWork.revealtimestamp) {
+    insertColumns.push('reveal_date');
+    insertValues.push(new Date(adminWork.revealtimestamp * 1000));
+  }
+  if (adminWork.prerevealprice) {
+    insertColumns.push('prereveal_wei_price');
+    insertValues.push(adminWork.prerevealprice);
+  }
   if (adminWork.contractid) {
     insertColumns.push('contract_id');
     insertValues.push(adminWork.contractid);
@@ -86,6 +94,7 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
         ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
       FROM ( SELECT id, description,
                name, latitude, longitude, birth, drop_date, contract_id,
+               reveal_date, prereveal_wei_price,
                ${sqlSnippet.likeCount(collectorId)},
                ( ${sqlSnippet.artistsForArtwork} ) artists,
                ( ${sqlSnippet.curatorsForArtwork} ) curators,

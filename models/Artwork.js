@@ -26,6 +26,13 @@ class ArtworkCommon {
         this.droptimestamp = tsMilli / 1000;
       }
     }
+    if (row.reveal_date !== null) {
+      const tsMilli = row.reveal_date.getTime();
+      if (tsMilli > Date.now()) {
+        this.revealtimestamp = tsMilli / 1000;
+      }
+      this.prerevealprice = row.prereveal_wei_price;
+    }
     if (row.like_count !== undefined) {
       this.likecount = parseInt(row.like_count, 10);
     }
