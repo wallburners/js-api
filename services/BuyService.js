@@ -154,35 +154,41 @@ async function purchaseUnrevealedToken(workId, buyer) {
   //  Sales can be in progress for 4 minutes max (that's 2x the deadline of
   // the purchase token): pending burns are locked from sale for this period.
   const [rows] = await sql.query(`SELECT nft_id, prereveal_wei_price,
-      reveal_date, drop_date,
+      reveal_date, drop_date, sale_in_progress_since,
       artwork_id, artwork.contract_id, contract.name contract_name,
       contract_addr, secondary_sales_addr
       FROM pending_burn, artwork, contract
       WHERE artwork_id=?
       AND artwork.id=pending_burn.artwork_id
       AND artwork.contract_id=contract.id
-      AND owner_eth_addr IS NULL
-      AND (
-        sale_in_progress_since IS NULL
-        OR
-        TIMESTAMPDIFF(MINUTE, sale_in_progress_since, CURRENT_TIMESTAMP()) > 4
-      )`, [workId]);
+      AND owner_eth_addr IS NULL`, [workId]);
   const whitelistArray = []; // TODO
   logger.info(`${rows.length} pending burns on sale for work ${workId}`);
   if (rows.length === 0) {
     throw new NotFoundError(`No pending burn on sale for ${workId}`);
   }
-  const dropDate = rows[0].drop_date;
-  let price = rows[0].prereveal_wei_price;
+  const candidates = rows.filter(
+    (r) => (r.sale_in_progress_since === null
+           || Date.now() - r.sale_in_progress_since > 240 * 1000),
+  );
+  if (candidates.length === 0) {
+    throw new NotForSaleError(`No unrevealed burn ${workId} avail. for sale.`);
+  }
+  const [onSale] = candidates;
+  if (onSale.reveal_date === null || onSale.reveal_date < Date.now()) {
+    throw new NotForSaleError(`Reveal date for burn ${workId} passed.`);
+  }
+  const dropDate = onSale.drop_date;
+  let price = onSale.prereveal_wei_price;
   if (whitelistArray.length !== 0) {
     price = whitelistArray[0].price;
   } else if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
     throw new NotForSaleError(`Unrevealed burn ${workId} is not for sale.`);
   }
-  const nftId = `0x${rows[0].nft_id.toString('hex')}`;
-  const contractId = rows[0].contract_id;
+  const nftId = `0x${onSale.nft_id.toString('hex')}`;
+  const contractId = onSale.contract_id;
   // Anything but a valid address will fail here, so use the contract one.
-  const contractAddr = rows[0].contract_addr.toString('hex');
+  const contractAddr = onSale.contract_addr.toString('hex');
   const owner = `0x${contractAddr}`;
   const deadline = Date.now() + 120 * 1000;
   const banTasks = [];
@@ -201,9 +207,9 @@ async function purchaseUnrevealedToken(workId, buyer) {
   // It is always a first sale (comes from pending_burn), so no royalty.
   // But account MUST be a valid address.
   const royalty = '0';
-  const secondarySales = `0x${rows[0].secondary_sales_addr.toString('hex')}`;
+  const secondarySales = `0x${onSale.secondary_sales_addr.toString('hex')}`;
   const signature = await signPriceWithAccount(
-    rows[0].contract_name,
+    onSale.contract_name,
     contractAddr,
     nftId,
     price,

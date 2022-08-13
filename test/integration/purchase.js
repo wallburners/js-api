@@ -460,7 +460,7 @@ describe('Purchase unrevealed burn', () => {
       `${testConfig.server}/burnpurchasetoken/${workId}`,
       { headers: { Authorization: authHeader } },
     );
-    assert.strictEqual(res.status, 404);
+    assert.strictEqual(res.status, 409);
     ({ price, params } = await res.json());
     await sql.query(
       `UPDATE pending_burn
@@ -476,5 +476,50 @@ describe('Purchase unrevealed burn', () => {
     ({ price, params } = await res.json());
     assert.strictEqual(params[0], nftIds[0]);
     assert.strictEqual(params[1], price);
+  });
+
+  it('Unrevealed can be bought only between drop and reveal date', async () => {
+    const [, buyer] = (await web3.eth.getAccounts());
+    const { authHeader } = await login(buyer);
+    const { workId } = await createBurnToReveal();
+    await sql.query(
+      `UPDATE artwork
+       SET drop_date=TIMESTAMPADD(MINUTE, 1, CURRENT_TIMESTAMP()),
+           reveal_date=TIMESTAMPADD(MINUTE, 2, CURRENT_TIMESTAMP()),
+           prereveal_wei_price=3000000000000
+       WHERE id=?`,
+      [workId],
+    );
+    let res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 409);
+    await sql.query(
+      `UPDATE artwork
+       SET drop_date=TIMESTAMPADD(MINUTE, -2, CURRENT_TIMESTAMP()),
+           reveal_date=TIMESTAMPADD(MINUTE, -1, CURRENT_TIMESTAMP()),
+           prereveal_wei_price=3000000000000
+       WHERE id=?`,
+      [workId],
+    );
+    res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 409);
+    await sql.query(
+      `UPDATE artwork
+       SET drop_date=TIMESTAMPADD(MINUTE, -2, CURRENT_TIMESTAMP()),
+           reveal_date=TIMESTAMPADD(MINUTE, 1, CURRENT_TIMESTAMP()),
+           prereveal_wei_price=3000000000000
+       WHERE id=?`,
+      [workId],
+    );
+    res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
   });
 });
