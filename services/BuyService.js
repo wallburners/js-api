@@ -90,8 +90,10 @@ async function purchaseToken(editionId, rank, buyer) {
   }
   const dropDate = rows[0].drop_date;
   let price = rows[0].wei_price;
+  logger.debug(`Found ${whitelistArray.length} whitelists`);
   if (whitelistArray.length !== 0) {
     price = whitelistArray[0].price;
+    logger.info(`Using price ${price} from whitelist ${whitelistArray[0].id}`);
   } else if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
     throw new NotForSaleError(`Burn ${editionId}/${rank} is not for sale.`);
   }
@@ -150,7 +152,7 @@ async function purchaseToken(editionId, rank, buyer) {
 }
 
 async function purchaseUnrevealedToken(workId, buyer) {
-  // const wlP = whitelistSvc.getWhitelistEdition(editionId, buyer);
+  const wlP = whitelistSvc.getWhitelist(workId, buyer);
   //  Sales can be in progress for 4 minutes max (that's 2x the deadline of
   // the purchase token): pending burns are locked from sale for this period.
   const [rows] = await sql.query(`SELECT nft_id, prereveal_wei_price,
@@ -162,8 +164,7 @@ async function purchaseUnrevealedToken(workId, buyer) {
       AND artwork.id=pending_burn.artwork_id
       AND artwork.contract_id=contract.id
       AND owner_eth_addr IS NULL`, [workId]);
-  const whitelistArray = []; // TODO
-  logger.info(`${rows.length} pending burns on sale for work ${workId}`);
+  const whitelistArray = await wlP;
   if (rows.length === 0) {
     throw new NotFoundError(`No pending burn on sale for ${workId}`);
   }
@@ -174,14 +175,23 @@ async function purchaseUnrevealedToken(workId, buyer) {
   if (candidates.length === 0) {
     throw new NotForSaleError(`No unrevealed burn ${workId} avail. for sale.`);
   }
+  logger.info(`${candidates.length} pending burns on sale for work ${workId}`);
   const [onSale] = candidates;
   if (onSale.reveal_date === null || onSale.reveal_date < Date.now()) {
     throw new NotForSaleError(`Reveal date for burn ${workId} passed.`);
   }
   const dropDate = onSale.drop_date;
   let price = onSale.prereveal_wei_price;
+  let wlId;
   if (whitelistArray.length !== 0) {
-    price = whitelistArray[0].price;
+    //  Get cheapest price from whitelists.
+    whitelistArray.forEach((wl) => {
+      if (price > wl.price) {
+        price = wl.price;
+        wlId = wl.whitelistid;
+      }
+    });
+    logger.info(`Using price ${price} from whitelist ${wlId}`);
   } else if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
     throw new NotForSaleError(`Unrevealed burn ${workId} is not for sale.`);
   }
@@ -192,9 +202,9 @@ async function purchaseUnrevealedToken(workId, buyer) {
   const owner = `0x${contractAddr}`;
   const deadline = Date.now() + 120 * 1000;
   const banTasks = [];
-  if (whitelistArray.length !== 0) {
+  if (wlId !== undefined) {
     banTasks.push(whitelistSvc.banMember(
-      whitelistArray[0].whitelistid,
+      wlId,
       buyer,
       new Date(deadline + 300 * 1000),
     ));

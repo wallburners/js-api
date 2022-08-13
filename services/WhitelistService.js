@@ -7,13 +7,14 @@ import Burn from '../models/Burn.js';
 import idSvc from './IDService.js';
 
 function getWL(ethAddr) {
-  return `SELECT whitelist_member.whitelist_id, edition_id, wei_price
-          FROM whitelist, whitelist_edition, whitelist_member
+  return `SELECT whitelist_member.whitelist_id, edition_id, wei_price,
+                 prereveal_wei_price
+          FROM whitelist_member, whitelist
+          LEFT JOIN whitelist_edition wle ON wle.whitelist_id=whitelist.id
           WHERE eth_addr = ${ethAddr}
           AND whitelist_member.whitelist_id=whitelist.id
           AND (ban_date IS NULL OR ban_date < NOW())
-          AND NOW() BETWEEN start_date AND end_date
-          AND whitelist_edition.whitelist_id=whitelist.id`;
+          AND NOW() BETWEEN start_date AND end_date`;
 }
 
 async function getWhitelist(artworkId, ethAddr) {
@@ -52,26 +53,31 @@ async function createWhitelist(createParam) {
   const newId = await idSvc.getId('whitelist');
   logger.debug(`Creating whitelist with id ${newId}`);
   let [res] = await sql.query(
-    `INSERT INTO whitelist (id, artwork_id, start_date, end_date)
-        VALUES (?, ?, ?, ?)`,
-    [newId, createParam.artworkId, createParam.startdate, createParam.enddate],
+    `INSERT INTO whitelist (id, artwork_id, start_date, end_date,
+                            prereveal_wei_price)
+        VALUES (?, ?, ?, ?, ?)`,
+    [newId, createParam.artworkId, createParam.startdate, createParam.enddate,
+      createParam.prerevealprice ?? null],
   );
   sql.checkInsertNoDupResult(
     res,
     `Whitelist ${newId} : ${JSON.stringify(createParam)}`,
   );
-  for (let i = 0; i < createParam.editions.length; i++) {
-    const { id, price } = createParam.editions[i];
-    // eslint-disable-next-line no-await-in-loop
-    [res] = await sql.query(
-      `INSERT INTO whitelist_edition (whitelist_id, edition_id, wei_price)
-       VALUES (?, ?, ?)`,
-      [newId, id, price],
-    );
-    sql.checkInsertNoDupResult(
-      res,
-      `Whitelist_edition ${newId}/${id} : ${price}`,
-    );
+  // No editions for reveal whitelists
+  if (createParam.editions) {
+    for (let i = 0; i < createParam.editions.length; i++) {
+      const { id, price } = createParam.editions[i];
+      // eslint-disable-next-line no-await-in-loop
+      [res] = await sql.query(
+        `INSERT INTO whitelist_edition (whitelist_id, edition_id, wei_price)
+         VALUES (?, ?, ?)`,
+        [newId, id, price],
+      );
+      sql.checkInsertNoDupResult(
+        res,
+        `Whitelist_edition ${newId}/${id} : ${price}`,
+      );
+    }
   }
   return newId;
 }
@@ -81,7 +87,7 @@ async function invalidateOnPurchase(burnId, buyerEth, price) {
   const { editionId } = Burn.fromBurnId(burnId);
   // Do not apply ban date
   const [rows] = await sql.query(
-    `SELECT whitelist.id, wei_price, ban_date
+    `SELECT whitelist.id, wei_price, ban_date, prereveal_wei_price
      FROM whitelist_edition, whitelist_member, whitelist
      WHERE eth_addr = ${buyerEth}
      AND whitelist_member.whitelist_id=whitelist.id

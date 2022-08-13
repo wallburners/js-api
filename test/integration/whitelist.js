@@ -13,19 +13,22 @@ import whitelistSvc from '../../services/WhitelistService.js';
 import tagSvc from '../../services/TagService.js';
 
 import { login } from '../helpers/login.js';
+import createBurnToReveal from '../helpers/createBurnToReveal.js';
 
 import testConfig from '../config.js';
 
-let artworkId;
-let editionId;
-let wlId;
-let rank;
-let wlAccount;
-let authHeaderWL;
-let authHeaderNotWL;
-const tag = `wl${Date.now()}`;
+const [, , , , , wlAccount, notWLAccount] = await web3.eth.getAccounts();
+const { authHeader: authHeaderWL } = await login(wlAccount);
+const { authHeader: authHeaderNotWL } = await login(notWLAccount);
+const wbCId = 1;
 
 describe('Purchase a burn', () => {
+  let artworkId;
+  let editionId;
+  let wlId;
+  let rank;
+  const tag = `wl${Date.now()}`;
+
   before(async () => {
     artworkId = await artworkSvc.createArtwork({
       name: 'Test integration WWL',
@@ -46,13 +49,9 @@ describe('Purchase a burn', () => {
       startdate: '2021-01-01',
       enddate: '2222-02-22',
     });
-    let notWLAccount;
-    [, , , , , wlAccount, notWLAccount] = await web3.eth.getAccounts();
     const query = `INSERT INTO whitelist_member (whitelist_id, eth_addr)
                    VALUES (?, ${wlAccount})`;
     await sql.query(query, [wlId]);
-    ({ authHeader: authHeaderWL } = await login(wlAccount));
-    ({ authHeader: authHeaderNotWL } = await login(notWLAccount));
   });
 
   it('Try to buy from account not in WL', async () => {
@@ -260,6 +259,181 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.affectedRows, 1);
     res = await fetch(
       `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 409);
+  });
+});
+
+describe('Unrevealed burns', () => {
+  let workId;
+  let editionId;
+  let nftIds;
+  let wlId;
+  const tag = `uwl${Date.now()}`;
+
+  before(async () => {
+    ({
+      workId,
+      editionId,
+      nftIds,
+    } = await createBurnToReveal(2));
+    // Need two so that WL blocks, not availability
+    await tagSvc.addArtworkTag(workId, tag);
+    await sql.query(
+      `UPDATE artwork
+       SET reveal_date="2122-10-01", drop_date="2062-01-01"
+       WHERE id=?`,
+      [workId],
+    );
+    wlId = await whitelistSvc.createWhitelist({
+      artworkId: workId,
+      prerevealprice: '1000000000000',
+      startdate: '2021-01-01',
+      enddate: '2222-02-22',
+    });
+    const query = `INSERT INTO whitelist_member (whitelist_id, eth_addr)
+                   VALUES (?, ${wlAccount})`;
+    await sql.query(query, [wlId]);
+  });
+
+  it('Try to buy from account not in WL', async () => {
+    const res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeaderNotWL } },
+    );
+    assert.strictEqual(res.status, 409);
+  });
+
+  it('Account not in WL => drop dates everywhere', async () => {
+    let res = await fetch(
+      `${testConfig.server}/tags/${tag}/works`,
+      { headers: { Authorization: authHeaderNotWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const workRes = await res.json();
+    assert.strictEqual(workRes.works.length, 1);
+    assert.strictEqual(workRes.works[0].id, workId);
+    assert.strictEqual(workRes.works[0].droptimestamp, 2903299200);
+    assert.strictEqual(workRes.works[0].whitelisted, false);
+    res = await fetch(
+      `${testConfig.server}/work/${workId}`,
+      { headers: { Authorization: authHeaderNotWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    let work = await res.json();
+    assert.strictEqual(work.id, workId);
+    assert.strictEqual(work.droptimestamp, 2903299200);
+    res = await fetch(
+      `${testConfig.server}/edition/${editionId}`,
+      { headers: { Authorization: authHeaderNotWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    work = await res.json();
+    assert.strictEqual(work.id, workId);
+    assert.strictEqual(work.droptimestamp, 2903299200);
+  });
+
+  it('Account in WL => drop dates on lists but whitelisted', async () => {
+    let res = await fetch(
+      `${testConfig.server}/tags/${tag}/works`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const workRes = await res.json();
+    assert.strictEqual(workRes.works.length, 1);
+    assert.strictEqual(workRes.works[0].id, workId);
+    assert.strictEqual(workRes.works[0].droptimestamp, 2903299200);
+    assert.strictEqual(workRes.works[0].whitelisted, true);
+    res = await fetch(
+      `${testConfig.server}/work/${workId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    let work = await res.json();
+    assert.strictEqual(work.id, workId);
+    assert.strictEqual(work.droptimestamp, undefined);
+    assert.strictEqual(work.editions[0].total, 2);
+    assert.strictEqual(work.whitelisted, true);
+    res = await fetch(
+      `${testConfig.server}/edition/${editionId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    work = await res.json();
+    assert.strictEqual(work.id, workId);
+    assert.strictEqual(work.droptimestamp, undefined);
+    assert.strictEqual(work.whitelisted, true);
+  });
+
+  it('Try to buy from account in WL twice', async () => {
+    let res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    //  WL is blocked by previous attempt, one is available but drop date
+    // in the future
+    assert.strictEqual(res.status, 409);
+    assert.match(await res.text(), /Unrevealed burn .* is not for sale/);
+    res = await fetch(
+      `${testConfig.server}/tags/${tag}/works`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const workRes = await res.json();
+    assert.strictEqual(workRes.works.length, 1);
+    assert.strictEqual(workRes.works[0].id, workId);
+    assert.strictEqual(workRes.works[0].droptimestamp, 2903299200);
+    assert.strictEqual(workRes.works[0].whitelisted, false);
+    await whitelistSvc.banMember(wlId, wlAccount, new Date(Date.now() - 1000));
+    res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const { price, params } = await res.json();
+    assert.strictEqual(params[0], nftIds[1]);
+    assert.strictEqual(params[1], '1000000000000');
+    assert.strictEqual(params[1], price);
+    assert.strictEqual(params[4], '0');
+    const buyCall = web3.PNFT[wbCId].methods.buyAtPrice(...params);
+    const gasEstimate = await buyCall.estimateGas({
+      from: wlAccount,
+      value: 1000000000000,
+    });
+    await buyCall.send({
+      from: wlAccount,
+      value: 1000000000000,
+      gas: gasEstimate,
+    });
+    const newOwner = await web3.PNFT[wbCId].methods.ownerOf(nftIds[1]).call();
+    assert.strictEqual(newOwner, wlAccount);
+    let rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT owner_eth_addr dbOwner FROM pending_burn
+         WHERE nft_id=${params[0]}
+         AND contract_id=?`,
+        [wbCId],
+      );
+    }
+    const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
+    assert.strictEqual(dbOwner, wlAccount.toLowerCase());
+    await sql.query(
+      `UPDATE pending_burn
+       SET sale_in_progress_since="2020-02-02"
+       WHERE artwork_id=?`,
+      [workId],
+    );
+    // Cannot buy again before it opens to public
+    res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 409);

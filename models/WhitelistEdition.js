@@ -5,8 +5,12 @@
 class WhitelistEdition {
   constructor(row) {
     this.whitelistid = row.whitelist_id;
-    this.editionid = `${row.edition_id}`;
-    this.price = row.wei_price;
+    if (row.edition_id != null) {
+      this.editionid = `${row.edition_id}`;
+      this.price = row.wei_price;
+    } else {
+      this.price = row.prereveal_wei_price;
+    }
   }
 }
 

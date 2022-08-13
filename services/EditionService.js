@@ -63,12 +63,14 @@ async function getEditionInfo(editionId, collectorId, collectorEth) {
       AND edition.id=?
       ORDER BY rank`;
   logger.debug(`Getting edition info with ${query}`);
-  const wlP = whitelistSvc.getWhitelistEdition(editionId, collectorEth);
   const [rows] = await sql.query(query, [editionId]);
   if (rows.length === 0) {
     throw new NotFoundError(`Edition ${editionId} not found`);
   }
-  const wlEditionArray = await wlP;
+  const wlEditionArray = await whitelistSvc.getWhitelist(
+    rows[0].artwork_id,
+    collectorEth,
+  );
   return new EditionInfo(rows, wlEditionArray);
 }
 

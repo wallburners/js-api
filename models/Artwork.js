@@ -191,32 +191,42 @@ class Artwork extends ArtworkCommon {
     });
   }
 
-  applyWhitelist(wlEditionArray) {
-    const wlByEdition = {};
-    wlEditionArray.forEach((wl) => {
-      wlByEdition[wl.editionid] = wl;
-    });
-    for (let i = 0; i < this.editions.length; i++) {
-      const edition = this.editions[i];
-      if (wlByEdition[edition.id]) {
-        delete this.droptimestamp;
-        this.whitelisted = true;
-        for (let j = 0; j < edition.burns.length; j++) {
-          const burn = edition.burns[j];
-          // Whitelists price apply only to first sale
-          if (burn.collector === undefined) {
-            burn.status = 'for-sale';
-            // Whitelist changes the availability is rare cases.
-            if (burn.price === null || burn.price === undefined) {
-              edition.left += 1;
+  applyWhitelist(wlEditionArr) {
+    if (wlEditionArr.length === 1
+      && wlEditionArr[0].editionid === undefined
+      && this.revealtimestamp) {
+      // THis is a whitelist for burns to reveal
+      delete this.droptimestamp;
+      this.whitelisted = true;
+    } else {
+      const wlByEdition = {};
+      wlEditionArr.forEach((wl) => {
+        if (wl.editionid) {
+          wlByEdition[wl.editionid] = wl;
+        }
+      });
+      for (let i = 0; i < this.editions.length; i++) {
+        const edition = this.editions[i];
+        if (wlByEdition[edition.id]) {
+          delete this.droptimestamp;
+          this.whitelisted = true;
+          for (let j = 0; j < edition.burns.length; j++) {
+            const burn = edition.burns[j];
+            // Whitelists price apply only to first sale
+            if (burn.collector === undefined) {
+              burn.status = 'for-sale';
+              // Whitelist changes the availability is rare cases.
+              if (burn.price === null || burn.price === undefined) {
+                edition.left += 1;
+              }
+              burn.price = wlByEdition[edition.id].price;
+            } else if (burn.price) {
+              // Current owner is reselling, do not change price
+              burn.status = 'for-sale';
             }
-            burn.price = wlByEdition[edition.id].price;
-          } else if (burn.price) {
-            // Current owner is reselling, do not change price
-            burn.status = 'for-sale';
+            //  But it still takes you to be part of WL to see it
+            // before drop date.
           }
-          //  But it still takes you to be part of WL to see it
-          // before drop date.
         }
       }
     }
