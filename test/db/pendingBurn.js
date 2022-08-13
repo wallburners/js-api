@@ -6,30 +6,13 @@ import sql from '../../utils/db.js';
 import Burn from '../../models/Burn.js';
 
 import burnSvc from '../../services/BurnService.js';
-import artworkSvc from '../../services/ArtworkService.js';
-import editionSvc from '../../services/EditionService.js';
 
 import data from '../helpers/data.js';
+import createBurnToReveal from '../helpers/createBurnToReveal.js';
 
 const wbCId = 1;
 const cryptoSingeCId = 3;
 const account = `0x${crypto.randomBytes(20).toString('hex')}`;
-
-async function createWorkEditionBurn() {
-  const workId = await artworkSvc.createArtwork({
-    name: 'Artwork to be revealed',
-    rawdescription: { en: 'Work to be revealed' },
-    timestamp: new Date('2022-01-01').getTime() / 1000,
-    contractid: wbCId,
-    revealtimestamp: new Date('2122-01-01').getTime() / 1000,
-  });
-  const editionId = await editionSvc.createEdition({
-    artworkId: workId,
-    description: { en: 'edition to reveal' },
-  });
-  const rank = await burnSvc.createBurn(editionId);
-  return { workId, editionId, rank };
-}
 
 describe('BurnService - create', () => {
   it('create erc721 pending burn', async () => {
@@ -70,8 +53,12 @@ describe('BurnService - create', () => {
   });
 
   it('create unrevealed burn and reveal it', async () => {
-    const { workId, editionId, rank } = await createWorkEditionBurn();
-    const nftId = await burnSvc.createUnrevealedBurn(wbCId, workId);
+    const {
+      workId,
+      editionId,
+      ranks: [rank],
+      nftIds: [nftId],
+    } = await createBurnToReveal();
     let [pbRows] = await sql.query(
       `SELECT * FROM pending_burn WHERE nft_id=${nftId} AND contract_id=?`,
       [wbCId],
@@ -105,8 +92,11 @@ describe('BurnService - create', () => {
   });
 
   it('reveal burn owned by non-collector', async () => {
-    const { workId, editionId, rank } = await createWorkEditionBurn();
-    const nftId = await burnSvc.createUnrevealedBurn(wbCId, workId);
+    const {
+      editionId,
+      ranks: [rank],
+      nftIds: [nftId],
+    } = await createBurnToReveal();
     await sql.query(
       `UPDATE pending_burn SET owner_eth_addr=${account}, show_owner=0
        WHERE nft_id=${nftId} AND contract_id=?`,
@@ -135,8 +125,11 @@ describe('BurnService - create', () => {
   });
 
   it('reveal burn owned by collector', async () => {
-    const { workId, editionId, rank } = await createWorkEditionBurn();
-    const nftId = await burnSvc.createUnrevealedBurn(wbCId, workId);
+    const {
+      editionId,
+      ranks: [rank],
+      nftIds: [nftId],
+    } = await createBurnToReveal();
     await sql.query(
       `UPDATE pending_burn
        SET owner_eth_addr=${data.founderAccount}, owner_id=${data.founderId}
@@ -166,8 +159,10 @@ describe('BurnService - create', () => {
   });
 
   it('reveal burn on wrong edition/rank', async () => {
-    const { workId, rank } = await createWorkEditionBurn();
-    const nftId = await burnSvc.createUnrevealedBurn(wbCId, workId);
+    const {
+      ranks: [rank],
+      nftIds: [nftId],
+    } = await createBurnToReveal();
     try {
       await burnSvc.revealBurn(wbCId, nftId, 1, rank);
       assert.fail('Reveal on the right edition');
@@ -179,8 +174,11 @@ describe('BurnService - create', () => {
   });
 
   it('Cannot reveal to a minted burn', async () => {
-    const { workId, editionId, rank } = await createWorkEditionBurn();
-    const nftId = await burnSvc.createUnrevealedBurn(wbCId, workId);
+    const {
+      editionId,
+      ranks: [rank],
+      nftIds: [nftId],
+    } = await createBurnToReveal();
     await sql.query(
       `UPDATE burn SET contract_id=?, nft_id=${Burn.toBurnId(editionId, rank)}
        WHERE edition_id=? AND rank=?`,

@@ -367,7 +367,8 @@ class MyBurnInfo extends ArtworkShort {
 async function getMyBurns(collectorId) {
   // As long as I am the owner, the last purchase is mine.
   const query = `SELECT artwork_id, artwork.name artwork_name,
-        latitude, longitude, birth, edition_id, drop_date, dns,
+        latitude, longitude, birth, edition_id, drop_date, reveal_date,
+        prereveal_wei_price, dns,
         contract_addr, nft_id, rank, wei_price, encryption_status, show_owner,
         ( SELECT wei_price FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
