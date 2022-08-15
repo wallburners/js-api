@@ -26,5 +26,6 @@ ALTER TABLE artwork ADD CONSTRAINT CHECK
     OR (reveal_date IS NOT NULL AND prereveal_wei_price IS NOT NULL) );
 ALTER TABLE whitelist ADD COLUMN prereveal_wei_price VARCHAR(78) NULL
     COMMENT 'Applies only if work is between drop and reveal dates. No whitelist_edition';
-ALTER TABLE contract ADD COLUMN contract_type ENUM('ERC721','PNFT') NOT NULL DEFAULT 'PNFT';
+ALTER TABLE contract ADD COLUMN contract_type ENUM('ERC721','PNFT') NOT NULL
+    DEFAULT 'PNFT';
 ALTER TABLE contract MODIFY COLUMN contract_type ENUM('ERC721','PNFT') NOT NULL;
