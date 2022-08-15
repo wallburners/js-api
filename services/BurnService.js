@@ -176,17 +176,31 @@ async function setOwner(contractId, nftId, ownerAddr) {
   }
 }
 
-async function applyPendingOwnership(collectorId, ownerAddr) {
+async function applyPendingOwnership(collectorId) {
+  const [rows] = await sql.query(
+    `SELECT burn.edition_id, burn.rank
+     FROM pending_owner, burn, contract, collector
+     WHERE collector.id = ?
+     AND contract.dns=collector.dns
+     AND burn.contract_id=contract.id
+     AND pending_owner.edition_id=burn.edition_id
+     AND pending_owner.rank=burn.rank
+     AND collector.eth_addr=pending_owner.eth_addr`,
+    [collectorId],
+  );
+  if (rows.length === 0) {
+    logger.debug(`No pending ownership to apply to collector ${collectorId}`);
+    return;
+  }
+  const inClause = rows.map((r) => `(${r.edition_id}, ${r.rank})`).join(',');
   const updateBurn = `UPDATE burn
                       SET owner_id=?
                       WHERE (edition_id, rank) IN
-                      ( SELECT edition_id, rank
-                        FROM pending_owner
-                        WHERE eth_addr=${ownerAddr})`;
-  logger.debug(`Setting burn owner with ${updateBurn}`);
+                      ( ${inClause} )`;
+  logger.debug(`Setting burn owner with ${updateBurn}, c=${collectorId}`);
   await sql.query(updateBurn, [collectorId]);
   const queryCleanPO = `DELETE FROM pending_owner
-                        WHERE eth_addr=${ownerAddr}`;
+                        WHERE (edition_id, rank) IN ( ${inClause} )`;
   await sql.query(queryCleanPO);
 }
 

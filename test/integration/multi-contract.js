@@ -15,10 +15,13 @@ import editionSvc from '../../services/EditionService.js';
 import burnSvc from '../../services/BurnService.js';
 import artworkSvc from '../../services/ArtworkService.js';
 import assetSvc from '../../services/AssetService.js';
+import collectorSvc from '../../services/CollectorService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import { login } from '../helpers/login.js';
 import hashfile from '../helpers/hashfile.js';
+import createBurnForAccount from '../helpers/createBurnForAccount.js';
+import createBurnToReveal from '../helpers/createBurnToReveal.js';
 
 import testConfig from '../config.js';
 
@@ -194,7 +197,7 @@ describe('Purchase a personal NFT and transfer it', () => {
     const hashAfterDec = await hashfile(tmpFile);
     assert.strictEqual(hashAfterDec, hashOrigF);
     await fs.promises.unlink(tmpFile);
-  });
+  }).timeout(5000);
 });
 
 describe('Create a collector and check avatar', () => {
@@ -229,4 +232,97 @@ describe('Create a collector and check avatar', () => {
     );
     // Color changes based on address => cannot really check hash...
   });
+});
+
+describe('pending owners from different contracts', () => {
+  it('creates 2 collectors (one per domain)', async () => {
+    const account = await web3.eth.accounts.create();
+    const work1 = await artworkSvc.createArtwork({
+      name: 'test work',
+      rawdescription: { en: 'pending owners from diff contracts' },
+      timestamp: new Date('2022-01-01').getTime() / 1000,
+      contractid: 1,
+    });
+    const edition1 = await editionSvc.createEdition({
+      artworkId: work1,
+      description: { en: 'any description will do' },
+    });
+    const { newRank: rank1 } = await createBurnForAccount(
+      account.address,
+      edition1,
+    );
+    const {
+      editionId: edition2,
+      ranks: [rank2],
+      nftIds: [nft2],
+    } = await createBurnToReveal(1, { contractid: 2 });
+    const [contractOwner] = await web3.eth.getAccounts();
+    const contractMethods = web3.PNFT[2].methods;
+    const mintInvocation = contractMethods.mint(0, web3.utils.toNumber(nft2));
+    let gasEstimate = await mintInvocation.estimateGas({ from: contractOwner });
+    await mintInvocation.send({
+      from: contractOwner,
+      gas: gasEstimate,
+    });
+    const xferInvocation = contractMethods.safeTransferFrom(
+      contractOwner,
+      account.address,
+      nft2,
+    );
+    gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
+    await xferInvocation.send({
+      from: contractOwner,
+      gas: gasEstimate,
+    });
+    let rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT owner_eth_addr FROM pending_burn
+         WHERE nft_id=${nft2} AND contract_id=2
+         AND owner_eth_addr=${account.address}`,
+      );
+    }
+    await burnSvc.revealBurn(2, nft2, edition2, rank2);
+    [rows] = await sql.query(
+      `SELECT edition_id, rank FROM pending_owner
+       WHERE eth_addr=${account.address}
+       ORDER BY edition_id`,
+    );
+    assert.strictEqual(rows.length, 2);
+    assert.strictEqual(rows[0].edition_id.toString(), edition1);
+    assert.strictEqual(rows[0].rank, rank1);
+    assert.strictEqual(rows[1].edition_id.toString(), edition2);
+    assert.strictEqual(rows[1].rank, rank2);
+    // Let's create collectors...
+    const { id: coll1 } = await collectorSvc.createCollector({
+      name: `Mr ${account.address}`,
+      description: { en: 'No bio!' },
+      ethAddr: account.address,
+      email: `${account.address}@wallburners.art`,
+      dns: 'wallburners.art',
+    });
+    const { id: coll2 } = await collectorSvc.createCollector({
+      name: `Mr ${account.address}`,
+      description: { en: 'No bio!' },
+      ethAddr: account.address,
+      email: `${account.address}@perrotin.com`,
+      dns: 'perrotin.com',
+    });
+    [rows] = await sql.query(
+      `SELECT edition_id, rank FROM pending_owner
+       WHERE eth_addr=${account.address}
+       ORDER BY edition_id`,
+    );
+    assert.strictEqual(rows.length, 0);
+    [rows] = await sql.query(
+      `SELECT * FROM burn
+       WHERE edition_id in (?, ?)
+       ORDER BY edition_id`,
+      [edition1, edition2],
+    );
+    assert.strictEqual(rows.length, 2);
+    assert.strictEqual(rows[0].owner_id, coll1);
+    assert.strictEqual(rows[1].owner_id, coll2);
+  }).timeout(3000);
 });

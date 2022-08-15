@@ -154,10 +154,7 @@ async function createCollector(createParam) {
     createParam.ethAddr,
     createParam.dns,
   );
-  const pendingOwnershipP = burnSvc.applyPendingOwnership(
-    newId,
-    createParam.ethAddr,
-  );
+  const pendingOwnershipP = burnSvc.applyPendingOwnership(newId);
   const newCollectorInfo = await getCollectorById(newId);
   await validationEmail(newCollectorInfo);
   await pendingOwnershipP;
