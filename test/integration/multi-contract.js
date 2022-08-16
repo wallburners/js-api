@@ -255,36 +255,9 @@ describe('pending owners from different contracts', () => {
       editionId: edition2,
       ranks: [rank2],
       nftIds: [nft2],
-    } = await createBurnToReveal(1, { contractid: 2 });
-    const [contractOwner] = await web3.eth.getAccounts();
-    const contractMethods = web3.PNFT[2].methods;
-    const mintInvocation = contractMethods.mint(0, web3.utils.toNumber(nft2));
-    let gasEstimate = await mintInvocation.estimateGas({ from: contractOwner });
-    await mintInvocation.send({
-      from: contractOwner,
-      gas: gasEstimate,
-    });
-    const xferInvocation = contractMethods.safeTransferFrom(
-      contractOwner,
-      account.address,
-      nft2,
-    );
-    gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
-    await xferInvocation.send({
-      from: contractOwner,
-      gas: gasEstimate,
-    });
-    let rows = { length: 0 };
-    while (rows.length === 0) {
-      // eslint-disable-next-line no-await-in-loop
-      [rows] = await sql.query(
-        `SELECT owner_eth_addr FROM pending_burn
-         WHERE nft_id=${nft2} AND contract_id=2
-         AND owner_eth_addr=${account.address}`,
-      );
-    }
+    } = await createBurnToReveal(1, { contractid: 2 }, account.address);
     await burnSvc.revealBurn(2, nft2, edition2, rank2);
-    [rows] = await sql.query(
+    let [rows] = await sql.query(
       `SELECT edition_id, rank FROM pending_owner
        WHERE eth_addr=${account.address}
        ORDER BY edition_id`,

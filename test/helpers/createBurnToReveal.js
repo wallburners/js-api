@@ -1,10 +1,47 @@
+import sql from '../../utils/db.js';
+import web3 from '../../utils/web3.js';
+
 import burnSvc from '../../services/BurnService.js';
 import artworkSvc from '../../services/ArtworkService.js';
 import editionSvc from '../../services/EditionService.js';
 
 const wbCId = 1;
 
-async function createBurnToReveal(burnCount = 1, workParam = {}) {
+async function mint(contractId, nftId, destAddr) {
+  const [contractOwner] = await web3.eth.getAccounts();
+  const contractMethods = web3.PNFT[contractId].methods;
+  const mintInvocation = contractMethods.mint(0, web3.utils.toNumber(nftId));
+  let gasEstimate = await mintInvocation.estimateGas({ from: contractOwner });
+  await mintInvocation.send({
+    from: contractOwner,
+    gas: gasEstimate,
+  });
+  const xferInvocation = contractMethods.safeTransferFrom(
+    contractOwner,
+    destAddr,
+    nftId,
+  );
+  gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
+  await xferInvocation.send({
+    from: contractOwner,
+    gas: gasEstimate,
+  });
+  let rows = { length: 0 };
+  while (rows.length === 0) {
+    // eslint-disable-next-line no-await-in-loop
+    [rows] = await sql.query(
+      `SELECT owner_eth_addr FROM pending_burn
+       WHERE nft_id=${nftId} AND contract_id=2
+       AND owner_eth_addr=${destAddr}`,
+    );
+  }
+}
+
+async function createBurnToReveal(
+  burnCount = 1,
+  workParam = {},
+  destAddr = null,
+) {
   const workId = await artworkSvc.createArtwork({
     name: 'Artwork to be revealed',
     rawdescription: { en: 'Work to be revealed' },
@@ -27,7 +64,12 @@ async function createBurnToReveal(burnCount = 1, workParam = {}) {
     // eslint-disable-next-line no-await-in-loop
     ranks.push(await burnSvc.createBurn(editionId));
     // eslint-disable-next-line no-await-in-loop
-    nftIds.push(await burnSvc.createUnrevealedBurn(contractId, workId));
+    const nftId = await burnSvc.createUnrevealedBurn(contractId, workId);
+    nftIds.push(nftId);
+    if (destAddr) {
+      // eslint-disable-next-line no-await-in-loop
+      await mint(contractId, nftId, destAddr);
+    }
   }
   return {
     workId,
