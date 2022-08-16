@@ -75,6 +75,9 @@ describe('BurnService - create', () => {
     assert.strictEqual(bRows[0].owner_id, null);
     assert.strictEqual(bRows[0].edition_id.toString(), editionId);
     assert.strictEqual(bRows[0].rank, rank);
+    // If we create a new pending burn its ID is the previous one plus one.
+    const nft2 = await burnSvc.createUnrevealedBurn(wbCId, workId);
+    assert.strictEqual(parseInt(nft2, 16), parseInt(nftId, 16) + 1);
   });
 
   it('reveal burn owned by non-collector', async () => {
