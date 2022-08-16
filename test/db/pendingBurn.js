@@ -55,6 +55,7 @@ describe('BurnService - create', () => {
     assert.strictEqual(pbRows[0].owner_id, null);
     assert.strictEqual(pbRows[0].owner_eth_addr, null);
     assert.strictEqual(pbRows[0].contract_id, wbCId);
+    assert.strictEqual(pbRows[0].artwork_rank, 1);
     let [bRows] = await sql.query(
       `SELECT * FROM burn WHERE nft_id=${nftId} AND contract_id=?`,
       [wbCId],

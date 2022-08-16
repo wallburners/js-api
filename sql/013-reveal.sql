@@ -4,6 +4,8 @@ CREATE TABLE pending_burn (
     artwork_id INT UNSIGNED
         COMMENT 'NULL for simple ERC721 contracts, NOT NULL for unrevealed'
         REFERENCES artwork (id),
+    artwork_rank INT UNSIGNED
+        COMMENT 'Unrevealed burns get a rank used before the reveal',
     owner_id INT UNSIGNED NULL
         COMMENT 'If set, then owner_eth_addr must be: see constraints'
         REFERENCES collector(id),
@@ -13,7 +15,10 @@ CREATE TABLE pending_burn (
     -- Do not move higher or it gets updated by MariaDB
     sale_in_progress_since DATETIME NULL,
     PRIMARY KEY (contract_id, nft_id),
+    UNIQUE KEY (artwork_id, artwork_rank),
     CONSTRAINT CHECK ( owner_id IS NULL OR owner_eth_addr IS NOT NULL ),
+    CONSTRAINT CHECK ( (artwork_id IS NULL AND artwork_rank IS NULL)
+                     OR (artwork_id IS NOT NULL AND artwork_rank IS NOT NULL) ),
     CONSTRAINT CHECK ( (contract_id IS NULL AND nft_id IS NULL)
                      OR (contract_id IS NOT NULL AND nft_id IS NOT NULL) )
 );
