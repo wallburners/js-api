@@ -31,8 +31,9 @@ async function mint(contractId, nftId, destAddr) {
     // eslint-disable-next-line no-await-in-loop
     [rows] = await sql.query(
       `SELECT owner_eth_addr FROM pending_burn
-       WHERE nft_id=${nftId} AND contract_id=2
+       WHERE nft_id=${nftId} AND contract_id=?
        AND owner_eth_addr=${destAddr}`,
+      [contractId],
     );
   }
 }
