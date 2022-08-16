@@ -463,17 +463,32 @@ async function getContractAndNFT(editionId, rank) {
 
 async function getERC721Meta(contractAddr, nftId) {
   const cAddr = contractAddr ?? (await contractSvc.getWBRContract()).addr;
-  const query = `SELECT artwork.name artwork_name, edition_id, rank,
-                        artwork.description artwork_description,
-                        contract.dns,
-                        ( ${sqlSnippet.artistsForArtwork} ) artists
-                 FROM burn, edition, artwork, contract
-                 WHERE burn.edition_id=edition.id
-                 AND artwork_id=artwork.id
-                 AND burn.contract_id=contract.id
-                 AND nft_id=${nftId}
-                 AND contract_addr=${cAddr}`;
-  const [rows] = await sql.query(query);
+  const queryB = `SELECT artwork.name artwork_name, artwork_id,
+                         edition_id, rank,
+                         artwork.description artwork_description,
+                         contract.dns,
+                         ( ${sqlSnippet.artistsForArtwork} ) artists
+                  FROM burn, edition, artwork, contract
+                  WHERE burn.edition_id=edition.id
+                  AND artwork_id=artwork.id
+                  AND burn.contract_id=contract.id
+                  AND nft_id=${nftId}
+                  AND contract_addr=${cAddr}`;
+  // No edition, no edition_id and rank becomes artwork_rank
+  const queryPB = `SELECT artwork.name artwork_name, artwork_id,
+                         artwork.description artwork_description,
+                         artwork_rank, contract.dns,
+                         ( ${sqlSnippet.artistsForArtwork} ) artists
+                  FROM pending_burn, artwork, contract
+                  WHERE pending_burn.artwork_id=artwork.id
+                  AND pending_burn.contract_id=contract.id
+                  AND nft_id=${nftId}
+                  AND contract_addr=${cAddr}`;
+  const promiseB = sql.query(queryB);
+  const promisePB = sql.query(queryPB);
+  const [rowsB] = await promiseB;
+  const [rowsPB] = await promisePB;
+  const rows = rowsB.length === 0 ? rowsPB : rowsB;
   if (rows.length === 0) {
     throw new NotFoundError(`No meta for NFT ${cAddr}/${nftId}`);
   }
@@ -481,17 +496,23 @@ async function getERC721Meta(contractAddr, nftId) {
     : JSON.parse(rows[0].artists).map((a) => a.name).join(', ');
   const byArtists = `${artists.length > 0 ? ' by ' : ''}${artists}`;
   const [{
+    artwork_id: workId,
     artwork_name: workName,
     artwork_description: workDesc,
     dns,
     edition_id: editionId,
     rank,
+    artwork_rank: workRank,
   }] = rows;
+  const extURL = editionId ? `https://${dns}/edition/${editionId}`
+    : `https://${dns}/work/${workId}`;
+  const rankText = rank ? ` - ${rank}` : '';
   return {
-    name: `${workName}${byArtists} - ${rank}`,
+    name: `${workName}${byArtists}${rankText}`,
     description: JSON.parse(workDesc),
-    image: assetSvc.burnImg(editionId, rank, dns),
-    external_url: `https://${dns}/edition/${editionId}`,
+    image: editionId ? assetSvc.burnImg(editionId, rank, dns)
+      : assetSvc.unrevealedBurnImg(workId, workRank, dns),
+    external_url: extURL,
     attributes: [
       { trait_type: 'Artists', value: artists },
     ],

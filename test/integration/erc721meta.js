@@ -7,17 +7,23 @@ import artworkSvc from '../../services/ArtworkService.js';
 import editionSvc from '../../services/EditionService.js';
 
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
+import createCryptoSingeBurn from '../helpers/createCryptoSingeBurn.js';
+import createBurnToReveal from '../helpers/createBurnToReveal.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
 
 import config from '../../config.js';
 
 import testConf from '../config.js';
 
+const wbCId = 1;
+const perrotinCId = 2;
+const cryptoSingeCId = 3;
+
 describe('ERC721Meta', () => {
   it('gets info for new Lady K burn', async () => {
     const [, , owner] = await web3.eth.getAccounts();
     const { tokenId } = await createBurnForAccount(owner);
-    const uri = await web3.PNFT[1].methods.tokenURI(tokenId).call();
+    const uri = await web3.PNFT[wbCId].methods.tokenURI(tokenId).call();
     // FIrst part is a rewrite.
     const end = uri.replace(/^.*meta/, '');
     const response = await fetch(`${testConf.server}/erc721meta${end}`);
@@ -30,7 +36,7 @@ describe('ERC721Meta', () => {
   });
 
   it('gets contract metadata', async () => {
-    const uri = await web3.PNFT[1].methods.contractURI().call();
+    const uri = await web3.PNFT[wbCId].methods.contractURI().call();
     assert.match(uri, /^http.*wallburners.art\/metacontract/);
     const response = await fetch(`${testConf.server}/metacontract`);
     assert.strictEqual(response.status, 200);
@@ -56,7 +62,7 @@ describe('Meta for non-WB contract', () => {
     const [, , , , owner] = await web3.eth.getAccounts();
     await ensureWalletCollector(owner, 'perrotin.com');
     const { tokenId } = await createBurnForAccount(owner, editionId);
-    const uri = await web3.PNFT[2].methods.tokenURI(tokenId).call();
+    const uri = await web3.PNFT[perrotinCId].methods.tokenURI(tokenId).call();
     // FIrst part is a rewrite.
     const end = uri.replace(/^.*meta/, '');
     const response = await fetch(`${testConf.server}/erc721meta${end}`);
@@ -69,6 +75,41 @@ describe('Meta for non-WB contract', () => {
     assert.match(
       body.image,
       /https:\/\/perrotin.com\/img.burn\/[0-9]+\/[0-9]+.jpg$/,
+    );
+  });
+});
+
+describe('Meta for pending burns', () => {
+  it('No meta for burns not handled by our contracts', async () => {
+    const { address } = await web3.eth.accounts.create();
+    const nftId = await createCryptoSingeBurn(address);
+    const csAddr = web3.PNFT[cryptoSingeCId].options.address;
+    const response = await fetch(
+      `${testConf.server}/erc721meta/${csAddr}/${nftId}`,
+    );
+    assert.strictEqual(response.status, 404);
+  });
+
+  it('Meta for burns not revealed yet', async () => {
+    const { address } = await web3.eth.accounts.create();
+    const { workId, nftIds: [nftId] } = await createBurnToReveal(
+      undefined,
+      undefined,
+      address,
+    );
+    const uri = await web3.PNFT[wbCId].methods.tokenURI(nftId).call();
+    // First part is a rewrite.
+    const end = uri.replace(/^.*meta/, '');
+    const response = await fetch(`${testConf.server}/erc721meta${end}`);
+    assert.strictEqual(response.status, 200);
+    const body = await response.json();
+    assert.strictEqual(
+      body.external_url,
+      `https://wallburners.art/work/${workId}`,
+    );
+    assert.strictEqual(
+      body.image,
+      `https://wallburners.art/img/unrevealedburn/${workId}/1.jpg`,
     );
   });
 });
