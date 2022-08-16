@@ -9,6 +9,7 @@ import burnSvc from '../../services/BurnService.js';
 
 import data from '../helpers/data.js';
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
+import createCryptoSingeBurn from '../helpers/createCryptoSingeBurn.js';
 
 const wbCId = 1;
 const cryptoSingeCId = 3;
@@ -16,22 +17,7 @@ const account = `0x${crypto.randomBytes(20).toString('hex')}`;
 
 describe('BurnService - create', () => {
   it('create erc721 pending burn', async () => {
-    let nftId;
-    while (nftId === undefined) {
-      nftId = `0x${'0'.repeat(60)}${crypto.randomBytes(2).toString('hex')}`;
-      // eslint-disable-next-line no-await-in-loop
-      const [rows] = await sql.query(
-        `SELECT 'b' FROM burn WHERE nft_id=${nftId} AND contract_id=?
-         UNION
-         SELECT 'pb' FROM pending_burn WHERE nft_id=${nftId} AND contract_id=?`,
-        [cryptoSingeCId, cryptoSingeCId],
-      );
-      if (rows.length > 0) {
-        // Try again.
-        nftId = undefined;
-      }
-    }
-    await burnSvc.createBurnOnMint(cryptoSingeCId, nftId, account);
+    const nftId = await createCryptoSingeBurn(account);
     const [pbRows] = await sql.query(
       `SELECT * FROM pending_burn WHERE nft_id=${nftId} AND contract_id=?`,
       [cryptoSingeCId],
