@@ -42,43 +42,47 @@ describe('BurnService - create', () => {
     const {
       workId,
       editionId,
-      ranks: [rank],
-      nftIds: [nftId],
-    } = await createBurnToReveal();
+      ranks: [rank1, rank2],
+      nftIds: [nft1, nft2],
+    } = await createBurnToReveal(2);
     let [pbRows] = await sql.query(
-      `SELECT * FROM pending_burn WHERE nft_id=${nftId} AND contract_id=?`,
-      [wbCId],
+      `SELECT * FROM pending_burn WHERE artwork_id=? AND contract_id=?
+       ORDER BY nft_id`,
+      [workId, wbCId],
     );
-    assert.strictEqual(pbRows.length, 1);
+    assert.strictEqual(pbRows.length, 2);
     assert.strictEqual(pbRows[0].show_owner, 1);
     assert.strictEqual(pbRows[0].artwork_id, workId);
     assert.strictEqual(pbRows[0].owner_id, null);
     assert.strictEqual(pbRows[0].owner_eth_addr, null);
     assert.strictEqual(pbRows[0].contract_id, wbCId);
+    assert.strictEqual(`0x${pbRows[0].nft_id.toString('hex')}`, nft1);
     assert.strictEqual(pbRows[0].artwork_rank, 1);
+    assert.strictEqual(pbRows[1].artwork_rank, 2);
     let [bRows] = await sql.query(
-      `SELECT * FROM burn WHERE nft_id=${nftId} AND contract_id=?`,
+      `SELECT * FROM burn WHERE nft_id=${nft1} AND contract_id=?`,
       [wbCId],
     );
     assert.strictEqual(bRows.length, 0);
-    await burnSvc.revealBurn(wbCId, nftId, editionId, rank);
+    await burnSvc.revealBurn(wbCId, nft1, editionId, rank1);
     [pbRows] = await sql.query(
-      `SELECT * FROM pending_burn WHERE nft_id=${nftId} AND contract_id=?`,
+      `SELECT * FROM pending_burn WHERE nft_id=${nft1} AND contract_id=?`,
       [wbCId],
     );
     assert.strictEqual(pbRows.length, 0);
     [bRows] = await sql.query(
-      `SELECT * FROM burn WHERE nft_id=${nftId} AND contract_id=?`,
+      `SELECT * FROM burn WHERE nft_id=${nft1} AND contract_id=?`,
       [wbCId],
     );
     assert.strictEqual(bRows.length, 1);
     assert.strictEqual(bRows[0].show_owner, 1);
     assert.strictEqual(bRows[0].owner_id, null);
     assert.strictEqual(bRows[0].edition_id.toString(), editionId);
-    assert.strictEqual(bRows[0].rank, rank);
+    assert.strictEqual(bRows[0].rank, rank1);
+    await burnSvc.revealBurn(wbCId, nft2, editionId, rank2);
     // If we create a new pending burn its ID is the previous one plus one.
-    const nft2 = await burnSvc.createUnrevealedBurn(wbCId, workId);
-    assert.strictEqual(parseInt(nft2, 16), parseInt(nftId, 16) + 1);
+    const nft3 = await burnSvc.createUnrevealedBurn(wbCId, workId);
+    assert.strictEqual(parseInt(nft3, 16), parseInt(nft2, 16) + 1);
   });
 
   it('reveal burn owned by non-collector', async () => {

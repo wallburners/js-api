@@ -565,15 +565,21 @@ async function createBurnOnMint(contractId, nftId, ownerAddr) {
 
 async function createUnrevealedBurn(contractId, workId) {
   const firstNFTWithEdition = Burn.toBurnId(1, 0);
-  const [[{ maxNFTId, maxWorkRank }]] = await sql.query(
-    `SELECT max(nft_id) maxNFTId, max(artwork_rank) maxWorkRank
-     FROM ( SELECT nft_id, 0 artwork_rank FROM burn WHERE contract_id=?
+  const maxNFTPromise = sql.query(
+    `SELECT max(nft_id) maxNFTId
+     FROM ( SELECT nft_id FROM burn WHERE contract_id=?
             AND nft_id < ${firstNFTWithEdition}
             UNION
-            SELECT nft_id, artwork_rank FROM pending_burn WHERE contract_id=?
+            SELECT nft_id FROM pending_burn WHERE contract_id=?
             AND nft_id < ${firstNFTWithEdition} ) trial`,
     [contractId, contractId],
   );
+  const [[{ maxWorkRank }]] = await sql.query(
+    `SELECT max(artwork_rank) maxWorkRank
+     FROM pending_burn WHERE artwork_id=?`,
+    [workId],
+  );
+  const [[{ maxNFTId }]] = await maxNFTPromise;
   let nftId;
   if (maxNFTId === null) {
     nftId = web3.utils.padLeft('0x1', 64);
@@ -585,7 +591,10 @@ async function createUnrevealedBurn(contractId, workId) {
   const query = `INSERT INTO pending_burn
                  (contract_id, nft_id, artwork_id, artwork_rank)
                  VALUES (?, ${nftId}, ?, ?)`;
-  const [res] = await sql.query(query, [contractId, workId, maxWorkRank + 1]);
+  const [res] = await sql.query(
+    query,
+    [contractId, workId, (maxWorkRank ?? 0) + 1],
+  );
   sql.checkInsertNoDupResult(
     res,
     `create unrevealed burn ${contractId}/${nftId} work ${workId}`,
