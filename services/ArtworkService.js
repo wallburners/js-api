@@ -281,12 +281,16 @@ class AdminWork {
     }
     this.dns = row.dns;
     this.contractaddr = `0x${row.contract_addr.toString('hex')}`;
+    if (row.reveal_date) {
+      this.revealtimestamp = row.reveal_date.getTime() / 1000;
+      this.prerevealprice = row.prereveal_wei_price;
+    }
   }
 }
 
 async function getAdminWork(workId) {
   const query = `SELECT artwork.id work_id, artwork.name work_name, description,
-                        latitude, longitude,
+                        latitude, longitude, reveal_date, prereveal_wei_price,
                         birth, drop_date, dns, contract_addr
                  FROM artwork, contract
                  WHERE contract.id=contract_id AND artwork.id=?`;
@@ -300,7 +304,8 @@ async function getAdminWork(workId) {
 async function updateAdminWork(workId, work) {
   const query = `UPDATE artwork SET name=?, description=?,
                         latitude=?, longitude=?,
-                        birth=?, drop_date=?
+                        birth=?, drop_date=?, reveal_date=?,
+                        prereveal_wei_price=?
                  WHERE id=?`;
   const params = [
     work.name,
@@ -309,6 +314,8 @@ async function updateAdminWork(workId, work) {
     work.long * 1e7,
     new Date(work.timestamp * 1000),
     new Date(work.droptimestamp * 1000),
+    new Date(work.revealtimestamp * 1000),
+    work.prerevealprice,
     workId,
   ];
   logger.debug(`Update work with "${query}" and ${params}`);
