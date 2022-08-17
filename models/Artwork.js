@@ -32,6 +32,7 @@ class ArtworkCommon {
         this.revealtimestamp = tsMilli / 1000;
       }
       this.prerevealprice = row.prereveal_wei_price;
+      this.pendingburnleft = row.pending_burn_left;
     }
     if (row.like_count !== undefined) {
       this.likecount = parseInt(row.like_count, 10);
@@ -131,8 +132,12 @@ class ArtworkShort extends ArtworkCommon {
         this.maxprice = removeZeroPadding(salesInfo.max_price);
       }
       this.total = parseInt(salesInfo.total, 10);
-      // Returns SUM(IF()) returns null when no burn but COUNT(*) returns 0
-      this.left = parseInt(salesInfo.left ?? '0', 10);
+      if (this.revealtimestamp) {
+        this.left = parseInt(salesInfo.pending_burn_left, 10);
+      } else {
+        // Returns SUM(IF()) returns null when no burn but COUNT(*) returns 0
+        this.left = parseInt(salesInfo.left ?? '0', 10);
+      }
     }
     if (row.in_whitelist !== undefined) {
       this.whitelisted = row.in_whitelist === 1;
@@ -232,7 +237,27 @@ class Artwork extends ArtworkCommon {
     }
   }
 
+  setTotalAndLeft() {
+    if (this.pendingburnleft !== undefined) {
+      let total = 0;
+      this.editions.forEach((e) => {
+        total += e.total;
+        delete e.left;
+      });
+      this.total = total;
+      this.left = this.pendingburnleft;
+      delete this.pendingburnleft;
+    }
+  }
+
   setPriceTags() {
+    this.setTotalAndLeft();
+    if (this.revealprice) {
+      const pTag = priceTag(this.revealprice, this.revealprice);
+      this.priceTag = pTag;
+      this.editions.forEach((e) => { e.priceTag = pTag; });
+      return;
+    }
     let artworkMinPrice;
     let artworkMaxPrice;
     for (let i = 0; i < this.editions.length; i++) {

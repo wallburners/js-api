@@ -55,11 +55,13 @@ async function getEditionInfo(editionId, collectorId, collectorEth) {
         ( ${sqlSnippet.statsForArtwork} ) stats,
         ( ${sqlSnippet.exclPreviewForEdition} ) previews,
         ( ${sqlSnippet.collectorForBurn} ) collector,
-        ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
-      FROM artwork, edition
+        ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr,
+        ( ${sqlSnippet.pendingBurnLeftForArtwork} ) pending_burn_left
+      FROM contract, artwork, edition
       LEFT JOIN charity ON edition.charity_id = charity.id
       LEFT JOIN burn ON burn.edition_id = edition.id
       WHERE edition.artwork_id = artwork.id
+      AND contract.id = artwork.contract_id
       AND edition.id=?
       ORDER BY rank`;
   logger.debug(`Getting edition info with ${query}`);

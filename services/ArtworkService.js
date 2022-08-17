@@ -88,19 +88,23 @@ async function createArtwork(adminWork) {
 }
 
 async function getArtworkById(artworkId, collectorId, collectorEth) {
+  //  The a.* allows us to get user_liked if present (collector set)
+  // and nothing (undefined) if not.
   const queryArtwork = `SELECT ${sqlSnippet.workEditionBurnFields('a')}
-        like_count, a.*, artists, curators, tags, stats,
+        a.*,
         ( ${sqlSnippet.collectorForBurn} ) collector,
         ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
-      FROM ( SELECT id, description,
-               name, latitude, longitude, birth, drop_date, contract_id,
-               reveal_date, prereveal_wei_price,
+      FROM ( SELECT artwork.id, description,
+               artwork.name, latitude, longitude, birth, drop_date, contract_id,
+               reveal_date, prereveal_wei_price, contract_addr, dns,
                ${sqlSnippet.likeCount(collectorId)},
                ( ${sqlSnippet.artistsForArtwork} ) artists,
                ( ${sqlSnippet.curatorsForArtwork} ) curators,
                ( ${sqlSnippet.tagsForArtwork} ) tags,
-               ( ${sqlSnippet.statsForArtwork} ) stats
-             FROM artwork ) a,
+               ( ${sqlSnippet.statsForArtwork} ) stats,
+               ( ${sqlSnippet.pendingBurnLeftForArtwork} ) pending_burn_left
+             FROM artwork, contract
+             WHERE contract.id = artwork.contract_id ) a,
         edition
       LEFT JOIN burn ON burn.edition_id = edition.id
       LEFT JOIN charity ON edition.charity_id = charity.id
@@ -316,6 +320,32 @@ async function updateAdminWork(workId, work) {
   return getAdminWork(workId);
 }
 
+/**
+ *  Does nothing if already an artist for this work.
+ *  Throws NotFoundError if one of the ids does not exist.
+ */
+async function addArtist(workId, artistId) {
+  try {
+    const [res] = await sql.query(
+      'INSERT INTO creator (artwork_id, artist_id) VALUES (?, ?)',
+      [workId, artistId],
+    );
+    sql.checkInsertNoDupResult(res, `new creator ${artistId} for ${workId}`);
+    logger.debug(`added artist ${artistId} to work ${workId}`);
+  } catch (err) {
+    //  Duuplicate entry is fine: artist already present : keep it.
+    if (err.message.startsWith('Duplicate entry')) {
+      logger.warn(`${artistId} is already createor of ${workId}`);
+    } else if (err.message.match(/foreign key constraint fails.*artist_id/)) {
+      throw new NotFoundError(`No artist ${artistId}`);
+    } else if (err.message.match(/foreign key constraint fails.*artwork_id/)) {
+      throw new NotFoundError(`No work ${workId}`);
+    } else {
+      throw err;
+    }
+  }
+}
+
 export default {
   createArtwork,
   deleteArtwork,
@@ -328,4 +358,5 @@ export default {
   getArtworkShortByTerm,
   getAdminWork,
   updateAdminWork,
+  addArtist,
 };

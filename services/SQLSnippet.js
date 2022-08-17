@@ -95,11 +95,15 @@ const exclPreviewForEdition = `SELECT
         FROM asset
         WHERE asset.edition_id=edition.id
         AND asset.type IN ("img", "video")`;
+const pendingBurnLeftForArtwork = `SELECT COUNT(*) FROM pending_burn
+                                   WHERE pending_burn.artwork_id=artwork.id
+                                   AND pending_burn.owner_eth_addr IS NULL`;
 const salesInfoForArtwork = `SELECT JSON_OBJECT(
       "min_price", MIN(LPAD(wei_price, 78, "0")),
       "max_price", MAX(LPAD(wei_price, 78, "0")),
       "total", COUNT(*),
-      "left", SUM(IF(wei_price IS NOT NULL, 1, 0))
+      "left", SUM(IF(wei_price IS NOT NULL, 1, 0)),
+      "pending_burn_left", ( ${pendingBurnLeftForArtwork} )
     )
   FROM edition, burn
   WHERE edition.artwork_id = artwork.id
@@ -115,15 +119,11 @@ const shortArtworkFields = `artwork.id artwork_id, artwork.name artwork_name,
 function workEditionBurnFields(artworkTableName) {
   return `artwork_id, ${artworkTableName}.name artwork_name,
         latitude, longitude, birth, drop_date, reveal_date,
-        prereveal_wei_price,
+        prereveal_wei_price, contract_addr, dns,
         ${artworkTableName}.description artwork_description,
         edition.id edition_id, edition.description edition_description,
         charity_pct, charity.name charity_name,
-        nft_id, rank, wei_price, encryption_status,
-        ( SELECT contract_addr FROM contract
-          WHERE contract.id=burn.contract_id) contract_addr,
-        ( SELECT dns FROM contract
-          WHERE contract.id=${artworkTableName}.contract_id) dns,`;
+        nft_id, rank, wei_price, encryption_status,`;
 }
 
 export default {
@@ -143,4 +143,5 @@ export default {
   exclPreviewForEdition,
   shortArtworkFields,
   workEditionBurnFields,
+  pendingBurnLeftForArtwork,
 };

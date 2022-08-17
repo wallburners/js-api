@@ -42,10 +42,12 @@ function queryBurn(collectorId) {
       ( ${sqlSnippet.tagsForArtwork} ) tags,
       ( ${sqlSnippet.statsForArtwork} ) stats,
       ( ${sqlSnippet.collectorForBurn} ) collector,
-      ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
-    FROM burn, artwork, edition
+      ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr,
+      ( ${sqlSnippet.pendingBurnLeftForArtwork} ) pending_burn_left
+    FROM contract, burn, artwork, edition
     LEFT JOIN charity ON edition.charity_id = charity.id
     WHERE burn.edition_id=edition.id
+    AND contract.id = artwork.contract_id
     AND edition.artwork_id = artwork.id`;
 }
 

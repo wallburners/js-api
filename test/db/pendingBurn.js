@@ -6,12 +6,18 @@ import sql from '../../utils/db.js';
 import Burn from '../../models/Burn.js';
 
 import burnSvc from '../../services/BurnService.js';
+import artworkSvc from '../../services/ArtworkService.js';
+import artistSvc from '../../services/ArtistService.js';
+import editionSvc from '../../services/EditionService.js';
+import contractSvc from '../../services/ContractService.js';
+import tagSvc from '../../services/TagService.js';
 
 import data from '../helpers/data.js';
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
 import createCryptoSingeBurn from '../helpers/createCryptoSingeBurn.js';
 
 const wbCId = 1;
+const wbContract = await contractSvc.getContractById(wbCId);
 const cryptoSingeCId = 3;
 const account = `0x${crypto.randomBytes(20).toString('hex')}`;
 
@@ -186,5 +192,105 @@ describe('BurnService - create', () => {
         throw err;
       }
     }
+  });
+});
+
+describe('Unrevealed burns availability', () => {
+  it('artwork info, sales and reveal', async () => {
+    const {
+      workId,
+      editionId,
+      ranks: [rank1, rank2],
+      nftIds: [nft1, nft2],
+    } = await createBurnToReveal(2);
+    let work = await artworkSvc.getArtworkById(workId, null);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 2);
+    assert.ok(work.revealtimestamp > (new Date('2000-01-01')).getTime() / 1000);
+    let [edition] = work.editions;
+    assert.strictEqual(edition.total, 2);
+    assert.strictEqual(edition.left, undefined);
+    await burnSvc.createBurnOnMint(wbCId, nft1, account);
+    work = await artworkSvc.getArtworkById(workId, null);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 1);
+    [edition] = work.editions;
+    assert.strictEqual(edition.id, editionId);
+    assert.strictEqual(edition.total, 2);
+    assert.strictEqual(edition.left, undefined);
+    await burnSvc.createBurnOnMint(wbCId, nft2, account);
+    work = await artworkSvc.getArtworkById(workId, null);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 0);
+    await burnSvc.revealBurn(wbCId, nft1, editionId, rank1);
+    work = await artworkSvc.getArtworkById(workId, null);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 0);
+    await burnSvc.revealBurn(wbCId, nft2, editionId, rank2);
+    work = await artworkSvc.getArtworkById(workId, null);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 0);
+  });
+
+  it('One sale, get Artwork, Edition, Burn', async () => {
+    const {
+      workId,
+      editionId,
+      ranks: [rank1],
+      nftIds: [nft1],
+    } = await createBurnToReveal(2);
+    let work = await artworkSvc.getArtworkById(workId, null);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 2);
+    assert.ok(work.revealtimestamp > (new Date('2000-01-01')).getTime() / 1000);
+    await burnSvc.createBurnOnMint(wbCId, nft1, account);
+    work = await artworkSvc.getArtworkById(workId, null);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 1);
+    let [edition] = work.editions;
+    assert.strictEqual(edition.total, 2);
+    assert.strictEqual(edition.left, undefined);
+    work = await editionSvc.getEditionInfo(editionId, null);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 1);
+    [edition] = work.editions;
+    assert.strictEqual(edition.total, 2);
+    assert.strictEqual(edition.left, undefined);
+    work = await burnSvc.getBurnInfo(editionId, rank1, null);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 1);
+    [edition] = work.editions;
+    assert.strictEqual(edition.total, 2);
+    assert.strictEqual(edition.left, undefined);
+  });
+
+  it('One sale, getArtworkShort by artist, tag', async () => {
+    const {
+      workId,
+      nftIds: [nft1],
+    } = await createBurnToReveal(2);
+    const artist = await artistSvc.createArtist({
+      name: `Jo the artist who commited ${workId}`,
+      description: { en: 'super artist' },
+      dns: wbContract.dns,
+    });
+    const tag = `w${workId}`;
+    await artworkSvc.addArtist(workId, artist.id);
+    await tagSvc.addArtworkTag(workId, tag, wbContract.dns);
+    let [work] = await artworkSvc.getArtworkShortByArtist(artist.id);
+    assert.strictEqual(work.id, workId);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 2);
+    assert.ok(work.revealtimestamp > (new Date('2000-01-01')).getTime() / 1000);
+    [work] = await artworkSvc.getArtworkShortByTag(tag, wbContract.dns);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 2);
+    await burnSvc.createBurnOnMint(wbCId, nft1, account);
+    [work] = await artworkSvc.getArtworkShortByArtist(artist.id);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 1);
+    [work] = await artworkSvc.getArtworkShortByTag(tag, wbContract.dns);
+    assert.strictEqual(work.total, 2);
+    assert.strictEqual(work.left, 1);
   });
 });
