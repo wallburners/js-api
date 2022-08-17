@@ -30,6 +30,7 @@ describe('Artwork deletion', () => {
       long: 0.1169000,
       timestamp: new Date('2021-01-01').getTime() / 1000,
       droptimestamp: new Date('2222-02-22').getTime() / 1000,
+      contractid: data.wbCId,
     });
     await tagSvc.addArtworkTag(artworkId, tag);
     const editionId = await editionSvc.createEdition({ artworkId, description: {} });

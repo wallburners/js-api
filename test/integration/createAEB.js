@@ -17,5 +17,10 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.lat, 48.9492670);
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 1);
+    const [rowsPB] = await sql.query(
+      'SELECT * FROM pending_burn WHERE artwork_id=?',
+      [id + 1],
+    );
+    assert.strictEqual(rowsPB.length, 1);
   }).timeout(10000);
 });

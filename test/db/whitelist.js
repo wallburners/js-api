@@ -146,10 +146,14 @@ describe('getWLInfo', () => {
 
 describe('User in many WL not banned bug', () => {
   before(async () => {
-    await sql.query(`INSERT INTO artwork (id, name, description, birth)
-                     VALUES (2222, 'wlw1', '{"en":"d"}', '2000-01-01')`);
-    await sql.query(`INSERT INTO artwork (id, name, description, birth)
-                     VALUES (2223, 'wlw1', '{"en":"d"}', '2000-01-01')`);
+    await sql.query(`INSERT INTO artwork (contract_id, id, name,
+                                          description, birth)
+                     VALUES (${data.wbCId}, 2222, 'wlw1',
+                             '{"en":"d"}', '2000-01-01')`);
+    await sql.query(`INSERT INTO artwork (contract_id, id, name,
+                                          description, birth)
+                     VALUES (${data.wbCId}, 2223, 'wlw1',
+                             '{"en":"d"}', '2000-01-01')`);
     await sql.query(`INSERT INTO artwork_tag (artwork_id, tag)
                      VALUES (2222, 'wl222'), (2223, 'wl222')`);
     await sql.query(`INSERT INTO whitelist (id, artwork_id,

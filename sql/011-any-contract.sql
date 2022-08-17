@@ -1,3 +1,4 @@
+ALTER TABLE artwork MODIFY COLUMN contract_id INT UNSIGNED NOT NULL;
 ALTER TABLE signed_copy DROP FOREIGN KEY signed_copy_ibfk_1;
 ALTER TABLE burn_purchase DROP FOREIGN KEY burn_purchase_ibfk_1;
 ALTER TABLE burn DROP INDEX nft_id;

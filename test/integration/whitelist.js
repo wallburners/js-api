@@ -14,13 +14,13 @@ import tagSvc from '../../services/TagService.js';
 
 import { login } from '../helpers/login.js';
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
+import data from '../helpers/data.js';
 
 import testConfig from '../config.js';
 
 const [, , , , , wlAccount, notWLAccount] = await web3.eth.getAccounts();
 const { authHeader: authHeaderWL } = await login(wlAccount);
 const { authHeader: authHeaderNotWL } = await login(notWLAccount);
-const wbCId = 1;
 
 describe('Purchase a burn', () => {
   let artworkId;
@@ -38,6 +38,7 @@ describe('Purchase a burn', () => {
       timestamp: new Date('2021-01-01').getTime() / 1000,
       droptimestamp: new Date('2222-02-22').getTime() / 1000,
       tags: { tag },
+      contractid: data.wbCId,
     });
     await tagSvc.addArtworkTag(artworkId, tag);
     editionId = await editionSvc.createEdition({ artworkId, description: {} });
@@ -401,7 +402,7 @@ describe('Unrevealed burns', () => {
     assert.strictEqual(params[1], '1000000000000');
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[4], '0');
-    const buyCall = web3.PNFT[wbCId].methods.buyAtPrice(...params);
+    const buyCall = web3.PNFT[data.wbCId].methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: wlAccount,
       value: 1000000000000,
@@ -411,7 +412,8 @@ describe('Unrevealed burns', () => {
       value: 1000000000000,
       gas: gasEstimate,
     });
-    const newOwner = await web3.PNFT[wbCId].methods.ownerOf(nftIds[1]).call();
+    const { methods } = web3.PNFT[data.wbCId];
+    const newOwner = await methods.ownerOf(nftIds[1]).call();
     assert.strictEqual(newOwner, wlAccount);
     let rows = { length: 0 };
     while (rows.length === 0) {
@@ -420,7 +422,7 @@ describe('Unrevealed burns', () => {
         `SELECT owner_eth_addr dbOwner FROM pending_burn
          WHERE nft_id=${params[0]}
          AND contract_id=?`,
-        [wbCId],
+        [data.wbCId],
       );
     }
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;

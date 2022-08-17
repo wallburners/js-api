@@ -8,6 +8,7 @@ import artworkSvc from '../../services/ArtworkService.js';
 import config from '../../config.js';
 
 import hashfile from '../helpers/hashfile.js';
+import data from '../helpers/data.js';
 
 describe('Artwork creation', () => {
   it('creates an artwork', async () => {
@@ -24,6 +25,7 @@ describe('Artwork creation', () => {
       long: -74.0060567,
       timestamp: birthDate.getTime() / 1000,
       droptimestamp: dropDate.getTime() / 1000,
+      contractid: data.wbCId,
     };
     const newId = await artworkSvc.createArtwork(createParam);
     const [rows] = await sql.query('SELECT * FROM artwork WHERE id=?', [newId]);

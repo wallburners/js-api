@@ -8,6 +8,7 @@ import artworkSvc from '../services/ArtworkService.js';
 import editionSvc from '../services/EditionService.js';
 import tagSvc from '../services/TagService.js';
 import assetSvc from '../services/AssetService.js';
+import burnSvc from '../services/BurnService.js';
 
 import setEditionAsset from './assetUtil.js';
 
@@ -75,6 +76,24 @@ async function setArtist(artworkId, artistName) {
     droptimesamp: new Date(meta.dropdate).getTime() / 1000,
     rawdescription: { en: descEn, fr: descFr },
   };
+  if (meta.revealdate) {
+    adminWork.revealtimestamp = new Date(meta.revealdate).getTime() / 1000;
+    if (meta.prerevealprice) {
+      const weiPrice = web3.utils.toWei(meta.prerevealprice);
+      if (weiPrice.length < 16 || weiPrice.length > 22) {
+        throw new Error(`Invalid pre-reveal price : ${meta.prerevealprice}`);
+      }
+      adminWork.prerevealprice = weiPrice;
+    } else {
+      throw new Error('prerevealprice is mandatory when you set revealdate');
+    }
+  }
+  if (meta.contractid) {
+    adminWork.contractid = meta.contractid;
+  } else {
+    // WBR is #1
+    adminWork.contractid = 1;
+  }
   const artworkId = await artworkSvc.createArtwork(adminWork);
   logger.info(`Successfully created artwork ${meta.name} : ${artworkId}`);
   if (meta.artist) {
@@ -115,6 +134,25 @@ async function setArtist(artworkId, artistName) {
     const d = editionArray[i];
     // eslint-disable-next-line no-await-in-loop
     await createEdition(artworkId, path.join(dir, d));
+  }
+  if (adminWork.revealtimestamp) {
+    const [[{ burnCount }]] = await sql.query(
+      `SELECT COUNT(*) burnCount FROM burn, edition
+       WHERE burn.edition_id=edition.id
+       AND edition.artwork_id=?`,
+      [artworkId],
+    );
+    const [[{ pendingBurnCount }]] = await sql.query(
+      `SELECT COUNT(*) pendingBurnCount FROM pending_burn
+       WHERE pending_burn.artwork_id=?`,
+      [artworkId],
+    );
+    const pendingBurnToCreate = burnCount - pendingBurnCount;
+    logger.info(`${pendingBurnToCreate} unrevealed burns to create`);
+    for (let i = 0; i < pendingBurnToCreate; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await burnSvc.createUnrevealedBurn(adminWork.contractid, artworkId);
+    }
   }
   sql.end();
   web3.end();
