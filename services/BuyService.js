@@ -158,19 +158,23 @@ async function purchaseUnrevealedToken(workId, buyer) {
   const [rows] = await sql.query(`SELECT nft_id, prereveal_wei_price,
       reveal_date, drop_date, sale_in_progress_since,
       artwork_id, artwork.contract_id, contract.name contract_name,
-      contract_addr, secondary_sales_addr
+      contract_addr, secondary_sales_addr, owner_eth_addr
       FROM pending_burn, artwork, contract
       WHERE artwork_id=?
       AND artwork.id=pending_burn.artwork_id
-      AND artwork.contract_id=contract.id
-      AND owner_eth_addr IS NULL`, [workId]);
+      AND artwork.contract_id=contract.id`, [workId]);
   const whitelistArray = await wlP;
   if (rows.length === 0) {
     throw new NotFoundError(`No pending burn on sale for ${workId}`);
   }
   const candidates = rows.filter(
-    (r) => (r.sale_in_progress_since === null
-           || Date.now() - r.sale_in_progress_since > 240 * 1000),
+    (r) => (
+      r.owner_eth_addr === null
+      && (
+        r.sale_in_progress_since === null
+        || Date.now() - r.sale_in_progress_since > 240 * 1000
+      )
+    ),
   );
   if (candidates.length === 0) {
     throw new NotForSaleError(`No unrevealed burn ${workId} avail. for sale.`);

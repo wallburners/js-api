@@ -374,7 +374,7 @@ describe('Purchase unrevealed burn', () => {
        WHERE id=?`,
       [workId],
     );
-    const res = await fetch(
+    let res = await fetch(
       `${testConfig.server}/burnpurchasetoken/${workId}`,
       { headers: { Authorization: authHeader } },
     );
@@ -428,6 +428,19 @@ describe('Purchase unrevealed burn', () => {
       'Tx registered >2s ago',
     );
     assert.strictEqual(rows[0].wei_price, '3000000000000');
+    // Cannot buy when eveyrhitng is sold. But first, make sure it's not
+    // the lock that prevents us form buying
+    await sql.query(
+      `UPDATE pending_burn
+       SET sale_in_progress_since=NULL
+       WHERE artwork_id=?`,
+      [workId],
+    );
+    res = await fetch(
+      `${testConfig.server}/burnpurchasetoken/${workId}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 409);
   }).timeout(3000);
 
   it('purchase is locked for 4 minutes', async () => {
