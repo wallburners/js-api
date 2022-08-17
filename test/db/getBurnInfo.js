@@ -133,8 +133,6 @@ describe('getMyBurns', () => {
     const myBurns = await burnSvc.getMyBurns(data.founderId);
     const [burnBalloon] = myBurns.filter((work) => work.id === 1);
     assert.strictEqual(burnBalloon.id, 1);
-    assert.match(burnBalloon.img, /^http.*/);
-    assert.match(burnBalloon.img, /^.*img\/artwork\/1-list.jpg/);
     assert.strictEqual(burnBalloon.name, 'Girl with Balloon');
     assert.strictEqual(burnBalloon.dns, 'wallburners.art');
     assert.strictEqual(burnBalloon.lat, 51.5086);

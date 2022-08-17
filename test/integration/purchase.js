@@ -441,6 +441,20 @@ describe('Purchase unrevealed burn', () => {
       { headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 409);
+    res = await fetch(`${testConfig.server}/myburns`, {
+      headers: { Authorization: authHeader },
+    });
+    assert.strictEqual(res.status, 200);
+    const { works } = await res.json();
+    const [purchasedBurn] = works.filter((a) => (a.id === workId));
+    assert.strictEqual(purchasedBurn.editionid, undefined);
+    assert.strictEqual(purchasedBurn.rank, undefined);
+    // EUR price not set.
+    assert.strictEqual(purchasedBurn.invoiceurl, undefined);
+    assert.strictEqual(
+      purchasedBurn.img,
+      `https://wallburners.art/img/artwork/${workId}-list.jpg`,
+    );
   }).timeout(3000);
 
   it('purchase is locked for 4 minutes', async () => {

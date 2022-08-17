@@ -26,7 +26,7 @@ class ArtworkCommon {
         this.droptimestamp = tsMilli / 1000;
       }
     }
-    if (row.reveal_date !== null) {
+    if (row.reveal_date) {
       const tsMilli = row.reveal_date.getTime();
       if (tsMilli > Date.now()) {
         this.revealtimestamp = tsMilli / 1000;

@@ -346,35 +346,65 @@ async function setShowOwner(editionId, rank, userId, showOwner) {
   return rows[0].show_owner === 1;
 }
 
-class MyBurn extends Burn {
+class MyBurnInfo extends ArtworkShort {
   constructor(row) {
     super(row);
-    if (row.last_purchase_price) {
-      this.purchaseprice = row.last_purchase_price;
+    //  DEPRECATED - kill @ 3.0.0
+    const edition = {};
+    const burn = {};
+    this.contractaddr = `0x${row.contract_addr.toString('hex')}`;
+    burn.contractaddr = this.contractaddr;
+    if (row.nft_id !== null) {
+      this.nftid = Burn.toBurnId(row.nft_id);
+      burn.tokenId = this.nftid;
+      burn.id = this.nftid;
     }
-    if (row.putonsale_date !== null) {
+    if (row.wei_price) {
+      this.status = 'for-sale';
+      this.price = row.wei_price;
+      burn.price = this.price;
+    } else {
+      this.status = 'not-for-sale';
+    }
+    burn.status = this.status;
+    if (row.putonsale_date) {
       this.putonsaletimestamp = row.putonsale_date.getTime() / 1000;
+      burn.putonsaletimestamp = this.putonsaletimestamp;
     }
+    if (row.rank) {
+      this.rank = row.rank;
+      burn.rank = this.rank;
+    }
+    this.showowner = (row.show_owner === 1);
+    burn.showowner = this.showowner;
     if (row.device_name) {
       this.devicename = row.device_name;
+      burn.devicename = this.devicename;
+    }
+    if (row.last_purchase_price) {
+      this.purchaseprice = row.last_purchase_price;
+      burn.purchaseprice = this.purchaseprice;
     }
     if (row.eur_cent_price) {
       this.invoiceurl = assetSvc.invoice(
         `0x${row.transaction_hash.toString('hex')}`,
         row.dns,
       );
+      burn.invoiceurl = this.invoiceurl;
     }
     if (row.signed_copy_tx_hash) {
       this.signedcopytxhash = `0x${row.signed_copy_tx_hash.toString('hex')}`;
+      burn.signedcopytxhash = this.signedcopytxhash;
     }
-  }
-}
-
-class MyBurnInfo extends ArtworkShort {
-  constructor(burnRow) {
-    super(burnRow);
-    const edition = new Edition(burnRow);
-    const burn = new MyBurn(burnRow);
+    if (row.edition_id) {
+      this.editionid = row.edition_id.toString();
+      this.img = assetSvc.editionImg(this.editionid, row.dns);
+      edition.id = this.editionid;
+    } else {
+      this.img = assetSvc.shortArtworkImg(this.id, row.dns);
+      edition.id = '00';
+    }
+    edition.img = this.img;
     edition.burns = [burn];
     this.editions = [edition];
   }
@@ -382,37 +412,66 @@ class MyBurnInfo extends ArtworkShort {
 
 async function getMyBurns(collectorId) {
   // As long as I am the owner, the last purchase is mine.
-  const query = `SELECT artwork_id, artwork.name artwork_name,
-        latitude, longitude, birth, edition_id, drop_date, reveal_date,
-        prereveal_wei_price, dns,
-        contract_addr, nft_id, rank, wei_price, encryption_status, show_owner,
+  const queryB = `SELECT artwork_id, artwork.name artwork_name,
+        latitude, longitude, birth, edition_id, drop_date, dns,
+        contract_addr, nft_id, rank, wei_price, show_owner,
         ( SELECT wei_price FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
           AND burn.contract_id=burn.contract_id
           ORDER BY transaction_date DESC LIMIT 1) last_purchase_price,
         ( SELECT transaction_hash FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
+          AND burn.contract_id=burn.contract_id
           ORDER BY transaction_date DESC LIMIT 1) transaction_hash,
         ( SELECT eur_cent_price FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
+          AND burn.contract_id=burn.contract_id
           ORDER BY transaction_date DESC LIMIT 1) eur_cent_price,
         ( SELECT tx_hash FROM signed_copy
           WHERE signed_copy.nft_id=burn.nft_id
           AND burn.contract_id=burn.contract_id
           AND (status <> 'delivered' OR created > NOW() + INTERVAL 1 MONTH)
-          AND collector_id=?
+          AND collector_id=burn.owner_id
           ORDER BY created DESC LIMIT 1) signed_copy_tx_hash,
          putonsale_date, device_name,
         ( ${sqlSnippet.artistsForArtwork} ) artists
       FROM contract, artwork, burn, edition
-      LEFT JOIN charity ON edition.charity_id = charity.id
       WHERE burn.edition_id=edition.id
       AND edition.artwork_id = artwork.id
       AND artwork.contract_id = contract.id
       AND burn.owner_id=?`;
-  logger.debug(`Get list of burns owned by ${collectorId} with ${query}`);
-  const [rows] = await sql.query(query, [collectorId, collectorId]);
-  return rows.map((oneRow) => new MyBurnInfo(oneRow));
+  const queryPB = `SELECT artwork_id, artwork.name artwork_name,
+        latitude, longitude, birth, drop_date, reveal_date,
+        prereveal_wei_price, dns,
+        contract_addr, nft_id, show_owner,
+        ( SELECT wei_price FROM burn_purchase
+          WHERE burn_purchase.nft_id=pending_burn.nft_id
+          AND pending_burn.contract_id=pending_burn.contract_id
+          ORDER BY transaction_date DESC LIMIT 1) last_purchase_price,
+        ( SELECT transaction_hash FROM burn_purchase
+          WHERE burn_purchase.nft_id=pending_burn.nft_id
+          AND pending_burn.contract_id=pending_burn.contract_id
+          ORDER BY transaction_date DESC LIMIT 1) transaction_hash,
+        ( SELECT eur_cent_price FROM burn_purchase
+          WHERE burn_purchase.nft_id=pending_burn.nft_id
+          AND pending_burn.contract_id=pending_burn.contract_id
+          ORDER BY transaction_date DESC LIMIT 1) eur_cent_price,
+        ( ${sqlSnippet.artistsForArtwork} ) artists
+      FROM contract, artwork, pending_burn
+      WHERE pending_burn.artwork_id = artwork.id
+      AND artwork.contract_id = contract.id
+      AND pending_burn.owner_id=?`;
+  logger.debug(
+    `Get list of burns owned by ${collectorId} with:
+    ${queryB}
+    and
+    ${queryPB}`,
+  );
+  const promiseB = sql.query(queryB, [collectorId]);
+  const promisePB = sql.query(queryPB, [collectorId]);
+  const [rowsB] = await promiseB;
+  const [rowsPB] = await promisePB;
+  return [...rowsB, ...rowsPB].map((oneRow) => new MyBurnInfo(oneRow));
 }
 
 class NFTExistsError extends Error {}

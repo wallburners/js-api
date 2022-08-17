@@ -2848,7 +2848,9 @@ components:
                 minimum: 1
               img:
                 type: string
-                description: Url of the image representing the work of art
+                description: |
+                  Url of the image for this owned burn (can be from work
+                  or edition depending it it's a pending burn or not).
               name:
                 type: string
                 description: Name of the work of art
@@ -2873,9 +2875,57 @@ components:
                 type: array
                 items:
                   $ref: '#/components/schemas/ArtistShort'
+              editionid:
+                type: string
+                pattern: '^\d{1,20}$'
+                description: |
+                  id of the edition this belongs to (watch out unrevealed burn
+                  do not have one before they get released)
+              nftid:
+                type: string
+                pattern: '^0x[A-Fa-f0-9]{64}$'
+              contractaddr:
+                type: string
+                pattern: '^0x[A-Fa-f0-9]{40}$'
+              price:
+                type: string
+                description: Real price in wei
+                pattern: '^\d{1,78}$'
+              purchaseprice:
+                type: string
+                description: Price of latest purchase in wei
+                pattern: '^\d{1,78}$'
+              putonsaletimestamp:
+                type: integer
+                description: when it was put on sale
+              rank:
+                type: integer
+                minimum: 1
+                description: Rank of this burn in a limited edition.
+              devicename:
+                type: string
+                description: not set if not transferred (yet)
+              showowner:
+                type: boolean
+                description: do others see you as owner ?
+              invoiceurl:
+                type: string
+                description: only if invoice is available
+              signedcopytxhash:
+                type: string
+                pattern: '^0x[A-Fa-f0-9]{64}$'
+                description: only if there is a signed copy order
+              status:
+                type: string
+                enum:
+                  - not-for-sale
+                  - for-sale
               editions:
                 type: array
-                description: always one item but kept plural for uniformity
+                description: |
+                  DEPRECATED in favor of a flattened structure at top level to
+                  support unrevealed burns.
+                  Always one item but kept plural for uniformity
                 items:
                   type: object
                   required:
@@ -2932,7 +2982,6 @@ components:
                           status:
                             type: string
                             enum:
-                              - not-for-sale-yet
                               - not-for-sale
                               - for-sale
     Error:
