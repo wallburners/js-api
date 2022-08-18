@@ -22,9 +22,10 @@ async function demoQRCode(req, res) {
     const editionId = demoEdition[req.query?.id ?? 'ladyk'] ?? 1;
     const rank = 1;
     const burnId = Burn.toBurnId(editionId, rank);
-    const userId = await burnSvc.getOwner(burnId);
+    const userId = await burnSvc.getOwnerByEditionAndRank(editionId, rank);
     const { hostnonce: nonce } = await transferSvc.initTransfer(
-      burnId,
+      editionId,
+      rank,
       userId,
       new LN(req),
     );
