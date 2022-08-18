@@ -2602,6 +2602,14 @@ components:
         whitelisted:
           type: boolean
           description: is current user in an open whitelist for this work
+        revealtimestamp:
+          type: integer
+          description: When the work will be revealed
+        prerevealprice:
+          type: string
+          pattern: '^\d{1,78}$'
+        prerevealpricetag:
+          type: string
     WorkOfArtShort:
       description: |
         A summary of a work of art. This is suitable for showing in lists
@@ -2616,9 +2624,8 @@ components:
             pricetag:
               type: string
               description: >
-                Price string (shows ETH and USD/EUR equivalent). If empty, this
-                means no burn is "for sale", but you can still contact current
-                owners via the app.
+                Price string (shows ETH). If empty, this means no burn
+                is "for sale"
               example:
                 - 0.0023 ETH ($6.90)
             minprice:

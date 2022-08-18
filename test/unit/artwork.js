@@ -18,7 +18,7 @@ const contractAddr = Buffer.from(
   'hex',
 );
 
-function getBaseArtwork() {
+function getBaseArtwork(rowDataOverride) {
   const artwork = new Artwork({
     artwork_id: 1,
     dns: 'wallburners.art',
@@ -35,6 +35,7 @@ function getBaseArtwork() {
     drop_date: null,
     reveal_date: null,
     prereveal_wei_price: null,
+    ...rowDataOverride,
   });
   const edition = new Edition({
     edition_id: 1,
@@ -96,6 +97,24 @@ describe('Artwork', () => {
     artwork.editions[0].burns = [burn1, burn2];
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.00001 - 0.0002 ETH');
+  });
+
+  it('price on unrevealed work', () => {
+    const artwork = getBaseArtwork({
+      reveal_date: new Date('2222-12-12'),
+      prereveal_wei_price: '700000000000000000',
+    });
+    const burn1 = new Burn({
+      nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
+      rank: 1,
+      collector: null,
+    });
+    artwork.editions[0].burns = [burn1];
+    artwork.setPriceTags();
+    assert.strictEqual(artwork.revealtimestamp, 7982150400);
+    assert.strictEqual(artwork.prerevealprice, '700000000000000000');
+    assert.strictEqual(artwork.pricetag, '0.7 ETH');
   });
 
   it('owner sees his/her burns', () => {

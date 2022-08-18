@@ -6,7 +6,7 @@ import assetSvc from '../services/AssetService.js';
 
 function priceTag(minPriceBN, maxPriceBN) {
   const min = web3.utils.fromWei(minPriceBN);
-  if (minPriceBN.eq(maxPriceBN)) {
+  if (maxPriceBN === undefined || minPriceBN.eq(maxPriceBN)) {
     return `${min} ETH`;
   }
   return `${min} - ${web3.utils.fromWei(maxPriceBN)} ETH`;
@@ -252,10 +252,10 @@ class Artwork extends ArtworkCommon {
 
   setPriceTags() {
     this.setTotalAndLeft();
-    if (this.revealprice) {
-      const pTag = priceTag(this.revealprice, this.revealprice);
-      this.priceTag = pTag;
-      this.editions.forEach((e) => { e.priceTag = pTag; });
+    if (this.prerevealprice) {
+      const pTag = priceTag(web3.utils.toBN(this.prerevealprice));
+      this.pricetag = pTag;
+      this.editions.forEach((e) => { e.pricetag = pTag; });
       return;
     }
     let artworkMinPrice;
