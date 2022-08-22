@@ -121,6 +121,23 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
   return new ArtworkInfo(artworkRows, wlEditionArray);
 }
 
+async function getArtworkByEditionId(editionId, collectorId, collectorEth) {
+  //  The other implementation option was to change the query to support
+  // a different where clause (eg. a.id = (SELECT id FROM artwork WHERE ..)
+  //  But the consequence was to wait for its execution before we could get
+  // to start the whitelist. So, we decided against it and are increasing
+  // latency only of code getting work from editionId, not all code getting
+  // work.
+  const [rows] = await sql.query(
+    'SELECT artwork_id FROM edition WHERE id=?',
+    [editionId],
+  );
+  if (rows.length === 0) {
+    throw new NotFoundError(`Edition ${editionId} not found, no work either.`);
+  }
+  return getArtworkById(rows[0].artwork_id, collectorId, collectorEth);
+}
+
 async function getArtworkShortByCollector(collectorId, userId) {
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         showOwnerCount,
@@ -358,6 +375,7 @@ export default {
   deleteArtwork,
   UndeletableArtworkHasNFTError,
   getArtworkById,
+  getArtworkByEditionId,
   getArtworkShortByCollector,
   getArtworkShortByCurator,
   getArtworkShortByTag,

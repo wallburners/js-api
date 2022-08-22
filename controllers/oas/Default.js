@@ -199,9 +199,14 @@ module.exports.getTagInfo = getTagInfo;
 
 async function getWOAById(req, res, next) {
   const esm = await import('../workidController.js');
-  esm.default(req, res, next);
+  esm.getWorkById(req, res, next);
+}
+async function getWorkByEditionId(req, res, next) {
+  const esm = await import('../workidController.js');
+  esm.getWorkByEditionId(req, res, next);
 }
 module.exports.getWOAById = getWOAById;
+module.exports.getWorkByEditionId = getWorkByEditionId;
 
 async function registerEmail(req, res, next) {
   const esm = await import('../emailController.js');

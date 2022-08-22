@@ -32,6 +32,15 @@ describe('Artwork', () => {
     assert.strictEqual(edition.total, 0);
   });
 
+  it('gets info from editionId', async () => {
+    const response = await fetch(`${testConf.server}/workbyedition/3`);
+    assert.strictEqual(response.ok, true);
+    const work = await response.json();
+    assert.strictEqual(work.editions.length, 2);
+    assert.strictEqual(work.editions[0].id, '2');
+    assert.strictEqual(work.editions[1].id, '3');
+  });
+
   it('gets info for sold out artwork', async () => {
     const response = await fetch(`${testConf.server}/work/2`);
     const artwork = await response.json();

@@ -762,6 +762,34 @@ paths:
           description: No work found
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/workbyedition/{id}':
+    get:
+      summary: |
+        Information about a work retrieved from an editionId. This returns
+        all editions in the work, where the /edition/id will only get
+        you the information about the specified edition.
+      operationId: getWorkByEditionId
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      security:
+        - wbrAuth: [weak, public]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOfArt'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/edition/{id}':
     get:
       summary: |
