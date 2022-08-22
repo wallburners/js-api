@@ -4,7 +4,6 @@ import fetch from 'node-fetch';
 import web3 from '../../utils/web3.js';
 
 import signedCopySvc from '../../services/SignedCopyService.js';
-import contractSvc from '../../services/ContractService.js';
 
 import { login } from '../helpers/login.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
@@ -12,7 +11,6 @@ import testConfig from '../config.js';
 
 const [wbAccount, , , , owner, notOwner] = await web3.eth.getAccounts();
 const ownerLogin = await login(owner);
-const contractAddr = (await contractSvc.getWBRContract()).addr;
 
 let txHash;
 
@@ -72,7 +70,9 @@ describe('Ordering a signed copy', () => {
   });
 
   it('Create burn and order copy', async () => {
-    const { tokenId: burnId } = await createBurnForAccount(owner);
+    const { tokenId: burnId, editionId, newRank } = await createBurnForAccount(
+      owner,
+    );
     const tx = await web3.eth.sendTransaction({
       from: owner,
       to: wbAccount,
@@ -80,8 +80,8 @@ describe('Ordering a signed copy', () => {
     });
     txHash = tx.transactionHash;
     const params = {
-      burnid: burnId,
-      contractaddr: contractAddr,
+      editionid: editionId,
+      rank: newRank,
       address: {
         fullname: `Mr ${owner}`,
         street1: '53 rue du test',
@@ -93,7 +93,7 @@ describe('Ordering a signed copy', () => {
       width: 768,
     };
     let res = await fetch(
-      `${testConfig.server}/signedcopy/${contractAddr}/${burnId}`,
+      `${testConfig.server}/signedcopy/${editionId}/${newRank}`,
       { headers: { Authorization: ownerLogin.authHeader } },
     );
     assert.strictEqual(res.status, 200);
@@ -191,7 +191,7 @@ describe('Ordering a signed copy', () => {
 
   it('Order copy for a burn you don\'t own', async () => {
     const notOwnerLogin = await login(notOwner);
-    const burnId = (await createBurnForAccount(owner)).tokenId;
+    const { editionId, newRank } = await createBurnForAccount(owner);
     const tx = await web3.eth.sendTransaction({
       from: notOwner,
       to: wbAccount,
@@ -199,8 +199,8 @@ describe('Ordering a signed copy', () => {
     });
     const notOwnerTxHash = tx.transactionHash;
     const params = {
-      burnid: burnId,
-      contractaddr: contractAddr,
+      editionid: editionId,
+      rank: newRank,
       address: {
         fullname: `Mr ${notOwner}`,
         street1: '53 rue du test',
@@ -279,8 +279,8 @@ describe('Ordering a signed copy', () => {
     });
     const anotherTxHash = tx.transactionHash;
     const params = {
-      burnid: '0x1111111111111111111111111111111111111111111111111111111111111111',
-      contractaddr: contractAddr,
+      editionid: '404404',
+      rank: 1,
       address: {
         fullname: `Mr ${notOwner}`,
         street1: '53 rue du test',
@@ -303,7 +303,7 @@ describe('Ordering a signed copy', () => {
       },
     );
     assert.strictEqual(res.status, 404);
-    params.burnid = '0x11111111111111111111111111111111111111g1111111111111111111111111';
+    params.editionid = 'notaneditionid';
     res = await fetch(
       `${testConfig.server}/signedcopy/order/${anotherTxHash}`,
       {

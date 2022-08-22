@@ -74,7 +74,7 @@ async function createBurnForAccount(account, editionId = 2) {
              98808)`,
     [editionId, newRank],
   );
-  return { tokenId, editionId, newRank };
+  return { tokenId, editionId: editionId.toString(), newRank };
 }
 
 export default createBurnForAccount;

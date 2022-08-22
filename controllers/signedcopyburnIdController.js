@@ -2,21 +2,29 @@ import logger from '../utils/logger.js';
 
 import signedCopySvc from '../services/SignedCopyService.js';
 import contractSvc from '../services/ContractService.js';
+import burnSvc from '../services/BurnService.js';
 
 async function getSignedCopyOffers(req, res) {
-  let burnId = req.swagger.params.burnId?.value;
-  let contractAddr;
+  const nftId = req.swagger.params.burnId?.value;
   try {
-    if (burnId) {
+    let contractAddr;
+    let editionId;
+    let rank;
+    if (nftId) {
       // DEPRECATED. death@3.0.0
-      contractAddr = (await contractSvc.getWBRContract()).addr;
+      ({ addr: contractAddr } = await contractSvc.getWBRContract());
+      const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+        contractAddr,
+        nftId,
+      );
+      ({ editions: [{ id: editionId, burns: [{ rank }] }] } = burnInfo);
     } else {
-      contractAddr = req.swagger.params.contract?.value;
-      burnId = req.swagger.params.id?.value;
+      editionId = req.swagger.params.editionId.value;
+      rank = req.swagger.params.rank.value;
     }
     const offers = await signedCopySvc.getSignedCopyOffers(
-      contractAddr,
-      burnId,
+      editionId,
+      rank,
       req.authInfo.id,
     );
     res.send(offers);

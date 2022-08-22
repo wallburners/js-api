@@ -44,11 +44,11 @@ class SignedCopyInfo {
   }
 }
 
-async function getSignedCopyOffers(contractAddr, burnId, userId) {
+async function getSignedCopyOffers(editionId, rank, userId) {
   logger.warn('For now, we are ofering only two sizes hardcoded for all burns');
-  const ownerId = await burnSvc.getOwnerByContractAndNFT(contractAddr, burnId);
+  const ownerId = await burnSvc.getOwnerByEditionAndRank(editionId, rank);
   if (ownerId !== userId) {
-    throw new NotOwnerError(`${userId} does not own ${contractAddr}/${burnId}`);
+    throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
   }
   return [
     { width: 120, height: 160, price: '50000000000000000' },

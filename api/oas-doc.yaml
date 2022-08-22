@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.8.0
+  version: 2.9.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -991,7 +991,7 @@ paths:
   '/signedcopy/{burnId}':
     get:
       summary: |
-        DEPRECATED. Removed in 3.0.0. Use /signedcopy/{contract}/{id}
+        DEPRECATED. Removed in 3.0.0. Use /signedcopy/{editionId}/{rank}
         Available formats and their prices (in WEI). Can only request it for
         a burn you own.
       operationId: getSignedCopyOffers
@@ -1094,9 +1094,13 @@ paths:
                 burnid:
                   type: string
                   pattern: '^0x[A-Fa-f0-9]{64}$'
-                contractaddr:
+                  description: DEPRECATED. kill@3.0.0. Use editionid+rank
+                editionid:
                   type: string
-                  pattern: '^0x[A-Fa-f0-9]{40}$'
+                  pattern: '^\d{1,20}$'
+                rank:
+                  type: integer
+                  minimum: 1
                 address:
                   type: object
                   properties:
@@ -1158,7 +1162,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/UncaughtException'
-  '/signedcopy/{contract}/{id}':
+  '/signedcopy/{editionId}/{rank}':
     get:
       summary: |
         Available formats and their prices (in WEI). Can only request it for
@@ -1166,16 +1170,16 @@ paths:
       operationId: getSignedCopyOffers
       parameters:
         - in: path
-          name: contract
+          name: editionId
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{40}$'
+            pattern: '^\d{1,20}$'
           required: true
         - in: path
-          name: id
+          name: rank
           schema:
-            type: string
-            pattern: '^0x[A-Fa-f0-9]{64}$'
+            type: integer
+            minimum: 1
           required: true
       security:
         - wbrAuth: [weak]

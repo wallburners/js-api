@@ -2,6 +2,7 @@ import NotFoundError from '../utils/NotFoundError.js';
 
 import signedCopySvc from '../services/SignedCopyService.js';
 import contractSvc from '../services/ContractService.js';
+import burnSvc from '../services/BurnService.js';
 
 async function getSignedCopy(req, res) {
   const txHash = req.swagger.params.txHash.value;
@@ -37,13 +38,27 @@ class SignedCopyParam {
 async function orderSignedCopy(req, res) {
   const txHash = req.swagger.params.txHash.value;
   const params = new SignedCopyParam(req);
-  const burnId = req.swagger.params.body.value.burnid;
-  const contractAddr = req.swagger.params.body.value.contractaddr ?? wbCAddr;
   try {
+    let nftId = req.swagger.params.body.value.burnid;
+    let contractAddr;
+    const { rank, editionid: editionId } = req.swagger.params.body.value;
+    if (nftId) {
+      // DEPRECATED. death@3.0.0
+      contractAddr = wbCAddr;
+    } else if (editionId && rank) {
+      // Creating. If not set, we are just updating.
+      const burnInfo = await burnSvc.getBurnInfo(
+        editionId,
+        rank,
+        null,
+      );
+      const { editions: [{ burns: [burn] }] } = burnInfo;
+      ({ id: nftId, contractaddr: contractAddr } = burn);
+    }
     const scInfo = await signedCopySvc.createOrUpdateSignedCopy(
       txHash,
       contractAddr,
-      burnId,
+      nftId,
       params,
     );
     res.send(scInfo);
