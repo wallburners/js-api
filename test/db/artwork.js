@@ -11,6 +11,7 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(artwork.id, data.banksyWork);
     assert.match(artwork.img, /^http.*/);
     assert.match(artwork.img, /^.*img\/artwork\/1.jpg/);
+    assert.match(artwork.listimg, /^http.*img\/artwork\/1-list.jpg/);
     assert.strictEqual(artwork.name, 'Girl with Balloon');
     assert.strictEqual(artwork.dns, 'wallburners.art');
     assert.strictEqual(artwork.lat, 51.5086);
@@ -152,6 +153,7 @@ describe('findArtworkByCollector', () => {
     }
     assert.match(artwork.img, /^http.*/);
     assert.match(artwork.img, /^.*img\/artwork\/1-list.jpg/);
+    assert.strictEqual(artwork.listimg, undefined);
     assert.strictEqual(artwork.name, 'Girl with Balloon');
     assert.strictEqual(artwork.lat, 51.5086);
     assert.strictEqual(artwork.long, 0.1169);
@@ -190,6 +192,7 @@ describe('findArtworkByCurator', () => {
     assert.strictEqual(artwork.id, 1);
     assert.match(artwork.img, /^http.*/);
     assert.match(artwork.img, /^.*img\/artwork\/1-list.jpg/);
+    assert.strictEqual(artwork.listimg, undefined);
     assert.strictEqual(artwork.name, 'Girl with Balloon');
     assert.strictEqual(artwork.lat, 51.5086);
     assert.strictEqual(artwork.long, 0.1169);
@@ -226,6 +229,7 @@ describe('findWorkByTag', () => {
     assert.strictEqual(work.id, 1);
     assert.match(work.img, /^http.*/);
     assert.match(work.img, /^.*img\/artwork\/1-list.jpg/);
+    assert.strictEqual(work.listimg, undefined);
     assert.strictEqual(work.name, 'Girl with Balloon');
     assert.strictEqual(work.lat, 51.5086);
     assert.strictEqual(work.long, 0.1169);
@@ -262,6 +266,7 @@ describe('findArtworkByArtist', () => {
     assert.strictEqual(artwork.id, 1);
     assert.match(artwork.img, /^http.*/);
     assert.match(artwork.img, /^.*img\/artwork\/1-list.jpg/);
+    assert.strictEqual(artwork.listimg, undefined);
     assert.strictEqual(artwork.name, 'Girl with Balloon');
     assert.strictEqual(artwork.lat, 51.5086);
     assert.strictEqual(artwork.long, 0.1169);
@@ -303,6 +308,7 @@ describe('findArtworkByTerm', () => {
     assert.strictEqual(artwork.id, 1);
     assert.match(artwork.img, /^http.*/);
     assert.match(artwork.img, /^.*img\/artwork\/1-list.jpg/);
+    assert.strictEqual(artwork.listimg, undefined);
     assert.strictEqual(artwork.name, 'Girl with Balloon');
     assert.strictEqual(artwork.lat, 51.5086);
     assert.strictEqual(artwork.long, 0.1169);

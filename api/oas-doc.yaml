@@ -2589,7 +2589,11 @@ components:
             wallburners.art).
         img:
           type: string
-          description: Url of the image representing the work of art
+          description: |
+           Url of the image representing the work of art. In a list
+           (WorkOfArtShort), this is the image to show in the list
+           whereas in a detailed view (WorkOfArt) this is the large
+           image suitable for the screen background.
         name:
           type: string
           description: Name of the work of art
@@ -2685,6 +2689,11 @@ components:
               description: >
                 A description of the artwork (might be long, uses basic
                 formatting).
+            listimg:
+              type: string
+              description: |
+                Image to use to represent the work in lists (this is the
+                same as WorkOfArtShort.img).
             editions:
               type: array
               items:

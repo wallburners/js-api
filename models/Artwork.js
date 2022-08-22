@@ -166,6 +166,7 @@ class Artwork extends ArtworkCommon {
     super(row);
     this.whitelisted = false;
     this.img = assetSvc.artworkImg(row.artwork_id, row.dns);
+    this.listimg = assetSvc.shortArtworkImg(row.artwork_id, row.dns);
     this.description = JSON.parse(row.artwork_description);
     if (row.stats !== undefined) {
       if (row.stats === null) {
