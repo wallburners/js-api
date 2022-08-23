@@ -4,13 +4,11 @@ import { Artwork, ArtworkShort } from '../../models/Artwork.js';
 import Edition from '../../models/Edition.js';
 import Burn from '../../models/Burn.js';
 
+import LN from '../../utils/LanguageNegotiator.js';
+
 import data from '../helpers/data.js';
 
-//  No point in using the real one: would have to implement a mock
-// request. We might as well use a mock LN.
-const mockLN = {
-  best: (o) => o.en,
-};
+const mockLN = new LN('en', 'wallburners.art');
 
 // This is not a real contract address, just something that looks like one.
 const contractAddr = Buffer.from(

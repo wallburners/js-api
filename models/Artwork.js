@@ -157,10 +157,6 @@ class ArtworkShort extends ArtworkCommon {
   }
 }
 
-const ANONYMOUS_LABEL = {
-  en: 'Anonymous',
-  fr: 'Anonyme',
-};
 class Artwork extends ArtworkCommon {
   constructor(row) {
     super(row);
@@ -185,7 +181,7 @@ class Artwork extends ArtworkCommon {
               && burn.collector.id !== collectorId) {
             // eslint-disable-next-line no-param-reassign
             burn.collector = {
-              name: ln.best(ANONYMOUS_LABEL),
+              name: ln.bestForKey('anonymous'),
               img: assetSvc.collectorImg(0),
             };
           } else {
