@@ -29,6 +29,21 @@ async function getContractByArtwork(artworkId) {
   return new ContractInfo(rows[0]);
 }
 
+async function getContractByEdition(editionId) {
+  const query = `SELECT * FROM contract, artwork, edition
+                 WHERE artwork.contract_id = contract.id
+                 AND artwork.id = edition.artwork_id
+                 AND edition.id = ?`;
+  const [rows] = await sql.query(query, [editionId]);
+  if (rows.length === 0) {
+    throw new NotFoundError(`No contract for edition ${editionId}`);
+  }
+  if (rows.length > 1) {
+    logger.error(`Too many contracts for edition ${editionId})`);
+  }
+  return new ContractInfo(rows[0]);
+}
+
 let allContracts;
 let contractsByAddr;
 let contractsById;
@@ -74,6 +89,7 @@ async function getContractById(id) {
 }
 
 export default {
+  getContractByEdition,
   getContractByArtwork,
   getContractByAddr,
   getContractById,

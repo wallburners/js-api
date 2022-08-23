@@ -206,6 +206,15 @@ async function applyPendingOwnership(collectorId) {
   await sql.query(queryCleanPO);
 }
 
+async function setBurnImageIfNeeded(affectedRows, editionId, rank) {
+  if (affectedRows !== 1) {
+    logger.debug(`No burn INSERTED, no image to set for ${editionId}/${rank}`);
+  } else {
+    const { dns } = await contractSvc.getContractByEdition(editionId);
+    await assetSvc.buildImgForNewBurn(editionId, rank, dns);
+  }
+}
+
 async function createOrUpdateBurn(contractId, burnId, editionId, rank) {
   const query = `INSERT INTO burn (contract_id, nft_id, edition_id, rank)
                  VALUES (?, ${burnId}, ?, ?)
@@ -216,6 +225,7 @@ async function createOrUpdateBurn(contractId, burnId, editionId, rank) {
     [contractId, editionId, rank, contractId],
   );
   sql.checkInsertDupResult(res, `create burn ${burnId}`);
+  await setBurnImageIfNeeded(res.affectedRows, editionId, rank);
 }
 
 async function createBurn(editionId) {
@@ -228,13 +238,14 @@ async function createBurn(editionId) {
   } else if (rows.length > 1) {
     logger.error(`Too many ranks : ${JSON.stringify(rows)}. Use first.`);
   }
-  const newRank = rows[0].rank;
+  const newRank = parseInt(rows[0].rank, 10);
   const query = `INSERT INTO burn (edition_id, rank)
                  VALUES (?, ?)`;
   logger.debug(`Creating burn with ${query}, ${editionId}/${newRank}`);
   const [res] = await sql.query(query, [editionId, newRank]);
   sql.checkInsertNoDupResult(res, `create burn ${editionId}/${newRank}`);
-  return parseInt(newRank, 10);
+  await setBurnImageIfNeeded(res.affectedRows, editionId, newRank);
+  return newRank;
 }
 
 async function getOwnerByContractAndNFT(contractAddr, nftId) {
@@ -670,17 +681,21 @@ async function createUnrevealedBurn(contractId, workId) {
     newId.iaddn(1);
     nftId = web3.utils.padLeft(web3.utils.toHex(newId), 64);
   }
+  const workRank = (maxWorkRank ?? 0) + 1;
   const query = `INSERT INTO pending_burn
                  (contract_id, nft_id, artwork_id, artwork_rank)
                  VALUES (?, ${nftId}, ?, ?)`;
   const [res] = await sql.query(
     query,
-    [contractId, workId, (maxWorkRank ?? 0) + 1],
+    [contractId, workId, workRank],
   );
   sql.checkInsertNoDupResult(
     res,
     `create unrevealed burn ${contractId}/${nftId} work ${workId}`,
   );
+  if (res.affectedRows === 1) {
+    await assetSvc.buildImgForNewUnrevealedBurn(workId, workRank);
+  }
   return nftId;
 }
 
