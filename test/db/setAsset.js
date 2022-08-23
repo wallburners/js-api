@@ -37,6 +37,15 @@ describe('AssetService', () => {
       mainImageHash,
       '02c3086465a2dda1e06aab9bfe314a381a73e32736ff4858a84eff78c7318f27',
     );
+    const appImageFile = path.join(
+      config.asset.folder,
+      'img/edition/4-app.jpg',
+    );
+    const appImageHash = await hashfile(appImageFile);
+    assert.strictEqual(
+      appImageHash,
+      '8b37f50050de7cf417e7d5a697a057256add75a8fb0e3a1e7f356bee294519c5',
+    );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="balloon.jpg"',
     );

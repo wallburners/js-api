@@ -1,6 +1,7 @@
 import LN from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
+import present from '../utils/present.js';
 
 import xferSvc from '../services/BurnTransferService.js';
 import burnSvc from '../services/BurnService.js';
@@ -24,11 +25,8 @@ async function host(req, res) {
         nftId,
       );
       ({ editions: [{ id: editionId, burns: [{ rank }] }] } = burnInfo);
-    } else {
-      editionId = req.swagger.params.editionId.value;
-      rank = req.swagger.params.rank.value;
     }
-    const assetStatus = await xferSvc.host(
+    const burnInfo = await xferSvc.host(
       editionId,
       rank,
       req.swagger.params.body.value.signednonce,
@@ -36,7 +34,15 @@ async function host(req, res) {
       authHeader,
       deviceName,
     );
-    res.send({ status: assetStatus });
+    if (nftId) {
+      res.send({ status: 'encryption-in-progress' });
+    } else {
+      present(burnInfo, req);
+      for (let i = 0; i < burnInfo.editions.length; i += 1) {
+        present(burnInfo.editions[i], req);
+      }
+      res.send(burnInfo);
+    }
   } catch (err) {
     if (err instanceof xferSvc.WrongNonceError) {
       res.status(409).send([{ message: err.message }]);

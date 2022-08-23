@@ -250,6 +250,10 @@ function editionImg(editionId, dns) {
   return `https://${dns}/img/edition/${editionId}.jpg`;
 }
 
+function editionImgForApp(editionId, dns) {
+  return `https://${dns}/img/edition/${editionId}-app.jpg`;
+}
+
 function burnImg(editionId, rank, dns) {
   return `https://${dns}/img/burn/${editionId}/${rank}.jpg`;
 }
@@ -289,7 +293,8 @@ function invoice(transactionHash, dns) {
 function resizeImgTask(stream, noExtFileName, dns) {
   const fileName = path.join(
     config.asset.folder,
-    'img/edition',
+    'img',
+    'edition',
     `${noExtFileName}.jpg`,
   );
   logger.debug(`Resizing, marking (${dns}) and converting to jpg ${fileName}`);
@@ -297,6 +302,22 @@ function resizeImgTask(stream, noExtFileName, dns) {
     input: `resources/${cleanPlatform(dns)}/low-res-extract.png`,
     gravity: 'south',
   }]).jpeg();
+  return new Promise((resolve) => {
+    const writeStream = fs.createWriteStream(fileName);
+    writeStream.on('finish', () => { resolve(); });
+    stream.pipe(resizer).pipe(writeStream);
+  });
+}
+
+function resizeImgForAppTask(stream, noExtFileName) {
+  const fileName = path.join(
+    config.asset.folder,
+    'img',
+    'edition',
+    `${noExtFileName}-app.jpg`,
+  );
+  logger.debug(`Resizing (very low res) and converting to jpg ${fileName}`);
+  const resizer = sharp().resize({ width: 150 }).jpeg();
   return new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => { resolve(); });
@@ -558,6 +579,8 @@ async function setAsset(
     type = ASSET_TYPE.DEFAULT_IMG;
     //  Prepares cover edition pic
     tasks.push(resizeImgTask(mainStream, editionId, dns));
+    //  Prepares app home edition pic
+    tasks.push(resizeImgForAppTask(mainStream, editionId));
   } else if (IMG_FORMATS.includes(format)) {
     type = ASSET_TYPE.IMG;
     //  Prepares thumbnail
@@ -585,7 +608,7 @@ async function setAsset(
     // Copy trailer
     tasks.push(copyFileTask(
       trailerStream,
-      'img/edition',
+      path.join('img', 'edition'),
       `${editionId}-${name}-trailer.${trailerFormat}`,
     ));
     // Add cover on thumbnail and copy it
@@ -607,7 +630,11 @@ async function setAsset(
   } else {
     throw new UnsupportedFormatError(`${format} not supported for asset.`);
   }
-  tasks.push(copyFileTask(mainStream, `private/${editionId}`, fileName));
+  tasks.push(copyFileTask(
+    mainStream,
+    path.join('private', `${editionId}`),
+    fileName,
+  ));
   // Copy task resolves with size of copied file.
   const assetSize = (await Promise.all(tasks)).pop();
   // await allowed only beyond this point
@@ -839,6 +866,7 @@ export default {
   shortArtworkImg,
   artworkImg,
   editionImg,
+  editionImgForApp,
   burnImg,
   unrevealedBurnImg,
   curatorImg,

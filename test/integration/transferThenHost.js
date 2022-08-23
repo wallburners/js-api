@@ -183,7 +183,7 @@ describe('Call Transfer then host', () => {
     const appToken = Buffer.concat(
       [appIV, cipher.update(now), cipher.final()],
     ).toString('base64');
-    res = await fetch(`${testConfig.server}/burnhost/${editionId}/${newRank}`, {
+    res = await fetch(`${testConfig.server}/burnhost`, {
       method: 'put',
       headers: {
         'Content-Type': 'application/json',
@@ -196,6 +196,11 @@ describe('Call Transfer then host', () => {
       }),
     });
     assert.strictEqual(res.status, 200);
+    const burnInfo = await res.json();
+    assert.strictEqual(burnInfo.editions[0].id, editionId);
+    assert.strictEqual(burnInfo.editions[0].burns[0].rank, newRank);
+    const imgRE = new RegExp(`http.*/img/edition/${editionId}-app.jpg`);
+    assert.match(burnInfo.editions[0].img, imgRE);
     res = await fetch(
       `${testConfig.server}/burncontent/${editionId}/${newRank}/0x${pubKey}`,
     );
@@ -362,7 +367,7 @@ describe('Call Transfer then host', () => {
     const appToken = Buffer.concat(
       [appIV, cipher.update(now), cipher.final()],
     ).toString('base64');
-    res = await fetch(`${testConfig.server}/burnhost/${editionId}/${newRank}`, {
+    res = await fetch(`${testConfig.server}/burnhost`, {
       method: 'put',
       headers: {
         'Content-Type': 'application/json',

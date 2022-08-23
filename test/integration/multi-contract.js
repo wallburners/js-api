@@ -123,7 +123,7 @@ describe('Purchase a personal NFT and transfer it', () => {
     const appToken = Buffer.concat(
       [appIV, cipher.update(now), cipher.final()],
     ).toString('base64');
-    res = await fetch(`${testConfig.server}/burnhost/${editionId}/${newRank}`, {
+    res = await fetch(`${testConfig.server}/burnhost`, {
       method: 'put',
       headers: {
         'Content-Type': 'application/json',

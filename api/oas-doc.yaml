@@ -1842,7 +1842,7 @@ paths:
   '/burnhost/{id}':
     put:
       summary: >
-        DEPRECATED. To be removed in 3.0.0. Use /burnhost/{editionId}/{rank}
+        DEPRECATED. To be removed in 3.0.0. Use /burnhost
         Called from the application to set the keypair for a burn. This will
         trigger the re-encryption of the assets with the new keys.
       operationId: host
@@ -1890,25 +1890,12 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/UncaughtException'
-  '/burnhost/{editionId}/{rank}':
+  '/burnhost':
     put:
       summary: >
         Called from the application to set the keypair for a burn. This will
         trigger the re-encryption of the assets with the new keys.
       operationId: host
-      parameters:
-        - in: path
-          name: editionId
-          schema:
-            type: string
-            pattern: '\d{1,20}$'
-          required: true
-        - in: path
-          name: rank
-          schema:
-            type: integer
-            minimum: 1
-          required: true
       requestBody:
         x-name: body
         required: true
@@ -1932,7 +1919,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AssetStatus'
+                $ref: '#/components/schemas/WorkOfArt'
         '400':
           $ref: '#/components/responses/InvalidParameter'
         '403':

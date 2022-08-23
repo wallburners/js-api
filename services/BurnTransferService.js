@@ -141,7 +141,10 @@ async function host(
       decipher.update(content),
       decipher.final(),
     ]).toString('utf8');
-    [genTime, xferEditionId, xferRank] = decrypted.split('-');
+    let xferRankString;
+    [genTime, xferEditionId, xferRankString] = decrypted.split('-');
+    xferRank = parseInt(xferRankString, 10);
+    logger.debug(`Tranfer nonce is for ${xferEditionId}/${xferRank}`);
   } catch (err) {
     logger.error(err.stack);
     throw new WrongNonceError(err.message);
@@ -155,7 +158,9 @@ async function host(
     logger.error('Tranfer nonce generated in the future.');
     throw new TransferExpiredError('Transfer nonce not valid');
   }
-  if (xferEditionId !== editionId || xferRank !== rank.toString()) {
+  if (editionId !== undefined && rank !== undefined && (
+    xferEditionId !== editionId || xferRank !== rank
+  )) {
     logger.error(
       `Tranfer for ${xferEditionId}/${xferRank} invalid to host ${editionId}/${rank}`,
     );
@@ -170,8 +175,8 @@ async function host(
   }
   logger.debug(`account from nonce : ${nonceAccount}`);
   const { contractid, tokenid } = await burnSvc.getContractAndNFT(
-    editionId,
-    rank,
+    xferEditionId,
+    xferRank,
   );
   if (contractid) {
     const ethOwnr = await web3.PNFT[contractid].methods.ownerOf(tokenid).call();
@@ -180,10 +185,17 @@ async function host(
       throw new WrongNonceError('Transfer nonce not from burn owner');
     }
   } else {
-    logger.error(`Transfer burn ${editionId}/${rank} not on chain !`);
+    logger.error(`Transfer burn ${xferEditionId}/${xferRank} not on chain !`);
   }
-  await assetSvc.changeBurnDevice(editionId, rank, publicKey, deviceName);
-  return 'encryption-in-progress';
+  await assetSvc.changeBurnDevice(
+    xferEditionId,
+    xferRank,
+    publicKey,
+    deviceName,
+  );
+  const burn = await burnSvc.getBurnInfo(xferEditionId, xferRank);
+  burn.editions[0].img = assetSvc.editionImgForApp(xferEditionId, burn.dns);
+  return burn;
 }
 
 export default {

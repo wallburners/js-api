@@ -19,8 +19,6 @@ const CURVE = 'prime256v1';
 let ownerLogin;
 let owner;
 let burnId;
-let edId;
-let rank;
 let contractMethods;
 let signedNonce;
 let nonce;
@@ -31,8 +29,6 @@ describe('Burn host', () => {
     [owner] = await web3.eth.getAccounts();
     const { tokenId, editionId, newRank } = (await createBurnForAccount(owner));
     burnId = tokenId;
-    edId = editionId;
-    rank = newRank;
     const contractId = await editionSvc.getContractIdForEdition(editionId);
     contractMethods = web3.PNFT[contractId].methods;
     ownerLogin = await login(owner);
@@ -69,20 +65,6 @@ describe('Burn host', () => {
     assert.strictEqual(res.status, 409);
   });
 
-  it('No such burn', async () => {
-    const ecdh = crypto.createECDH(CURVE);
-    const pubKey = ecdh.generateKeys('hex');
-    const res = await fetch(`${testConfig.server}/burnhost/404404/1`, {
-      method: 'put',
-      headers: { 'Content-Type': 'application/json', Authorization: appHdr },
-      body: JSON.stringify({
-        signednonce: `${nonce}-${signedNonce}`,
-        publickey: `0x${pubKey}`,
-      }),
-    });
-    assert.strictEqual(res.status, 409);
-  });
-
   it('Invalid nonce - DEPRECATED death@3.0.0', async () => {
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
@@ -100,7 +82,7 @@ describe('Burn host', () => {
   it('Invalid nonce', async () => {
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
-    const res = await fetch(`${testConfig.server}/burnhost/${edId}/${rank}`, {
+    const res = await fetch(`${testConfig.server}/burnhost`, {
       method: 'put',
       headers: { 'Content-Type': 'application/json', Authorization: appHdr },
       body: JSON.stringify({
@@ -131,7 +113,7 @@ describe('Burn host', () => {
   it('Invalid app header', async () => {
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
-    const res = await fetch(`${testConfig.server}/burnhost/${edId}/${rank}`, {
+    const res = await fetch(`${testConfig.server}/burnhost`, {
       method: 'put',
       headers: {
         'Content-Type': 'application/json',
@@ -162,7 +144,7 @@ describe('Burn host', () => {
   it('Tampered nonce', async () => {
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
-    const res = await fetch(`${testConfig.server}/burnhost/${edId}/${rank}`, {
+    const res = await fetch(`${testConfig.server}/burnhost`, {
       method: 'put',
       headers: { 'Content-Type': 'application/json', Authorization: appHdr },
       body: JSON.stringify({
@@ -212,7 +194,7 @@ describe('Host when not owner - MUST BE LAST TEST', () => {
   });
 
   it('Not owner', async () => {
-    const res = await fetch(`${testConfig.server}/burnhost/${edId}/${rank}`, {
+    const res = await fetch(`${testConfig.server}/burnhost`, {
       method: 'put',
       headers: { 'Content-Type': 'application/json', Authorization: appHdr },
       body: JSON.stringify({
