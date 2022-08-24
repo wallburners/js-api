@@ -24,7 +24,7 @@ describe('Asset change', () => {
       '1.jpg',
     );
     const imgStat = fs.statSync(img);
-    assert.ok((new Date().getTime()) - imgStat.mtimeMs < 10);
+    assert.ok((new Date().getTime()) - imgStat.mtimeMs < 100);
     const src2 = path.join(config.asset.folder, 'private', '2', 'main.png');
     await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src2), true);
     const imgStat2 = fs.statSync(img);
@@ -70,7 +70,7 @@ describe('Burn creation', () => {
       '1.jpg',
     );
     const imgStat = fs.statSync(img);
-    assert.ok((new Date().getTime()) - imgStat.mtimeMs < 10);
+    assert.ok((new Date().getTime()) - imgStat.mtimeMs < 100);
     await burnSvc.createBurn(editionId);
     const img3 = path.join(
       config.asset.folder,
@@ -82,7 +82,7 @@ describe('Burn creation', () => {
     const img3Stat = fs.statSync(img3);
     const imgStat2 = fs.statSync(img);
     // Third burn image has been built
-    assert.ok((new Date().getTime()) - img3Stat.mtimeMs < 10);
+    assert.ok((new Date().getTime()) - img3Stat.mtimeMs < 100);
     // But not the image for the first bunr
     assert.strictEqual(imgStat2.mtimeMs, imgStat.mtimeMs);
   });
@@ -113,7 +113,7 @@ describe('Burn creation', () => {
     const img3Stat = fs.statSync(img3);
     const imgStat3 = fs.statSync(img);
     // Third burn image has been built
-    assert.ok((new Date().getTime()) - img3Stat.mtimeMs < 10);
+    assert.ok((new Date().getTime()) - img3Stat.mtimeMs < 100);
     // But not the image for the first bunr
     assert.strictEqual(imgStat3.mtimeMs, imgStat2.mtimeMs);
   });
@@ -131,7 +131,7 @@ describe('Burn creation', () => {
     );
     const imgStat = fs.statSync(img);
     const imgHash = await hashfile(img);
-    assert.ok((new Date().getTime()) - imgStat.mtimeMs < 10);
+    assert.ok((new Date().getTime()) - imgStat.mtimeMs < 100);
     await burnSvc.createBurn(editionId);
     const imgStat2 = fs.statSync(img);
     const imgHash2 = await hashfile(img);
@@ -158,7 +158,7 @@ describe('Burn creation', () => {
     );
     const imgStat = fs.statSync(img);
     const imgHash = await hashfile(img);
-    assert.ok((new Date().getTime()) - imgStat.mtimeMs < 10);
+    assert.ok((new Date().getTime()) - imgStat.mtimeMs < 100);
     //   Goes from 1 to 2, but this is not synonym of rareness change
     //  for unrevealed burns
     await burnSvc.createUnrevealedBurn(data.wbCId, workId);
