@@ -7,7 +7,8 @@ async function updateSocialJson(entity, id, media, profile) {
     throw new NotFoundError(`Unknon entity for social JSON: ${entity}`);
   }
   const [rows] = await sql.query(
-    `SELECT social_json FROM ${entity} WHERE id=?`, [id],
+    `SELECT social_json FROM ${entity} WHERE id=?`,
+    [id],
   );
   if (rows.length === 0) {
     throw new NotFoundError(`No ${entity} for id ${id}`);
@@ -24,7 +25,8 @@ async function updateSocialJson(entity, id, media, profile) {
   }
   const updQuery = `UPDATE ${entity} SET social_json=? WHERE id=?`;
   const [res] = await sql.query(
-    updQuery, [JSON.stringify(social), id],
+    updQuery,
+    [JSON.stringify(social), id],
   );
   sql.checkUpdateResult(
     res,

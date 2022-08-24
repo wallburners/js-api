@@ -12,7 +12,6 @@ describe('Demo QR code for first edition', () => {
       { redirect: 'manual' },
     );
     assert.strictEqual(res.status, 302);
-    console.log(res.headers.get('location'));
     const re = new RegExp(
       `^/api/v2/qr\\?d=Please%20sign.*${data.banksyBurn}$`,
     );
