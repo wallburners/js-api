@@ -772,7 +772,7 @@ async function revealBurn(contractId, nftId, editionId, rank) {
   );
   sql.checkDelete(
     res,
-    `Delete pending burn ${contractId}/${nftId} after tranfer`,
+    `Delete pending burn ${contractId}/${nftId} after transfer`,
   );
   // TODO: await sql.query('COMMIT');
 }
@@ -803,7 +803,7 @@ async function revealArtwork(workId, trueRandom = true) {
   const promisePB = sql.query(
     `SELECT contract_id, nft_id
      FROM pending_burn
-     WHERE contract_id IS NOT NULL
+     WHERE owner_eth_addr IS NOT NULL
      AND artwork_id=?`,
     [workId],
   );
@@ -829,6 +829,16 @@ async function revealArtwork(workId, trueRandom = true) {
   await Promise.all(revealDecision.map(
     (d) => revealBurn(d.contractId, d.nftId, d.editionId, d.rank),
   ));
+  const maxDel = revealPool.length - toReveal.length;
+  const [res] = await sql.query(
+    'DELETE FROM pending_burn WHERE artwork_id=?  LIMIT ?',
+    [workId, maxDel],
+  );
+  if (res.affectedRows !== maxDel) {
+    logger.warn(
+      `Did not delete exactly ${maxDel} pending_burn: ${JSON.stringify(res)}`,
+    );
+  }
 }
 
 export default {

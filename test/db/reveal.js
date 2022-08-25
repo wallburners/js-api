@@ -106,14 +106,12 @@ describe('Reveal a work', () => {
     );
     assert.strictEqual(rows.length, 2);
     if (rows[0].eth_addr === null) {
+      assert.strictEqual(rows[0].nft_id, null);
       const ownedNftId = `0x${rows[1].nft_id.toString('hex')}`;
-      const unsoldNftId = `0x${rows[0].nft_id.toString('hex')}`;
-      assert.strictEqual(unsoldNftId, nftIds[1]);
       assert.strictEqual(ownedNftId, nftIds[0]);
     } else {
+      assert.strictEqual(rows[1].nft_id, null);
       const ownedNftId = `0x${rows[0].nft_id.toString('hex')}`;
-      const unsoldNftId = `0x${rows[1].nft_id.toString('hex')}`;
-      assert.strictEqual(unsoldNftId, nftIds[1]);
       assert.strictEqual(ownedNftId, nftIds[0]);
     }
   });
