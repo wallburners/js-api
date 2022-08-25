@@ -233,7 +233,6 @@ describe('Purchase a burn', () => {
          ORDER BY transaction_date DESC LIMIT 1`,
       );
     }
-    console.log(tokenId);
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].seller_id, null);
     assert.strictEqual(
