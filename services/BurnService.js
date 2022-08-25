@@ -777,6 +777,60 @@ async function revealBurn(contractId, nftId, editionId, rank) {
   // TODO: await sql.query('COMMIT');
 }
 
+/* Randomize array in-place using Durstenfeld shuffle algorithm */
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+function revealShuffle(toReveal, revealPool, trueRandom) {
+  if (trueRandom) {
+    shuffle(revealPool);
+  } else {
+    revealPool.sort((a, b) => (a.burnCount - b.burnCount));
+  }
+  shuffle(toReveal);
+  return toReveal.map((o, idx) => ({
+    ...o,
+    editionId: revealPool[idx].editionId,
+    rank: revealPool[idx].rank,
+  }));
+}
+
+async function revealArtwork(workId, trueRandom = true) {
+  const promisePB = sql.query(
+    `SELECT contract_id, nft_id
+     FROM pending_burn
+     WHERE contract_id IS NOT NULL
+     AND artwork_id=?`,
+    [workId],
+  );
+  const [rowsB] = await sql.query(
+    `SELECT edition.id, rank,
+            (SELECT COUNT(*) FROM burn b2 WHERE b2.edition_id=edition.id) bc
+     FROM burn, edition
+     WHERE burn.edition_id=edition.id
+     AND edition.artwork_id=?`,
+    [workId],
+  );
+  const [rowsPB] = await promisePB;
+  const toReveal = rowsPB.map((r) => ({
+    contractId: r.contract_id,
+    nftId: `0x${r.nft_id.toString('hex')}`,
+  }));
+  const revealPool = rowsB.map((r) => ({
+    editionId: r.id,
+    rank: r.rank,
+    burnCount: r.bc,
+  }));
+  const revealDecision = revealShuffle(toReveal, revealPool, trueRandom);
+  await Promise.all(revealDecision.map(
+    (d) => revealBurn(d.contractId, d.nftId, d.editionId, d.rank),
+  ));
+}
+
 export default {
   BadContractError,
   BadWorkError,
@@ -797,10 +851,14 @@ export default {
   createBurnOnMint,
   createUnrevealedBurn,
   createBurn,
-  revealBurn,
+  revealArtwork,
   stopSale,
   onSale,
   setShowOwner,
   applyPendingOwnership,
   deleteBurn,
+  testingExport: {
+    revealShuffle,
+    revealBurn,
+  },
 };

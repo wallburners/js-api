@@ -66,7 +66,7 @@ describe('External transfer of unrevealed burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, randomGuy.toLowerCase());
     assert.strictEqual(rows[0].owner_id, null);
-    await burnSvc.revealBurn(contractId, nftIds[0], editionId, ranks[0]);
+    await burnSvc.revealArtwork(workId);
     [rows] = await sql.query(
       `SELECT edition_id, rank, owner_id
        FROM burn WHERE nft_id = ${nftIds[0]}

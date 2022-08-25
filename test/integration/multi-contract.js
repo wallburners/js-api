@@ -252,11 +252,11 @@ describe('pending owners from different contracts', () => {
       edition1,
     );
     const {
+      workId: work2,
       editionId: edition2,
       ranks: [rank2],
-      nftIds: [nft2],
     } = await createBurnToReveal(1, { contractid: 2 }, account.address);
-    await burnSvc.revealBurn(2, nft2, edition2, rank2);
+    await burnSvc.revealArtwork(work2);
     let [rows] = await sql.query(
       `SELECT edition_id, rank FROM pending_owner
        WHERE eth_addr=${account.address}
