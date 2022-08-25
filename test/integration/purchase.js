@@ -64,12 +64,16 @@ describe('Purchase a burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, buyer.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
-    [rows] = await sql.query(
-      `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
-              wei_price
-       FROM burn_purchase WHERE nft_id = ${tokenId}
-       ORDER BY transaction_date DESC LIMIT 1`,
-    );
+    rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
+                wei_price
+         FROM burn_purchase WHERE nft_id = ${tokenId}
+         ORDER BY transaction_date DESC LIMIT 1`,
+      );
+    }
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(
       rows[0].transaction_hash.toString('hex'),
@@ -219,12 +223,17 @@ describe('Purchase a burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, buyer.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
-    [rows] = await sql.query(
-      `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
-              wei_price
-       FROM burn_purchase WHERE nft_id = ${tokenId}
-       ORDER BY transaction_date DESC LIMIT 1`,
-    );
+    rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
+                wei_price
+         FROM burn_purchase WHERE nft_id = ${tokenId}
+         ORDER BY transaction_date DESC LIMIT 1`,
+      );
+    }
+    console.log(tokenId);
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].seller_id, null);
     assert.strictEqual(
@@ -407,12 +416,16 @@ describe('Purchase unrevealed burn', () => {
     }
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, buyer.toLowerCase());
-    [rows] = await sql.query(
-      `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
-              wei_price
-       FROM burn_purchase WHERE nft_id = ${nftIds[0]}
-       ORDER BY transaction_date DESC LIMIT 1`,
-    );
+    rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
+                wei_price
+         FROM burn_purchase WHERE nft_id = ${nftIds[0]}
+         ORDER BY transaction_date DESC LIMIT 1`,
+      );
+    }
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(
       rows[0].transaction_hash.toString('hex'),
