@@ -15,7 +15,7 @@ async function purchaseToken(req, res) {
         rank,
         req.authInfo.address,
       );
-      [token.tokenId, token.price] = token.params;
+      [token.tokenId] = token.params;
       res.send(token);
       return;
     } catch (err) {

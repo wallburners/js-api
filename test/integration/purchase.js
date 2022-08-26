@@ -319,7 +319,8 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeaderBuyer } },
     );
     assert.strictEqual(res.status, 200);
-    const { params } = await res.json();
+    const { params, pricetag } = await res.json();
+    assert.strictEqual(pricetag, '0.000004 ETH');
     const [tokenId, , , deadline, cutAmount, , signature] = params;
     assert.match(signature, /0x[0-9a-fA-F]*/);
     assert.ok(deadline > (new Date()).getTime());

@@ -6,6 +6,7 @@ import web3 from '../utils/web3.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
 import Burn from '../models/Burn.js';
+import { priceTag } from '../models/Artwork.js';
 
 import assetSvc from './AssetService.js';
 import burnSvc from './BurnService.js';
@@ -139,6 +140,8 @@ async function purchaseToken(editionId, rank, buyer) {
   }
   return {
     contractaddr: `0x${contractAddr}`,
+    price,
+    pricetag: priceTag(price),
     params: [
       tokenId,
       price,
@@ -237,6 +240,7 @@ async function purchaseUnrevealedToken(workId, buyer) {
   return {
     contractaddr: `0x${contractAddr}`,
     price,
+    pricetag: priceTag(price),
     params: [
       nftId,
       price,

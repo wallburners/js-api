@@ -1508,24 +1508,15 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [price, pricetag, contractaddr, params]
                 properties:
-                  tokenId:
-                    type: string
-                    pattern: '^0x[A-Fa-f0-9]{64}$'
                   price:
                     type: string
                     description: Real price in wei
                     pattern: '^\d{1,78}$'
-                  owner:
+                  pricetag:
                     type: string
-                    pattern: '^0x[A-Fa-f0-9]{40}$'
-                  deadline:
-                    type: integer
-                    description: Expiration (number of ms since epoch)
-                    minimum: 1637343159273
-                  signature:
-                    type: string
-                    pattern: '^0x[A-Fa-f0-9]{130}$'
+                    description: Real price suitable to show user
                   contractaddr:
                     type: string
                     pattern: '^0x[A-Fa-f0-9]{40}$'
@@ -1581,24 +1572,14 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [price, pricetag, contractaddr, params]
                 properties:
-                  tokenId:
-                    type: string
-                    pattern: '^0x[A-Fa-f0-9]{64}$'
                   price:
                     type: string
                     description: Real price in wei
                     pattern: '^\d{1,78}$'
-                  owner:
+                  pricetag:
                     type: string
-                    pattern: '^0x[A-Fa-f0-9]{40}$'
-                  deadline:
-                    type: integer
-                    description: Expiration (number of ms since epoch)
-                    minimum: 1637343159273
-                  signature:
-                    type: string
-                    pattern: '^0x[A-Fa-f0-9]{130}$'
                   contractaddr:
                     type: string
                     pattern: '^0x[A-Fa-f0-9]{40}$'
