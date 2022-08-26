@@ -4,12 +4,19 @@ import web3 from '../utils/web3.js';
 
 import assetSvc from '../services/AssetService.js';
 
-function priceTag(minPriceBN, maxPriceBN) {
-  const min = web3.utils.fromWei(minPriceBN);
-  if (maxPriceBN === undefined || minPriceBN.eq(maxPriceBN)) {
-    return `${min} ETH`;
+function priceTag(price1, price2) {
+  const p1BN = web3.utils.toBN(price1);
+  if (price2) {
+    const p2BN = web3.utils.toBN(price2);
+    if (p1BN.lt(p2BN)) {
+      return `${web3.utils.fromWei(p1BN)} - ${web3.utils.fromWei(p2BN)} ETH`;
+    }
+    if (p1BN.gt(p2BN)) {
+      return `${web3.utils.fromWei(p2BN)} - ${web3.utils.fromWei(p1BN)} ETH`;
+    }
+    // Both are equal
   }
-  return `${min} - ${web3.utils.fromWei(maxPriceBN)} ETH`;
+  return `${web3.utils.fromWei(p1BN)} ETH`;
 }
 
 class ArtworkCommon {
@@ -292,4 +299,4 @@ class Artwork extends ArtworkCommon {
   }
 }
 
-export { Artwork, ArtworkShort };
+export { Artwork, ArtworkShort, priceTag };

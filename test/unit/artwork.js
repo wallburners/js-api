@@ -1,6 +1,6 @@
 import assert from 'assert';
 
-import { Artwork, ArtworkShort } from '../../models/Artwork.js';
+import { Artwork, ArtworkShort, priceTag } from '../../models/Artwork.js';
 import Edition from '../../models/Edition.js';
 import Burn from '../../models/Burn.js';
 
@@ -270,4 +270,20 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.minprice, undefined);
     assert.strictEqual(artwork.maxprice, undefined);
   });
+});
+
+describe('priceTag', () => {
+  assert.strictEqual(priceTag('7000000000000000'), '0.007 ETH');
+  assert.strictEqual(
+    priceTag('7000000000000000', '6000000000000000'),
+    '0.006 - 0.007 ETH',
+  );
+  assert.strictEqual(
+    priceTag('7000000000000000', 8000000000000000),
+    '0.007 - 0.008 ETH',
+  );
+  assert.strictEqual(
+    priceTag(7000000000000000, '7000000000000000'),
+    '0.007 ETH',
+  );
 });
