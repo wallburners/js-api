@@ -30,16 +30,6 @@ jobs:
       - run: docker build --tag wallburners/js-api:latest -f docker/Dockerfile.main .
         name: builds js-api image
 
-      - name: Push js-api to ECR
-        uses: jwalton/gh-ecr-push@v1
-        if: ${{ github.ref_name == 'master'}}
-        with:
-          access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          region: eu-west-1
-          local-image: wallburners/js-api:latest
-          image: wallburners/js-api:latest
-
       - name: Push latest to Docker Hub
         run: |
           echo ${{ secrets.DOCKERHUB_ACCESS_TOKEN }} | docker login -uantoinewallburners --password-stdin
