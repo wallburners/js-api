@@ -74,12 +74,8 @@ describe('Unrevealed burn image', () => {
     const { workId } = await createBurnToReveal();
     const artImg = path.join(
       config.asset.folder,
-      'img',
-      'artwork',
-      '1-list.jpg',
+      'blue-tfm.jpg',
     );
-    await assetSvc.setShortArtworkImg(workId, fs.createReadStream(artImg));
-    await assetSvc.buildUnrevealedBurnImg(workId, 1, 'wallburners.art');
     const img = path.join(
       config.asset.folder,
       'img',
@@ -87,11 +83,16 @@ describe('Unrevealed burn image', () => {
       workId.toString(),
       '1.jpg',
     );
+    if (fs.existsSync(img)) {
+      fs.unlinkSync(img);
+    }
+    await assetSvc.setShortArtworkImg(workId, fs.createReadStream(artImg));
+    await assetSvc.buildUnrevealedBurnImg(workId, 1, 'wallburners.art');
     const imgHash = await hashfile(img);
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      'eda2a95001d4f8c7b2e4ebd409b9c34d9ff282c7496c85ad17594117a8a752c7',
+      '135b9733034078f5efe92578e3e5d985fde59bdd5dc821536b46c60c3e6a6ae2',
     );
   });
 
