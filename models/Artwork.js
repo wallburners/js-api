@@ -207,6 +207,7 @@ class Artwork extends ArtworkCommon {
       // THis is a whitelist for burns to reveal
       delete this.droptimestamp;
       this.whitelisted = true;
+      this.prerevealprice = wlEditionArr[0].price;
     } else {
       const wlByEdition = {};
       wlEditionArr.forEach((wl) => {

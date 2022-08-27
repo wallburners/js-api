@@ -341,11 +341,11 @@ describe('Unrevealed burns', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 200);
-    const workRes = await res.json();
-    assert.strictEqual(workRes.works.length, 1);
-    assert.strictEqual(workRes.works[0].id, workId);
-    assert.strictEqual(workRes.works[0].droptimestamp, 2903299200);
-    assert.strictEqual(workRes.works[0].whitelisted, true);
+    const { works } = await res.json();
+    assert.strictEqual(works.length, 1);
+    assert.strictEqual(works[0].id, workId);
+    assert.strictEqual(works[0].droptimestamp, 2903299200);
+    assert.strictEqual(works[0].whitelisted, true);
     res = await fetch(
       `${testConfig.server}/work/${workId}`,
       { headers: { Authorization: authHeaderWL } },
@@ -356,6 +356,8 @@ describe('Unrevealed burns', () => {
     assert.strictEqual(work.droptimestamp, undefined);
     assert.strictEqual(work.editions[0].total, 2);
     assert.strictEqual(work.whitelisted, true);
+    assert.strictEqual(work.prerevealprice, '1000000000000');
+    assert.strictEqual(work.pricetag, '0.000001 ETH');
     res = await fetch(
       `${testConfig.server}/edition/${editionId}`,
       { headers: { Authorization: authHeaderWL } },
@@ -365,6 +367,8 @@ describe('Unrevealed burns', () => {
     assert.strictEqual(work.id, workId);
     assert.strictEqual(work.droptimestamp, undefined);
     assert.strictEqual(work.whitelisted, true);
+    assert.strictEqual(work.prerevealprice, '1000000000000');
+    assert.strictEqual(work.pricetag, '0.000001 ETH');
   });
 
   it('Try to buy from account in WL twice', async () => {
