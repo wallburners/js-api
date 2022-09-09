@@ -205,12 +205,9 @@ async function setAuthorityImg(authId, folder, fileBuffer) {
   if (!IMG_FORMATS.includes(format)) {
     throw new UnsupportedFormatError(`${format} not supported for ${folder}.`);
   }
-  const fileName = path.join(
-    config.asset.folder,
-    'img',
-    folder,
-    `${authId}.jpg`,
-  );
+  const authorityFolder = path.join(config.asset.folder, 'img', folder);
+  await fs.promises.mkdir(authorityFolder, { recursive: true });
+  const fileName = path.join(authorityFolder, `${authId}.jpg`);
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   await input.resize({ width: 450, height: 450 }).toFile(fileName);
 }
@@ -233,12 +230,9 @@ async function setTagImg(tag, fileStream) {
   if (!IMG_FORMATS.includes(format)) {
     throw new UnsupportedFormatError(`${format} not supported for tag.`);
   }
-  const fileName = path.join(
-    config.asset.folder,
-    'img',
-    'tag',
-    `${tag}.jpg`,
-  );
+  const folder = path.join(config.asset.folder, 'img', 'tag');
+  await fs.promises.mkdir(folder, { recursive: true });
+  const fileName = path.join(folder, `${tag}.jpg`);
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   const resizer = sharp().resize({ width: 1000 })
     .jpeg();
