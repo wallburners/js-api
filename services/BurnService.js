@@ -533,8 +533,8 @@ async function getContractAndNFT(editionId, rank) {
   throw new NotFoundError(`Burn ${editionId}/${rank} not found`);
 }
 
-async function getERC721Meta(contractAddr, nftId) {
-  const cAddr = contractAddr ?? (await contractSvc.getWBRContract()).addr;
+async function getERC721Meta(contractName, nftId) {
+  const name = contractName ?? (await contractSvc.getWBRContract()).name;
   const queryB = `SELECT artwork.name artwork_name, artwork_id,
                          edition_id, rank,
                          artwork.description artwork_description,
@@ -545,7 +545,7 @@ async function getERC721Meta(contractAddr, nftId) {
                   AND artwork_id=artwork.id
                   AND burn.contract_id=contract.id
                   AND nft_id=${nftId}
-                  AND contract_addr=${cAddr}`;
+                  AND contract.name=?`;
   // No edition, no edition_id and rank becomes artwork_rank
   const queryPB = `SELECT artwork.name artwork_name, artwork_id,
                          artwork.description artwork_description,
@@ -555,14 +555,14 @@ async function getERC721Meta(contractAddr, nftId) {
                   WHERE pending_burn.artwork_id=artwork.id
                   AND pending_burn.contract_id=contract.id
                   AND nft_id=${nftId}
-                  AND contract_addr=${cAddr}`;
-  const promiseB = sql.query(queryB);
-  const promisePB = sql.query(queryPB);
+                  AND contract.name=?`;
+  const promiseB = sql.query(queryB, [name]);
+  const promisePB = sql.query(queryPB, [name]);
   const [rowsB] = await promiseB;
   const [rowsPB] = await promisePB;
   const rows = rowsB.length === 0 ? rowsPB : rowsB;
   if (rows.length === 0) {
-    throw new NotFoundError(`No meta for NFT ${cAddr}/${nftId}`);
+    throw new NotFoundError(`No meta for NFT ${name}/${nftId}`);
   }
   const artists = rows[0].artists === null ? ''
     : JSON.parse(rows[0].artists).map((a) => a.name).join(', ');

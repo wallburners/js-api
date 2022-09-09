@@ -1420,7 +1420,6 @@ paths:
           name: contract
           schema:
             type: string
-            pattern: '^0x[A-Fa-f0-9]{40}$'
           required: true
         - in: path
           name: id

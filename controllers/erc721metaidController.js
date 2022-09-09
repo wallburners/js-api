@@ -11,8 +11,8 @@ async function getERC721Meta(req, res) {
       web3.utils.numberToHex(req.swagger.params.id.value),
       64,
     );
-    const contractAddr = req.swagger.params.contract?.value;
-    const meta = await burnSvc.getERC721Meta(contractAddr, burnId);
+    const contractName = req.swagger.params.contract?.value;
+    const meta = await burnSvc.getERC721Meta(contractName, burnId);
     present(meta, req);
     res.send(meta);
   } catch (err) {
