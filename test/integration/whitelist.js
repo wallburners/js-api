@@ -420,7 +420,7 @@ describe('Unrevealed burns', () => {
     const newOwner = await methods.ownerOf(nftIds[1]).call();
     assert.strictEqual(newOwner, wlAccount);
     let rows = { length: 0 };
-    while (rows.length === 0) {
+    while (rows.length === 0 || rows[0].dbOwner === null) {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
         `SELECT owner_eth_addr dbOwner FROM pending_burn
