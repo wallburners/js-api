@@ -1,0 +1,15 @@
+ALTER TABLE artwork ADD prereveal_description JSON NOT NULL DEFAULT '{}'
+  COMMENT 'Markdown (one per language). Empty object if no reveal'
+  CHECK( JSON_VALID(prereveal_description) );
+ALTER TABLE artwork DROP CONSTRAINT `CONSTRAINT_1`;
+ALTER TABLE artwork ADD CONSTRAINT `reveal_not_null`
+    CHECK (
+      (
+        reveal_date IS NULL AND prereveal_wei_price IS NULL
+        AND prereveal_description = '{}'
+      )
+      OR (
+        reveal_date IS NOT NULL AND prereveal_wei_price IS NOT NULL
+        AND prereveal_description <> '{}'
+      )
+    );

@@ -45,7 +45,8 @@ async function createBurnToReveal(
 ) {
   const workId = await artworkSvc.createArtwork({
     name: 'Artwork to be revealed',
-    rawdescription: { en: 'Work to be revealed' },
+    rawdescription: { en: 'Work after reveal' },
+    prerevealrawdescription: { en: 'Work will be revealed soon' },
     timestamp: new Date('2022-01-01').getTime() / 1000,
     contractid: wbCId,
     revealtimestamp: new Date('2122-01-01').getTime() / 1000,

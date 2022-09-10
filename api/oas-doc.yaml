@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.9.0
+  version: 2.10.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -2188,10 +2188,10 @@ paths:
           application/json:
             schema:
               description: >
-                Replace the current version with the one provided, so if you
-                want to update one field, you must send the current value for
-                all other fields. Of course, this does not apply to the
-                contract address which is immutable. This assumes the
+                Replace the current version with the one provided.
+                Watch out as the descriptions are stored as ONE DB field, so
+                if you want to update one language, you still must send the
+                current values for all other languages.  This assumes the
                 client GETs the AdminWork first then changes it and PUTs it
                 back.
               $ref: '#/components/schemas/AdminWork'
@@ -2530,6 +2530,9 @@ components:
           description: When will the work be available for sale
         rawdescription:
           $ref: '#/components/schemas/I18NRawDescription'
+        prerevealrawdescription:
+          $ref: '#/components/schemas/I18NRawDescription'
+          description: Before the reveal date, marketplace will show this.
         contractaddr:
           type: string
           pattern: '^0x[A-Fa-f0-9]{40}$'
@@ -2655,7 +2658,8 @@ components:
               type: string
               description: >
                 A description of the artwork (might be long, uses basic
-                formatting).
+                formatting). This description will change before and after
+                reveal.
             listimg:
               type: string
               description: |

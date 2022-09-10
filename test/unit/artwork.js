@@ -33,6 +33,7 @@ function getBaseArtwork(rowDataOverride) {
     drop_date: null,
     reveal_date: null,
     prereveal_wei_price: null,
+    prereveal_description: null,
     ...rowDataOverride,
   });
   const edition = new Edition({
@@ -101,6 +102,7 @@ describe('Artwork', () => {
     const artwork = getBaseArtwork({
       reveal_date: new Date('2222-12-12'),
       prereveal_wei_price: '700000000000000000',
+      prereveal_description: '{"fr": "prereveal desc"}',
     });
     const burn1 = new Burn({
       nft_id: data.banksyBurn,
@@ -112,6 +114,7 @@ describe('Artwork', () => {
     artwork.setPriceTags();
     assert.strictEqual(artwork.revealtimestamp, 7982150400);
     assert.strictEqual(artwork.prerevealprice, '700000000000000000');
+    assert.strictEqual(artwork.description.fr, 'prereveal desc');
     assert.strictEqual(artwork.pricetag, '0.7 ETH');
   });
 

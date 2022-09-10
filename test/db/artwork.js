@@ -348,7 +348,10 @@ describe('findArtworkByArtist for editioncount', () => {
 
 describe('Artwork to be revealed', () => {
   it('gets reveal info', async () => {
-    const { workId } = await createBurnToReveal();
+    const { workId } = await createBurnToReveal(
+      1,
+      { prerevealrawdescription: { en: 'Work to be revealed !' } },
+    );
     const work = await artworkSvc.getArtworkById(workId, null);
     assert.strictEqual(work.id, workId);
     assert.strictEqual(
@@ -356,5 +359,6 @@ describe('Artwork to be revealed', () => {
       new Date('2122-01-01').getTime() / 1000,
     );
     assert.strictEqual(work.prerevealprice, '3000000000000');
+    assert.strictEqual(work.description.en, 'Work to be revealed !');
   });
 });

@@ -65,6 +65,10 @@ async function createArtwork(adminWork) {
     insertColumns.push('prereveal_wei_price');
     insertValues.push(adminWork.prerevealprice);
   }
+  if (adminWork.prerevealrawdescription) {
+    insertColumns.push('prereveal_description');
+    insertValues.push(JSON.stringify(adminWork.prerevealrawdescription));
+  }
   if (adminWork.contractid) {
     insertColumns.push('contract_id');
     insertValues.push(adminWork.contractid);
@@ -94,7 +98,7 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
         a.*,
         ( ${sqlSnippet.collectorForBurn} ) collector,
         ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
-      FROM ( SELECT artwork.id, description,
+      FROM ( SELECT artwork.id, description, prereveal_description,
                artwork.name, latitude, longitude, birth, drop_date, contract_id,
                reveal_date, prereveal_wei_price, contract_addr, dns,
                ${sqlSnippet.likeCount(collectorId)},
@@ -290,6 +294,7 @@ class AdminWork {
     this.id = row.work_id;
     this.name = row.work_name;
     this.rawdescription = JSON.parse(row.description);
+    this.prerevealrawdescription = JSON.parse(row.prereveal_description);
     this.lat = row.latitude / 10000000;
     this.long = row.longitude / 10000000;
     this.timestamp = row.birth.getTime() / 1000;
@@ -308,7 +313,8 @@ class AdminWork {
 async function getAdminWork(workId) {
   const query = `SELECT artwork.id work_id, artwork.name work_name, description,
                         latitude, longitude, reveal_date, prereveal_wei_price,
-                        birth, drop_date, dns, contract_addr
+                        prereveal_description, birth, drop_date,
+                        dns, contract_addr
                  FROM artwork, contract
                  WHERE contract.id=contract_id AND artwork.id=?`;
   const [rows] = await sql.query(query, [workId]);
@@ -318,28 +324,54 @@ async function getAdminWork(workId) {
   return new AdminWork(rows[0]);
 }
 
-async function updateAdminWork(workId, work) {
-  const query = `UPDATE artwork SET name=?, description=?,
-                        latitude=?, longitude=?,
-                        birth=?, drop_date=?, reveal_date=?,
-                        prereveal_wei_price=?
-                 WHERE id=?`;
-  const params = [
-    work.name,
-    JSON.stringify(work.rawdescription),
-    work.lat * 1e7,
-    work.long * 1e7,
-    new Date(work.timestamp * 1000),
-    new Date(work.droptimestamp * 1000),
-    new Date(work.revealtimestamp * 1000),
-    work.prerevealprice,
-    workId,
-  ];
+async function updateAdminWork(workId, adminWork) {
+  const setColumns = [];
+  const setValues = [];
+  if (adminWork.name) {
+    setColumns.push('name');
+    setValues.push(adminWork.name);
+  }
+  if (adminWork.rawdescription) {
+    setColumns.push('description');
+    setValues.push(JSON.stringify(adminWork.rawdescription));
+  }
+  if (adminWork.prerevealrawdescription !== undefined) {
+    setColumns.push('prereveal_description');
+    setValues.push(JSON.stringify(adminWork.prerevealrawdescription));
+  }
+  if (adminWork.lat !== undefined) {
+    setColumns.push('latitude');
+    setValues.push(adminWork.lat * 1e7);
+  }
+  if (adminWork.long !== undefined) {
+    setColumns.push('longitude');
+    setValues.push(adminWork.long * 1e7);
+  }
+  if (adminWork.timestamp) {
+    setColumns.push('birth');
+    setValues.push(new Date(adminWork.timestamp * 1000));
+  }
+  if (adminWork.droptimestamp !== undefined) {
+    setColumns.push('drop_date');
+    setValues.push(new Date(adminWork.droptimestamp * 1000));
+  }
+  if (adminWork.revealtimestamp !== undefined) {
+    setColumns.push('reveal_date');
+    setValues.push(new Date(adminWork.revealtimestamp * 1000));
+  }
+  if (adminWork.prerevealprice !== undefined) {
+    setColumns.push('prereveal_wei_price');
+    setValues.push(adminWork.prerevealprice);
+  }
+  const setClause = setColumns.map((c) => `${c}=?`).join(',');
+
+  const query = `UPDATE artwork SET ${setClause} WHERE id=?`;
+  const params = [...setValues, workId];
   logger.debug(`Update work with "${query}" and ${params}`);
   const [res] = await sql.query(query, params);
   sql.checkUpdateResult(
     res,
-    `Update work ${workId} with ${JSON.stringify(work)}`,
+    `Update work ${workId} with ${JSON.stringify(adminWork)}`,
   );
   return getAdminWork(workId);
 }

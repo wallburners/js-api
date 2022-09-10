@@ -29,11 +29,16 @@ describe('Admin work', () => {
     const adminWork = await artworkSvc.getAdminWork(workId);
     adminWork.revealtimestamp = Math.floor((new Date().getTime() / 1000)) + 157;
     adminWork.prerevealprice = '1000000000000';
+    adminWork.prerevealrawdescription = '{"fr": "Description avant reveal"}';
     const updatedWork = await artworkSvc.updateAdminWork(workId, adminWork);
     assert.strictEqual(adminWork.name, 'admin work');
     assert.strictEqual(updatedWork.name, 'admin work');
     assert.strictEqual(updatedWork.revealtimestamp, adminWork.revealtimestamp);
     assert.strictEqual(updatedWork.prerevealprice, adminWork.prerevealprice);
+    assert.deepStrictEqual(
+      updatedWork.prerevealrawdescription,
+      adminWork.prerevealrawdescription,
+    );
     assert.strictEqual(updatedWork.droptimestamp, undefined);
   });
 });

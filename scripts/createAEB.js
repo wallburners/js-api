@@ -18,12 +18,30 @@ function help() {
   web3.end();
 }
 
+function descriptionFromFiles(dir, prefix) {
+  const description = {};
+  let found = false;
+  const re = new RegExp(`${prefix}description\\.([a-z]*)\\.md`);
+  fs.readdirSync(dir, { withFileTypes: true })
+    .forEach((f) => {
+      if (f.isFile()) {
+        const match = re.exec(f.name);
+        if (match) {
+          found = true;
+          const [, ln] = match;
+          description[ln] = fs.readFileSync(path.join(dir, f.name), 'utf8');
+        }
+      }
+    });
+  if (found) {
+    return description;
+  }
+  return null;
+}
+
 async function createEdition(artworkId, dir) {
-  const descFr = fs.readFileSync(path.join(dir, 'description.fr.md'), 'utf8');
-  const descEn = fs.readFileSync(path.join(dir, 'description.en.md'), 'utf8');
-  const editionId = await editionSvc.createEdition({
-    artworkId, description: { fr: descFr, en: descEn },
-  });
+  const description = descriptionFromFiles(dir, '');
+  const editionId = await editionSvc.createEdition({ artworkId, description });
   logger.info(`Successfully created edition ${editionId}`);
   const priceFile = path.join(dir, 'price');
   let price;
@@ -61,21 +79,24 @@ async function setArtist(artworkId, artistName) {
   }
 
   const [,, dir] = argv;
-  const descFr = fs.readFileSync(path.join(dir, 'description.fr.md'), 'utf8');
-  const descEn = fs.readFileSync(path.join(dir, 'description.en.md'), 'utf8');
+  const rawdescription = descriptionFromFiles(dir, '');
   const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json')));
   if (meta.latitude > 90 || meta.latitude < -90) {
     meta.latitude /= 1e7;
     meta.longitude /= 1e7;
   }
+  const prerevealDescription = descriptionFromFiles(dir, 'prereveal_');
   const adminWork = {
     name: meta.name,
     lat: meta.latitude,
     long: meta.longitude,
     timestamp: new Date(meta.birth).getTime() / 1000,
     droptimesamp: new Date(meta.dropdate).getTime() / 1000,
-    rawdescription: { en: descEn, fr: descFr },
+    rawdescription,
   };
+  if (prerevealDescription) {
+    adminWork.prerevealrawdescription = prerevealDescription;
+  }
   if (meta.revealdate) {
     adminWork.revealtimestamp = new Date(meta.revealdate).getTime() / 1000;
     if (meta.prerevealprice) {
