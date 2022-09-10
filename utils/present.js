@@ -17,6 +17,9 @@ function present(object, req, keepRaw) {
     }
     object.techdetails = marked.parse(techdetails);
   }
+  if (typeof object.present === 'function') {
+    object.present(ln, keepRaw);
+  }
 }
 
 export default present;

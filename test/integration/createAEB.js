@@ -26,9 +26,15 @@ describe('Running createAEB script', () => {
       ['scripts/createAEB.js', 'sample-metadata/artworks/marin-penseur/'],
       { stdio: 'inherit' },
     );
+    const [[row]] = await sql.query(
+      'SELECT name, latitude FROM artwork WHERE id=?',
+      [id + 1],
+    );
+    assert.strictEqual(row.name, 'Le marin penseur');
+    assert.strictEqual(row.latitude, 426297920);
     const work = await artworkSvc.getArtworkById(id + 1);
-    assert.strictEqual(work.name, 'Le marin penseur');
-    assert.strictEqual(work.lat, 42.629792);
+    assert.strictEqual(work.name, undefined);
+    assert.strictEqual(work.lat, undefined);
     assert.match(work.description.fr, /Des photos du making of/);
     assert.strictEqual(work.editions.length, 2);
     assert.strictEqual(work.editions[0].total, 1);

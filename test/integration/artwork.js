@@ -11,6 +11,9 @@ import sql from '../../utils/db.js';
 
 import data from '../helpers/data.js';
 import hashfile from '../helpers/hashfile.js';
+import createBurnToReveal from '../helpers/createBurnToReveal.js';
+
+import tagSvc from '../../services/TagService.js';
 
 describe('Artwork', () => {
   it('gets info for Banksy artwork wihtout being logged', async () => {
@@ -143,5 +146,35 @@ describe('Artwork setting images', () => {
       body: buffer,
     });
     assert.strictEqual(response.status, 403);
+  });
+});
+
+describe('Artwork unrevealed', () => {
+  it('description, location and title on unrevealed work', async () => {
+    const { workId } = await createBurnToReveal(1, {
+      revealtimestamp: 7982150400,
+      prerevealprice: '700000000000000000',
+      prerevealrawdescription: { en: 'prereveal desc' },
+    });
+    const tag = `tag${Date.now()}`;
+    let response = await fetch(`${testConf.server}/work/${workId}`);
+    assert.strictEqual(response.status, 200);
+    let work = await response.json();
+    assert.strictEqual(work.name, '???');
+    assert.strictEqual(work.revealtimestamp, 7982150400);
+    assert.strictEqual(work.prerevealprice, '700000000000000000');
+    assert.strictEqual(work.description, '<p>prereveal desc</p>\n');
+    assert.strictEqual(work.lat, undefined);
+    assert.strictEqual(work.long, undefined);
+    tagSvc.addArtworkTag(workId, tag);
+    response = await fetch(`${testConf.server}/tags/${tag}/works`);
+    assert.strictEqual(response.status, 200);
+    ({ works: [work] } = await response.json());
+    assert.strictEqual(work.name, '???');
+    assert.strictEqual(work.revealtimestamp, 7982150400);
+    assert.strictEqual(work.prerevealprice, '700000000000000000');
+    assert.strictEqual(work.description, undefined);
+    assert.strictEqual(work.lat, undefined);
+    assert.strictEqual(work.long, undefined);
   });
 });

@@ -23,16 +23,6 @@ class ArtworkCommon {
   constructor(row) {
     this.id = row.artwork_id;
     this.dns = row.dns;
-    this.name = row.artwork_name;
-    this.lat = row.latitude / 10000000;
-    this.long = row.longitude / 10000000;
-    this.timestamp = row.birth.getTime() / 1000;
-    if (row.drop_date !== null) {
-      const tsMilli = row.drop_date.getTime();
-      if (tsMilli > Date.now()) {
-        this.droptimestamp = tsMilli / 1000;
-      }
-    }
     if (row.reveal_date) {
       const tsMilli = row.reveal_date.getTime();
       if (tsMilli > Date.now()) {
@@ -40,6 +30,18 @@ class ArtworkCommon {
       }
       this.prerevealprice = row.prereveal_wei_price;
       this.pendingburnleft = row.pending_burn_left;
+    }
+    if (this.revealtimestamp === undefined) {
+      this.name = row.artwork_name;
+      this.lat = row.latitude / 10000000;
+      this.long = row.longitude / 10000000;
+    }
+    this.timestamp = row.birth.getTime() / 1000;
+    if (row.drop_date !== null) {
+      const tsMilli = row.drop_date.getTime();
+      if (tsMilli > Date.now()) {
+        this.droptimestamp = tsMilli / 1000;
+      }
     }
     if (row.like_count !== undefined) {
       this.likecount = parseInt(row.like_count, 10);
@@ -92,6 +94,12 @@ class ArtworkCommon {
       }
     }
   }
+
+  present(ln) {
+    if (this.revealtimestamp) {
+      this.name = ln.bestForKey('unrevealedtitle');
+    }
+  }
 }
 
 function removeZeroPadding(str) {
@@ -141,6 +149,9 @@ class ArtworkShort extends ArtworkCommon {
       this.total = parseInt(salesInfo.total, 10);
       if (this.revealtimestamp) {
         this.left = parseInt(salesInfo.pending_burn_left, 10);
+        this.minprice = this.prerevealprice;
+        this.maxprice = this.prerevealprice;
+        this.pricetag = priceTag(this.prerevealprice);
       } else {
         // Returns SUM(IF()) returns null when no burn but COUNT(*) returns 0
         this.left = parseInt(salesInfo.left ?? '0', 10);

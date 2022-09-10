@@ -112,4 +112,8 @@ export default {
     en: 'Anonymous',
     fr: 'Anonyme',
   },
+  unrevealedtitle: {
+    en: '???',
+    fr: 'XXX',
+  },
 };

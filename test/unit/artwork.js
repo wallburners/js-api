@@ -20,7 +20,7 @@ function getBaseArtwork(rowDataOverride) {
   const artwork = new Artwork({
     artwork_id: 1,
     dns: 'wallburners.art',
-    name: 'artwork1',
+    artwork_name: 'artwork1',
     latitude: 123456,
     longitude: 345678,
     birth: new Date(),
@@ -33,7 +33,7 @@ function getBaseArtwork(rowDataOverride) {
     drop_date: null,
     reveal_date: null,
     prereveal_wei_price: null,
-    prereveal_description: null,
+    prereveal_description: {},
     ...rowDataOverride,
   });
   const edition = new Edition({
@@ -47,7 +47,7 @@ function getBaseArtwork(rowDataOverride) {
   return artwork;
 }
 
-function getShortArtworkRow() {
+function getShortArtworkRow(rowDataOverride) {
   return {
     artwork_id: 1,
     dns: 'wallburners.art',
@@ -73,6 +73,7 @@ function getShortArtworkRow() {
     stats: null,
     collectors: null,
     user_liked: 1,
+    ...rowDataOverride,
   };
 }
 
@@ -116,6 +117,49 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.prerevealprice, '700000000000000000');
     assert.strictEqual(artwork.description.fr, 'prereveal desc');
     assert.strictEqual(artwork.pricetag, '0.7 ETH');
+  });
+
+  it('description, location and title on unrevealed work', () => {
+    const artwork = getBaseArtwork({
+      reveal_date: new Date('2222-12-12'),
+      prereveal_wei_price: '700000000000000000',
+      prereveal_description: '{"en": "prereveal desc"}',
+    });
+    artwork.setPriceTags();
+    assert.strictEqual(artwork.revealtimestamp, 7982150400);
+    assert.strictEqual(artwork.prerevealprice, '700000000000000000');
+    assert.strictEqual(artwork.description.en, 'prereveal desc');
+    assert.strictEqual(artwork.lat, undefined);
+    assert.strictEqual(artwork.long, undefined);
+    assert.strictEqual(artwork.name, undefined);
+    assert.strictEqual(artwork.pricetag, '0.7 ETH');
+  });
+
+  it('description, location and title on short work unrevealed', () => {
+    const work = new ArtworkShort(getShortArtworkRow({
+      reveal_date: new Date('2222-12-12'),
+      prereveal_wei_price: '700000000000000000',
+    }));
+    assert.strictEqual(work.revealtimestamp, 7982150400);
+    assert.strictEqual(work.prerevealprice, '700000000000000000');
+    assert.strictEqual(work.description, undefined);
+    assert.strictEqual(work.lat, undefined);
+    assert.strictEqual(work.long, undefined);
+    assert.strictEqual(work.name, undefined);
+    assert.strictEqual(work.pricetag, '0.7 ETH');
+  });
+
+  it('description, location and work already revealed', () => {
+    const artwork = getBaseArtwork({
+      reveal_date: new Date('2021-12-12'),
+      prereveal_wei_price: '700000000000000000',
+      prereveal_description: '{"en": "prereveal desc"}',
+    });
+    assert.strictEqual(artwork.revealtimestamp, undefined);
+    assert.strictEqual(artwork.description.en, 'description in english');
+    assert.strictEqual(artwork.lat, 0.0123456);
+    assert.strictEqual(artwork.long, 0.0345678);
+    assert.strictEqual(artwork.name, 'artwork1');
   });
 
   it('owner sees his/her burns', () => {

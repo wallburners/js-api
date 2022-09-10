@@ -12,6 +12,7 @@ async function findWorkByTag(req, res) {
     const ln = new LN(req);
     workArray.forEach((work) => {
       work.hideInvisibleCollectors(userId, ln);
+      work.present(ln);
     });
     res.send({ moreavailable: false, works: workArray });
   } catch (err) {

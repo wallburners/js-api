@@ -11,6 +11,7 @@ async function findWorkByCurator(req, res) {
     const ln = new LN(req);
     artworkArray.forEach((work) => {
       work.hideInvisibleCollectors(userId, ln);
+      work.present(ln);
     });
     res.send({ moreavailable: false, works: artworkArray });
   } catch (err) {
