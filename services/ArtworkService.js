@@ -248,8 +248,12 @@ async function deleteArtwork(artworkId) {
   const query = `SELECT nft_id FROM edition, burn
         WHERE artwork_id=?
         AND burn.edition_id=edition.id
-        AND nft_id IS NOT NULL`;
-  const [rows] = await sql.query(query, [artworkId]);
+        AND nft_id IS NOT NULL
+        UNION
+        SELECT nft_id FROM pending_burn
+        WHERE artwork_id=?
+        AND owner_eth_addr IS NOT NULL`;
+  const [rows] = await sql.query(query, [artworkId, artworkId]);
   if (rows.length !== 0) {
     throw new UndeletableArtworkHasNFTError(artworkId);
   }
@@ -281,6 +285,11 @@ async function deleteArtwork(artworkId) {
     [artworkId],
   );
   sql.checkDelete(res, `Delete edition for work ${artworkId}`);
+  [res] = await sql.query(
+    'DELETE FROM pending_burn WHERE artwork_id=?',
+    [artworkId],
+  );
+  sql.checkDelete(res, `Delete pending burns for work ${artworkId}`);
   [res] = await sql.query(
     'DELETE FROM artwork WHERE id=?',
     [artworkId],
