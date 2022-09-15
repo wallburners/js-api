@@ -83,8 +83,14 @@ describe('Unrevealed burn image', () => {
       workId.toString(),
       '1.jpg',
     );
-    if (fs.existsSync(img)) {
-      fs.unlinkSync(img);
+    const baseBurnImg = path.join(
+      config.asset.folder,
+      'img',
+      'unrevealedburn',
+      `${workId}.jpg`,
+    );
+    if (fs.existsSync(baseBurnImg)) {
+      fs.unlinkSync(baseBurnImg);
     }
     await assetSvc.setShortArtworkImg(workId, fs.createReadStream(artImg));
     await assetSvc.buildUnrevealedBurnImg(workId, 1, 'wallburners.art');
