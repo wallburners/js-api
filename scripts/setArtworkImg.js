@@ -5,7 +5,7 @@ import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 import logger from '../utils/logger.js';
 
-import assetSvc from '../services/AssetService.js';
+import imgSvc from '../services/ImgService.js';
 
 function help() {
   process.stdout.write('node scripts/setArtworkImg.js id folder\n');
@@ -27,13 +27,13 @@ function help() {
     const f = dirList[i];
     if (f.name.startsWith('banner')) {
       // eslint-disable-next-line no-await-in-loop
-      await assetSvc.setArtworkImg(artworkId, fs.createReadStream(path.join(
+      await imgSvc.setWorkImg(artworkId, fs.createReadStream(path.join(
         dir,
         f.name,
       )));
     } else if (f.name.startsWith('list')) {
       // eslint-disable-next-line no-await-in-loop
-      await assetSvc.setShortArtworkImg(
+      await imgSvc.setWorkListImg(
         artworkId,
         fs.createReadStream(path.join(dir, f.name)),
       );

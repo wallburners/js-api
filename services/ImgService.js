@@ -197,11 +197,11 @@ async function setTagImg(tag, fileStream) {
   logger.debug(`Added ${fileName} for tag ${tag}`);
 }
 
-function artworkImg(artworkId, dns) {
+function workImg(artworkId, dns) {
   return `https://${dns}/img/artwork/${artworkId}.jpg`;
 }
 
-function shortArtworkImg(artworkId, dns) {
+function workListImg(artworkId, dns) {
   return `https://${dns}/img/artwork/${artworkId}-list.jpg`;
 }
 
@@ -298,12 +298,12 @@ async function setArtImg(artworkId, fileStream, width, name) {
   logger.debug(`Added ${fileName} for artwork ${artworkId}`);
 }
 
-async function setShortArtworkImg(artworkId, fileStream) {
+async function setWorkListImg(artworkId, fileStream) {
   await setArtImg(artworkId, fileStream, 400, `${artworkId}-list`);
   await buildAllUnrevealedBurnImg(artworkId);
 }
 
-async function setArtworkImg(artworkId, fileStream) {
+async function setWorkImg(artworkId, fileStream) {
   await setArtImg(artworkId, fileStream, 1200, `${artworkId}`);
 }
 
@@ -335,7 +335,7 @@ async function buildImgForNewUnrevealedBurn(workId, workRank) {
 // It is only resized to 600px wide here and no watermark is applied.
 // When building the burn images, the domain, rareness and rank are
 // overlaid on this.
-async function setBaseBurnImg(editionId, fileStream) {
+async function setProfileImg(editionId, fileStream) {
   const dnsPromise = getDNSByEdition(editionId);
   const fileName = await setBaseImg('burn', editionId, fileStream);
   logger.debug(`Added ${fileName} as base img for edition ${editionId} burns`);
@@ -343,7 +343,7 @@ async function setBaseBurnImg(editionId, fileStream) {
   await buildAllBurnImg(editionId, dns);
 }
 
-async function setBaseUnrevealedBurnImg(workId, fileStream) {
+async function setUnrevealedProfileImg(workId, fileStream) {
   const fileName = await setBaseImg('unrevealedburn', workId, fileStream);
   logger.debug(`${fileName} is base img for work ${workId} unrevealed burns`);
   await buildAllUnrevealedBurnImg(workId);
@@ -351,29 +351,29 @@ async function setBaseUnrevealedBurnImg(workId, fileStream) {
 
 export default {
   setCuratorImg,
+  curatorImg,
   setArtistImg,
+  artistImg,
   setCollectorImg,
   buildDefaultCollectorImg,
+  collectorImg,
   setTagImg,
-  setBaseBurnImg,
+  tagImg,
+  setProfileImg,
+  setWorkListImg,
+  workListImg,
+  setWorkImg,
+  workImg,
+  editionImg,
+  editionImgForApp,
   buildBurnImg,
   buildAllBurnImg,
   deleteBurnImg,
   buildImgForNewBurn,
-  setBaseUnrevealedBurnImg,
+  burnImg,
+  setUnrevealedProfileImg,
   buildUnrevealedBurnImg,
   buildImgForNewUnrevealedBurn,
-  shortArtworkImg,
-  artworkImg,
-  editionImg,
-  editionImgForApp,
-  burnImg,
   unrevealedBurnImg,
-  curatorImg,
-  artistImg,
-  collectorImg,
-  tagImg,
   invoice,
-  setArtworkImg,
-  setShortArtworkImg,
 };

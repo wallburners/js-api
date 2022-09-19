@@ -49,7 +49,7 @@ describe('Prepare burn image', () => {
 
   it('set burn base image instead of default one', async () => {
     const baseImg = path.join(config.asset.folder, 'img', 'edition', '3.jpg');
-    await imgSvc.setBaseBurnImg(1, fs.createReadStream(baseImg));
+    await imgSvc.setProfileImg(1, fs.createReadStream(baseImg));
     const img = path.join(config.asset.folder, 'img', 'burn', '1', '1.jpg');
     const imgHash = await hashfile(img);
     // Burn images are automatically rebuilt when you change the base image.
@@ -92,7 +92,7 @@ describe('Unrevealed burn image', () => {
     if (fs.existsSync(baseBurnImg)) {
       fs.unlinkSync(baseBurnImg);
     }
-    await imgSvc.setShortArtworkImg(workId, fs.createReadStream(artImg));
+    await imgSvc.setWorkListImg(workId, fs.createReadStream(artImg));
     await imgSvc.buildUnrevealedBurnImg(workId, 1, 'wallburners.art');
     const imgHash = await hashfile(img);
     // See WARNING above
@@ -105,7 +105,7 @@ describe('Unrevealed burn image', () => {
   it('use base image instead of default one', async () => {
     const { workId } = await createBurnToReveal();
     const baseImg = path.join(config.asset.folder, 'img', 'edition', '3.jpg');
-    await imgSvc.setBaseUnrevealedBurnImg(
+    await imgSvc.setUnrevealedProfileImg(
       workId,
       fs.createReadStream(baseImg),
     );

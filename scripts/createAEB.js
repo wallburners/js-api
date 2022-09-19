@@ -135,13 +135,13 @@ async function setArtist(artworkId, artistName) {
     const f = dirList[i];
     if (f.name.startsWith('banner')) {
       // eslint-disable-next-line no-await-in-loop
-      await imgSvc.setArtworkImg(artworkId, fs.createReadStream(path.join(
+      await imgSvc.setWorkImg(artworkId, fs.createReadStream(path.join(
         dir,
         f.name,
       )));
     } else if (f.name.startsWith('list')) {
       // eslint-disable-next-line no-await-in-loop
-      await imgSvc.setShortArtworkImg(
+      await imgSvc.setWorkListImg(
         artworkId,
         fs.createReadStream(path.join(dir, f.name)),
       );

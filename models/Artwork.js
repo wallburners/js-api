@@ -113,7 +113,7 @@ function removeZeroPadding(str) {
 class ArtworkShort extends ArtworkCommon {
   constructor(row) {
     super(row);
-    this.img = imgSvc.shortArtworkImg(row.artwork_id, row.dns);
+    this.img = imgSvc.workListImg(row.artwork_id, row.dns);
     if (row.collectors !== undefined) {
       if (row.collectors === null) {
         this.collectors = [];
@@ -179,8 +179,8 @@ class Artwork extends ArtworkCommon {
   constructor(row) {
     super(row);
     this.whitelisted = false;
-    this.img = imgSvc.artworkImg(row.artwork_id, row.dns);
-    this.listimg = imgSvc.shortArtworkImg(row.artwork_id, row.dns);
+    this.img = imgSvc.workImg(row.artwork_id, row.dns);
+    this.listimg = imgSvc.workListImg(row.artwork_id, row.dns);
     if (this.revealtimestamp) {
       this.description = JSON.parse(row.prereveal_description);
     } else {

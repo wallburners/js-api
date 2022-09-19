@@ -19,12 +19,12 @@ async function updateWorkImg(req, res) {
           message: `User not authorized for contract ${work.contractaddr}`,
         }]);
       } else if (usage === 'list') {
-        await imgSvc.setShortArtworkImg(workId, req);
+        await imgSvc.setWorkListImg(workId, req);
         await adminSvc.auditAction(adminId, `Small image for work ${workId}`);
-        res.send({ url: imgSvc.shortArtworkImg(workId, work.dns) });
+        res.send({ url: imgSvc.workListImg(workId, work.dns) });
       } else if (usage === 'banner') {
-        await imgSvc.setArtworkImg(workId, req);
-        res.send({ url: imgSvc.artworkImg(workId, work.dns) });
+        await imgSvc.setWorkImg(workId, req);
+        res.send({ url: imgSvc.workImg(workId, work.dns) });
         await adminSvc.auditAction(adminId, `Large image for work ${workId}`);
       } else {
         res.status(404).send([{ message: `${usage} is not a valid usage` }]);

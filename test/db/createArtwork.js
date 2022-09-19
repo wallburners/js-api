@@ -45,8 +45,8 @@ describe('Artwork creation', () => {
       rows[0].drop_date.getTime(),
       dropDate.getTime(),
     );
-    await imgSvc.setArtworkImg(newId, fs.createReadStream(src));
-    await imgSvc.setShortArtworkImg(newId, fs.createReadStream(src));
+    await imgSvc.setWorkImg(newId, fs.createReadStream(src));
+    await imgSvc.setWorkListImg(newId, fs.createReadStream(src));
     const mainImageHash = await hashfile(path.join(
       config.asset.folder,
       'img',

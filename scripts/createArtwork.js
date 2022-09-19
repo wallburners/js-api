@@ -31,8 +31,8 @@ function help() {
   });
   logger.info(`Successfully created artwork ${artworkId}`);
   logger.info('Setting images.');
-  await imgSvc.setArtworkImg(artworkId, fs.createReadStream(argv[8]));
-  await imgSvc.setShortArtworkImg(artworkId, fs.createReadStream(argv[9]));
+  await imgSvc.setWorkImg(artworkId, fs.createReadStream(argv[8]));
+  await imgSvc.setWorkListImg(artworkId, fs.createReadStream(argv[9]));
   logger.info('Artwork created.');
   sql.end();
   web3.end();

@@ -76,7 +76,7 @@ describe('Running createArtwork/Edition/Burn script', () => {
     assert.strictEqual(work.lat, 42.6297920);
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 1);
-  }).timeout(8000);
+  }).timeout(10000);
 });
 
 describe('Running createArtist script', () => {
@@ -101,7 +101,7 @@ describe('Running createCollection script', () => {
     spawnSync(
       'node',
       ['scripts/createCollection.js',
-        'sample-metadata/collections/Writing-in-Paris/'],
+        'sample-metadata/collections/Writing-in-Paris'],
       { stdio: 'inherit' },
     );
     const [[row]] = await sql.query(
