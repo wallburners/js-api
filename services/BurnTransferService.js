@@ -9,6 +9,7 @@ import web3 from '../utils/web3.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
 import assetSvc from './AssetService.js';
+import imgSvc from './ImgService.js';
 import burnSvc from './BurnService.js';
 
 const nonceAlgorithm = 'aes-256-ctr';
@@ -194,7 +195,7 @@ async function host(
     deviceName,
   );
   const burn = await burnSvc.getBurnInfo(xferEditionId, xferRank);
-  burn.editions[0].img = assetSvc.editionImgForApp(xferEditionId, burn.dns);
+  burn.editions[0].img = imgSvc.editionImgForApp(xferEditionId, burn.dns);
   return burn;
 }
 

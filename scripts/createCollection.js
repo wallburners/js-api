@@ -6,7 +6,7 @@ import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 
 import tagSvc from '../services/TagService.js';
-import assetSvc from '../services/AssetService.js';
+import imgSvc from '../services/ImgService.js';
 
 function help() {
   process.stdout.write(
@@ -30,7 +30,7 @@ async function createCollectionFromFolder(dir) {
   logger.info(`Successfully created collection ${coll.tag} : ${coll.name}`);
   logger.info('Setting image.');
   const [mainImg] = fs.readdirSync(dir).filter((f) => f.startsWith('main'));
-  await assetSvc.setTagImg(
+  await imgSvc.setTagImg(
     coll.tag,
     fs.createReadStream(path.join(dir, mainImg)),
   );

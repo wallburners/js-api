@@ -4,7 +4,7 @@ import fs from 'fs';
 
 import sql from '../../utils/db.js';
 
-import assetSvc from '../../services/AssetService.js';
+import imgSvc from '../../services/ImgService.js';
 import curatorSvc from '../../services/CuratorService.js';
 
 import config from '../../config.js';
@@ -32,7 +32,7 @@ describe('Curator creation', () => {
     assert.strictEqual(curator.description.en, 'A great curator');
     assert.strictEqual(curator.social.linkedin, 'curator');
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
-    await assetSvc.setCuratorImg(curator.id, fs.readFileSync(src));
+    await imgSvc.setCuratorImg(curator.id, fs.readFileSync(src));
     const dst = path.join(
       config.asset.folder,
       'img',

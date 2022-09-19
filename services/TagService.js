@@ -2,14 +2,14 @@ import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
-import assetSvc from './AssetService.js';
+import imgSvc from './ImgService.js';
 
 class TagInfo {
   constructor(row) {
     this.tag = row.tag;
     this.dns = row.dns;
     this.name = row.name;
-    this.img = assetSvc.tagImg(row.tag);
+    this.img = imgSvc.tagImg(row.tag);
     if (row.url !== null) {
       this.url = row.url;
     }

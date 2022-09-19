@@ -4,7 +4,7 @@ import assert from 'assert';
 
 import sql from '../../utils/db.js';
 
-import assetSvc from '../../services/AssetService.js';
+import imgSvc from '../../services/ImgService.js';
 import tagSvc from '../../services/TagService.js';
 import config from '../../config.js';
 
@@ -46,7 +46,7 @@ describe('Tag info creation', () => {
       tagInfo.droptimestamp,
       createParam.dropdate.getTime() / 1000,
     );
-    await assetSvc.setTagImg('liberty', fs.createReadStream(src));
+    await imgSvc.setTagImg('liberty', fs.createReadStream(src));
     const mainImageHash = await hashfile(path.join(
       config.asset.folder,
       'img',

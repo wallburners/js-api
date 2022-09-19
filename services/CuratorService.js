@@ -3,7 +3,7 @@ import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
 import idSvc from './IDService.js';
-import assetSvc from './AssetService.js';
+import imgSvc from './ImgService.js';
 import socialJsonSvc from './SocialJsonService.js';
 import sqlSnippet from './SQLSnippet.js';
 
@@ -11,7 +11,7 @@ class CuratorInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
     this.dns = oneRow.dns;
-    this.img = assetSvc.curatorImg(oneRow.id);
+    this.img = imgSvc.curatorImg(oneRow.id);
     this.name = oneRow.name;
     this.description = JSON.parse(oneRow.description);
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};

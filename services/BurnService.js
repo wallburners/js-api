@@ -12,6 +12,7 @@ import Rareness from '../models/Rareness.js';
 
 import sqlSnippet from './SQLSnippet.js';
 import assetSvc from './AssetService.js';
+import imgSvc from './ImgService.js';
 import contractSvc from './ContractService.js';
 
 class BurnInfo extends Artwork {
@@ -211,7 +212,7 @@ async function setBurnImageIfNeeded(affectedRows, editionId, rank) {
     logger.debug(`No burn INSERTED, no image to set for ${editionId}/${rank}`);
   } else {
     const { dns } = await contractSvc.getContractByEdition(editionId);
-    await assetSvc.buildImgForNewBurn(editionId, rank, dns);
+    await imgSvc.buildImgForNewBurn(editionId, rank, dns);
   }
 }
 
@@ -409,10 +410,10 @@ class MyBurnInfo extends ArtworkShort {
     }
     if (row.edition_id) {
       this.editionid = row.edition_id.toString();
-      this.img = assetSvc.editionImg(this.editionid, row.dns);
+      this.img = imgSvc.editionImg(this.editionid, row.dns);
       edition.id = this.editionid;
     } else {
-      this.img = assetSvc.shortArtworkImg(this.id, row.dns);
+      this.img = imgSvc.shortArtworkImg(this.id, row.dns);
       edition.id = '00';
     }
     edition.img = this.img;
@@ -582,8 +583,8 @@ async function getERC721Meta(contractName, nftId) {
   return {
     name: `${workName}${byArtists}${rankText}`,
     description: JSON.parse(workDesc),
-    image: editionId ? assetSvc.burnImg(editionId, rank, dns)
-      : assetSvc.unrevealedBurnImg(workId, workRank, dns),
+    image: editionId ? imgSvc.burnImg(editionId, rank, dns)
+      : imgSvc.unrevealedBurnImg(workId, workRank, dns),
     external_url: extURL,
     attributes: [
       { trait_type: 'Artists', value: artists },
@@ -694,7 +695,7 @@ async function createUnrevealedBurn(contractId, workId) {
     `create unrevealed burn ${contractId}/${nftId} work ${workId}`,
   );
   if (res.affectedRows === 1) {
-    await assetSvc.buildImgForNewUnrevealedBurn(workId, workRank);
+    await imgSvc.buildImgForNewUnrevealedBurn(workId, workRank);
   }
   return nftId;
 }

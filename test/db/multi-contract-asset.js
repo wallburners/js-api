@@ -24,6 +24,15 @@ describe('Exported assets in multi-contract', () => {
       description: { en: 'any description will do' },
     });
     const newRank = await burnSvc.createBurn(editionId);
+    const pfp = path.join(
+      config.asset.folder,
+      'img',
+      'burn',
+      `${editionId}.jpg`,
+    );
+    if (fs.existsSync(pfp)) {
+      fs.unlinkSync(pfp);
+    }
     await assetSvc.setAsset(
       editionId,
       'main',

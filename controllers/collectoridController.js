@@ -2,10 +2,11 @@ import NotFoundError from '../utils/NotFoundError.js';
 
 import logger from '../utils/logger.js';
 import present from '../utils/present.js';
+import UnsupportedFormatError from '../utils/UnsupportedFormatError.js';
 import LN from '../utils/LanguageNegotiator.js';
 
 import collectorSvc from '../services/CollectorService.js';
-import assetSvc from '../services/AssetService.js';
+import imgSvc from '../services/ImgService.js';
 
 async function getCollectorById(req, res) {
   const collectorId = req.swagger.params.id.value;
@@ -67,7 +68,7 @@ async function updateCollector(req, res) {
     }
     if (avatarb64 !== undefined) {
       const fileBuffer = Buffer.from(avatarb64, 'base64');
-      await assetSvc.setCollectorImg(collectorId, fileBuffer);
+      await imgSvc.setCollectorImg(collectorId, fileBuffer);
       collInfo = collInfo ?? await collectorSvc.getCollectorById(collectorId);
     }
     if (avatarb64 === undefined && updateParam.fieldsToUpdate === 0) {
@@ -79,7 +80,7 @@ async function updateCollector(req, res) {
     present(collInfo, req, true);
     res.send(collInfo);
   } catch (err) {
-    if (err instanceof assetSvc.UnsupportedFormatError) {
+    if (err instanceof UnsupportedFormatError) {
       res.status(400).send([{ message: err.message }]);
       return;
     }

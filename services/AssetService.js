@@ -8,18 +8,15 @@ import { spawn } from 'child_process';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import LN from '../utils/LanguageNegotiator.js';
 import TechnicalError from '../utils/TechnicalError.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import cleanPlatform from '../utils/cleanPlatform.js';
-
-import Rareness from '../models/Rareness.js';
+import UnsupportedFormatError from '../utils/UnsupportedFormatError.js';
 
 import contractSvc from './ContractService.js';
+import imgSvc from './ImgService.js';
 
 import config from '../config.js';
-
-class UnsupportedFormatError extends Error {}
 
 const VAT_RATE = 0.2;
 
@@ -42,129 +39,6 @@ const WB_PUB_KEY_HEX = crypto.createECDH(ELLIPTIC_CURVE).setPrivateKey(
   'hex',
 ).getPublicKey('hex');
 
-async function buildDefaultCollectorImg(collectorId, ethAddr, dns) {
-  const logo = path.join('resources', cleanPlatform(dns), 'avatar-logo.png');
-  const background = `#${ethAddr.slice(-6)}`;
-  logger.debug(`Default avatar for ${collectorId} : ${background}`);
-  const fileName = path.join(
-    config.asset.folder,
-    'img',
-    'collector',
-    `${collectorId}.jpg`,
-  );
-  await sharp(logo).flatten({ background }).jpeg().toFile(fileName);
-  logger.debug('Avatar generated. \\o/');
-}
-
-async function burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode) {
-  logger.debug(`Creating burn image ${burnFile} from ${baseBurnFile}`);
-  const { width, height } = await sharp(baseBurnFile).metadata();
-  let rarenessText = '';
-  if (rarenessCode) {
-    const enRareness = new LN('en', dns).bestForKey('rarenesslabel');
-    rarenessText = ` - ${enRareness[rarenessCode]}`;
-  }
-  const burnNo = await sharp(Buffer.from(`
-    <svg width="210" height="48">
-      <text y="30" x="24" font-size="24" font-weight="bold" fill="#ff8a00">
-        #${rank.toString().padStart(3, '0')}${rarenessText}
-      </text>
-    </svg>`)).png().toBuffer();
-  const wallburners = await sharp(Buffer.from(`
-    <svg width="190" height="48">
-      <text y="30" font-size="24" font-weight="bold" fill="#fff">
-        ${cleanPlatform(dns)}
-      </text>
-    </svg>`)).png().toBuffer();
-  const background = '#000000';
-  let proc = sharp(baseBurnFile);
-  if (height > width) {
-    proc = proc.extract({
-      top: 48,
-      left: 0,
-      width,
-      height: height - 48,
-    });
-  }
-  proc = proc.extend({ top: 48, background });
-  proc = proc.composite([
-    { input: burnNo, gravity: 'northwest' },
-    { input: wallburners, gravity: 'northeast' },
-  ]).jpeg();
-  await proc.toFile(burnFile);
-}
-
-async function buildBurnImg(editionId, rank, rarenessCode, dns) {
-  let baseBurnFile = path.join(
-    config.asset.folder,
-    'img',
-    'burn',
-    `${editionId}.jpg`,
-  );
-  if (!fs.existsSync(baseBurnFile)) {
-    baseBurnFile = path.join(
-      config.asset.folder,
-      'img',
-      'edition',
-      `${editionId}.jpg`,
-    );
-    if (!fs.existsSync(baseBurnFile)) {
-      logger.info(`No base image for burn ${editionId}/${rank} - not building`);
-      return;
-    }
-  }
-  const burnFolder = path.join(
-    config.asset.folder,
-    'img',
-    'burn',
-    `${editionId}`,
-  );
-  await fs.promises.mkdir(burnFolder, { recursive: true });
-  const burnFile = path.join(burnFolder, `${rank}.jpg`);
-  await burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode);
-  logger.debug(`Image for burn ${editionId}/${rank} generated. \\o/`);
-}
-
-async function buildUnrevealedBurnImg(workId, workRank, dns) {
-  let baseUnrevealedBurnFile = path.join(
-    config.asset.folder,
-    'img',
-    'unrevealedburn',
-    `${workId}.jpg`,
-  );
-  if (!fs.existsSync(baseUnrevealedBurnFile)) {
-    baseUnrevealedBurnFile = path.join(
-      config.asset.folder,
-      'img',
-      'artwork',
-      `${workId}-list.jpg`,
-    );
-    if (!fs.existsSync(baseUnrevealedBurnFile)) {
-      logger.info(
-        `No base image for unrevealed burn ${workId}/${workRank} => no build`,
-      );
-      return;
-    }
-  }
-  const unrevealedBurnFolder = path.join(
-    config.asset.folder,
-    'img',
-    'unrevealedburn',
-    `${workId}`,
-  );
-  await fs.promises.mkdir(unrevealedBurnFolder, { recursive: true });
-  const unrevealedBurnFile = path.join(unrevealedBurnFolder, `${workRank}.jpg`);
-  await burnOverlay(
-    baseUnrevealedBurnFile,
-    unrevealedBurnFile,
-    dns,
-    workRank,
-  );
-  logger.debug(
-    `Image for unrevealed burn ${workId}/${workRank} generated. \\o/`,
-  );
-}
-
 async function deleteAssetAndFile(editionId, rank, name) {
   logger.debug(`Deleting asset ${editionId}/${rank}/${name}`);
   const file = path.join(
@@ -182,15 +56,7 @@ async function deleteAssetAndFile(editionId, rank, name) {
 }
 
 async function deleteBurnImgAndAsset(editionId, rank) {
-  const burnFile = path.join(
-    config.asset.folder,
-    'img',
-    'burn',
-    `${editionId}`,
-    `${rank}.jpg`,
-  );
-  logger.debug(`Deleting ${burnFile}`);
-  await fs.promises.rm(burnFile, { force: true });
+  await imgSvc.deleteBurnImg(editionId, rank);
   const query = 'SELECT name FROM asset WHERE edition_id=? AND rank=?';
   const [rows] = await sql.query(query, [editionId, rank]);
   await Promise.all(rows.map(
@@ -199,97 +65,12 @@ async function deleteBurnImgAndAsset(editionId, rank) {
   logger.info(`Cleaned up assets for ${editionId}/${rank}`);
 }
 
-async function setAuthorityImg(authId, folder, fileBuffer) {
-  const input = sharp(fileBuffer);
-  const { ext: format } = await fileType.fromBuffer(fileBuffer);
-  if (!IMG_FORMATS.includes(format)) {
-    throw new UnsupportedFormatError(`${format} not supported for ${folder}.`);
-  }
-  const authorityFolder = path.join(config.asset.folder, 'img', folder);
-  await fs.promises.mkdir(authorityFolder, { recursive: true });
-  const fileName = path.join(authorityFolder, `${authId}.jpg`);
-  logger.debug(`Resizing and converting to jpg ${fileName}`);
-  await input.resize({ width: 450, height: 450 }).toFile(fileName);
-}
-
-async function setArtistImg(artistId, fileBuffer) {
-  await setAuthorityImg(artistId, 'artist', fileBuffer);
-}
-
-async function setCuratorImg(curatorId, fileBuffer) {
-  await setAuthorityImg(curatorId, 'curator', fileBuffer);
-}
-
-async function setCollectorImg(collectorId, fileBuffer) {
-  await setAuthorityImg(collectorId, 'collector', fileBuffer);
-}
-
-async function setTagImg(tag, fileStream) {
-  const mainStream = await fileType.stream(fileStream);
-  const { ext: format } = mainStream.fileType;
-  if (!IMG_FORMATS.includes(format)) {
-    throw new UnsupportedFormatError(`${format} not supported for tag.`);
-  }
-  const folder = path.join(config.asset.folder, 'img', 'tag');
-  await fs.promises.mkdir(folder, { recursive: true });
-  const fileName = path.join(folder, `${tag}.jpg`);
-  logger.debug(`Resizing and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width: 1000 })
-    .jpeg();
-  await new Promise((resolve) => {
-    const writeStream = fs.createWriteStream(fileName);
-    writeStream.on('finish', () => { resolve(); });
-    mainStream.pipe(resizer).pipe(writeStream);
-  });
-  logger.debug(`Added ${fileName} for tag ${tag}`);
-}
-
-function artworkImg(artworkId, dns) {
-  return `https://${dns}/img/artwork/${artworkId}.jpg`;
-}
-
-function shortArtworkImg(artworkId, dns) {
-  return `https://${dns}/img/artwork/${artworkId}-list.jpg`;
-}
-
-function editionImg(editionId, dns) {
-  return `https://${dns}/img/edition/${editionId}.jpg`;
-}
-
-function editionImgForApp(editionId, dns) {
-  return `https://${dns}/img/edition/${editionId}-app.jpg`;
-}
-
-function burnImg(editionId, rank, dns) {
-  return `https://${dns}/img/burn/${editionId}/${rank}.jpg`;
-}
-
-function unrevealedBurnImg(workId, workRank, dns) {
-  return `https://${dns}/img/unrevealedburn/${workId}/${workRank}.jpg`;
-}
-
 function thumbnail(editionId, nameNoExt, dns) {
   return `https://${dns}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}.jpg`;
 }
 
 function trailer(editionId, nameNoExt, dns) {
   return `https://${dns}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}-trailer.mp4`;
-}
-
-function curatorImg(curatorId) {
-  return `${config.rootURL}/img/curator/${curatorId}.jpg`;
-}
-
-function artistImg(artistId) {
-  return `${config.rootURL}/img/artist/${artistId}.jpg`;
-}
-
-function collectorImg(collectorId) {
-  return `${config.rootURL}/img/collector/${collectorId}.jpg`;
-}
-
-function tagImg(tag) {
-  return `${config.rootURL}/img/tag/${encodeURIComponent(tag)}.jpg`;
 }
 
 function invoice(transactionHash, dns) {
@@ -361,112 +142,9 @@ function thumbnailTask(stream, editionId, name) {
   });
 }
 
-async function resizeAndSetImg(type, fileStream, width, fileName) {
-  const mainStream = await fileType.stream(fileStream);
-  const { ext: format } = mainStream.fileType;
-  if (!IMG_FORMATS.includes(format)) {
-    throw new UnsupportedFormatError(`Only images for ${type}.`);
-  }
-  logger.debug(`Resizing and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width }).jpeg();
-  await new Promise((resolve) => {
-    const writeStream = fs.createWriteStream(fileName);
-    writeStream.on('finish', () => { resolve(); });
-    mainStream.pipe(resizer).pipe(writeStream);
-  });
-}
-
 async function getDNSByEdition(editionId) {
   const { dns } = await contractSvc.getContractByEdition(editionId);
   return dns;
-}
-
-async function buildAllBurnImg(editionId, dns) {
-  const [rows] = await sql.query(
-    'SELECT rank FROM burn WHERE edition_id=?',
-    [editionId],
-  );
-  const rarenessCode = (new Rareness(rows.length)).rarenesscode;
-  const tasks = rows.map(
-    (row) => buildBurnImg(editionId, row.rank, rarenessCode, dns),
-  );
-  await Promise.all(tasks);
-}
-
-async function buildAllUnrevealedBurnImg(workId) {
-  const [rows] = await sql.query(
-    `SELECT artwork_rank, dns
-     FROM pending_burn, contract
-     WHERE contract.id = contract_id
-     AND artwork_id=?  `,
-    [workId],
-  );
-  const tasks = rows.map(
-    (row) => buildUnrevealedBurnImg(workId, row.artwork_rank, row.dns),
-  );
-  await Promise.all(tasks);
-}
-
-async function setArtImg(artworkId, fileStream, width, name) {
-  const fileName = path.join(
-    config.asset.folder,
-    'img',
-    'artwork',
-    `${name}.jpg`,
-  );
-  await resizeAndSetImg('artwork', fileStream, width, fileName);
-  logger.debug(`Added ${fileName} for artwork ${artworkId}`);
-}
-
-async function setShortArtworkImg(artworkId, fileStream) {
-  await setArtImg(artworkId, fileStream, 400, `${artworkId}-list`);
-  await buildAllUnrevealedBurnImg(artworkId);
-}
-
-async function setArtworkImg(artworkId, fileStream) {
-  await setArtImg(artworkId, fileStream, 1200, `${artworkId}`);
-}
-
-async function setBaseImg(type, id, fileStream) {
-  const burnFolder = path.join(config.asset.folder, 'img', type);
-  await fs.promises.mkdir(burnFolder, { recursive: true });
-  const fileName = path.join(burnFolder, `${id}.jpg`);
-  await resizeAndSetImg(`base ${type}`, fileStream, 600, fileName);
-  return fileName;
-}
-
-async function buildImgForNewBurn(editionId, rank, dns) {
-  const rarenessCode = (new Rareness(rank)).rarenesscode;
-  const previousRarenessCode = (new Rareness(rank - 1)).rarenesscode;
-  if (previousRarenessCode === rarenessCode) {
-    await buildBurnImg(editionId, rank, rarenessCode, dns);
-  } else {
-    await buildAllBurnImg(editionId, dns);
-  }
-}
-
-async function buildImgForNewUnrevealedBurn(workId, workRank) {
-  // Rank is not shown, no need to recompute them when rareness change.
-  const { dns } = await contractSvc.getContractByArtwork(workId);
-  await buildUnrevealedBurnImg(workId, workRank, dns);
-}
-
-// This is the base image used to build burn images if present.
-// It is only resized to 600px wide here and no watermark is applied.
-// When building the burn images, the domain, rareness and rank are
-// overlaid on this.
-async function setBaseBurnImg(editionId, fileStream) {
-  const dnsPromise = getDNSByEdition(editionId);
-  const fileName = await setBaseImg('burn', editionId, fileStream);
-  logger.debug(`Added ${fileName} as base img for edition ${editionId} burns`);
-  const dns = await dnsPromise;
-  await buildAllBurnImg(editionId, dns);
-}
-
-async function setBaseUnrevealedBurnImg(workId, fileStream) {
-  const fileName = await setBaseImg('unrevealedburn', workId, fileStream);
-  logger.debug(`${fileName} is base img for work ${workId} unrevealed burns`);
-  await buildAllUnrevealedBurnImg(workId);
 }
 
 function encryptOneFile(
@@ -658,7 +336,7 @@ async function setAsset(
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
   const wrapupTasks = [encryptAlreadyHosted(editionId, rank, fileName)];
   if (defaultAsset) {
-    wrapupTasks.push(buildAllBurnImg(editionId, dns));
+    wrapupTasks.push(imgSvc.buildAllBurnImg(editionId, dns));
   }
   await Promise.all(wrapupTasks);
 }
@@ -860,35 +538,11 @@ async function generateInvoice(
 }
 
 export default {
-  UnsupportedFormatError,
-  setCuratorImg,
-  setArtistImg,
-  setCollectorImg,
-  buildDefaultCollectorImg,
-  setTagImg,
-  setBaseBurnImg,
-  buildBurnImg,
-  buildImgForNewBurn,
-  setBaseUnrevealedBurnImg,
-  buildUnrevealedBurnImg,
-  buildImgForNewUnrevealedBurn,
   ASSET_TYPE,
-  shortArtworkImg,
-  artworkImg,
-  editionImg,
-  editionImgForApp,
-  burnImg,
-  unrevealedBurnImg,
-  curatorImg,
-  artistImg,
-  collectorImg,
-  tagImg,
   thumbnail,
   trailer,
   invoice,
   setAsset,
-  setArtworkImg,
-  setShortArtworkImg,
   getExclusiveContent,
   changeBurnDevice,
   generateInvoice,

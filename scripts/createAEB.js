@@ -7,7 +7,7 @@ import web3 from '../utils/web3.js';
 import artworkSvc from '../services/ArtworkService.js';
 import editionSvc from '../services/EditionService.js';
 import tagSvc from '../services/TagService.js';
-import assetSvc from '../services/AssetService.js';
+import imgSvc from '../services/ImgService.js';
 import burnSvc from '../services/BurnService.js';
 
 import setEditionAsset from './assetUtil.js';
@@ -135,13 +135,13 @@ async function setArtist(artworkId, artistName) {
     const f = dirList[i];
     if (f.name.startsWith('banner')) {
       // eslint-disable-next-line no-await-in-loop
-      await assetSvc.setArtworkImg(artworkId, fs.createReadStream(path.join(
+      await imgSvc.setArtworkImg(artworkId, fs.createReadStream(path.join(
         dir,
         f.name,
       )));
     } else if (f.name.startsWith('list')) {
       // eslint-disable-next-line no-await-in-loop
-      await assetSvc.setShortArtworkImg(
+      await imgSvc.setShortArtworkImg(
         artworkId,
         fs.createReadStream(path.join(dir, f.name)),
       );

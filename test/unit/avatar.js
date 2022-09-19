@@ -2,7 +2,7 @@ import assert from 'assert';
 import path from 'path';
 import { exec } from 'child_process';
 
-import assetSvc from '../../services/AssetService.js';
+import imgSvc from '../../services/ImgService.js';
 
 import hashfile from '../helpers/hashfile.js';
 
@@ -12,7 +12,7 @@ import data from '../helpers/data.js';
 
 describe('avatar', () => {
   it('set default image', async () => {
-    await assetSvc.buildDefaultCollectorImg(
+    await imgSvc.buildDefaultCollectorImg(
       4242,
       data.founderAccount,
       'wallburners.art',

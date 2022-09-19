@@ -4,14 +4,14 @@ import NotFoundError from '../utils/NotFoundError.js';
 
 import idSvc from './IDService.js';
 import socialJsonSvc from './SocialJsonService.js';
-import assetSvc from './AssetService.js';
+import imgSvc from './ImgService.js';
 import sqlSnippet from './SQLSnippet.js';
 
 class ArtistShort {
   constructor(oneRow) {
     this.id = oneRow.id;
     this.dns = oneRow.dns;
-    this.img = assetSvc.artistImg(oneRow.id);
+    this.img = imgSvc.artistImg(oneRow.id);
     this.name = oneRow.name;
     if (oneRow.tags === null || oneRow.tags === undefined) {
       this.tags = [];

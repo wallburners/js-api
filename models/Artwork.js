@@ -2,7 +2,7 @@ import BN from 'bn.js';
 
 import web3 from '../utils/web3.js';
 
-import assetSvc from '../services/AssetService.js';
+import imgSvc from '../services/ImgService.js';
 
 function priceTag(price1, price2) {
   const p1BN = web3.utils.toBN(price1);
@@ -55,7 +55,7 @@ class ArtworkCommon {
       this.artists = JSON.parse(row.artists);
       this.artists.forEach((artist) => {
         artist.workscount = parseInt(artist.works_count, 10);
-        artist.img = assetSvc.artistImg(artist.id, row.dns);
+        artist.img = imgSvc.artistImg(artist.id, row.dns);
         if (artist.tags === null || artist.tags === undefined) {
           artist.tags = [];
         } else {
@@ -113,7 +113,7 @@ function removeZeroPadding(str) {
 class ArtworkShort extends ArtworkCommon {
   constructor(row) {
     super(row);
-    this.img = assetSvc.shortArtworkImg(row.artwork_id, row.dns);
+    this.img = imgSvc.shortArtworkImg(row.artwork_id, row.dns);
     if (row.collectors !== undefined) {
       if (row.collectors === null) {
         this.collectors = [];
@@ -179,8 +179,8 @@ class Artwork extends ArtworkCommon {
   constructor(row) {
     super(row);
     this.whitelisted = false;
-    this.img = assetSvc.artworkImg(row.artwork_id, row.dns);
-    this.listimg = assetSvc.shortArtworkImg(row.artwork_id, row.dns);
+    this.img = imgSvc.artworkImg(row.artwork_id, row.dns);
+    this.listimg = imgSvc.shortArtworkImg(row.artwork_id, row.dns);
     if (this.revealtimestamp) {
       this.description = JSON.parse(row.prereveal_description);
     } else {
@@ -204,7 +204,7 @@ class Artwork extends ArtworkCommon {
             // eslint-disable-next-line no-param-reassign
             burn.collector = {
               name: ln.bestForKey('anonymous'),
-              img: assetSvc.collectorImg(0),
+              img: imgSvc.collectorImg(0),
             };
           } else {
             // eslint-disable-next-line no-param-reassign

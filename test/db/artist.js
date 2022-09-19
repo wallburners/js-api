@@ -4,7 +4,7 @@ import fs from 'fs';
 
 import sql from '../../utils/db.js';
 
-import assetSvc from '../../services/AssetService.js';
+import imgSvc from '../../services/ImgService.js';
 import artistSvc from '../../services/ArtistService.js';
 import tagSvc from '../../services/TagService.js';
 
@@ -35,7 +35,7 @@ describe('Artist creation', () => {
     assert.strictEqual(artist.tags.length, 1);
     assert.strictEqual(artist.tags[0], 'pizza eater');
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
-    await assetSvc.setArtistImg(artist.id, fs.readFileSync(src));
+    await imgSvc.setArtistImg(artist.id, fs.readFileSync(src));
     const dst = path.join(
       config.asset.folder,
       'img',

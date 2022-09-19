@@ -3,6 +3,7 @@ import fs from 'fs';
 import assert from 'assert';
 
 import assetSvc from '../../services/AssetService.js';
+import imgSvc from '../../services/ImgService.js';
 import burnSvc from '../../services/BurnService.js';
 import config from '../../config.js';
 
@@ -35,7 +36,7 @@ describe('Asset change', () => {
     const { editionId } = await createBurn();
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
     await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src), true);
-    await assetSvc.setBaseBurnImg(editionId, fs.createReadStream(src));
+    await imgSvc.setBaseBurnImg(editionId, fs.createReadStream(src));
     const img = path.join(
       config.asset.folder,
       'img',
@@ -99,7 +100,7 @@ describe('Burn creation', () => {
       '1.jpg',
     );
     const imgStat = fs.statSync(img);
-    await assetSvc.setBaseBurnImg(editionId, fs.createReadStream(src));
+    await imgSvc.setBaseBurnImg(editionId, fs.createReadStream(src));
     const imgStat2 = fs.statSync(img);
     assert.ok(imgStat2.mtimeMs > imgStat.mtimeMs);
     await burnSvc.createBurn(editionId);
@@ -148,7 +149,7 @@ describe('Burn creation', () => {
       'artwork',
       '1-list.jpg',
     );
-    await assetSvc.setShortArtworkImg(workId, fs.createReadStream(artImg));
+    await imgSvc.setShortArtworkImg(workId, fs.createReadStream(artImg));
     const img = path.join(
       config.asset.folder,
       'img',

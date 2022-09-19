@@ -3,7 +3,7 @@ import NotFoundError from '../utils/NotFoundError.js';
 
 import artworkSvc from '../services/ArtworkService.js';
 import adminSvc from '../services/AdminService.js';
-import assetSvc from '../services/AssetService.js';
+import imgSvc from '../services/ImgService.js';
 
 async function updateWorkImg(req, res) {
   const adminId = req?.authAdmin?.id;
@@ -19,12 +19,12 @@ async function updateWorkImg(req, res) {
           message: `User not authorized for contract ${work.contractaddr}`,
         }]);
       } else if (usage === 'list') {
-        await assetSvc.setShortArtworkImg(workId, req);
+        await imgSvc.setShortArtworkImg(workId, req);
         await adminSvc.auditAction(adminId, `Small image for work ${workId}`);
-        res.send({ url: assetSvc.shortArtworkImg(workId, work.dns) });
+        res.send({ url: imgSvc.shortArtworkImg(workId, work.dns) });
       } else if (usage === 'banner') {
-        await assetSvc.setArtworkImg(workId, req);
-        res.send({ url: assetSvc.artworkImg(workId, work.dns) });
+        await imgSvc.setArtworkImg(workId, req);
+        res.send({ url: imgSvc.artworkImg(workId, work.dns) });
         await adminSvc.auditAction(adminId, `Large image for work ${workId}`);
       } else {
         res.status(404).send([{ message: `${usage} is not a valid usage` }]);

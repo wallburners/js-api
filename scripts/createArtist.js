@@ -5,7 +5,7 @@ import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 
-import assetSvc from '../services/AssetService.js';
+import imgSvc from '../services/ImgService.js';
 import artistSvc from '../services/ArtistService.js';
 import tagSvc from '../services/TagService.js';
 
@@ -34,7 +34,7 @@ async function createArtistFromFolder(dir) {
   logger.info(`Successfully created artist ${meta.name} : ${artist.id}`);
   logger.info('Setting image.');
   const [mainImg] = fs.readdirSync(dir).filter((f) => f.startsWith('artist'));
-  await assetSvc.setArtistImg(
+  await imgSvc.setArtistImg(
     artist.id,
     fs.readFileSync(path.join(dir, mainImg)),
   );
@@ -67,7 +67,7 @@ async function createArtist(argv) {
   });
   logger.info(`Successfully created artist ${artist.id}`);
   logger.info('Setting image.');
-  await assetSvc.setArtistImg(artist.id, fs.readFileSync(argv[5]));
+  await imgSvc.setArtistImg(artist.id, fs.readFileSync(argv[5]));
   for (let i = 6; i < argv.length; i++) {
     if (argv[i].indexOf('=') > 0) {
       const [platform, profile] = argv[i].split('=');

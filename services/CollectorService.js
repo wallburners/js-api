@@ -8,7 +8,7 @@ import NotFoundError from '../utils/NotFoundError.js';
 
 import config from '../config.js';
 
-import assetSvc from './AssetService.js';
+import imgSvc from './ImgService.js';
 import idSvc from './IDService.js';
 import socialJsonSvc from './SocialJsonService.js';
 import burnSvc from './BurnService.js';
@@ -22,7 +22,7 @@ class CollectorInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
     this.dns = oneRow.dns;
-    this.img = assetSvc.collectorImg(oneRow.id);
+    this.img = imgSvc.collectorImg(oneRow.id);
     this.ethAddr = `0x${oneRow.eth_addr.toString('hex')}`;
     this.name = oneRow.name;
     this.email = oneRow.email;
@@ -149,7 +149,7 @@ async function createCollector(createParam) {
   );
   //  Do something else before interacting with existiong collector in DB
   // in case of DB load-balancing
-  await assetSvc.buildDefaultCollectorImg(
+  await imgSvc.buildDefaultCollectorImg(
     newId,
     createParam.ethAddr,
     createParam.dns,

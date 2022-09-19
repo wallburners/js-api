@@ -3,7 +3,7 @@ import fs from 'fs';
 import assert from 'assert';
 
 import sql from '../../utils/db.js';
-import assetSvc from '../../services/AssetService.js';
+import imgSvc from '../../services/ImgService.js';
 import artworkSvc from '../../services/ArtworkService.js';
 import config from '../../config.js';
 
@@ -45,8 +45,8 @@ describe('Artwork creation', () => {
       rows[0].drop_date.getTime(),
       dropDate.getTime(),
     );
-    await assetSvc.setArtworkImg(newId, fs.createReadStream(src));
-    await assetSvc.setShortArtworkImg(newId, fs.createReadStream(src));
+    await imgSvc.setArtworkImg(newId, fs.createReadStream(src));
+    await imgSvc.setShortArtworkImg(newId, fs.createReadStream(src));
     const mainImageHash = await hashfile(path.join(
       config.asset.folder,
       'img',

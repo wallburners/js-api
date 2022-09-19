@@ -2,6 +2,7 @@ import path from 'path';
 
 import logger from '../utils/logger.js';
 
+import imgSvc from '../services/ImgService.js';
 import assetSvc from '../services/AssetService.js';
 
 import Rareness from './Rareness.js';
@@ -9,7 +10,7 @@ import Rareness from './Rareness.js';
 class Edition {
   constructor(row) {
     this.id = `${row.edition_id}`;
-    this.img = assetSvc.editionImg(row.edition_id, row.dns);
+    this.img = imgSvc.editionImg(row.edition_id, row.dns);
     if (row.edition_description) {
       this.techdetails = JSON.parse(row.edition_description);
     }

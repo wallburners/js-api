@@ -2,7 +2,7 @@ import path from 'path';
 import fs from 'fs';
 import assert from 'assert';
 
-import assetSvc from '../../services/AssetService.js';
+import imgSvc from '../../services/ImgService.js';
 import config from '../../config.js';
 
 import hashfile from '../helpers/hashfile.js';
@@ -10,7 +10,7 @@ import createBurnToReveal from '../helpers/createBurnToReveal.js';
 
 describe('Prepare burn image', () => {
   it('set burn image for wide image', async () => {
-    await assetSvc.buildBurnImg(1, 1, 'rare', 'Wallburners.art');
+    await imgSvc.buildBurnImg(1, 1, 'rare', 'Wallburners.art');
     const img = path.join(config.asset.folder, 'img', 'burn', '1', '1.jpg');
     const imgHash = await hashfile(img);
     // Expected value was calculated after visualizing image once
@@ -26,7 +26,7 @@ describe('Prepare burn image', () => {
   });
 
   it('set burn image for narrow image', async () => {
-    await assetSvc.buildBurnImg(3, 1, 'ultrarare', 'wallburners.art');
+    await imgSvc.buildBurnImg(3, 1, 'ultrarare', 'wallburners.art');
     const img = path.join(config.asset.folder, 'img', 'burn', '3', '1.jpg');
     const imgHash = await hashfile(img);
     // See WARNING above
@@ -37,7 +37,7 @@ describe('Prepare burn image', () => {
   });
 
   it('set burn image for unique', async () => {
-    await assetSvc.buildBurnImg(3, 2, 'unique', 'wallburners.art');
+    await imgSvc.buildBurnImg(3, 2, 'unique', 'wallburners.art');
     const img = path.join(config.asset.folder, 'img', 'burn', '3', '2.jpg');
     const imgHash = await hashfile(img);
     // See WARNING above
@@ -49,7 +49,7 @@ describe('Prepare burn image', () => {
 
   it('set burn base image instead of default one', async () => {
     const baseImg = path.join(config.asset.folder, 'img', 'edition', '3.jpg');
-    await assetSvc.setBaseBurnImg(1, fs.createReadStream(baseImg));
+    await imgSvc.setBaseBurnImg(1, fs.createReadStream(baseImg));
     const img = path.join(config.asset.folder, 'img', 'burn', '1', '1.jpg');
     const imgHash = await hashfile(img);
     // Burn images are automatically rebuilt when you change the base image.
@@ -92,8 +92,8 @@ describe('Unrevealed burn image', () => {
     if (fs.existsSync(baseBurnImg)) {
       fs.unlinkSync(baseBurnImg);
     }
-    await assetSvc.setShortArtworkImg(workId, fs.createReadStream(artImg));
-    await assetSvc.buildUnrevealedBurnImg(workId, 1, 'wallburners.art');
+    await imgSvc.setShortArtworkImg(workId, fs.createReadStream(artImg));
+    await imgSvc.buildUnrevealedBurnImg(workId, 1, 'wallburners.art');
     const imgHash = await hashfile(img);
     // See WARNING above
     assert.strictEqual(
@@ -105,7 +105,7 @@ describe('Unrevealed burn image', () => {
   it('use base image instead of default one', async () => {
     const { workId } = await createBurnToReveal();
     const baseImg = path.join(config.asset.folder, 'img', 'edition', '3.jpg');
-    await assetSvc.setBaseUnrevealedBurnImg(
+    await imgSvc.setBaseUnrevealedBurnImg(
       workId,
       fs.createReadStream(baseImg),
     );
