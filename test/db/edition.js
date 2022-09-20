@@ -88,14 +88,16 @@ describe('Edition tests', async () => {
     assert.strictEqual(burn.collector.id, 1);
     assert.strictEqual(burn.collector.name, 'Antoine');
     assert.match(burn.collector.img, /^.*img\/collector\/1.jpg/);
-    assert.strictEqual(edition.exclusivepreviews.length, 1);
-    const excl = edition.exclusivepreviews[0];
-    assert.strictEqual(excl.type, 'video');
-    assert.match(excl.thumburl, /^http.*/);
-    assert.match(excl.thumburl, /^.*img\/edition\/1-shred-balloon.jpg/);
-    assert.match(excl.trailerurl, /^http.*/);
+    assert.strictEqual(edition.exclusivepreviews.length, 2);
+    const [excl1, excl2] = edition.exclusivepreviews;
+    assert.strictEqual(excl1.type, 'image');
+    assert.match(excl1.thumburl, /^.*img\/edition\/1-balloon.jpg/);
+    assert.strictEqual(excl2.type, 'video');
+    assert.match(excl2.thumburl, /^http.*/);
+    assert.match(excl2.thumburl, /^.*img\/edition\/1-shred-balloon.jpg/);
+    assert.match(excl2.trailerurl, /^http.*/);
     assert.match(
-      excl.trailerurl,
+      excl2.trailerurl,
       /^.*img\/edition\/1-shred-balloon-trailer.mp4/,
     );
   });

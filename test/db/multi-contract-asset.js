@@ -24,14 +24,14 @@ describe('Exported assets in multi-contract', () => {
       description: { en: 'any description will do' },
     });
     const newRank = await burnSvc.createBurn(editionId);
-    const pfp = path.join(
-      config.asset.folder,
-      'img',
-      'burn',
-      `${editionId}.jpg`,
-    );
+    const imgFolder = path.join(config.asset.folder, 'img');
+    const pfp = path.join(imgFolder, 'burn', `${editionId}.jpg`);
     if (fs.existsSync(pfp)) {
       fs.unlinkSync(pfp);
+    }
+    const editionImg = path.join(imgFolder, 'edition', `${editionId}.jpg`);
+    if (fs.existsSync(editionImg)) {
+      fs.unlinkSync(editionImg);
     }
     await assetSvc.setAsset(
       editionId,
@@ -44,18 +44,16 @@ describe('Exported assets in multi-contract', () => {
       )),
       true,
     );
-    const imgFolder = path.join(config.asset.folder, 'img');
     const burnImg = path.join(imgFolder, 'burn', editionId, `${newRank}.jpg`);
     const burnHash = await hashfile(burnImg);
     assert.strictEqual(
       burnHash,
-      '360da2787f672a47c24f4df5e50751050f895e55ab87d0098f74b209333870ff',
+      '4e39b794aede21e99151ca5b9c0395d764c6dada162f4611a73c4ddcdffdb65c',
     );
-    const editionImg = path.join(imgFolder, 'edition', `${editionId}.jpg`);
     const editionHash = await hashfile(editionImg);
     assert.strictEqual(
       editionHash,
-      '61b67ea7c6651338a995ac43d61b3648ded2bf8b25f7480284f307af658d5fb9',
+      '555b5d9cad13f55811eba629bfb6bbca42b084645f74f8807c88c0e8e202f9c9',
     );
   });
 });

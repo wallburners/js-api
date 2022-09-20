@@ -30,12 +30,21 @@ describe('AssetService', () => {
     const clearAsset = path.join(config.asset.folder, 'private/4/balloon.jpg');
     const copiedFileHash = await hashfile(clearAsset);
     assert.strictEqual(sourceFileHash, copiedFileHash);
-    const mainImageFile = path.join(config.asset.folder, 'img/edition/4.jpg');
+    const mainImageFile = path.join(
+      config.asset.folder,
+      'img/edition/4-balloon.jpg',
+    );
     const mainImageHash = await hashfile(mainImageFile);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       mainImageHash,
       '02c3086465a2dda1e06aab9bfe314a381a73e32736ff4858a84eff78c7318f27',
+    );
+    const editionFile = path.join(config.asset.folder, 'img/edition/4.jpg');
+    const editionImgHash = await hashfile(editionFile);
+    assert.strictEqual(
+      editionImgHash,
+      'effd00dc275cb11bdf68de866066b40f7a89615b3d74673669e8227934ea5d04',
     );
     const appImageFile = path.join(
       config.asset.folder,

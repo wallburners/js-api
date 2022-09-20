@@ -94,7 +94,7 @@ const exclPreviewForEdition = `SELECT
         JSON_ARRAYAGG(JSON_OBJECT("name", asset.name, "type", asset.type))
         FROM asset
         WHERE asset.edition_id=edition.id
-        AND asset.type IN ("img", "video")`;
+        AND asset.type <> "certificate"`;
 const pendingBurnLeftForArtwork = `SELECT COUNT(*) FROM pending_burn
                                    WHERE pending_burn.artwork_id=artwork.id
                                    AND pending_burn.owner_eth_addr IS NULL`;

@@ -77,7 +77,7 @@ function invoice(transactionHash, dns) {
   return `https://${dns}/invoices/${transactionHash}.pdf`;
 }
 
-function resizeImgTask(stream, noExtFileName, dns) {
+function assetPreviewTask(stream, noExtFileName, dns) {
   const fileName = path.join(
     config.asset.folder,
     'img',
@@ -96,20 +96,27 @@ function resizeImgTask(stream, noExtFileName, dns) {
   });
 }
 
-function resizeImgForAppTask(stream, noExtFileName) {
+async function editionImgTask(stream, editionId, dns) {
   const fileName = path.join(
     config.asset.folder,
     'img',
     'edition',
-    `${noExtFileName}-app.jpg`,
+    `${editionId}.jpg`,
   );
-  logger.debug(`Resizing (very low res) and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width: 150 }).jpeg();
-  return new Promise((resolve) => {
-    const writeStream = fs.createWriteStream(fileName);
-    writeStream.on('finish', () => { resolve(); });
-    stream.pipe(resizer).pipe(writeStream);
-  });
+  if (!fs.existsSync(fileName)) {
+    logger.debug(`Resizing, marking ${dns} and converting to jpg ${fileName}`);
+    const resizer = sharp().resize({ width: 600 }).composite([{
+      input: `resources/${cleanPlatform(dns)}/low-res-extract.png`,
+      gravity: 'south',
+    }]).jpeg();
+    await imgSvc.setEditionImg(editionId, stream.pipe(resizer));
+  } else {
+    logger.debug(`Img for edition ${editionId} already exists, not replaced.`);
+  }
+}
+
+async function editionImgForAppTask(stream, editionId) {
+  await imgSvc.setEditionImgForApp(editionId, stream);
 }
 
 function copyFileTask(stream, destFolder, destName) {
@@ -264,13 +271,14 @@ async function setAsset(
     }
     type = ASSET_TYPE.DEFAULT_IMG;
     //  Prepares cover edition pic
-    tasks.push(resizeImgTask(mainStream, editionId, dns));
+    tasks.push(assetPreviewTask(mainStream, `${editionId}-${name}`, dns));
+    tasks.push(editionImgTask(mainStream, editionId, dns));
     //  Prepares app home edition pic
-    tasks.push(resizeImgForAppTask(mainStream, editionId));
+    tasks.push(editionImgForAppTask(mainStream, editionId));
   } else if (IMG_FORMATS.includes(format)) {
     type = ASSET_TYPE.IMG;
     //  Prepares thumbnail
-    tasks.push(resizeImgTask(mainStream, `${editionId}-${name}`, dns));
+    tasks.push(assetPreviewTask(mainStream, `${editionId}-${name}`, dns));
   } else if (VIDEO_FORMATS.includes(format)) {
     type = ASSET_TYPE.VIDEO;
     if (trailerFileStream === null) {

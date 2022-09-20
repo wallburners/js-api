@@ -35,7 +35,10 @@ class Edition {
             trailerurl: assetSvc.trailer(this.id, name, row.dns),
           };
         }
-        if (excl.type !== assetSvc.ASSET_TYPE.IMG) {
+        if (![
+          assetSvc.ASSET_TYPE.IMG,
+          assetSvc.ASSET_TYPE.DEFAULT_IMG,
+        ].includes(excl.type)) {
           logger.error(`Unexpected ${excl.type} for preview. Assuming image.`);
         }
         return {

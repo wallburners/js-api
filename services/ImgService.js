@@ -307,6 +307,28 @@ async function setWorkImg(artworkId, fileStream) {
   await setArtImg(artworkId, fileStream, 1200, `${artworkId}`);
 }
 
+async function setEditionImg(editionId, fileStream) {
+  const fileName = path.join(
+    config.asset.folder,
+    'img',
+    'edition',
+    `${editionId}.jpg`,
+  );
+  await resizeAndSetImg('edition', fileStream, 600, fileName);
+  logger.debug(`Added ${fileName} for edition ${editionId}`);
+}
+
+async function setEditionImgForApp(editionId, fileStream) {
+  const fileName = path.join(
+    config.asset.folder,
+    'img',
+    'edition',
+    `${editionId}-app.jpg`,
+  );
+  await resizeAndSetImg('edition for app', fileStream, 150, fileName);
+  logger.debug(`Added ${fileName} for edition ${editionId} in app`);
+}
+
 async function setBaseImg(type, id, fileStream) {
   const burnFolder = path.join(config.asset.folder, 'img', type);
   await fs.promises.mkdir(burnFolder, { recursive: true });
@@ -365,7 +387,9 @@ export default {
   setWorkImg,
   workImg,
   editionImg,
+  setEditionImg,
   editionImgForApp,
+  setEditionImgForApp,
   buildBurnImg,
   buildAllBurnImg,
   deleteBurnImg,
