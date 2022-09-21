@@ -21,7 +21,7 @@ describe('Prepare burn image', () => {
     // value because different Os => different fonts).
     assert.strictEqual(
       imgHash,
-      '504ec03c8e58f51b8977b529e67ec2299bde1e2b1feb49a6190eec12c624b48c',
+      '2694a5f511000ba9c2f31f033dddef776dfb0653a567c26c9288cccadc9d25aa',
     );
   });
 
@@ -32,7 +32,7 @@ describe('Prepare burn image', () => {
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      '245ed17cb60c2ffe34557a7a2fd945bcf8d2242e8c2de2ae73fc107589adaeed',
+      '1a2a7b384875cc607f65dc09b515c16f979a34d8731ab54267b65297d475ca96',
     );
   });
 
@@ -43,7 +43,7 @@ describe('Prepare burn image', () => {
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      '41c5a0ffc0cf94e2c8ed868ee0ba882327e07571a6c646b1b17b9a3925fb9141',
+      '243f94b68bce3e94bfd70325d87c12a42203258a80511688a5f65b1f21846f77',
     );
   });
 
@@ -56,9 +56,9 @@ describe('Prepare burn image', () => {
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      '550a2103a893e419294113243efd982dd2c2a62802c8695e11d35dcba44a5e71',
+      '13afb2e7b498e908aeb64aba39c58c6d78e7370e4fd45e873f2e30577a611566',
     );
-    // Restore back original file in after
+    // Restore back original file in after just in case it would fail
   });
 
   after(() => {
@@ -98,7 +98,7 @@ describe('Unrevealed burn image', () => {
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      '135b9733034078f5efe92578e3e5d985fde59bdd5dc821536b46c60c3e6a6ae2',
+      'e1831bf4d3d67751fde2d2d01680450714323c46a3e85c00bed5e64f177a1288',
     );
   });
 
@@ -121,7 +121,7 @@ describe('Unrevealed burn image', () => {
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      '1235216dbff42cd1666447ade04a0dd7531eb6cde8cb3a951ffdfd5d21b281d6',
+      'b079c1a338ea4f7f54df789fac58c792fdfc6b0ca53afdab65ecc84a57f9711b',
     );
   });
 });

@@ -2,6 +2,8 @@ import path from 'path';
 import fs from 'fs';
 import sharp from 'sharp';
 import fileType from 'file-type';
+import stream from 'node:stream';
+import os from 'node:os';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -16,6 +18,15 @@ import contractSvc from './ContractService.js';
 import config from '../config.js';
 
 const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
+const WORK_LIST_W = 400;
+const IMG_FOLDER = path.join(config.asset.folder, 'img');
+['unrevealed', 'edition', 'artwork', 'curator', 'collector', 'burn',
+  'unrevealedburn',
+].forEach((dir) => {
+  if (!fs.existsSync(path.join(IMG_FOLDER, dir))) {
+    fs.mkdirSync(path.join(IMG_FOLDER, dir), { recursive: true });
+  }
+});
 
 async function buildDefaultCollectorImg(collectorId, ethAddr, dns) {
   const logo = path.join('resources', cleanPlatform(dns), 'avatar-logo.png');
@@ -221,6 +232,10 @@ function unrevealedBurnImg(workId, workRank, dns) {
   return `https://${dns}/img/unrevealedburn/${workId}/${workRank}.jpg`;
 }
 
+function unrevealedWorkListImg(workId, dns) {
+  return `https://${dns}/img/unrevealed/${workId}-list.webp`;
+}
+
 function curatorImg(curatorId) {
   return `${config.rootURL}/img/curator/${curatorId}.jpg`;
 }
@@ -299,7 +314,7 @@ async function setArtImg(artworkId, fileStream, width, name) {
 }
 
 async function setWorkListImg(artworkId, fileStream) {
-  await setArtImg(artworkId, fileStream, 400, `${artworkId}-list`);
+  await setArtImg(artworkId, fileStream, WORK_LIST_W, `${artworkId}-list`);
   await buildAllUnrevealedBurnImg(artworkId);
 }
 
@@ -371,6 +386,17 @@ async function setUnrevealedProfileImg(workId, fileStream) {
   await buildAllUnrevealedBurnImg(workId);
 }
 
+async function setUnrevealedWorkListImg(workId, fileStream) {
+  const dst = path.join(IMG_FOLDER, 'unrevealed', `${workId}-list.webp`);
+  logger.debug(`Resize, convert and save to ${dst}`);
+  await stream.promises.pipeline([
+    fileStream,
+    sharp({ pages: -1 }).resize({ width: WORK_LIST_W }).webp(),
+    fs.createWriteStream(dst),
+  ]);
+  logger.debug(`Resize, convert and save to ${dst}: DONE`);
+}
+
 export default {
   setCuratorImg,
   curatorImg,
@@ -381,8 +407,9 @@ export default {
   collectorImg,
   setTagImg,
   tagImg,
-  setProfileImg,
   setWorkListImg,
+  setUnrevealedWorkListImg,
+  unrevealedWorkListImg,
   workListImg,
   setWorkImg,
   workImg,
@@ -390,6 +417,7 @@ export default {
   setEditionImg,
   editionImgForApp,
   setEditionImgForApp,
+  setProfileImg,
   buildBurnImg,
   buildAllBurnImg,
   deleteBurnImg,

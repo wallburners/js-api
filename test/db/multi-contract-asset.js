@@ -48,12 +48,12 @@ describe('Exported assets in multi-contract', () => {
     const burnHash = await hashfile(burnImg);
     assert.strictEqual(
       burnHash,
-      '4e39b794aede21e99151ca5b9c0395d764c6dada162f4611a73c4ddcdffdb65c',
+      '70a74e03fbd95031fede185992a98d30eeb87dd579d31af53d3250c2374f38c5',
     );
     const editionHash = await hashfile(editionImg);
     assert.strictEqual(
       editionHash,
-      '555b5d9cad13f55811eba629bfb6bbca42b084645f74f8807c88c0e8e202f9c9',
+      'ef4442f9ace5c56c5861947747c30905aabef38f639639c6a775c818da7959cd',
     );
   });
 });

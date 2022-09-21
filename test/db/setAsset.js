@@ -38,13 +38,13 @@ describe('AssetService', () => {
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       mainImageHash,
-      '02c3086465a2dda1e06aab9bfe314a381a73e32736ff4858a84eff78c7318f27',
+      '9ad3367334db8015e69118f426c0c8138c8920fcf0d64e8882f9ee93fef05f6a',
     );
     const editionFile = path.join(config.asset.folder, 'img/edition/4.jpg');
     const editionImgHash = await hashfile(editionFile);
     assert.strictEqual(
       editionImgHash,
-      'effd00dc275cb11bdf68de866066b40f7a89615b3d74673669e8227934ea5d04',
+      '7dd4a5b6bc29a15af42368c5498165c539eadfbde1fb1859a18655b14892d584',
     );
     const appImageFile = path.join(
       config.asset.folder,
@@ -53,7 +53,7 @@ describe('AssetService', () => {
     const appImageHash = await hashfile(appImageFile);
     assert.strictEqual(
       appImageHash,
-      '8b37f50050de7cf417e7d5a697a057256add75a8fb0e3a1e7f356bee294519c5',
+      'fe2c08a207104b5f5f2c9503ddd20de62c769e1edbad78647c2902dadabe581e',
     );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="balloon.jpg"',
@@ -93,7 +93,7 @@ describe('AssetService', () => {
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       thumbnailHash,
-      '02c3086465a2dda1e06aab9bfe314a381a73e32736ff4858a84eff78c7318f27',
+      '9ad3367334db8015e69118f426c0c8138c8920fcf0d64e8882f9ee93fef05f6a',
     );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="another-balloon.jpg"',

@@ -12,7 +12,7 @@ import hashfile from '../helpers/hashfile.js';
 
 describe('Tag info creation', () => {
   it('creates info for a tag', async () => {
-    const src = path.join(config.asset.folder, 'private/1', 'balloon.jpg');
+    const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
     const createParam = {
       name: 'Collection liberty',
       dns: 'wallburners.art',
@@ -56,7 +56,7 @@ describe('Tag info creation', () => {
     // Expected value was calculated after visualizing result
     assert.strictEqual(
       mainImageHash,
-      '67808411c90dc4f35c8021960be9ebfc36333932d31f565e6faed4a16ce9c745',
+      'f3c409ac5763611314d70c7aa3e4f882e58e6735a98d02f2b8e384ece5100168',
     );
   });
 

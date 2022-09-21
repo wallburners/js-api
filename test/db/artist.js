@@ -45,7 +45,7 @@ describe('Artist creation', () => {
     const hash = await hashfile(dst);
     assert.strictEqual(
       hash,
-      'd85aead246d9401ca8d89b621ea14dec223f760bb76016846f394e5b3836c09c',
+      'f6d2bf22d1d241f41b570d64f7b5777836cefa36c9f3bf1964d6b5160e690250',
     );
   });
 });

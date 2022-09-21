@@ -15,7 +15,7 @@ describe('QR code', () => {
     res.body.pipe(hash).on('finish', () => {
       assert.strictEqual(
         hash.read(),
-        '4c7d411e0048a3ee6110bcd66996d97deaf9d63be17a8fda727f9c93b7ddb424',
+        '08d520f2ae46150301ed4a40422ceb8c5d1d7dfad165e915379d0245a405a64a',
       );
     });
   });
