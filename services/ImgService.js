@@ -3,7 +3,6 @@ import fs from 'fs';
 import sharp from 'sharp';
 import fileType from 'file-type';
 import stream from 'node:stream';
-import os from 'node:os';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -32,12 +31,7 @@ async function buildDefaultCollectorImg(collectorId, ethAddr, dns) {
   const logo = path.join('resources', cleanPlatform(dns), 'avatar-logo.png');
   const background = `#${ethAddr.slice(-6)}`;
   logger.debug(`Default avatar for ${collectorId} : ${background}`);
-  const fileName = path.join(
-    config.asset.folder,
-    'img',
-    'collector',
-    `${collectorId}.jpg`,
-  );
+  const fileName = path.join(IMG_FOLDER, 'collector', `${collectorId}.jpg`);
   await sharp(logo).flatten({ background }).jpeg().toFile(fileName);
   logger.debug('Avatar generated. \\o/');
 }
@@ -81,30 +75,15 @@ async function burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode) {
 }
 
 async function buildBurnImg(editionId, rank, rarenessCode, dns) {
-  let baseBurnFile = path.join(
-    config.asset.folder,
-    'img',
-    'burn',
-    `${editionId}.jpg`,
-  );
+  let baseBurnFile = path.join(IMG_FOLDER, 'burn', `${editionId}.jpg`);
   if (!fs.existsSync(baseBurnFile)) {
-    baseBurnFile = path.join(
-      config.asset.folder,
-      'img',
-      'edition',
-      `${editionId}.jpg`,
-    );
+    baseBurnFile = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
     if (!fs.existsSync(baseBurnFile)) {
       logger.info(`No base image for burn ${editionId}/${rank} - not building`);
       return;
     }
   }
-  const burnFolder = path.join(
-    config.asset.folder,
-    'img',
-    'burn',
-    `${editionId}`,
-  );
+  const burnFolder = path.join(IMG_FOLDER, 'burn', `${editionId}`);
   await fs.promises.mkdir(burnFolder, { recursive: true });
   const burnFile = path.join(burnFolder, `${rank}.jpg`);
   await burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode);
@@ -113,15 +92,13 @@ async function buildBurnImg(editionId, rank, rarenessCode, dns) {
 
 async function buildUnrevealedBurnImg(workId, workRank, dns) {
   let baseUnrevealedBurnFile = path.join(
-    config.asset.folder,
-    'img',
+    IMG_FOLDER,
     'unrevealedburn',
     `${workId}.jpg`,
   );
   if (!fs.existsSync(baseUnrevealedBurnFile)) {
     baseUnrevealedBurnFile = path.join(
-      config.asset.folder,
-      'img',
+      IMG_FOLDER,
       'artwork',
       `${workId}-list.jpg`,
     );
@@ -133,8 +110,7 @@ async function buildUnrevealedBurnImg(workId, workRank, dns) {
     }
   }
   const unrevealedBurnFolder = path.join(
-    config.asset.folder,
-    'img',
+    IMG_FOLDER,
     'unrevealedburn',
     `${workId}`,
   );
@@ -152,13 +128,7 @@ async function buildUnrevealedBurnImg(workId, workRank, dns) {
 }
 
 async function deleteBurnImg(editionId, rank) {
-  const burnFile = path.join(
-    config.asset.folder,
-    'img',
-    'burn',
-    `${editionId}`,
-    `${rank}.jpg`,
-  );
+  const burnFile = path.join(IMG_FOLDER, 'burn', `${editionId}`, `${rank}.jpg`);
   logger.debug(`Deleting ${burnFile}`);
   await fs.promises.rm(burnFile, { force: true });
 }
@@ -169,7 +139,7 @@ async function setAuthorityImg(authId, folder, fileBuffer) {
   if (!IMG_FORMATS.includes(format)) {
     throw new UnsupportedFormatError(`${format} not supported for ${folder}.`);
   }
-  const authorityFolder = path.join(config.asset.folder, 'img', folder);
+  const authorityFolder = path.join(IMG_FOLDER, folder);
   await fs.promises.mkdir(authorityFolder, { recursive: true });
   const fileName = path.join(authorityFolder, `${authId}.jpg`);
   logger.debug(`Resizing and converting to jpg ${fileName}`);
@@ -194,7 +164,7 @@ async function setTagImg(tag, fileStream) {
   if (!IMG_FORMATS.includes(format)) {
     throw new UnsupportedFormatError(`${format} not supported for tag.`);
   }
-  const folder = path.join(config.asset.folder, 'img', 'tag');
+  const folder = path.join(IMG_FOLDER, 'tag');
   await fs.promises.mkdir(folder, { recursive: true });
   const fileName = path.join(folder, `${tag}.jpg`);
   logger.debug(`Resizing and converting to jpg ${fileName}`);
@@ -303,12 +273,7 @@ async function buildAllUnrevealedBurnImg(workId) {
 }
 
 async function setArtImg(artworkId, fileStream, width, name) {
-  const fileName = path.join(
-    config.asset.folder,
-    'img',
-    'artwork',
-    `${name}.jpg`,
-  );
+  const fileName = path.join(IMG_FOLDER, 'artwork', `${name}.jpg`);
   await resizeAndSetImg('artwork', fileStream, width, fileName);
   logger.debug(`Added ${fileName} for artwork ${artworkId}`);
 }
@@ -323,29 +288,19 @@ async function setWorkImg(artworkId, fileStream) {
 }
 
 async function setEditionImg(editionId, fileStream) {
-  const fileName = path.join(
-    config.asset.folder,
-    'img',
-    'edition',
-    `${editionId}.jpg`,
-  );
+  const fileName = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
   await resizeAndSetImg('edition', fileStream, 600, fileName);
   logger.debug(`Added ${fileName} for edition ${editionId}`);
 }
 
 async function setEditionImgForApp(editionId, fileStream) {
-  const fileName = path.join(
-    config.asset.folder,
-    'img',
-    'edition',
-    `${editionId}-app.jpg`,
-  );
+  const fileName = path.join(IMG_FOLDER, 'edition', `${editionId}-app.jpg`);
   await resizeAndSetImg('edition for app', fileStream, 150, fileName);
   logger.debug(`Added ${fileName} for edition ${editionId} in app`);
 }
 
 async function setBaseImg(type, id, fileStream) {
-  const burnFolder = path.join(config.asset.folder, 'img', type);
+  const burnFolder = path.join(IMG_FOLDER, type);
   await fs.promises.mkdir(burnFolder, { recursive: true });
   const fileName = path.join(burnFolder, `${id}.jpg`);
   await resizeAndSetImg(`base ${type}`, fileStream, 600, fileName);
