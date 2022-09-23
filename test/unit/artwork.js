@@ -119,23 +119,25 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.pricetag, '0.7 ETH');
   });
 
-  it('description, location and title on unrevealed work', () => {
-    const artwork = getBaseArtwork({
+  it('description, location, img and title on unrevealed work', () => {
+    const work = getBaseArtwork({
       reveal_date: new Date('2222-12-12'),
       prereveal_wei_price: '700000000000000000',
       prereveal_description: '{"en": "prereveal desc"}',
     });
-    artwork.setPriceTags();
-    assert.strictEqual(artwork.revealtimestamp, 7982150400);
-    assert.strictEqual(artwork.prerevealprice, '700000000000000000');
-    assert.strictEqual(artwork.description.en, 'prereveal desc');
-    assert.strictEqual(artwork.lat, undefined);
-    assert.strictEqual(artwork.long, undefined);
-    assert.strictEqual(artwork.name, undefined);
-    assert.strictEqual(artwork.pricetag, '0.7 ETH');
+    work.setPriceTags();
+    assert.strictEqual(work.revealtimestamp, 7982150400);
+    assert.strictEqual(work.prerevealprice, '700000000000000000');
+    assert.strictEqual(work.description.en, 'prereveal desc');
+    assert.strictEqual(work.lat, undefined);
+    assert.strictEqual(work.long, undefined);
+    assert.strictEqual(work.name, undefined);
+    assert.strictEqual(work.pricetag, '0.7 ETH');
+    assert.strictEqual(work.img, undefined);
+    assert.match(work.listimg, /img\/unrevealed\/1-list.webp/);
   });
 
-  it('description, location and title on short work unrevealed', () => {
+  it('description, location, img and title on short work unrevealed', () => {
     const work = new ArtworkShort(getShortArtworkRow({
       reveal_date: new Date('2222-12-12'),
       prereveal_wei_price: '700000000000000000',
@@ -147,19 +149,22 @@ describe('Artwork', () => {
     assert.strictEqual(work.long, undefined);
     assert.strictEqual(work.name, undefined);
     assert.strictEqual(work.pricetag, '0.7 ETH');
+    assert.match(work.img, /img\/unrevealed\/1-list.webp/);
   });
 
-  it('description, location and work already revealed', () => {
-    const artwork = getBaseArtwork({
+  it('description, location, img and work already revealed', () => {
+    const work = getBaseArtwork({
       reveal_date: new Date('2021-12-12'),
       prereveal_wei_price: '700000000000000000',
       prereveal_description: '{"en": "prereveal desc"}',
     });
-    assert.strictEqual(artwork.revealtimestamp, undefined);
-    assert.strictEqual(artwork.description.en, 'description in english');
-    assert.strictEqual(artwork.lat, 0.0123456);
-    assert.strictEqual(artwork.long, 0.0345678);
-    assert.strictEqual(artwork.name, 'artwork1');
+    assert.strictEqual(work.revealtimestamp, undefined);
+    assert.strictEqual(work.description.en, 'description in english');
+    assert.strictEqual(work.lat, 0.0123456);
+    assert.strictEqual(work.long, 0.0345678);
+    assert.strictEqual(work.name, 'artwork1');
+    assert.match(work.img, /img\/artwork\/1.jpg/);
+    assert.match(work.listimg, /img\/artwork\/1-list.jpg/);
   });
 
   it('owner sees his/her burns', () => {
