@@ -20,7 +20,7 @@ const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
 const WORK_LIST_W = 400;
 const IMG_FOLDER = path.join(config.asset.folder, 'img');
 ['unrevealed', 'edition', 'artwork', 'curator', 'collector', 'burn',
-  'unrevealedburn',
+  'unrevealedburn', 'artist', 'tag',
 ].forEach((dir) => {
   if (!fs.existsSync(path.join(IMG_FOLDER, dir))) {
     fs.mkdirSync(path.join(IMG_FOLDER, dir), { recursive: true });
@@ -140,7 +140,6 @@ async function setAuthorityImg(authId, folder, fileBuffer) {
     throw new UnsupportedFormatError(`${format} not supported for ${folder}.`);
   }
   const authorityFolder = path.join(IMG_FOLDER, folder);
-  await fs.promises.mkdir(authorityFolder, { recursive: true });
   const fileName = path.join(authorityFolder, `${authId}.jpg`);
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   await input.resize({ width: 450, height: 450 }).toFile(fileName);
@@ -165,7 +164,6 @@ async function setTagImg(tag, fileStream) {
     throw new UnsupportedFormatError(`${format} not supported for tag.`);
   }
   const folder = path.join(IMG_FOLDER, 'tag');
-  await fs.promises.mkdir(folder, { recursive: true });
   const fileName = path.join(folder, `${tag}.jpg`);
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   const resizer = sharp().resize({ width: 1000 })
@@ -300,9 +298,7 @@ async function setEditionImgForApp(editionId, fileStream) {
 }
 
 async function setBaseImg(type, id, fileStream) {
-  const burnFolder = path.join(IMG_FOLDER, type);
-  await fs.promises.mkdir(burnFolder, { recursive: true });
-  const fileName = path.join(burnFolder, `${id}.jpg`);
+  const fileName = path.join(IMG_FOLDER, type, `${id}.jpg`);
   await resizeAndSetImg(`base ${type}`, fileStream, 600, fileName);
   return fileName;
 }
