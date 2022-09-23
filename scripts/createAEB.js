@@ -133,15 +133,22 @@ async function setArtist(artworkId, artistName) {
   const dirList = fs.readdirSync(dir, { withFileTypes: true });
   for (let i = 0; i < dirList.length; i++) {
     const f = dirList[i];
-    if (f.name.startsWith('banner')) {
+    const noExt = f.name.split('.').slice(0, -1).join('.');
+    if (noExt === 'banner') {
       // eslint-disable-next-line no-await-in-loop
-      await imgSvc.setWorkImg(artworkId, fs.createReadStream(path.join(
-        dir,
-        f.name,
-      )));
-    } else if (f.name.startsWith('list')) {
+      await imgSvc.setWorkImg(
+        artworkId,
+        fs.createReadStream(path.join(dir, f.name)),
+      );
+    } else if (noExt === 'list') {
       // eslint-disable-next-line no-await-in-loop
       await imgSvc.setWorkListImg(
+        artworkId,
+        fs.createReadStream(path.join(dir, f.name)),
+      );
+    } else if (noExt === 'prereveal_list') {
+      // eslint-disable-next-line no-await-in-loop
+      await imgSvc.setUnrevealedWorkListImg(
         artworkId,
         fs.createReadStream(path.join(dir, f.name)),
       );

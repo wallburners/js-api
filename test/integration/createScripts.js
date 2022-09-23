@@ -1,8 +1,12 @@
 import assert from 'assert';
+import path from 'path';
 import { spawnSync } from 'child_process';
 
+import config from '../../config.js';
 import sql from '../../utils/db.js';
 import artworkSvc from '../../services/ArtworkService.js';
+
+import hashfile from '../helpers/hashfile.js';
 
 describe('Running createAEB script', () => {
   it('creates artwork, edition and burn', async () => {
@@ -44,6 +48,18 @@ describe('Running createAEB script', () => {
       [id + 1],
     );
     assert.strictEqual(rowsPB.length, 9);
+    const prereveal = path.join(
+      config.asset.folder,
+      'img',
+      'unrevealed',
+      `${id + 1}-list.webp`,
+    );
+    const hash = await hashfile(prereveal);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      '049ea92a92895267fb42f851a09137a65232ee423eba15c6d84d3490bafa6992',
+    );
   }).timeout(10000);
 });
 
