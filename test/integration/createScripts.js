@@ -21,17 +21,20 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.lat, 48.9492670);
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 1);
-    const img = path.join(
-      config.asset.folder,
-      'img',
-      'edition',
-      `${work.editions[0].id}.jpg`,
-    );
-    const hash = await hashfile(img);
+    const editionFolder = path.join(config.asset.folder, 'img', 'edition');
+    const editionImg = path.join(editionFolder, `${work.editions[0].id}.jpg`);
+    let hash = await hashfile(editionImg);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       hash,
       '27450e5923600cd6fbbbbeeff550f10a95ac006c321d168c3c83d703fc8eec86',
+    );
+    const appImg = path.join(editionFolder, `${work.editions[0].id}-app.jpg`);
+    hash = await hashfile(appImg);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      '57a4ed77787603338d7bb9194f5da96937d88177cf445ca8287973a4bdb34de8',
     );
   }).timeout(10000);
 

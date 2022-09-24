@@ -96,10 +96,6 @@ function assetPreviewTask(stream, noExtFileName, dns) {
   });
 }
 
-async function editionImgForAppTask(stream, editionId) {
-  await imgSvc.setEditionImgForApp(editionId, stream);
-}
-
 function copyFileTask(stream, destFolder, destName) {
   const fileName = path.join(config.asset.folder, destFolder, destName);
   logger.debug(`Copying file to ${fileName}`);
@@ -253,8 +249,6 @@ async function setAsset(
     type = ASSET_TYPE.DEFAULT_IMG;
     //  Prepares cover edition pic
     tasks.push(assetPreviewTask(mainStream, `${editionId}-${name}`, dns));
-    //  Prepares app home edition pic
-    tasks.push(editionImgForAppTask(mainStream, editionId));
   } else if (IMG_FORMATS.includes(format)) {
     type = ASSET_TYPE.IMG;
     //  Prepares thumbnail

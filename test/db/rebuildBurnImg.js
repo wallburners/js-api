@@ -12,11 +12,12 @@ import createBurnToReveal from '../helpers/createBurnToReveal.js';
 import createBurn from '../helpers/createBurn.js';
 import data from '../helpers/data.js';
 
-describe('Asset change', () => {
-  it('Default image - change main asset', async () => {
+describe('Edition img change', () => {
+  it('Change image used to build burns', async () => {
     const { editionId } = await createBurn();
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
     await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src), true);
+    await imgSvc.setEditionImg(editionId, fs.createReadStream(src));
     const img = path.join(
       config.asset.folder,
       'img',
@@ -27,12 +28,12 @@ describe('Asset change', () => {
     const imgStat = fs.statSync(img);
     assert.ok((new Date().getTime()) - imgStat.mtimeMs < 100);
     const src2 = path.join(config.asset.folder, 'private', '2', 'main.png');
-    await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src2), true);
+    await imgSvc.setEditionImg(editionId, fs.createReadStream(src2));
     const imgStat2 = fs.statSync(img);
     assert.ok(imgStat2.mtimeMs > imgStat.mtimeMs);
   });
 
-  it('Specific image - change main asset', async () => {
+  it('Changing main asset does not trigger rebuild', async () => {
     const { editionId } = await createBurn();
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
     await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src), true);
