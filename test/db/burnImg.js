@@ -46,27 +46,6 @@ describe('Prepare burn image', () => {
       '243f94b68bce3e94bfd70325d87c12a42203258a80511688a5f65b1f21846f77',
     );
   });
-
-  it('set burn base image instead of default one', async () => {
-    const baseImg = path.join(config.asset.folder, 'img', 'edition', '3.jpg');
-    await imgSvc.setProfileImg(1, fs.createReadStream(baseImg));
-    const img = path.join(config.asset.folder, 'img', 'burn', '1', '1.jpg');
-    const imgHash = await hashfile(img);
-    // Burn images are automatically rebuilt when you change the base image.
-    // See WARNING above
-    assert.strictEqual(
-      imgHash,
-      '13afb2e7b498e908aeb64aba39c58c6d78e7370e4fd45e873f2e30577a611566',
-    );
-    // Restore back original file in after just in case it would fail
-  });
-
-  after(() => {
-    fs.rmSync(
-      path.join(config.asset.folder, 'img', 'burn', '1.jpg'),
-      { force: true },
-    );
-  });
 });
 
 describe('Unrevealed burn image', () => {

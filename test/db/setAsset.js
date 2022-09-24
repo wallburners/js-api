@@ -41,11 +41,7 @@ describe('AssetService', () => {
       '9ad3367334db8015e69118f426c0c8138c8920fcf0d64e8882f9ee93fef05f6a',
     );
     const editionFile = path.join(config.asset.folder, 'img/edition/4.jpg');
-    const editionImgHash = await hashfile(editionFile);
-    assert.strictEqual(
-      editionImgHash,
-      '7dd4a5b6bc29a15af42368c5498165c539eadfbde1fb1859a18655b14892d584',
-    );
+    assert.ok(!fs.existsSync(editionFile), 'File img/edition/4.jpg created');
     const appImageFile = path.join(
       config.asset.folder,
       'img/edition/4-app.jpg',

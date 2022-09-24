@@ -286,9 +286,12 @@ async function setWorkImg(artworkId, fileStream) {
 }
 
 async function setEditionImg(editionId, fileStream) {
+  const dnsPromise = getDNSByEdition(editionId);
   const fileName = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
   await resizeAndSetImg('edition', fileStream, 600, fileName);
   logger.debug(`Added ${fileName} for edition ${editionId}`);
+  const dns = await dnsPromise;
+  await buildAllBurnImg(editionId, dns);
 }
 
 async function setEditionImgForApp(editionId, fileStream) {
@@ -323,14 +326,6 @@ async function buildImgForNewUnrevealedBurn(workId, workRank) {
 // It is only resized to 600px wide here and no watermark is applied.
 // When building the burn images, the domain, rareness and rank are
 // overlaid on this.
-async function setProfileImg(editionId, fileStream) {
-  const dnsPromise = getDNSByEdition(editionId);
-  const fileName = await setBaseImg('burn', editionId, fileStream);
-  logger.debug(`Added ${fileName} as base img for edition ${editionId} burns`);
-  const dns = await dnsPromise;
-  await buildAllBurnImg(editionId, dns);
-}
-
 async function setUnrevealedProfileImg(workId, fileStream) {
   const fileName = await setBaseImg('unrevealedburn', workId, fileStream);
   logger.debug(`${fileName} is base img for work ${workId} unrevealed burns`);
@@ -368,7 +363,6 @@ export default {
   setEditionImg,
   editionImgForApp,
   setEditionImgForApp,
-  setProfileImg,
   buildBurnImg,
   buildAllBurnImg,
   deleteBurnImg,

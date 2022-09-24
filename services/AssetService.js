@@ -96,25 +96,6 @@ function assetPreviewTask(stream, noExtFileName, dns) {
   });
 }
 
-async function editionImgTask(stream, editionId, dns) {
-  const fileName = path.join(
-    config.asset.folder,
-    'img',
-    'edition',
-    `${editionId}.jpg`,
-  );
-  if (!fs.existsSync(fileName)) {
-    logger.debug(`Resizing, marking ${dns} and converting to jpg ${fileName}`);
-    const resizer = sharp().resize({ width: 600 }).composite([{
-      input: `resources/${cleanPlatform(dns)}/low-res-extract.png`,
-      gravity: 'south',
-    }]).jpeg();
-    await imgSvc.setEditionImg(editionId, stream.pipe(resizer));
-  } else {
-    logger.debug(`Img for edition ${editionId} already exists, not replaced.`);
-  }
-}
-
 async function editionImgForAppTask(stream, editionId) {
   await imgSvc.setEditionImgForApp(editionId, stream);
 }
@@ -272,7 +253,6 @@ async function setAsset(
     type = ASSET_TYPE.DEFAULT_IMG;
     //  Prepares cover edition pic
     tasks.push(assetPreviewTask(mainStream, `${editionId}-${name}`, dns));
-    tasks.push(editionImgTask(mainStream, editionId, dns));
     //  Prepares app home edition pic
     tasks.push(editionImgForAppTask(mainStream, editionId));
   } else if (IMG_FORMATS.includes(format)) {

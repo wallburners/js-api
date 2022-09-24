@@ -5,8 +5,11 @@ import ffmpeg from 'fluent-ffmpeg';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
+import config from '../config.js';
+
 import burnSvc from '../services/BurnService.js';
 import assetSvc from '../services/AssetService.js';
+import imgSvc from '../services/ImgService.js';
 
 const CUT_TRAILER_AT_S = 20;
 const TAKE_THUMBNAIL_AT_S = 5;
@@ -109,6 +112,14 @@ async function setEditionAsset(editionId, dir, price) {
       logger.info(`Uploading main image ${f}`);
       // eslint-disable-next-line no-await-in-loop
       await uploadFile(editionId, path.join(dir, f), true);
+      const markedImg = path.join(
+        config.asset.folder,
+        'img',
+        'edition',
+        `${editionId}-main.jpg`,
+      );
+      // eslint-disable-next-line no-await-in-loop
+      await imgSvc.setEditionImg(editionId, fs.createReadStream(markedImg));
     } else if (f.endsWith('mp4')) {
       if (f.indexOf('trailer') === -1) {
         logger.info(`Uploading video ${f}`);

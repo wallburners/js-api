@@ -21,6 +21,18 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.lat, 48.9492670);
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 1);
+    const img = path.join(
+      config.asset.folder,
+      'img',
+      'edition',
+      `${work.editions[0].id}.jpg`,
+    );
+    const hash = await hashfile(img);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      '27450e5923600cd6fbbbbeeff550f10a95ac006c321d168c3c83d703fc8eec86',
+    );
   }).timeout(10000);
 
   it('creates work, edition and pending burn', async () => {

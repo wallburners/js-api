@@ -36,7 +36,7 @@ describe('Asset change', () => {
     const { editionId } = await createBurn();
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
     await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src), true);
-    await imgSvc.setProfileImg(editionId, fs.createReadStream(src));
+    await imgSvc.setEditionImg(editionId, fs.createReadStream(src));
     const img = path.join(
       config.asset.folder,
       'img',
@@ -100,7 +100,7 @@ describe('Burn creation', () => {
       '1.jpg',
     );
     const imgStat = fs.statSync(img);
-    await imgSvc.setProfileImg(editionId, fs.createReadStream(src));
+    await imgSvc.setEditionImg(editionId, fs.createReadStream(src));
     const imgStat2 = fs.statSync(img);
     assert.ok(imgStat2.mtimeMs > imgStat.mtimeMs);
     await burnSvc.createBurn(editionId);
@@ -115,7 +115,7 @@ describe('Burn creation', () => {
     const imgStat3 = fs.statSync(img);
     // Third burn image has been built
     assert.ok((new Date().getTime()) - img3Stat.mtimeMs < 100);
-    // But not the image for the first bunr
+    // But not the image for the first burn
     assert.strictEqual(imgStat3.mtimeMs, imgStat2.mtimeMs);
   });
 

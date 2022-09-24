@@ -8,6 +8,7 @@ import editionSvc from '../../services/EditionService.js';
 import burnSvc from '../../services/BurnService.js';
 import artworkSvc from '../../services/ArtworkService.js';
 import assetSvc from '../../services/AssetService.js';
+import imgSvc from '../../services/ImgService.js';
 
 import hashfile from '../helpers/hashfile.js';
 
@@ -29,7 +30,8 @@ describe('Exported assets in multi-contract', () => {
     if (fs.existsSync(pfp)) {
       fs.unlinkSync(pfp);
     }
-    const editionImg = path.join(imgFolder, 'edition', `${editionId}.jpg`);
+    const editionFolder = path.join(imgFolder, 'edition');
+    const editionImg = path.join(editionFolder, `${editionId}.jpg`);
     if (fs.existsSync(editionImg)) {
       fs.unlinkSync(editionImg);
     }
@@ -44,6 +46,8 @@ describe('Exported assets in multi-contract', () => {
       )),
       true,
     );
+    const markedImg = path.join(editionFolder, `${editionId}-main.jpg`);
+    await imgSvc.setEditionImg(editionId, fs.createReadStream(markedImg));
     const burnImg = path.join(imgFolder, 'burn', editionId, `${newRank}.jpg`);
     const burnHash = await hashfile(burnImg);
     assert.strictEqual(
