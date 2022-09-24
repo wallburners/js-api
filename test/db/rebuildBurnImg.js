@@ -62,7 +62,7 @@ describe('Burn creation', () => {
     // 2 to avoid changing rareness
     const { editionId } = await createBurn(2);
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
-    await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src), true);
+    await imgSvc.setEditionImg(editionId, fs.createReadStream(src));
     const img = path.join(
       config.asset.folder,
       'img',
@@ -91,7 +91,7 @@ describe('Burn creation', () => {
   it('Specific image', async () => {
     const { editionId } = await createBurn(2);
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
-    await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src), true);
+    await imgSvc.setEditionImg(editionId, fs.createReadStream(src));
     const img = path.join(
       config.asset.folder,
       'img',
@@ -122,7 +122,7 @@ describe('Burn creation', () => {
   it('Rareness change', async () => {
     const { editionId } = await createBurn();
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
-    await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src), true);
+    await imgSvc.setEditionImg(editionId, fs.createReadStream(src));
     const img = path.join(
       config.asset.folder,
       'img',
