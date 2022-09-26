@@ -93,6 +93,38 @@ describe('Unrevealed burn image', () => {
     );
   });
 
+  it('animated burn image', async () => {
+    const { workId } = await createBurnToReveal();
+    const artImg = path.join(
+      config.asset.folder,
+      'it-crowd.gif',
+    );
+    const img = path.join(
+      config.asset.folder,
+      'img',
+      'unrevealed',
+      workId.toString(),
+      '1.webp',
+    );
+    const baseBurnImg = path.join(
+      config.asset.folder,
+      'img',
+      'unrevealed',
+      `${workId}.webp`,
+    );
+    if (fs.existsSync(baseBurnImg)) {
+      fs.unlinkSync(baseBurnImg);
+    }
+    await imgSvc.setUnrevealedWorkImg(workId, fs.createReadStream(artImg));
+    await imgSvc.buildUnrevealedBurnImg(workId, 1, 'wallburners.art');
+    const imgHash = await hashfile(img);
+    // See WARNING above
+    assert.strictEqual(
+      imgHash,
+      'f1de9e023df71da100f971d5827196a1a8369b99b1a0069f673f6e7850b07217',
+    );
+  }).timeout(10000);
+
   it('No unrevealed work image => exception', async () => {
     try {
       await imgSvc.buildUnrevealedBurnImg(404404, 2, 'wallburners.art');

@@ -47,18 +47,26 @@ async function burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode) {
     const enRareness = new LN('en', dns).bestForKey('rarenesslabel');
     rarenessText = ` - ${enRareness[rarenessCode]}`;
   }
+  const transparent = {
+    r: 0,
+    g: 0,
+    b: 0,
+    alpha: 0,
+  };
+  const finalHeight = (height > width) ? height : height + 48;
+  const extent = { bottom: finalHeight - 48, background: transparent };
   const burnNo = await sharp(Buffer.from(`
     <svg width="210" height="48">
       <text y="30" x="24" font-size="24" font-weight="bold" fill="#ff8a00">
         #${rank.toString().padStart(3, '0')}${rarenessText}
       </text>
-    </svg>`)).png().toBuffer();
+    </svg>`)).extend({ ...extent, right: width - 210 }).png().toBuffer();
   const wallburners = await sharp(Buffer.from(`
     <svg width="190" height="48">
       <text y="30" font-size="24" font-weight="bold" fill="#fff">
         ${cleanPlatform(dns)}
       </text>
-    </svg>`)).png().toBuffer();
+    </svg>`)).extend({ ...extent, left: width - 190 }).png().toBuffer();
   const background = '#000000';
   let proc = sharp(baseBurnFile, { pages: -1 });
   if (height > width) {
@@ -71,8 +79,8 @@ async function burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode) {
   }
   proc = proc.extend({ top: 48, background });
   proc = proc.composite([
-    { input: burnNo, gravity: 'northwest' },
-    { input: wallburners, gravity: 'northeast' },
+    { input: burnNo, tile: true, gravity: 'north' },
+    { input: wallburners, tile: true, gravity: 'north' },
   ]);
   if (burnFile.slice(-3) === 'jpg') {
     proc = proc.jpeg();
@@ -110,6 +118,9 @@ async function buildUnrevealedBurnImg(workId, workRank, dns) {
   const unrevealedFolder = path.join(IMG_FOLDER, 'unrevealed', `${workId}`);
   await fs.promises.mkdir(unrevealedFolder, { recursive: true });
   const unrevealedBurnFile = path.join(unrevealedFolder, `${workRank}.webp`);
+  logger.debug(
+    `Building image for unrevealed burn ${workId}/${workRank}.`,
+  );
   await burnOverlay(
     baseUnrevealedBurnFile,
     unrevealedBurnFile,
@@ -227,7 +238,7 @@ async function resizeAndSetImg(type, fileStream, width, fileName) {
   if (!IMG_FORMATS.includes(format)) {
     throw new UnsupportedFormatError(`Only images for ${type}.`);
   }
-  logger.debug(`Resizing and converting to jpg ${fileName}`);
+  logger.debug(`Resizing and converting to ${fileName}`);
   const resizer = fileName.slice(-3) === 'jpg'
     ? sharp().resize({ width }).jpeg()
     : sharp({ pages: -1 }).resize({ width }).webp();
