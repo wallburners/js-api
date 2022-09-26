@@ -46,15 +46,11 @@ describe('Edition img change', () => {
       '1.jpg',
     );
     const imgHash = await hashfile(img);
-    const imgStat = fs.statSync(img);
     const src2 = path.join(config.asset.folder, 'private', '2', 'main.png');
     await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src2), true);
     const imgHash2 = await hashfile(img);
-    const imgStat2 = fs.statSync(img);
     // Should not impact the burn image
     assert.strictEqual(imgHash, imgHash2);
-    // But it has been reprocessed (could be improved).
-    assert.ok(imgStat2.mtimeMs > imgStat.mtimeMs);
   });
 });
 

@@ -212,7 +212,15 @@ async function setBurnImageIfNeeded(affectedRows, editionId, rank) {
     logger.debug(`No burn INSERTED, no image to set for ${editionId}/${rank}`);
   } else {
     const { dns } = await contractSvc.getContractByEdition(editionId);
-    await imgSvc.buildImgForNewBurn(editionId, rank, dns);
+    try {
+      await imgSvc.buildImgForNewBurn(editionId, rank, dns);
+    } catch (err) {
+      if (err instanceof imgSvc.NoImgForEditionError) {
+        logger.error(err.message);
+      } else {
+        throw err;
+      }
+    }
   }
 }
 

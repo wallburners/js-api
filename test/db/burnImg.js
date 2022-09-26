@@ -46,6 +46,18 @@ describe('Prepare burn image', () => {
       '243f94b68bce3e94bfd70325d87c12a42203258a80511688a5f65b1f21846f77',
     );
   });
+
+  it('No edition image => exception', async () => {
+    try {
+      await imgSvc.buildBurnImg(404404, 2, 'unique', 'wallburners.art');
+      assert.fail('Managed to build burn image without edition image.');
+    } catch (err) {
+      assert.ok(
+        err instanceof imgSvc.NoImgForEditionError,
+        'Error thrown is not NoImgForEditionError',
+      );
+    }
+  });
 });
 
 describe('Unrevealed burn image', () => {

@@ -313,9 +313,6 @@ async function setAsset(
   logger.debug(`Added asset: ${type}/${name} to ${editionId}/${rank}`);
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
   const wrapupTasks = [encryptAlreadyHosted(editionId, rank, fileName)];
-  if (defaultAsset) {
-    wrapupTasks.push(imgSvc.buildAllBurnImg(editionId, dns));
-  }
   await Promise.all(wrapupTasks);
 }
 

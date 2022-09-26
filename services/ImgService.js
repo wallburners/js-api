@@ -27,6 +27,8 @@ const IMG_FOLDER = path.join(config.asset.folder, 'img');
   }
 });
 
+class NoImgForEditionError extends Error {}
+
 async function buildDefaultCollectorImg(collectorId, ethAddr, dns) {
   const logo = path.join('resources', cleanPlatform(dns), 'avatar-logo.png');
   const background = `#${ethAddr.slice(-6)}`;
@@ -75,13 +77,11 @@ async function burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode) {
 }
 
 async function buildBurnImg(editionId, rank, rarenessCode, dns) {
-  let baseBurnFile = path.join(IMG_FOLDER, 'burn', `${editionId}.jpg`);
+  const baseBurnFile = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
   if (!fs.existsSync(baseBurnFile)) {
-    baseBurnFile = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
-    if (!fs.existsSync(baseBurnFile)) {
-      logger.info(`No base image for burn ${editionId}/${rank} - not building`);
-      return;
-    }
+    throw new NoImgForEditionError(
+      `No edition image to build image for burn ${editionId}/${rank}`,
+    );
   }
   const burnFolder = path.join(IMG_FOLDER, 'burn', `${editionId}`);
   await fs.promises.mkdir(burnFolder, { recursive: true });
@@ -368,6 +368,7 @@ export default {
   deleteBurnImg,
   buildImgForNewBurn,
   burnImg,
+  NoImgForEditionError,
   setUnrevealedProfileImg,
   buildUnrevealedBurnImg,
   buildImgForNewUnrevealedBurn,
