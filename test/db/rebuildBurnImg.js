@@ -154,7 +154,7 @@ describe('Burn creation', () => {
     const img = path.join(
       config.asset.folder,
       'img',
-      'unrevealedburn',
+      'unrevealed',
       workId.toString(),
       '1.jpg',
     );
@@ -171,7 +171,7 @@ describe('Burn creation', () => {
     const img2 = path.join(
       config.asset.folder,
       'img',
-      'unrevealedburn',
+      'unrevealed',
       workId.toString(),
       '2.jpg',
     );

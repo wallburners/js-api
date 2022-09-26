@@ -20,7 +20,7 @@ const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
 const WORK_LIST_W = 400;
 const IMG_FOLDER = path.join(config.asset.folder, 'img');
 ['unrevealed', 'edition', 'artwork', 'curator', 'collector', 'burn',
-  'unrevealedburn', 'artist', 'tag',
+  'artist', 'tag',
 ].forEach((dir) => {
   if (!fs.existsSync(path.join(IMG_FOLDER, dir))) {
     fs.mkdirSync(path.join(IMG_FOLDER, dir), { recursive: true });
@@ -93,7 +93,7 @@ async function buildBurnImg(editionId, rank, rarenessCode, dns) {
 async function buildUnrevealedBurnImg(workId, workRank, dns) {
   let baseUnrevealedBurnFile = path.join(
     IMG_FOLDER,
-    'unrevealedburn',
+    'unrevealed',
     `${workId}.jpg`,
   );
   if (!fs.existsSync(baseUnrevealedBurnFile)) {
@@ -111,7 +111,7 @@ async function buildUnrevealedBurnImg(workId, workRank, dns) {
   }
   const unrevealedBurnFolder = path.join(
     IMG_FOLDER,
-    'unrevealedburn',
+    'unrevealed',
     `${workId}`,
   );
   await fs.promises.mkdir(unrevealedBurnFolder, { recursive: true });
@@ -197,7 +197,7 @@ function burnImg(editionId, rank, dns) {
 }
 
 function unrevealedBurnImg(workId, workRank, dns) {
-  return `https://${dns}/img/unrevealedburn/${workId}/${workRank}.jpg`;
+  return `https://${dns}/img/unrevealed/${workId}/${workRank}.jpg`;
 }
 
 function unrevealedWorkListImg(workId, dns) {
@@ -327,7 +327,7 @@ async function buildImgForNewUnrevealedBurn(workId, workRank) {
 // When building the burn images, the domain, rareness and rank are
 // overlaid on this.
 async function setUnrevealedProfileImg(workId, fileStream) {
-  const fileName = await setBaseImg('unrevealedburn', workId, fileStream);
+  const fileName = await setBaseImg('unrevealed', workId, fileStream);
   logger.debug(`${fileName} is base img for work ${workId} unrevealed burns`);
   await buildAllUnrevealedBurnImg(workId);
 }

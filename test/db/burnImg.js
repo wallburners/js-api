@@ -58,14 +58,14 @@ describe('Unrevealed burn image', () => {
     const img = path.join(
       config.asset.folder,
       'img',
-      'unrevealedburn',
+      'unrevealed',
       workId.toString(),
       '1.jpg',
     );
     const baseBurnImg = path.join(
       config.asset.folder,
       'img',
-      'unrevealedburn',
+      'unrevealed',
       `${workId}.jpg`,
     );
     if (fs.existsSync(baseBurnImg)) {
@@ -91,7 +91,7 @@ describe('Unrevealed burn image', () => {
     const img = path.join(
       config.asset.folder,
       'img',
-      'unrevealedburn',
+      'unrevealed',
       workId.toString(),
       '1.jpg',
     );
