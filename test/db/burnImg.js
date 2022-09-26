@@ -83,36 +83,25 @@ describe('Unrevealed burn image', () => {
     if (fs.existsSync(baseBurnImg)) {
       fs.unlinkSync(baseBurnImg);
     }
-    await imgSvc.setWorkListImg(workId, fs.createReadStream(artImg));
+    await imgSvc.setUnrevealedWorkImg(workId, fs.createReadStream(artImg));
     await imgSvc.buildUnrevealedBurnImg(workId, 1, 'wallburners.art');
     const imgHash = await hashfile(img);
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      'e1831bf4d3d67751fde2d2d01680450714323c46a3e85c00bed5e64f177a1288',
+      'c3ddfe2408da7371035a75788fab1814c26c109be28b1edfe5a71d7a2d34581f',
     );
   });
 
-  it('use base image instead of default one', async () => {
-    const { workId } = await createBurnToReveal();
-    const baseImg = path.join(config.asset.folder, 'img', 'edition', '3.jpg');
-    await imgSvc.setUnrevealedProfileImg(
-      workId,
-      fs.createReadStream(baseImg),
-    );
-    const img = path.join(
-      config.asset.folder,
-      'img',
-      'unrevealed',
-      workId.toString(),
-      '1.jpg',
-    );
-    const imgHash = await hashfile(img);
-    // Burn images are automatically rebuilt when you change the base image.
-    // See WARNING above
-    assert.strictEqual(
-      imgHash,
-      'b079c1a338ea4f7f54df789fac58c792fdfc6b0ca53afdab65ecc84a57f9711b',
-    );
+  it('No unrevealed work image => exception', async () => {
+    try {
+      await imgSvc.buildUnrevealedBurnImg(404404, 2, 'wallburners.art');
+      assert.fail('Built unrevealed burn image without unrevealed work image.');
+    } catch (err) {
+      assert.ok(
+        err instanceof imgSvc.NoImgForUnrevealedWorkError,
+        'Error thrown is not NoImgForUnrevealedWorkError',
+      );
+    }
   });
 });

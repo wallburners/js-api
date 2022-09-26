@@ -703,7 +703,15 @@ async function createUnrevealedBurn(contractId, workId) {
     `create unrevealed burn ${contractId}/${nftId} work ${workId}`,
   );
   if (res.affectedRows === 1) {
-    await imgSvc.buildImgForNewUnrevealedBurn(workId, workRank);
+    try {
+      await imgSvc.buildImgForNewUnrevealedBurn(workId, workRank);
+    } catch (err) {
+      if (err instanceof imgSvc.NoImgForUnrevealedWorkError) {
+        logger.error(err.message);
+      } else {
+        throw err;
+      }
+    }
   }
   return nftId;
 }

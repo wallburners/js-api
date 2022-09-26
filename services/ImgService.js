@@ -28,6 +28,7 @@ const IMG_FOLDER = path.join(config.asset.folder, 'img');
 });
 
 class NoImgForEditionError extends Error {}
+class NoImgForUnrevealedWorkError extends Error {}
 
 async function buildDefaultCollectorImg(collectorId, ethAddr, dns) {
   const logo = path.join('resources', cleanPlatform(dns), 'avatar-logo.png');
@@ -91,29 +92,17 @@ async function buildBurnImg(editionId, rank, rarenessCode, dns) {
 }
 
 async function buildUnrevealedBurnImg(workId, workRank, dns) {
-  let baseUnrevealedBurnFile = path.join(
+  const baseUnrevealedBurnFile = path.join(
     IMG_FOLDER,
     'unrevealed',
     `${workId}.jpg`,
   );
   if (!fs.existsSync(baseUnrevealedBurnFile)) {
-    baseUnrevealedBurnFile = path.join(
-      IMG_FOLDER,
-      'artwork',
-      `${workId}-list.jpg`,
+    throw new NoImgForUnrevealedWorkError(
+      `No image to build image for unrevealed burn ${workId}/${workRank}`,
     );
-    if (!fs.existsSync(baseUnrevealedBurnFile)) {
-      logger.info(
-        `No base image for unrevealed burn ${workId}/${workRank} => no build`,
-      );
-      return;
-    }
   }
-  const unrevealedBurnFolder = path.join(
-    IMG_FOLDER,
-    'unrevealed',
-    `${workId}`,
-  );
+  const unrevealedBurnFolder = path.join(IMG_FOLDER, 'unrevealed', `${workId}`);
   await fs.promises.mkdir(unrevealedBurnFolder, { recursive: true });
   const unrevealedBurnFile = path.join(unrevealedBurnFolder, `${workRank}.jpg`);
   await burnOverlay(
@@ -278,11 +267,11 @@ async function setArtImg(artworkId, fileStream, width, name) {
 
 async function setWorkListImg(artworkId, fileStream) {
   await setArtImg(artworkId, fileStream, WORK_LIST_W, `${artworkId}-list`);
-  await buildAllUnrevealedBurnImg(artworkId);
 }
 
 async function setWorkImg(artworkId, fileStream) {
   await setArtImg(artworkId, fileStream, 1200, `${artworkId}`);
+  await buildAllUnrevealedBurnImg(artworkId);
 }
 
 async function setEditionImg(editionId, fileStream) {
@@ -298,12 +287,6 @@ async function setEditionImgForApp(editionId, fileStream) {
   const fileName = path.join(IMG_FOLDER, 'edition', `${editionId}-app.jpg`);
   await resizeAndSetImg('edition for app', fileStream, 150, fileName);
   logger.debug(`Added ${fileName} for edition ${editionId} in app`);
-}
-
-async function setBaseImg(type, id, fileStream) {
-  const fileName = path.join(IMG_FOLDER, type, `${id}.jpg`);
-  await resizeAndSetImg(`base ${type}`, fileStream, 600, fileName);
-  return fileName;
 }
 
 async function buildImgForNewBurn(editionId, rank, dns) {
@@ -326,9 +309,10 @@ async function buildImgForNewUnrevealedBurn(workId, workRank) {
 // It is only resized to 600px wide here and no watermark is applied.
 // When building the burn images, the domain, rareness and rank are
 // overlaid on this.
-async function setUnrevealedProfileImg(workId, fileStream) {
-  const fileName = await setBaseImg('unrevealed', workId, fileStream);
-  logger.debug(`${fileName} is base img for work ${workId} unrevealed burns`);
+async function setUnrevealedWorkImg(workId, fileStream) {
+  const fileName = path.join(IMG_FOLDER, 'unrevealed', `${workId}.jpg`);
+  await resizeAndSetImg('unrevealed', fileStream, 600, fileName);
+  logger.debug(`${fileName} is unrevealed img for work ${workId}`);
   await buildAllUnrevealedBurnImg(workId);
 }
 
@@ -369,9 +353,10 @@ export default {
   buildImgForNewBurn,
   burnImg,
   NoImgForEditionError,
-  setUnrevealedProfileImg,
+  setUnrevealedWorkImg,
   buildUnrevealedBurnImg,
   buildImgForNewUnrevealedBurn,
   unrevealedBurnImg,
+  NoImgForUnrevealedWorkError,
   invoice,
 };
