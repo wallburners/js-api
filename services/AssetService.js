@@ -242,15 +242,11 @@ async function setAsset(
   const tasks = [];
   const nameWithExt = `${name}.${format}`;
   let fileName = nameWithExt;
-  if (defaultAsset) {
-    if (!IMG_FORMATS.includes(format)) {
-      throw new UnsupportedFormatError('Only images for default asset.');
-    }
-    type = ASSET_TYPE.DEFAULT_IMG;
-    //  Prepares cover edition pic
-    tasks.push(assetPreviewTask(mainStream, `${editionId}-${name}`, dns));
-  } else if (IMG_FORMATS.includes(format)) {
-    type = ASSET_TYPE.IMG;
+  const isImage = IMG_FORMATS.includes(format);
+  if (defaultAsset && !isImage) {
+    throw new UnsupportedFormatError('Only images for default asset.');
+  } else if (isImage) {
+    type = defaultAsset ? ASSET_TYPE.DEFAULT_IMG : ASSET_TYPE.IMG;
     //  Prepares thumbnail
     tasks.push(assetPreviewTask(mainStream, `${editionId}-${name}`, dns));
   } else if (VIDEO_FORMATS.includes(format)) {

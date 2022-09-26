@@ -4,7 +4,10 @@ import assert from 'assert';
 import { exec } from 'child_process';
 
 import sql from '../../utils/db.js';
+import UnsupportedFormatError from '../../utils/UnsupportedFormatError.js';
+
 import assetSvc from '../../services/AssetService.js';
+
 import config from '../../config.js';
 
 import hashfile from '../helpers/hashfile.js';
@@ -172,6 +175,24 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].name, 'certificat-auth.pdf');
     assert.strictEqual(row[0].mime, 'application/pdf');
     assert.strictEqual(row[0].size_bytes, 98808);
+  });
+
+  it('Default must be image', async () => {
+    const src = path.join(
+      config.asset.folder,
+      'private/2/1-certificat-authent.pdf',
+    );
+    try {
+      await assetSvc.setAsset(
+        4,
+        'main',
+        fs.createReadStream(src),
+        true,
+      );
+      assert.fail('Main asset must be an image.');
+    } catch (err) {
+      assert.ok(err instanceof UnsupportedFormatError);
+    }
   });
 
   after(async () => {
