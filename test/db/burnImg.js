@@ -72,13 +72,13 @@ describe('Unrevealed burn image', () => {
       'img',
       'unrevealed',
       workId.toString(),
-      '1.jpg',
+      '1.webp',
     );
     const baseBurnImg = path.join(
       config.asset.folder,
       'img',
       'unrevealed',
-      `${workId}.jpg`,
+      `${workId}.webp`,
     );
     if (fs.existsSync(baseBurnImg)) {
       fs.unlinkSync(baseBurnImg);
@@ -89,7 +89,7 @@ describe('Unrevealed burn image', () => {
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      'c3ddfe2408da7371035a75788fab1814c26c109be28b1edfe5a71d7a2d34581f',
+      '4270e137351b4042940947883d368c8a2e3f25188d99dc10771d7e162683b011',
     );
   });
 

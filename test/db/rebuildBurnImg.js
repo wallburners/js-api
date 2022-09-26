@@ -152,7 +152,7 @@ describe('Burn creation', () => {
       'img',
       'unrevealed',
       workId.toString(),
-      '1.jpg',
+      '1.webp',
     );
     const imgStat = fs.statSync(img);
     const imgHash = await hashfile(img);
@@ -169,7 +169,7 @@ describe('Burn creation', () => {
       'img',
       'unrevealed',
       workId.toString(),
-      '2.jpg',
+      '2.webp',
     );
     const img2Stat = fs.statSync(img2);
     assert.ok(img2Stat.mtimeMs > imgStat.mtimeMs);

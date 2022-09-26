@@ -60,7 +60,7 @@ async function burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode) {
       </text>
     </svg>`)).png().toBuffer();
   const background = '#000000';
-  let proc = sharp(baseBurnFile);
+  let proc = sharp(baseBurnFile, { pages: -1 });
   if (height > width) {
     proc = proc.extract({
       top: 48,
@@ -73,7 +73,12 @@ async function burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode) {
   proc = proc.composite([
     { input: burnNo, gravity: 'northwest' },
     { input: wallburners, gravity: 'northeast' },
-  ]).jpeg();
+  ]);
+  if (burnFile.slice(-3) === 'jpg') {
+    proc = proc.jpeg();
+  } else {
+    proc = proc.webp();
+  }
   await proc.toFile(burnFile);
 }
 
@@ -95,16 +100,16 @@ async function buildUnrevealedBurnImg(workId, workRank, dns) {
   const baseUnrevealedBurnFile = path.join(
     IMG_FOLDER,
     'unrevealed',
-    `${workId}.jpg`,
+    `${workId}.webp`,
   );
   if (!fs.existsSync(baseUnrevealedBurnFile)) {
     throw new NoImgForUnrevealedWorkError(
       `No image to build image for unrevealed burn ${workId}/${workRank}`,
     );
   }
-  const unrevealedBurnFolder = path.join(IMG_FOLDER, 'unrevealed', `${workId}`);
-  await fs.promises.mkdir(unrevealedBurnFolder, { recursive: true });
-  const unrevealedBurnFile = path.join(unrevealedBurnFolder, `${workRank}.jpg`);
+  const unrevealedFolder = path.join(IMG_FOLDER, 'unrevealed', `${workId}`);
+  await fs.promises.mkdir(unrevealedFolder, { recursive: true });
+  const unrevealedBurnFile = path.join(unrevealedFolder, `${workRank}.webp`);
   await burnOverlay(
     baseUnrevealedBurnFile,
     unrevealedBurnFile,
@@ -155,8 +160,7 @@ async function setTagImg(tag, fileStream) {
   const folder = path.join(IMG_FOLDER, 'tag');
   const fileName = path.join(folder, `${tag}.jpg`);
   logger.debug(`Resizing and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width: 1000 })
-    .jpeg();
+  const resizer = sharp().resize({ width: 1000 }).jpeg();
   await new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => { resolve(); });
@@ -186,11 +190,15 @@ function burnImg(editionId, rank, dns) {
 }
 
 function unrevealedBurnImg(workId, workRank, dns) {
-  return `https://${dns}/img/unrevealed/${workId}/${workRank}.jpg`;
+  return `https://${dns}/img/unrevealed/${workId}/${workRank}.webp`;
 }
 
 function unrevealedWorkListImg(workId, dns) {
   return `https://${dns}/img/unrevealed/${workId}-list.webp`;
+}
+
+function unrevealedWorkImg(workId, dns) {
+  return `https://${dns}/img/unrevealed/${workId}.webp`;
 }
 
 function curatorImg(curatorId) {
@@ -220,7 +228,9 @@ async function resizeAndSetImg(type, fileStream, width, fileName) {
     throw new UnsupportedFormatError(`Only images for ${type}.`);
   }
   logger.debug(`Resizing and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width }).jpeg();
+  const resizer = fileName.slice(-3) === 'jpg'
+    ? sharp().resize({ width }).jpeg()
+    : sharp({ pages: -1 }).resize({ width }).webp();
   await new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => { resolve(); });
@@ -310,7 +320,7 @@ async function buildImgForNewUnrevealedBurn(workId, workRank) {
 // When building the burn images, the domain, rareness and rank are
 // overlaid on this.
 async function setUnrevealedWorkImg(workId, fileStream) {
-  const fileName = path.join(IMG_FOLDER, 'unrevealed', `${workId}.jpg`);
+  const fileName = path.join(IMG_FOLDER, 'unrevealed', `${workId}.webp`);
   await resizeAndSetImg('unrevealed', fileStream, 600, fileName);
   logger.debug(`${fileName} is unrevealed img for work ${workId}`);
   await buildAllUnrevealedBurnImg(workId);
@@ -353,6 +363,7 @@ export default {
   buildImgForNewBurn,
   burnImg,
   NoImgForEditionError,
+  unrevealedWorkImg,
   setUnrevealedWorkImg,
   buildUnrevealedBurnImg,
   buildImgForNewUnrevealedBurn,

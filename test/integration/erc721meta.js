@@ -109,7 +109,7 @@ describe('Meta for pending burns', () => {
     );
     assert.strictEqual(
       body.image,
-      `https://wallburners.art/img/unrevealed/${workId}/1.jpg`,
+      `https://wallburners.art/img/unrevealed/${workId}/1.webp`,
     );
   });
 });
