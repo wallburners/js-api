@@ -40,17 +40,11 @@ describe('AssetService', () => {
       mainImageHash,
       '9ad3367334db8015e69118f426c0c8138c8920fcf0d64e8882f9ee93fef05f6a',
     );
-    const editionFile = path.join(config.asset.folder, 'img/edition/4.jpg');
+    const editionFolder = path.join(config.asset.folder, 'img', 'edition');
+    const editionFile = path.join(editionFolder, '4.jpg');
     assert.ok(!fs.existsSync(editionFile), 'File img/edition/4.jpg created');
-    const appImageFile = path.join(
-      config.asset.folder,
-      'img/edition/4-app.jpg',
-    );
-    const appImageHash = await hashfile(appImageFile);
-    assert.strictEqual(
-      appImageHash,
-      'fe2c08a207104b5f5f2c9503ddd20de62c769e1edbad78647c2902dadabe581e',
-    );
+    const appFile = path.join(editionFolder, '4-app.jpg');
+    assert.ok(!fs.existsSync(appFile), 'File img/edition/4-app.jpg created');
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="balloon.jpg"',
     );
@@ -185,6 +179,7 @@ describe('AssetService', () => {
     await sql.query('DELETE FROM burn WHERE edition_id = 4');
     await sql.query('DELETE FROM edition WHERE id = 4');
     await exec(`rm ${config.asset.folder}/img/edition/4.*`);
+    await exec(`rm ${config.asset.folder}/img/edition/4-*`);
     await exec(`rm ${config.asset.folder}/private/4/*`);
   });
 });

@@ -148,7 +148,7 @@ describe('Burn creation', () => {
       config.asset.folder,
       'img',
       'artwork',
-      '1-list.jpg',
+      '1.jpg',
     );
     await imgSvc.setWorkListImg(workId, fs.createReadStream(artImg));
     const img = path.join(
