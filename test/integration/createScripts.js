@@ -27,7 +27,7 @@ describe('Running createAEB script', () => {
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       hash,
-      '27450e5923600cd6fbbbbeeff550f10a95ac006c321d168c3c83d703fc8eec86',
+      'a58ebc07c1ae2cefcce2de2b76e13c82e7adb586eee4e6142be7b1046249a355',
     );
     const appImg = path.join(editionFolder, `${work.editions[0].id}-app.jpg`);
     hash = await hashfile(appImg);

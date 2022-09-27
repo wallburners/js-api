@@ -26,10 +26,6 @@ describe('Exported assets in multi-contract', () => {
     });
     const newRank = await burnSvc.createBurn(editionId);
     const imgFolder = path.join(config.asset.folder, 'img');
-    const pfp = path.join(imgFolder, 'burn', `${editionId}.jpg`);
-    if (fs.existsSync(pfp)) {
-      fs.unlinkSync(pfp);
-    }
     const editionFolder = path.join(imgFolder, 'edition');
     const editionImg = path.join(editionFolder, `${editionId}.jpg`);
     if (fs.existsSync(editionImg)) {
@@ -52,12 +48,7 @@ describe('Exported assets in multi-contract', () => {
     const burnHash = await hashfile(burnImg);
     assert.strictEqual(
       burnHash,
-      '70a74e03fbd95031fede185992a98d30eeb87dd579d31af53d3250c2374f38c5',
-    );
-    const editionHash = await hashfile(editionImg);
-    assert.strictEqual(
-      editionHash,
-      'ef4442f9ace5c56c5861947747c30905aabef38f639639c6a775c818da7959cd',
+      '508eafcce4a5544dde1c7874e69a413bd95bb131bb543df11a4155849e84cdab',
     );
   });
 });

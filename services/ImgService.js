@@ -16,7 +16,7 @@ import contractSvc from './ContractService.js';
 
 import config from '../config.js';
 
-const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
+const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg', 'webp'];
 const WORK_LIST_W = 400;
 const IMG_FOLDER = path.join(config.asset.folder, 'img');
 ['unrevealed', 'edition', 'artwork', 'curator', 'collector', 'burn',
@@ -91,7 +91,7 @@ async function burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode) {
 }
 
 async function buildBurnImg(editionId, rank, rarenessCode, dns) {
-  const baseBurnFile = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
+  const baseBurnFile = path.join(IMG_FOLDER, 'edition', `${editionId}.webp`);
   if (!fs.existsSync(baseBurnFile)) {
     throw new NoImgForEditionError(
       `No edition image to build image for burn ${editionId}/${rank}`,
@@ -189,7 +189,12 @@ function workListImg(artworkId, dns) {
 }
 
 function editionImg(editionId, dns) {
-  return `https://${dns}/img/edition/${editionId}.jpg`;
+  return `https://${dns}/img/edition/${editionId}.webp`;
+}
+
+function profileImgForApp(editionId, dns, imgIsProfilePic = false) {
+  return imgIsProfilePic ? `https://${dns}/img/edition/${editionId}.jpg`
+    : undefined;
 }
 
 function editionImgForApp(editionId, dns) {
@@ -297,9 +302,18 @@ async function setWorkImg(artworkId, fileStream) {
 
 async function setEditionImg(editionId, fileStream) {
   const dnsPromise = getDNSByEdition(editionId);
-  const fileName = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
-  await resizeAndSetImg('edition', fileStream, 600, fileName);
-  logger.debug(`Added ${fileName} for edition ${editionId}`);
+  const fileNameWEBP = path.join(IMG_FOLDER, 'edition', `${editionId}.webp`);
+  await resizeAndSetImg('edition', fileStream, 600, fileNameWEBP);
+  const fileNameJPG = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
+  await resizeAndSetImg(
+    'edition',
+    fs.createReadStream(fileNameWEBP),
+    600,
+    fileNameJPG,
+  );
+  logger.debug(
+    `Added ${fileNameJPG} and ${fileNameWEBP} for edition ${editionId}`,
+  );
   const dns = await dnsPromise;
   await buildAllBurnImg(editionId, dns);
 }
@@ -368,6 +382,7 @@ export default {
   setEditionImg,
   editionImgForApp,
   setEditionImgForApp,
+  profileImgForApp,
   buildBurnImg,
   buildAllBurnImg,
   deleteBurnImg,

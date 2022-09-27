@@ -21,7 +21,7 @@ describe('Prepare burn image', () => {
     // value because different Os => different fonts).
     assert.strictEqual(
       imgHash,
-      '2694a5f511000ba9c2f31f033dddef776dfb0653a567c26c9288cccadc9d25aa',
+      '1fa5335ca6a25a4d044dd3c0a9412bfd67ab2f02275f11f58c8839247a554e19',
     );
   });
 
@@ -32,7 +32,7 @@ describe('Prepare burn image', () => {
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      '1a2a7b384875cc607f65dc09b515c16f979a34d8731ab54267b65297d475ca96',
+      'cca70488883c98f7231a2578e16994275e4150ed4dfe4657c03524a4ffd0c8e9',
     );
   });
 
@@ -43,7 +43,7 @@ describe('Prepare burn image', () => {
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      '243f94b68bce3e94bfd70325d87c12a42203258a80511688a5f65b1f21846f77',
+      '95f8c1ef28f49036ad30681ff30dd80ac7405ed096250b7f5ad31aec3305ccbd',
     );
   });
 

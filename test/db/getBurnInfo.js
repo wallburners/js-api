@@ -57,7 +57,7 @@ describe('getBurnInfo', () => {
     assert.strictEqual(edition.pricetag, '0.000002 ETH');
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);
-    assert.match(edition.img, /^.*img\/edition\/1.jpg/);
+    assert.match(edition.img, /^.*img\/edition\/1.webp/);
     assert.match(
       edition.techdetails.en,
       /.*artist \*\*Banksy\*\* himself.*makingof .* produced.*Wallburners.$/,
@@ -161,7 +161,7 @@ describe('getMyBurns', () => {
     assert.strictEqual(edition.pricetag, undefined);
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);
-    assert.match(edition.img, /^.*img\/edition\/1.jpg/);
+    assert.match(edition.img, /^.*img\/edition\/1.webp/);
     assert.strictEqual(edition.techdetails, undefined);
     assert.strictEqual(edition.charity, undefined);
     const burn = burnBalloon.editions[0].burns[0];

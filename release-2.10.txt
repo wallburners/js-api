@@ -1,3 +1,4 @@
 * Run sql/014-more-reveal.sql
 * Run node scripts/migrateMainPreview.js
+* Run node scripts/migrateEdition.js
 * Deploy marketplace quickly to avoid seeing main in exclusive previews too.

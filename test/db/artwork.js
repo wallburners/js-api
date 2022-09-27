@@ -53,7 +53,7 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(edition.pricetag, '0.000002 ETH');
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);
-    assert.match(edition.img, /^.*img\/edition\/1.jpg/);
+    assert.match(edition.img, /^.*img\/edition\/1.webp/);
     assert.match(
       edition.techdetails.en,
       /.*artist \*\*Banksy\*\* himself.*makingof was produced in 2021/,

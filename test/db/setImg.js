@@ -28,5 +28,28 @@ describe('ImgService', () => {
       imgHash,
       '356662647035f3e29189bfb072b3e9b466ace5b5c7328e48155b02dcdda89e3e',
     );
+  }).timeout(4000);
+
+  it('edition pic is converted to JPEG and WEBP', async () => {
+    const animatedGif = path.join('sample-assets', 'it-crowd.gif');
+    const imgJPEG = path.join(IMG_FOLDER, 'edition', '44.jpg');
+    const imgWEBP = path.join(IMG_FOLDER, 'edition', '44.webp');
+    [imgJPEG, imgWEBP].forEach((img) => {
+      if (fs.existsSync(img)) {
+        fs.unlinkSync(img);
+      }
+    });
+    await imgSvc.setEditionImg(44, fs.createReadStream(animatedGif));
+    // See above.
+    let hash = await hashfile(imgJPEG);
+    assert.strictEqual(
+      hash,
+      'bf41e18e0826d1961d039912273eb8aadb607d511d108c98d5721ae671f5d69b',
+    );
+    hash = await hashfile(imgWEBP);
+    assert.strictEqual(
+      hash,
+      '08a2daff6f62c24f5de35b4fdd6cdd71a41bfe555b467d35816e61275bbd0c9e',
+    );
   }).timeout(5000);
 });
