@@ -2,4 +2,5 @@
 * Run node scripts/migrateMainPreview.js
 * Run node scripts/migrateEdition.js
 * Run node scripts/migrateBurn.js
+* Run node scripts/migrateWork.js
 * Deploy marketplace quickly to avoid seeing main in exclusive previews too.

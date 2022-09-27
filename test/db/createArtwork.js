@@ -51,23 +51,23 @@ describe('Artwork creation', () => {
       config.asset.folder,
       'img',
       'artwork',
-      `${newId}.jpg`,
+      `${newId}.webp`,
     ));
     // Expected value was calculated after visualizing result
     assert.strictEqual(
       mainImageHash,
-      '1e7034017f815aaca05a0fdba841cbcbb95253b55616b635bad848487cdd7149',
+      'f27ef152f17057bbe91493df48c1cf4e009a0f5a6772ede8ef636bac6cbfb0e8',
     );
     const smallImageHash = await hashfile(path.join(
       config.asset.folder,
       'img',
       'artwork',
-      `${newId}-list.jpg`,
+      `${newId}-list.webp`,
     ));
     // Expected value was calculated after visualizing thumbnail once.
     assert.strictEqual(
       smallImageHash,
-      '808f77f9085663818e5ba75960b6f57a77373fc34ecaddc04a134ac70855df78',
+      '371a3e13b767ae83816085ba7bdb31c36e681e1907cab85380c5b96b13dd80dc',
     );
   });
 });

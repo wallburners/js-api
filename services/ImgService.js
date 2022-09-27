@@ -181,11 +181,11 @@ async function setTagImg(tag, fileStream) {
 }
 
 function workImg(artworkId, dns) {
-  return `https://${dns}/img/artwork/${artworkId}.jpg`;
+  return `https://${dns}/img/artwork/${artworkId}.webp`;
 }
 
 function workListImg(artworkId, dns) {
-  return `https://${dns}/img/artwork/${artworkId}-list.jpg`;
+  return `https://${dns}/img/artwork/${artworkId}-list.webp`;
 }
 
 function editionImg(editionId, dns) {
@@ -286,7 +286,7 @@ async function buildAllUnrevealedBurnImg(workId) {
 }
 
 async function setArtImg(artworkId, fileStream, width, name) {
-  const fileName = path.join(IMG_FOLDER, 'artwork', `${name}.jpg`);
+  const fileName = path.join(IMG_FOLDER, 'artwork', `${name}.webp`);
   await resizeAndSetImg('artwork', fileStream, width, fileName);
   logger.debug(`Added ${fileName} for artwork ${artworkId}`);
 }

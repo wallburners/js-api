@@ -466,7 +466,7 @@ describe('Purchase unrevealed burn', () => {
     assert.strictEqual(purchasedBurn.invoiceurl, undefined);
     assert.strictEqual(
       purchasedBurn.img,
-      `https://wallburners.art/img/artwork/${workId}-list.jpg`,
+      `https://wallburners.art/img/artwork/${workId}-list.webp`,
     );
   }).timeout(3000);
 

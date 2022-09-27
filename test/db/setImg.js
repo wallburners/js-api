@@ -6,6 +6,7 @@ import imgSvc from '../../services/ImgService.js';
 import config from '../../config.js';
 
 import hashfile from '../helpers/hashfile.js';
+import createBurn from '../helpers/createBurn.js';
 
 const IMG_FOLDER = path.join(config.asset.folder, 'img');
 
@@ -32,14 +33,15 @@ describe('ImgService', () => {
 
   it('edition pic is converted to JPEG and WEBP', async () => {
     const animatedGif = path.join('sample-assets', 'it-crowd.gif');
-    const imgJPEG = path.join(IMG_FOLDER, 'edition', '44.jpg');
-    const imgWEBP = path.join(IMG_FOLDER, 'edition', '44.webp');
+    const { editionId } = await createBurn();
+    const imgJPEG = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
+    const imgWEBP = path.join(IMG_FOLDER, 'edition', `${editionId}.webp`);
     [imgJPEG, imgWEBP].forEach((img) => {
       if (fs.existsSync(img)) {
         fs.unlinkSync(img);
       }
     });
-    await imgSvc.setEditionImg(44, fs.createReadStream(animatedGif));
+    await imgSvc.setEditionImg(editionId, fs.createReadStream(animatedGif));
     // See above.
     let hash = await hashfile(imgJPEG);
     assert.strictEqual(
@@ -52,4 +54,20 @@ describe('ImgService', () => {
       '08a2daff6f62c24f5de35b4fdd6cdd71a41bfe555b467d35816e61275bbd0c9e',
     );
   }).timeout(7000);
+
+  it('work as animated gif', async () => {
+    const { workId } = await createBurn();
+    const animatedGif = path.join('sample-assets', 'it-crowd.gif');
+    const img = path.join(IMG_FOLDER, 'artwork', `${workId}.webp`);
+    if (fs.existsSync(img)) {
+      fs.unlinkSync(img);
+    }
+    await imgSvc.setWorkImg(workId, fs.createReadStream(animatedGif));
+    const imgHash = await hashfile(img);
+    // See above.
+    assert.strictEqual(
+      imgHash,
+      '373871adaefeffd61691c39a86c4e5f90fd628f088ba1034715d53c8deaeedc0',
+    );
+  }).timeout(11000);
 });

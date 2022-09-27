@@ -32,7 +32,7 @@ describe('Edition tests', async () => {
     const artwork = await editionSvc.getEditionInfo(1, null);
     assert.strictEqual(artwork.id, 1);
     assert.match(artwork.img, /^http.*/);
-    assert.match(artwork.img, /^.*img\/artwork\/1.jpg/);
+    assert.match(artwork.img, /^.*img\/artwork\/1.webp/);
     assert.strictEqual(artwork.name, 'Girl with Balloon');
     assert.strictEqual(artwork.dns, 'wallburners.art');
     assert.strictEqual(artwork.lat, 51.5086);

@@ -163,8 +163,8 @@ describe('Artwork', () => {
     assert.strictEqual(work.lat, 0.0123456);
     assert.strictEqual(work.long, 0.0345678);
     assert.strictEqual(work.name, 'artwork1');
-    assert.match(work.img, /img\/artwork\/1.jpg/);
-    assert.match(work.listimg, /img\/artwork\/1-list.jpg/);
+    assert.match(work.img, /img\/artwork\/1.webp/);
+    assert.match(work.listimg, /img\/artwork\/1-list.webp/);
   });
 
   it('owner sees his/her burns', () => {

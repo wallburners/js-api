@@ -102,13 +102,13 @@ describe('Artwork setting images', () => {
     });
     assert.strictEqual(response.status, 200);
     const { url } = await response.json();
-    assert.match(url, /^http.*\/img\/artwork\/1-list.jpg/);
-    const file = path.join(config.asset.folder, 'img/artwork/1-list.jpg');
+    assert.match(url, /^http.*\/img\/artwork\/1-list.webp/);
+    const file = path.join(config.asset.folder, 'img/artwork/1-list.webp');
     const hash = await hashfile(file);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       hash,
-      '808f77f9085663818e5ba75960b6f57a77373fc34ecaddc04a134ac70855df78',
+      '371a3e13b767ae83816085ba7bdb31c36e681e1907cab85380c5b96b13dd80dc',
     );
   });
 
@@ -120,13 +120,13 @@ describe('Artwork setting images', () => {
     });
     assert.strictEqual(response.status, 200);
     const { url } = await response.json();
-    assert.match(url, /^http.*\/img\/artwork\/1.jpg/);
-    const file = path.join(config.asset.folder, 'img/artwork/1.jpg');
+    assert.match(url, /^http.*\/img\/artwork\/1.webp/);
+    const file = path.join(config.asset.folder, 'img/artwork/1.webp');
     const hash = await hashfile(file);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       hash,
-      '1e7034017f815aaca05a0fdba841cbcbb95253b55616b635bad848487cdd7149',
+      'f27ef152f17057bbe91493df48c1cf4e009a0f5a6772ede8ef636bac6cbfb0e8',
     );
   });
 
