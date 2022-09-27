@@ -152,6 +152,12 @@ async function setArtist(artworkId, artistName) {
         artworkId,
         fs.createReadStream(path.join(dir, f.name)),
       );
+    } else if (noExt === 'prereveal_profile') {
+      // eslint-disable-next-line no-await-in-loop
+      await imgSvc.setUnrevealedWorkImg(
+        artworkId,
+        fs.createReadStream(path.join(dir, f.name)),
+      );
     } else if (f.isDirectory()) {
       editionList.push(f.name);
     }

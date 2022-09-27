@@ -63,19 +63,31 @@ describe('Running createAEB script', () => {
       [id + 1],
     );
     assert.strictEqual(rowsPB.length, 9);
-    const prereveal = path.join(
+    const prerevealList = path.join(
       config.asset.folder,
       'img',
       'unrevealed',
       `${id + 1}-list.webp`,
     );
-    const hash = await hashfile(prereveal);
+    let hash = await hashfile(prerevealList);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       hash,
-      '049ea92a92895267fb42f851a09137a65232ee423eba15c6d84d3490bafa6992',
+      '807a3fbfb54c71e3209abfbfe480f76b1dc7f1a07bd16928472d3bb10e855607',
     );
-  }).timeout(10000);
+    const prereveal = path.join(
+      config.asset.folder,
+      'img',
+      'unrevealed',
+      `${id + 1}.webp`,
+    );
+    hash = await hashfile(prereveal);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      '75c10c37f5938d907a0facbd7622e61d50512cb3b7d49834bcb4ce043aa53eaf',
+    );
+  }).timeout(12000);
 });
 
 describe('Running createArtwork/Edition/Burn script', () => {
