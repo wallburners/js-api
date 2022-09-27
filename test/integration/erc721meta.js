@@ -32,7 +32,7 @@ describe('ERC721Meta', () => {
     assert.match(body.name, /LadyK on wall by Lady K. - /);
     assert.match(body.description, /<strong>Fede<\/strong>/);
     assert.match(body.external_url, /http.*edition\/2$/);
-    assert.match(body.image, /http.*burn\/2\/[0-9]+.jpg$/);
+    assert.match(body.image, /http.*burn\/2\/[0-9]+.webp$/);
   });
 
   it('gets contract metadata', async () => {
@@ -74,7 +74,7 @@ describe('Meta for non-WB contract', () => {
     );
     assert.match(
       body.image,
-      /https:\/\/perrotin.com\/img.burn\/[0-9]+\/[0-9]+.jpg$/,
+      /https:\/\/perrotin.com\/img.burn\/[0-9]+\/[0-9]+.webp$/,
     );
   });
 });

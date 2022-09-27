@@ -99,7 +99,7 @@ async function buildBurnImg(editionId, rank, rarenessCode, dns) {
   }
   const burnFolder = path.join(IMG_FOLDER, 'burn', `${editionId}`);
   await fs.promises.mkdir(burnFolder, { recursive: true });
-  const burnFile = path.join(burnFolder, `${rank}.jpg`);
+  const burnFile = path.join(burnFolder, `${rank}.webp`);
   await burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode);
   logger.debug(`Image for burn ${editionId}/${rank} generated. \\o/`);
 }
@@ -202,7 +202,7 @@ function editionImgForApp(editionId, dns) {
 }
 
 function burnImg(editionId, rank, dns) {
-  return `https://${dns}/img/burn/${editionId}/${rank}.jpg`;
+  return `https://${dns}/img/burn/${editionId}/${rank}.webp`;
 }
 
 function unrevealedBurnImg(workId, workRank, dns) {

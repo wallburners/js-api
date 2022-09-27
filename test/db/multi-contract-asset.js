@@ -44,11 +44,11 @@ describe('Exported assets in multi-contract', () => {
     );
     const markedImg = path.join(editionFolder, `${editionId}-main.jpg`);
     await imgSvc.setEditionImg(editionId, fs.createReadStream(markedImg));
-    const burnImg = path.join(imgFolder, 'burn', editionId, `${newRank}.jpg`);
+    const burnImg = path.join(imgFolder, 'burn', editionId, `${newRank}.webp`);
     const burnHash = await hashfile(burnImg);
     assert.strictEqual(
       burnHash,
-      '508eafcce4a5544dde1c7874e69a413bd95bb131bb543df11a4155849e84cdab',
+      'a075c75fbefecbb1bad2f445f36d190ab84b8299099acc9ad225a3fb243b6498',
     );
   });
 });

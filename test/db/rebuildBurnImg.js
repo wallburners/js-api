@@ -23,7 +23,7 @@ describe('Edition img change', () => {
       'img',
       'burn',
       editionId,
-      '1.jpg',
+      '1.webp',
     );
     const imgStat = fs.statSync(img);
     assert.ok((new Date().getTime()) - imgStat.mtimeMs < 100);
@@ -43,7 +43,7 @@ describe('Edition img change', () => {
       'img',
       'burn',
       editionId,
-      '1.jpg',
+      '1.webp',
     );
     const imgHash = await hashfile(img);
     const src2 = path.join(config.asset.folder, 'private', '2', 'main.png');
@@ -65,7 +65,7 @@ describe('Burn creation', () => {
       'img',
       'burn',
       editionId,
-      '1.jpg',
+      '1.webp',
     );
     const imgStat = fs.statSync(img);
     assert.ok((new Date().getTime()) - imgStat.mtimeMs < 100);
@@ -75,7 +75,7 @@ describe('Burn creation', () => {
       'img',
       'burn',
       editionId,
-      '3.jpg',
+      '3.webp',
     );
     const img3Stat = fs.statSync(img3);
     const imgStat2 = fs.statSync(img);
@@ -94,7 +94,7 @@ describe('Burn creation', () => {
       'img',
       'burn',
       editionId,
-      '1.jpg',
+      '1.webp',
     );
     const imgStat = fs.statSync(img);
     await imgSvc.setEditionImg(editionId, fs.createReadStream(src));
@@ -106,7 +106,7 @@ describe('Burn creation', () => {
       'img',
       'burn',
       editionId,
-      '3.jpg',
+      '3.webp',
     );
     const img3Stat = fs.statSync(img3);
     const imgStat3 = fs.statSync(img);
@@ -125,7 +125,7 @@ describe('Burn creation', () => {
       'img',
       'burn',
       editionId,
-      '1.jpg',
+      '1.webp',
     );
     const imgStat = fs.statSync(img);
     const imgHash = await hashfile(img);
