@@ -41,6 +41,7 @@ describe('Artwork', () => {
     const work = await response.json();
     assert.strictEqual(work.editions.length, 2);
     assert.strictEqual(work.editions[0].id, '2');
+    assert.strictEqual(work.editions[0].exclusivepreviews.length, 2);
     assert.strictEqual(work.editions[1].id, '3');
   });
 

@@ -97,6 +97,7 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
   const queryArtwork = `SELECT ${sqlSnippet.workEditionBurnFields('a')}
         a.*,
         ( ${sqlSnippet.collectorForBurn} ) collector,
+        ( ${sqlSnippet.exclPreviewForEdition} ) previews,
         ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
       FROM ( SELECT artwork.id, description, prereveal_description,
                artwork.name, latitude, longitude, birth, drop_date, contract_id,
