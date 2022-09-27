@@ -87,7 +87,7 @@ describe('Running createAEB script', () => {
       hash,
       '75c10c37f5938d907a0facbd7622e61d50512cb3b7d49834bcb4ce043aa53eaf',
     );
-  }).timeout(12000);
+  }).timeout(14000);
 });
 
 describe('Running createArtwork/Edition/Burn script', () => {
