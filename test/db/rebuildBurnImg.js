@@ -140,13 +140,8 @@ describe('Burn creation', () => {
 
   it('Unrevealed - not on rareness change', async () => {
     const { workId } = await createBurnToReveal();
-    const artImg = path.join(
-      config.asset.folder,
-      'img',
-      'artwork',
-      '1.jpg',
-    );
-    await imgSvc.setUnrevealedWorkImg(workId, fs.createReadStream(artImg));
+    const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
+    await imgSvc.setUnrevealedWorkImg(workId, fs.createReadStream(src));
     const img = path.join(
       config.asset.folder,
       'img',
