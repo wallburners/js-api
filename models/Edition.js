@@ -11,6 +11,11 @@ class Edition {
   constructor(row) {
     this.id = `${row.edition_id}`;
     this.img = imgSvc.editionImg(row.edition_id, row.dns);
+    this.profileimg = imgSvc.profileImgForApp(
+      row.edition_id,
+      row.dns,
+      row.img_is_profile_pic,
+    );
     if (row.edition_description) {
       this.techdetails = JSON.parse(row.edition_description);
     }

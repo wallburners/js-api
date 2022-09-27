@@ -57,7 +57,9 @@ describe('Running createAEB script', () => {
     assert.match(work.description.fr, /Des photos du making of/);
     assert.strictEqual(work.editions.length, 2);
     assert.strictEqual(work.editions[0].total, 1);
+    assert.match(work.editions[0].profileimg, /https:.*img\/edition\/.*\.jpg/);
     assert.strictEqual(work.editions[1].total, 8);
+    assert.strictEqual(work.editions[1].profileimg, undefined);
     const [rowsPB] = await sql.query(
       'SELECT * FROM pending_burn WHERE artwork_id=?',
       [id + 1],

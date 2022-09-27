@@ -11,7 +11,7 @@ import createBurnToReveal from '../helpers/createBurnToReveal.js';
 describe('Prepare burn image', () => {
   it('set burn image for wide image', async () => {
     await imgSvc.buildBurnImg(1, 1, 'rare', 'Wallburners.art');
-    const img = path.join(config.asset.folder, 'img', 'burn', '1', '1.jpg');
+    const img = path.join(config.asset.folder, 'img', 'burn', '1', '1.webp');
     const imgHash = await hashfile(img);
     // Expected value was calculated after visualizing image once
     // ON PREPROD (to have the right fonts because dev is not running
@@ -21,29 +21,29 @@ describe('Prepare burn image', () => {
     // value because different Os => different fonts).
     assert.strictEqual(
       imgHash,
-      '1fa5335ca6a25a4d044dd3c0a9412bfd67ab2f02275f11f58c8839247a554e19',
+      'd2b2de36df875b009a5102d5c8a71e3b0af282a5bcc628124b994981ff468559',
     );
   });
 
   it('set burn image for narrow image', async () => {
     await imgSvc.buildBurnImg(3, 1, 'ultrarare', 'wallburners.art');
-    const img = path.join(config.asset.folder, 'img', 'burn', '3', '1.jpg');
+    const img = path.join(config.asset.folder, 'img', 'burn', '3', '1.webp');
     const imgHash = await hashfile(img);
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      'cca70488883c98f7231a2578e16994275e4150ed4dfe4657c03524a4ffd0c8e9',
+      '8024131acbdd49dc02ca28ab7fbe5a0367586f9cdf71c634913ebbf0412c30ea',
     );
   });
 
   it('set burn image for unique', async () => {
     await imgSvc.buildBurnImg(3, 2, 'unique', 'wallburners.art');
-    const img = path.join(config.asset.folder, 'img', 'burn', '3', '2.jpg');
+    const img = path.join(config.asset.folder, 'img', 'burn', '3', '2.webp');
     const imgHash = await hashfile(img);
     // See WARNING above
     assert.strictEqual(
       imgHash,
-      '95f8c1ef28f49036ad30681ff30dd80ac7405ed096250b7f5ad31aec3305ccbd',
+      'a94eed900acf99f5a2e5fdc4283c4f8b1cfa8689d245ec4a0654749456444425',
     );
   });
 

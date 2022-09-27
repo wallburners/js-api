@@ -122,6 +122,7 @@ function workEditionBurnFields(artworkTableName) {
         prereveal_wei_price, prereveal_description, contract_addr, dns,
         ${artworkTableName}.description artwork_description,
         edition.id edition_id, edition.description edition_description,
+        img_is_profile_pic,
         charity_pct, charity.name charity_name,
         nft_id, rank, wei_price, encryption_status,`;
 }

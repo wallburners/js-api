@@ -2695,6 +2695,9 @@ components:
         img:
           type: string
           description: Url of the image for this edition
+        profileimg:
+          type: string
+          description: Url of the profile image for this edition if it exists
         total:
           type: integer
           minimum: 0

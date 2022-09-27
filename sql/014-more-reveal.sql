@@ -13,3 +13,5 @@ ALTER TABLE artwork ADD CONSTRAINT `reveal_not_null`
         AND prereveal_description <> '{}'
       )
     );
+ALTER TABLE edition ADD img_is_profile_pic TINYINT(1) NOT NULL DEFAULT 0
+  COMMENT 'Image for edition was set (not built from main exclusive content).';

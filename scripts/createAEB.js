@@ -18,7 +18,7 @@ function help() {
   web3.end();
 }
 
-function descriptionFromFiles(dir, prefix) {
+function descriptionFromFiles(dir, prefix = '') {
   const description = {};
   let found = false;
   const re = new RegExp(`${prefix}description\\.([a-z]*)\\.md`);
@@ -40,7 +40,7 @@ function descriptionFromFiles(dir, prefix) {
 }
 
 async function createEdition(artworkId, dir) {
-  const description = descriptionFromFiles(dir, '');
+  const description = descriptionFromFiles(dir);
   const editionId = await editionSvc.createEdition({ artworkId, description });
   logger.info(`Successfully created edition ${editionId}`);
   const priceFile = path.join(dir, 'price');
@@ -52,6 +52,21 @@ async function createEdition(artworkId, dir) {
     }
   }
   await setEditionAsset(editionId, dir, price);
+  let profileFile;
+  fs.readdirSync(dir, { withFileTypes: true }).every((f) => {
+    if (f.name.startsWith('profile')) {
+      profileFile = f.name;
+      return false;
+    }
+    return true;
+  });
+  if (profileFile) {
+    await imgSvc.setEditionImg(
+      editionId,
+      fs.createReadStream(path.join(dir, profileFile)),
+    );
+    await editionSvc.setImgIsProfilePic(editionId, true);
+  }
   logger.info('Edition created.');
 }
 

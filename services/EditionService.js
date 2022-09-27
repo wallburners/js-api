@@ -91,4 +91,23 @@ async function createEdition(createParam) {
   return newId;
 }
 
-export default { createEdition, getEditionInfo, getContractIdForEdition };
+async function setImgIsProfilePic(editionId, value) {
+  const [res] = await sql.query(
+    'UPDATE edition SET img_is_profile_pic=? WHERE id=?',
+    [value === true ? 1 : 0, editionId],
+  );
+  sql.checkUpdateResult(
+    res,
+    `Setting edition ${editionId} img_is_profile_pic with ${value}`,
+  );
+  if (res.affectedRows === 0) {
+    throw new NotFoundError(`No edition ${editionId}`);
+  }
+}
+
+export default {
+  createEdition,
+  getEditionInfo,
+  getContractIdForEdition,
+  setImgIsProfilePic,
+};
