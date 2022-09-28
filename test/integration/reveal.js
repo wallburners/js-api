@@ -95,3 +95,20 @@ describe('External transfer of unrevealed burn', () => {
     assert.strictEqual(rows.length, 0);
   });
 });
+
+describe('Unrevealed burn', () => {
+  it('getting my burns', async () => {
+    const owner = await web3.eth.accounts.create();
+    const { authHeader } = await login(owner);
+    const { workId } = await createBurnToReveal(1, {}, owner.address);
+    const res = await fetch(
+      `${testConfig.server}/myburns`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    const { works: [myBurn] } = await res.json();
+    assert.strictEqual(myBurn.editions[0].id, '00');
+    assert.strictEqual(myBurn.id, workId);
+    assert.match(myBurn.img, /https:.*\/unrevealed\/.*-list.webp/);
+  });
+});

@@ -421,7 +421,7 @@ class MyBurnInfo extends ArtworkShort {
       this.img = imgSvc.editionImg(this.editionid, row.dns);
       edition.id = this.editionid;
     } else {
-      this.img = imgSvc.workListImg(this.id, row.dns);
+      this.img = imgSvc.unrevealedWorkListImg(this.id, row.dns);
       edition.id = '00';
     }
     edition.img = this.img;
