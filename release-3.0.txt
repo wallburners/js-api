@@ -1,1 +1,2 @@
 * cd ASSETS; rm img/burn/*/*.jpg
+* img/work and img/edition cleanup

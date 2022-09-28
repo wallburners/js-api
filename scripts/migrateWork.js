@@ -7,23 +7,31 @@ import logger from '../utils/logger.js';
 
 import config from '../config.js';
 
+const imgFolder = path.join(config.asset.folder, 'img', 'artwork');
+
+async function toWebp(baseFileName) {
+  const srcFileName = path.join(imgFolder, `${baseFileName}.jpg`);
+  const destFileName = path.join(imgFolder, `${baseFileName}.webp`);
+  if (!fs.existsSync(srcFileName)) {
+    logger.error(`${srcFileName} does not exist. IGNORING.`);
+  } else {
+    logger.debug(`${srcFileName} --convert--> ${destFileName}`);
+    // eslint-disable-next-line no-await-in-loop
+    await sharp(srcFileName).webp().toFile(destFileName);
+    logger.debug(`${srcFileName} --convert--> ${destFileName} : DONE.`);
+  }
+}
+
 (async () => {
-  const imgFolder = path.join(config.asset.folder, 'img', 'artwork');
   const [rows] = await sql.query(
     'SELECT id FROM artwork',
   );
   for (let i = 0; i < rows.length; i++) {
-    const { id: workId } = rows[i];
-    const srcFileName = path.join(imgFolder, `${workId}.jpg`);
-    const destFileName = path.join(imgFolder, `${workId}.webp`);
-    if (!fs.existsSync(srcFileName)) {
-      logger.error(`${srcFileName} does not exist. IGNORING.`);
-    } else {
-      logger.debug(`${srcFileName} --convert--> ${destFileName}`);
-      // eslint-disable-next-line no-await-in-loop
-      await sharp(srcFileName).webp().toFile(destFileName);
-      logger.debug(`${srcFileName} --convert--> ${destFileName} : DONE.`);
-    }
+    const { id } = rows[i];
+    // eslint-disable-next-line no-await-in-loop
+    await toWebp(id.toString());
+    // eslint-disable-next-line no-await-in-loop
+    await toWebp(`${id}-list`);
   }
   sql.end();
 })(process.argv);
