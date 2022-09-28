@@ -184,6 +184,7 @@ class Artwork extends ArtworkCommon {
     super(row);
     this.whitelisted = false;
     if (this.revealtimestamp) {
+      this.img = imgSvc.unrevealedWorkImg(row.artwork_id, row.dns);
       this.listimg = imgSvc.unrevealedWorkListImg(row.artwork_id, row.dns);
     } else {
       this.img = imgSvc.workImg(row.artwork_id, row.dns);

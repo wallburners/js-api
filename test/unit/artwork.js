@@ -133,7 +133,7 @@ describe('Artwork', () => {
     assert.strictEqual(work.long, undefined);
     assert.strictEqual(work.name, undefined);
     assert.strictEqual(work.pricetag, '0.7 ETH');
-    assert.strictEqual(work.img, undefined);
+    assert.match(work.img, /img\/unrevealed\/1.webp/);
     assert.match(work.listimg, /img\/unrevealed\/1-list.webp/);
   });
 
