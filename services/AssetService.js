@@ -39,6 +39,23 @@ const WB_PUB_KEY_HEX = crypto.createECDH(ELLIPTIC_CURVE).setPrivateKey(
   'hex',
 ).getPublicKey('hex');
 
+function exclusiveContentSorter(a, b) {
+  // Default img always comes first. After that, it's lexical order.
+  if (a.type === ASSET_TYPE.DEFAULT_IMG) {
+    return -1;
+  }
+  if (b.type === ASSET_TYPE.DEFAULT_IMG) {
+    return 1;
+  }
+  if (a.name < b.name) {
+    return -1;
+  }
+  if (a.name > b.name) {
+    return 1;
+  }
+  return 0;
+}
+
 async function deleteAssetAndFile(editionId, rank, name) {
   logger.debug(`Deleting asset ${editionId}/${rank}/${name}`);
   const file = path.join(
@@ -428,37 +445,23 @@ async function getExclusiveContent(editionId, rank, pubKey) {
   if (rows.length === 0) {
     throw new NotFoundError(`No burn/asset for ${editionId}/${rank}/${pubKey}`);
   }
-  const exclusivecontents = rows.sort((a, b) => {
-    // Default img always comes first. After that, it's lexical order.
-    if (a.type === ASSET_TYPE.DEFAULT_IMG) {
-      return -1;
-    }
-    if (b.type === ASSET_TYPE.DEFAULT_IMG) {
-      return 1;
-    }
-    if (a.name < b.name) {
-      return -1;
-    }
-    if (a.name > b.name) {
-      return 1;
-    }
-    return 0;
-  }).map((row) => {
-    const name = row.rank === 0 ? row.name : `${row.rank}-${row.name}`;
-    const res = {
-      url: `https://${row.dns}/exclusive/${editionId}/${rank}/${pubKey}/${name}`,
-      type: `${EXTERNAL_TYPE[row.type]}`,
-      mime: `${row.mime}`,
-      status: row.encryption_status === null
-        ? 'accessible' : 'encryption-in-progress',
-      size: row.size_bytes,
-    };
-    const { name: nameNoExt } = path.parse(row.name);
-    if (row.type === ASSET_TYPE.VIDEO) {
-      res.thumburl = thumbnail(row.ed_id, nameNoExt, row.dns);
-    }
-    return res;
-  });
+  const exclusivecontents = rows.sort(exclusiveContentSorter)
+    .map((row) => {
+      const name = row.rank === 0 ? row.name : `${row.rank}-${row.name}`;
+      const res = {
+        url: `https://${row.dns}/exclusive/${editionId}/${rank}/${pubKey}/${name}`,
+        type: `${EXTERNAL_TYPE[row.type]}`,
+        mime: `${row.mime}`,
+        status: row.encryption_status === null
+          ? 'accessible' : 'encryption-in-progress',
+        size: row.size_bytes,
+      };
+      const { name: nameNoExt } = path.parse(row.name);
+      if (row.type === ASSET_TYPE.VIDEO) {
+        res.thumburl = thumbnail(row.ed_id, nameNoExt, row.dns);
+      }
+      return res;
+    });
   const iv = `0x${rows[0].iv.toString('hex')}`;
   return { iv, wbpubkey: `0x${WB_PUB_KEY_HEX}`, exclusivecontents };
 }
@@ -519,6 +522,7 @@ export default {
   invoice,
   setAsset,
   getExclusiveContent,
+  exclusiveContentSorter,
   changeBurnDevice,
   generateInvoice,
   deleteBurnImgAndAsset,

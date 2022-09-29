@@ -31,26 +31,27 @@ class Edition {
       this.setRareness();
     }
     if (row.previews) {
-      this.exclusivepreviews = JSON.parse(row.previews).map((excl) => {
-        const { name } = path.parse(excl.name);
-        if (excl.type === assetSvc.ASSET_TYPE.VIDEO) {
+      this.exclusivepreviews = JSON.parse(row.previews)
+        .sort(assetSvc.exclusiveContentSorter).map((excl) => {
+          const { name } = path.parse(excl.name);
+          if (excl.type === assetSvc.ASSET_TYPE.VIDEO) {
+            return {
+              type: 'video',
+              thumburl: assetSvc.thumbnail(this.id, name, row.dns),
+              trailerurl: assetSvc.trailer(this.id, name, row.dns),
+            };
+          }
+          if (![
+            assetSvc.ASSET_TYPE.IMG,
+            assetSvc.ASSET_TYPE.DEFAULT_IMG,
+          ].includes(excl.type)) {
+            logger.error(`Unexpect ${excl.type} for preview. Assuming image.`);
+          }
           return {
-            type: 'video',
+            type: 'image',
             thumburl: assetSvc.thumbnail(this.id, name, row.dns),
-            trailerurl: assetSvc.trailer(this.id, name, row.dns),
           };
-        }
-        if (![
-          assetSvc.ASSET_TYPE.IMG,
-          assetSvc.ASSET_TYPE.DEFAULT_IMG,
-        ].includes(excl.type)) {
-          logger.error(`Unexpected ${excl.type} for preview. Assuming image.`);
-        }
-        return {
-          type: 'image',
-          thumburl: assetSvc.thumbnail(this.id, name, row.dns),
-        };
-      });
+        });
     }
   }
 
