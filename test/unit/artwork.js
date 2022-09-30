@@ -23,7 +23,7 @@ function getBaseArtwork(rowDataOverride) {
     artwork_name: 'artwork1',
     latitude: 123456,
     longitude: 345678,
-    birth: new Date(),
+    birth: new Date('1970-01-02 GMT'),
     like_count: 3,
     artists: '[{"name": "gerard", "works_count": "3", "id": 7, "tags": null}]',
     curators: null,
@@ -34,6 +34,7 @@ function getBaseArtwork(rowDataOverride) {
     reveal_date: null,
     prereveal_wei_price: null,
     prereveal_description: {},
+    prereveal_show_base_info: 0,
     ...rowDataOverride,
   });
   const edition = new Edition({
@@ -58,6 +59,7 @@ function getShortArtworkRow(rowDataOverride) {
     drop_date: null,
     reveal_date: null,
     prereveal_wei_price: null,
+    prereveal_show_base_info: 0,
     sales_info: `{
       "max_price": "000000000000000000000000000000000100000000000000",
       "min_price": "000000000000000000000000000000000020000000000000",
@@ -132,6 +134,27 @@ describe('Artwork', () => {
     assert.strictEqual(work.lat, undefined);
     assert.strictEqual(work.long, undefined);
     assert.strictEqual(work.name, undefined);
+    assert.strictEqual(work.timestamp, undefined);
+    assert.strictEqual(work.pricetag, '0.7 ETH');
+    assert.match(work.img, /img\/unrevealed\/1.webp/);
+    assert.match(work.listimg, /img\/unrevealed\/1-list.webp/);
+  });
+
+  it('unrevealed work with option to show base info', () => {
+    const work = getBaseArtwork({
+      reveal_date: new Date('2222-12-12'),
+      prereveal_wei_price: '700000000000000000',
+      prereveal_description: '{"en": "prereveal desc"}',
+      prereveal_show_base_info: 1,
+    });
+    work.setPriceTags();
+    assert.strictEqual(work.revealtimestamp, 7982150400);
+    assert.strictEqual(work.prerevealprice, '700000000000000000');
+    assert.strictEqual(work.description.en, 'prereveal desc');
+    assert.strictEqual(work.lat, 0.0123456);
+    assert.strictEqual(work.long, 0.0345678);
+    assert.strictEqual(work.name, 'artwork1');
+    assert.strictEqual(work.timestamp, 86400);
     assert.strictEqual(work.pricetag, '0.7 ETH');
     assert.match(work.img, /img\/unrevealed\/1.webp/);
     assert.match(work.listimg, /img\/unrevealed\/1-list.webp/);

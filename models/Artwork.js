@@ -31,12 +31,14 @@ class ArtworkCommon {
       this.prerevealprice = row.prereveal_wei_price;
       this.pendingburnleft = row.pending_burn_left;
     }
-    if (this.revealtimestamp === undefined) {
+    if (
+      this.revealtimestamp === undefined || row.prereveal_show_base_info === 1
+    ) {
       this.name = row.artwork_name;
       this.lat = row.latitude / 10000000;
       this.long = row.longitude / 10000000;
+      this.timestamp = row.birth.getTime() / 1000;
     }
-    this.timestamp = row.birth.getTime() / 1000;
     if (row.drop_date !== null) {
       const tsMilli = row.drop_date.getTime();
       if (tsMilli > Date.now()) {

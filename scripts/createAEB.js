@@ -102,7 +102,7 @@ async function setArtist(artworkId, artistName) {
   }
   const prerevealDescription = descriptionFromFiles(dir, 'prereveal_');
   const adminWork = {
-    name: meta.name,
+    ...meta,
     lat: meta.latitude,
     long: meta.longitude,
     timestamp: new Date(meta.birth).getTime() / 1000,

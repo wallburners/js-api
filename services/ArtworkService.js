@@ -69,6 +69,10 @@ async function createArtwork(adminWork) {
     insertColumns.push('prereveal_description');
     insertValues.push(JSON.stringify(adminWork.prerevealrawdescription));
   }
+  if (adminWork.prerevealshowbaseinfo) {
+    insertColumns.push('prereveal_show_base_info');
+    insertValues.push(adminWork.prerevealshowbaseinfo === true ? 1 : 0);
+  }
   if (adminWork.contractid) {
     insertColumns.push('contract_id');
     insertValues.push(adminWork.contractid);
@@ -101,7 +105,8 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
         ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
       FROM ( SELECT artwork.id, description, prereveal_description,
                artwork.name, latitude, longitude, birth, drop_date, contract_id,
-               reveal_date, prereveal_wei_price, contract_addr, dns,
+               reveal_date, prereveal_wei_price, prereveal_show_base_info,
+               contract_addr, dns,
                ${sqlSnippet.likeCount(collectorId)},
                ( ${sqlSnippet.artistsForArtwork} ) artists,
                ( ${sqlSnippet.curatorsForArtwork} ) curators,
@@ -316,6 +321,7 @@ class AdminWork {
     if (row.reveal_date) {
       this.revealtimestamp = row.reveal_date.getTime() / 1000;
       this.prerevealprice = row.prereveal_wei_price;
+      this.prerevealshowbaseinfo = row.prereveal_show_base_info === 1;
     }
   }
 }
@@ -323,8 +329,8 @@ class AdminWork {
 async function getAdminWork(workId) {
   const query = `SELECT artwork.id work_id, artwork.name work_name, description,
                         latitude, longitude, reveal_date, prereveal_wei_price,
-                        prereveal_description, birth, drop_date,
-                        dns, contract_addr
+                        prereveal_description, prereveal_show_base_info,
+                        birth, drop_date, dns, contract_addr
                  FROM artwork, contract
                  WHERE contract.id=contract_id AND artwork.id=?`;
   const [rows] = await sql.query(query, [workId]);
@@ -372,6 +378,10 @@ async function updateAdminWork(workId, adminWork) {
   if (adminWork.prerevealprice !== undefined) {
     setColumns.push('prereveal_wei_price');
     setValues.push(adminWork.prerevealprice);
+  }
+  if (adminWork.prerevealshowbaseinfo !== undefined) {
+    setColumns.push('prereveal_show_base_info');
+    setValues.push(adminWork.prerevealshowbaseinfo === true ? 1 : 0);
   }
   const setClause = setColumns.map((c) => `${c}=?`).join(',');
 

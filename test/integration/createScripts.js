@@ -52,8 +52,7 @@ describe('Running createAEB script', () => {
     assert.strictEqual(row.name, 'Le marin penseur');
     assert.strictEqual(row.latitude, 426297920);
     const work = await artworkSvc.getArtworkById(id + 1);
-    assert.strictEqual(work.name, undefined);
-    assert.strictEqual(work.lat, undefined);
+    assert.strictEqual(work.name, 'Le marin penseur');
     assert.match(work.description.fr, /Des photos du making of/);
     assert.strictEqual(work.editions.length, 2);
     assert.strictEqual(work.editions[0].total, 1);

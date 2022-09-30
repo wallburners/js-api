@@ -2533,6 +2533,9 @@ components:
         prerevealrawdescription:
           $ref: '#/components/schemas/I18NRawDescription'
           description: Before the reveal date, marketplace will show this.
+        prerevealshowbaseinfo:
+          type: boolean
+          description: Show name, location and birth during prereveal
         contractaddr:
           type: string
           pattern: '^0x[A-Fa-f0-9]{40}$'
