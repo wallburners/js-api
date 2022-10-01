@@ -161,7 +161,7 @@ describe('Artwork unrevealed', () => {
     let response = await fetch(`${testConf.server}/work/${workId}`);
     assert.strictEqual(response.status, 200);
     let work = await response.json();
-    assert.strictEqual(work.name, '???');
+    assert.strictEqual(work.name, undefined);
     assert.strictEqual(work.revealtimestamp, 7982150400);
     assert.strictEqual(work.prerevealprice, '700000000000000000');
     assert.strictEqual(work.description, '<p>prereveal desc</p>\n');

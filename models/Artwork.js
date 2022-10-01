@@ -96,12 +96,6 @@ class ArtworkCommon {
       }
     }
   }
-
-  present(ln) {
-    if (this.revealtimestamp) {
-      this.name = ln.bestForKey('unrevealedtitle');
-    }
-  }
 }
 
 function removeZeroPadding(str) {
@@ -178,6 +172,13 @@ class ArtworkShort extends ArtworkCommon {
       delete collector.showowner;
     });
     delete this.showOwnerCount;
+  }
+
+  // Default name for unrevealed on lists
+  present(ln) {
+    if (this.revealtimestamp && this.name === undefined) {
+      this.name = ln.bestForKey('unrevealedtitle');
+    }
   }
 }
 

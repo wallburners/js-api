@@ -138,6 +138,9 @@ describe('Artwork', () => {
     assert.strictEqual(work.pricetag, '0.7 ETH');
     assert.match(work.img, /img\/unrevealed\/1.webp/);
     assert.match(work.listimg, /img\/unrevealed\/1-list.webp/);
+    // present should not exist but if it does, it should not define name.
+    assert.ok(typeof work.present !== 'function'
+      || work.present(mockLN) || work.name === undefined);
   });
 
   it('unrevealed work with option to show base info', () => {
@@ -173,6 +176,8 @@ describe('Artwork', () => {
     assert.strictEqual(work.name, undefined);
     assert.strictEqual(work.pricetag, '0.7 ETH');
     assert.match(work.img, /img\/unrevealed\/1-list.webp/);
+    work.present(mockLN);
+    assert.strictEqual(work.name, '???');
   });
 
   it('description, location, img and work already revealed', () => {
