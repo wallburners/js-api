@@ -125,4 +125,17 @@ describe('Edition tests', async () => {
     assert.strictEqual(artwork.editions[0].total, 0);
     assert.strictEqual(artwork.editions[0].rarenesscode, undefined);
   });
+
+  it('Gets previews from edition without asset', async () => {
+    const editionId = await editionSvc.createEdition({
+      artworkId: 2,
+      description: { fr: 'Edition sans asset', en: 'assetless edition' },
+    });
+    const work = await editionSvc.getEditionInfo(editionId);
+    assert.strictEqual(work.id, 2);
+    assert.strictEqual(work.editions.length, 1);
+    assert.strictEqual(work.editions[0].id, editionId);
+    assert.strictEqual(work.editions[0].exclusivepreviews.length, 0);
+    await sql.query('DELETE FROM edition WHERE id=?', [editionId]);
+  });
 });

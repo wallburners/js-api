@@ -30,9 +30,13 @@ class Edition {
     if (this.total) {
       this.setRareness();
     }
-    if (row.previews) {
-      this.exclusivepreviews = JSON.parse(row.previews)
-        .sort(assetSvc.exclusiveContentSorter).map((excl) => {
+    if (row.previews !== undefined) {
+      if (row.previews === null) {
+        this.exclusivepreviews = [];
+      } else {
+        const raw = JSON.parse(row.previews);
+        const sorted = raw.sort(assetSvc.exclusiveContentSorter);
+        const res = sorted.map((excl) => {
           const { name } = path.parse(excl.name);
           if (excl.type === assetSvc.ASSET_TYPE.VIDEO) {
             return {
@@ -52,6 +56,8 @@ class Edition {
             thumburl: assetSvc.thumbnail(this.id, name, row.dns),
           };
         });
+        this.exclusivepreviews = res;
+      }
     }
   }
 
