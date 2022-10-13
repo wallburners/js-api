@@ -341,6 +341,8 @@ async function setAsset(
   await Promise.all(wrapupTasks);
 }
 
+class EncryptionInProgressError extends Error {}
+
 /**
  *  Updates DB and launches the re-encryption with openssl
  *  @param {string} editionId
@@ -349,9 +351,15 @@ async function setAsset(
  */
 async function changeBurnDevice(editionId, rank, newPubKey, deviceName) {
   let [rows] = await sql.query(
-    'SELECT nft_id, public_key, iv FROM burn WHERE edition_id=? AND rank=?',
+    `SELECT nft_id, public_key, iv, encryption_status
+     FROM burn WHERE edition_id=? AND rank=?`,
     [editionId, rank],
   );
+  if (rows[0].encryption_status === 'in-progress') {
+    throw new EncryptionInProgressError(
+      `Encryption of ${editionId}/${rank} already in progress`,
+    );
+  }
   const dbPubKey = rows[0].public_key;
   const oldPubKey = dbPubKey ? `0x${dbPubKey.toString('hex')}` : undefined;
   const oldIv = rows[0].iv;
@@ -534,4 +542,5 @@ export default {
   changeBurnDevice,
   generateInvoice,
   deleteBurnImgAndAsset,
+  EncryptionInProgressError,
 };

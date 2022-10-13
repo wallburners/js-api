@@ -367,18 +367,23 @@ describe('Call Transfer then host', () => {
     const appToken = Buffer.concat(
       [appIV, cipher.update(now), cipher.final()],
     ).toString('base64');
-    res = await fetch(`${testConfig.server}/burnhost`, {
-      method: 'put',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept-Language': 'fr',
-        Authorization: `Bearer wbr=${appToken}`,
-      },
-      body: JSON.stringify({
-        signednonce: `${nonce}-${signed}`,
-        publickey: `0x${pubKey}`,
-      }),
-    });
+    res = { status: 409 };
+    // while encryption still in progress
+    while (res.status === 409) {
+      // eslint-disable-next-line no-await-in-loop
+      res = await fetch(`${testConfig.server}/burnhost`, {
+        method: 'put',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept-Language': 'fr',
+          Authorization: `Bearer wbr=${appToken}`,
+        },
+        body: JSON.stringify({
+          signednonce: `${nonce}-${signed}`,
+          publickey: `0x${pubKey}`,
+        }),
+      });
+    }
     assert.strictEqual(res.status, 200);
     const [rows] = await sql.query(`SELECT * FROM burn WHERE nft_id=${burnId}`);
     assert.strictEqual(rows.length, 1);

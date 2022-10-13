@@ -6,6 +6,7 @@ import present from '../utils/present.js';
 import xferSvc from '../services/BurnTransferService.js';
 import burnSvc from '../services/BurnService.js';
 import contractSvc from '../services/ContractService.js';
+import assetSvc from '../services/AssetService.js';
 
 async function host(req, res) {
   const authHeader = req.headers.authorization;
@@ -50,6 +51,8 @@ async function host(req, res) {
       // DEPRECATED - death@3.0.0
       res.status(409).send([{ message: err.message }]);
     } else if (err instanceof xferSvc.TransferExpiredError) {
+      res.status(409).send([{ message: err.message }]);
+    } else if (err instanceof assetSvc.EncryptionInProgressError) {
       res.status(409).send([{ message: err.message }]);
     } else if (err instanceof xferSvc.NotOwnerError) {
       res.status(403).send([{ message: 'You don\'t own this burn.' }]);

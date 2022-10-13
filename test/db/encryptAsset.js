@@ -168,6 +168,37 @@ describe('Encryption when changing burn device', () => {
     assert.strictEqual(row[0].encryption_status, 'in-progress');
   });
 
+  it('Re-encrypting while encryption in progress should fail', async () => {
+    await sql.query(
+      `UPDATE burn SET encryption_status=NULL, public_key=NULL, iv=NULL
+       WHERE nft_id=${data.banksyBurn}`,
+    );
+
+    const keyPair = crypto.createECDH('prime256v1');
+    const pubKey1 = keyPair.generateKeys('hex');
+    const pubKey2 = keyPair.generateKeys('hex');
+    await assetSvc.changeBurnDevice(
+      data.banksyEdition,
+      data.banksyRank,
+      `0x${pubKey1}`,
+      'ABO4',
+    );
+    try {
+      await assetSvc.changeBurnDevice(
+        data.banksyEdition,
+        data.banksyRank,
+        `0x${pubKey2}`,
+        'ABO5',
+      );
+      assert.fail(
+        'Launch an encryption before previous one completes = corruption.',
+      );
+    } catch (err) {
+      assert.ok(err instanceof assetSvc.EncryptionInProgressError);
+    }
+    await waitForEncryptionToComplete();
+  });
+
   it('Add certificate after hosting should encrypt', async () => {
     const src = path.join(
       config.asset.folder,

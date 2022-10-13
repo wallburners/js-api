@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.10.0
+  version: 2.10.1
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -1906,7 +1906,7 @@ paths:
           $ref: '#/components/responses/NotAuthorized'
           description: Transfer nonce not signed by owner or not from app
         '409':
-          description: Problem with the nonce.
+          description: Problem with the nonce or encryption already in progress.
           content:
             application/json:
               schema:
