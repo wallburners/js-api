@@ -5,6 +5,7 @@ import fs from 'fs';
 import { pipeline } from 'stream/promises';
 
 import sql from '../../utils/db.js';
+import logger from '../../utils/logger.js';
 
 import config from '../../config.js';
 import assetSvc from '../../services/AssetService.js';
@@ -53,7 +54,8 @@ async function checkEncryption(clearFile, encryptedFile, secret) {
 describe('Encryption when changing burn device', () => {
   it('Encryption from clear file', async () => {
     await sql.query(
-      `UPDATE burn SET public_key=NULL WHERE nft_id=${data.banksyBurn}`,
+      `UPDATE burn SET public_key=NULL, encryption_status=NULL
+       WHERE nft_id=${data.banksyBurn}`,
     );
     const keyPair = crypto.createECDH('prime256v1');
     const pubKey = keyPair.generateKeys('hex');
@@ -121,6 +123,49 @@ describe('Encryption when changing burn device', () => {
     origFileName = path.join(origFolder, 'shred-balloon.mp4');
     encryptedFileName = path.join(encryptFolder, 'shred-balloon.mp4');
     await checkEncryption(origFileName, encryptedFileName, secret);
+  });
+
+  it('Encrypt corrupted file should fail', async () => {
+    const [rows] = await sql.query(
+      `SELECT public_key FROM burn WHERE nft_id=${data.banksyBurn}`,
+    );
+    assert.strictEqual(rows.length, 1);
+    const src = path.join(
+      config.asset.folder,
+      'exclusive',
+      data.banksyEdition.toString(),
+      data.banksyRank.toString(),
+      `0x${rows[0].public_key.toString('hex')}`,
+      'balloon.jpg',
+    );
+    assert.ok(fs.existsSync(src));
+    const fd = fs.openSync(src, 'a');
+    fs.writeSync(fd, 'corruption', 1970);
+    fs.closeSync(fd);
+
+    const keyPair = crypto.createECDH('prime256v1');
+    const pubKey = keyPair.generateKeys('hex');
+    const vanillaLE = logger.error;
+    let called = false;
+    logger.error = (...args) => {
+      called = true;
+      vanillaLE(...args);
+    };
+    await assetSvc.changeBurnDevice(
+      data.banksyEdition,
+      data.banksyRank,
+      `0x${pubKey}`,
+      'ABO3',
+    );
+    await new Promise((resolve) => { setTimeout(resolve, 500); });
+    logger.error = vanillaLE;
+    assert.ok(called, 'Error should have been called');
+    const [row] = await sql.query(
+      `SELECT encryption_status FROM burn WHERE nft_id=${data.banksyBurn}`,
+    );
+    assert.strictEqual(row.length, 1);
+    // It never completes.
+    assert.strictEqual(row[0].encryption_status, 'in-progress');
   });
 
   it('Add certificate after hosting should encrypt', async () => {

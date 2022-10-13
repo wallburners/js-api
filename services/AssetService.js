@@ -148,7 +148,7 @@ async function getDNSByEdition(editionId) {
   return dns;
 }
 
-function encryptOneFile(
+async function encryptOneFile(
   editionId,
   rank,
   fileName,
@@ -176,11 +176,11 @@ function encryptOneFile(
     editionId.toString(),
     fileName,
   );
+  let pipe;
   if (config.asset.donotencrypt) {
     logger.debug(`Copy ${originalFile} to ${outFile}`);
-    return pipeline(fs.createReadStream(originalFile), output);
-  }
-  if (oldPubKey) {
+    pipe = pipeline(fs.createReadStream(originalFile), output);
+  } else if (oldPubKey) {
     const encryptedFile = path.join(
       config.asset.folder,
       'exclusive',
@@ -192,10 +192,18 @@ function encryptOneFile(
     const decipher = crypto.createDecipheriv(ALGORITHM, oldSecret, oldIv);
     const encryptedStream = fs.createReadStream(encryptedFile);
     logger.debug(`Re-encrypt ${encryptedFile} to ${outFile}`);
-    return pipeline(encryptedStream, decipher, cipher, output);
+    pipe = pipeline(encryptedStream, decipher, cipher, output);
+  } else {
+    logger.debug(`Encrypt ${originalFile} to ${outFile}`);
+    pipe = pipeline(fs.createReadStream(originalFile), cipher, output);
   }
-  logger.debug(`Encrypt ${originalFile} to ${outFile}`);
-  return pipeline(fs.createReadStream(originalFile), cipher, output);
+  try {
+    const res = await pipe;
+    return res;
+  } catch (e) {
+    logger.error(`Problem encrypting ${outFile} : ${e} ${e.stack}`);
+    throw e;
+  }
 }
 
 async function encryptAlreadyHosted(editionId, rank, fileName) {
