@@ -18,7 +18,7 @@ function help() {
   let workId;
   if (argv.length === 3) {
     workId = parseInt(argv[2], 10);
-    await burnSvc.revealArtwork(workId);
+    await burnSvc.revealArtwork(workId, false);
   } else if (argv.length === 4 && argv[3] === 'truerandom') {
     workId = parseInt(argv[2], 10);
     await burnSvc.revealArtwork(workId, true);
