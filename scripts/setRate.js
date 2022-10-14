@@ -32,7 +32,7 @@ function help() {
       const txHash = `0x${argv[i]}`;
       logger.info(`Setting rate ${rate} for ${txHash}.`);
       // eslint-disable-next-line no-await-in-loop
-      await buySvc.setPurchaseEuroPrice(txHash, rate);
+      await buySvc.setETHPurchaseEuroPrice(txHash, rate);
       logger.info(`${txHash} : done.`);
     } else {
       logger.warn(`Ignoring invalid tx: ${argv[i]}`);

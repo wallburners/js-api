@@ -10,8 +10,8 @@ import hashfile from '../helpers/hashfile.js';
 describe('Invoice', () => {
   it('Generates an invoice', async () => {
     await assetSvc.generateInvoice(
-      'MP220000001',
-      '24-may-1970',
+      1,
+      new Date('1970-05-24T11:15'),
       '0x54C4F4E3882087E9C24E4D5F57BC447B15CAE88A0DE4C2E96D4079F9D41C1CA5',
       'Girl with balloon',
       'Unique',
@@ -24,15 +24,15 @@ describe('Invoice', () => {
     const pdfFile = path.join(
       config.asset.folder,
       'invoices',
-      '0x54C4F4E3882087E9C24E4D5F57BC447B15CAE88A0DE4C2E96D4079F9D41C1CA5.pdf',
+      '0000001.pdf',
     );
     execFileSync('sed', ['-i', '/CreationDate/s/[0-9]\\+//', pdfFile]);
     const pdfHash = await hashfile(pdfFile);
     //  Varies depending on Font it chosses to use... Both versions were
     // checked manually.
     const validHashes = [
-      'e4f1021d25b280d640bcca956e44b67a908bfe269a164af15efbd2cdc6b485b2',
-      'f0876b9e74c266a881ff573cd04b964ce43155f222aec58dca222d4f831d3c73',
+      'dbb792ee42c2c2edd5ba45812e2d81ce5068fd0593382555beb0168a8c39b475',
+      'ab6a2d0cb0c5cb7684fae2e61ab687cb4d85033561cfa5f5833fb76c45f77f6c',
     ];
     assert.ok(validHashes.includes(pdfHash), `Unexpected hash: ${pdfHash}`);
   });

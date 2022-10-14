@@ -254,6 +254,7 @@ async function purchaseUnrevealedToken(workId, buyer) {
 }
 
 async function recordPurchase(
+  paymentScope,
   txHash,
   contractId,
   tokenId,
@@ -262,25 +263,45 @@ async function recordPurchase(
   price,
 ) {
   const query = `INSERT INTO burn_purchase
-                   (transaction_hash, contract_id, nft_id,
+                   (payment_scope, transaction_hash, contract_id, nft_id,
                     wei_price, buyer_eth_addr, seller_id)
-                 VALUES (${txHash}, ?, ${tokenId}, ?, ${buyerAddr},
+                 VALUES (?, ${txHash}, ?, ${tokenId}, ?, ${buyerAddr},
                          (SELECT id FROM collector
                           WHERE eth_addr=${sellerAddr}))`;
   logger.debug(`Recording purchase with ${query}`);
-  const [res] = await sql.query(query, [contractId, price]);
+  const [res] = await sql.query(query, [paymentScope, contractId, price]);
   sql.checkInsertNoDupResult(res, `record purchase ${txHash}`);
 }
 
-async function setPurchaseEuroPrice(txHash, ethToEurRate) {
+async function recordETHPurchase(
+  txHash,
+  contractId,
+  tokenId,
+  sellerAddr,
+  buyerAddr,
+  price,
+) {
+  await recordPurchase(
+    'ethereum',
+    txHash,
+    contractId,
+    tokenId,
+    sellerAddr,
+    buyerAddr,
+    price,
+  );
+}
+
+async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
   const [rows] = await sql.query(
     `SELECT contract_addr, nft_id, wei_price
      FROM burn_purchase, contract
      WHERE contract_id=contract.id
-     AND transaction_hash=${txHash}`,
+     AND transaction_hash=${txHash}
+     AND payment_scope='ethereum'`,
   );
   if (rows.length !== 1) {
-    throw new NotFoundError(`No purchase for ${txHash}`);
+    throw new NotFoundError(`No purchase for ethereum/${txHash}`);
   }
   const burnP = burnSvc.getBurnInfoByContractAndNFT(
     `0x${rows[0].contract_addr.toString('hex')}`,
@@ -292,19 +313,13 @@ async function setPurchaseEuroPrice(txHash, ethToEurRate) {
   const invoiceId = await idSvc.getInvoiceId();
   const [res] = await sql.query(
     `UPDATE burn_purchase SET eur_cent_price=?, invoice_id=?
-     WHERE transaction_hash=${txHash}`,
+     WHERE transaction_hash=${txHash} AND payment_scope='ethereum'`,
     [eurCentPrice.toNumber(), invoiceId],
   );
   sql.checkUpdateResult(
     res,
-    `set EUR=${eurCentPrice}, inv=${invoiceId} for ${txHash}`,
+    `set EUR=${eurCentPrice}, inv=${invoiceId} for ethereum/${txHash}`,
   );
-  const year = (new Date()).getFullYear().toString().slice(2, 4);
-  const format = new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: '2-digit',
-  });
   const burnInfo = await burnP;
   let rareness;
   switch (burnInfo.editions[0].rarenesscode) {
@@ -318,8 +333,8 @@ async function setPurchaseEuroPrice(txHash, ethToEurRate) {
       rareness = 'Rare';
   }
   await assetSvc.generateInvoice(
-    `MP${year}${invoiceId.toString().padStart(7, '0')}`,
-    format.format(new Date()),
+    invoiceId,
+    new Date(),
     txHash,
     burnInfo.name,
     rareness,
@@ -335,6 +350,6 @@ export default {
   NotForSaleError,
   purchaseToken,
   purchaseUnrevealedToken,
-  recordPurchase,
-  setPurchaseEuroPrice,
+  recordETHPurchase,
+  setETHPurchaseEuroPrice,
 };

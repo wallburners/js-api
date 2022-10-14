@@ -90,8 +90,12 @@ function trailer(editionId, nameNoExt, dns) {
   return `https://${dns}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}-trailer.mp4`;
 }
 
-function invoice(transactionHash, dns) {
-  return `https://${dns}/invoices/${transactionHash}.pdf`;
+function invoiceFileName(invoiceId) {
+  return invoiceId.toString().padStart(7, '0');
+}
+
+function invoice(invoiceId, dns) {
+  return `https://${dns}/invoices/${invoiceFileName(invoiceId)}.pdf`;
 }
 
 function assetPreviewTask(stream, noExtFileName, dns) {
@@ -484,7 +488,7 @@ async function getExclusiveContent(editionId, rank, pubKey) {
 
 async function generateInvoice(
   invoiceId,
-  date,
+  date, // To simplify testing as it is included in the rendered PDF
   transactionHash,
   work,
   edition,
@@ -494,6 +498,9 @@ async function generateInvoice(
   eurCentPrice,
   dns,
 ) {
+  const year = date.getFullYear().toString().slice(2, 4);
+  const publicInvoiceId = `MP${year}${invoiceFileName(invoiceId)}`;
+  const dateStr = date.toISOString(date).slice(0, 10);
   const templateFile = path.join(
     'resources',
     cleanPlatform(dns),
@@ -501,11 +508,11 @@ async function generateInvoice(
   );
   const outFolder = path.join(config.asset.folder, 'invoices');
   await fs.promises.mkdir(outFolder, { recursive: true });
-  const destFile = path.join(outFolder, `${transactionHash}.pdf`);
+  const destFile = path.join(outFolder, `${invoiceFileName(invoiceId)}.pdf`);
   const child = spawn('wkhtmltopdf', ['-', destFile.toString()]);
   let source = await fs.promises.readFile(templateFile, { encoding: 'utf8' });
-  source = source.replaceAll('__INVOICE__', invoiceId);
-  source = source.replaceAll('__DATE__', date);
+  source = source.replaceAll('__INVOICE__', publicInvoiceId);
+  source = source.replaceAll('__DATE__', dateStr);
   source = source.replaceAll('__TRANSACTION__', transactionHash.slice(2));
   source = source.replaceAll('__WORKNAME__', work);
   source = source.replaceAll('__EDITION__', edition);

@@ -247,7 +247,13 @@ describe('Purchase a burn', () => {
     //  Set ETH <-> EUR rate
     const dbHash = rows[0].transaction_hash.toString('hex');
     assert.strictEqual(dbHash, tx.transactionHash.slice(2));
-    await buySvc.setPurchaseEuroPrice(tx.transactionHash, 3197.99);
+    await buySvc.setETHPurchaseEuroPrice(tx.transactionHash, 3197.99);
+    [rows] = await sql.query(
+      `SELECT invoice_id
+       FROM burn_purchase WHERE nft_id = ${tokenId}
+       ORDER BY transaction_date DESC LIMIT 1`,
+    );
+    assert.strictEqual(rows.length, 1);
     res = await fetch(`${testConfig.server}/myburns`, {
       headers: { Authorization: authHeader },
     });
@@ -256,9 +262,10 @@ describe('Purchase a burn', () => {
     const [purchasedBurn] = body.works.filter(
       (a) => a.editions[0].burns[0].id === tokenId,
     );
+    const invoiceIdStr = rows[0].invoice_id.toString().padStart(7, '0');
     assert.strictEqual(
       purchasedBurn.editions[0].burns[0].invoiceurl,
-      `https://wallburners.art/invoices/${tx.transactionHash}.pdf`,
+      `https://wallburners.art/invoices/${invoiceIdStr}.pdf`,
     );
     //  Put it back on sale
     res = await fetch(`${testConfig.server}/burn/2/${newRank}/putonsale`, {

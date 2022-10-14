@@ -49,7 +49,7 @@ async function handleTransfer(evt, txHash) {
     if (value !== price) {
       logger.warn(`Different Value/Price (${value}/${price}) for ${txHash}.`);
     }
-    await buySvc.recordPurchase(
+    await buySvc.recordETHPurchase(
       txHash,
       contract.id,
       nftId,

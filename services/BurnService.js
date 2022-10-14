@@ -406,10 +406,7 @@ class MyBurnInfo extends ArtworkShort {
       burn.purchaseprice = this.purchaseprice;
     }
     if (row.eur_cent_price) {
-      this.invoiceurl = assetSvc.invoice(
-        `0x${row.transaction_hash.toString('hex')}`,
-        row.dns,
-      );
+      this.invoiceurl = assetSvc.invoice(row.invoice_id, row.dns);
       burn.invoiceurl = this.invoiceurl;
     }
     if (row.signed_copy_tx_hash) {
@@ -439,10 +436,10 @@ async function getMyBurns(collectorId) {
           WHERE burn_purchase.nft_id=burn.nft_id
           AND burn.contract_id=burn.contract_id
           ORDER BY transaction_date DESC LIMIT 1) last_purchase_price,
-        ( SELECT transaction_hash FROM burn_purchase
+        ( SELECT invoice_id FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
           AND burn.contract_id=burn.contract_id
-          ORDER BY transaction_date DESC LIMIT 1) transaction_hash,
+          ORDER BY transaction_date DESC LIMIT 1) invoice_id,
         ( SELECT eur_cent_price FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
           AND burn.contract_id=burn.contract_id
@@ -468,10 +465,10 @@ async function getMyBurns(collectorId) {
           WHERE burn_purchase.nft_id=pending_burn.nft_id
           AND pending_burn.contract_id=pending_burn.contract_id
           ORDER BY transaction_date DESC LIMIT 1) last_purchase_price,
-        ( SELECT transaction_hash FROM burn_purchase
+        ( SELECT invoice_id FROM burn_purchase
           WHERE burn_purchase.nft_id=pending_burn.nft_id
           AND pending_burn.contract_id=pending_burn.contract_id
-          ORDER BY transaction_date DESC LIMIT 1) transaction_hash,
+          ORDER BY transaction_date DESC LIMIT 1) invoice_id,
         ( SELECT eur_cent_price FROM burn_purchase
           WHERE burn_purchase.nft_id=pending_burn.nft_id
           AND pending_burn.contract_id=pending_burn.contract_id
