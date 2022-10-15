@@ -401,13 +401,16 @@ class MyBurnInfo extends ArtworkShort {
       this.devicename = row.device_name;
       burn.devicename = this.devicename;
     }
-    if (row.last_purchase_price) {
-      this.purchaseprice = row.last_purchase_price;
+    if (row.last_purchase_info) {
+      const purchaseInfo = JSON.parse(row.last_purchase_info);
+      this.purchaseprice = purchaseInfo.price;
       burn.purchaseprice = this.purchaseprice;
-    }
-    if (row.eur_cent_price) {
-      this.invoiceurl = assetSvc.invoice(row.invoice_id, row.dns);
-      burn.invoiceurl = this.invoiceurl;
+      this.purchasecurrency = purchaseInfo.currency;
+      this.purchasecurrencymultiplier = purchaseInfo.currency_multiplier;
+      if (purchaseInfo.invoice_id) {
+        this.invoiceurl = assetSvc.invoice(purchaseInfo.invoice_id, row.dns);
+        burn.invoiceurl = this.invoiceurl;
+      }
     }
     if (row.signed_copy_tx_hash) {
       this.signedcopytxhash = `0x${row.signed_copy_tx_hash.toString('hex')}`;
@@ -432,21 +435,18 @@ async function getMyBurns(collectorId) {
   const queryB = `SELECT artwork_id, artwork.name artwork_name,
         latitude, longitude, birth, edition_id, drop_date, dns,
         contract_addr, nft_id, rank, wei_price, show_owner,
-        ( SELECT wei_price FROM burn_purchase
+        ( SELECT JSON_OBJECT("price", price,
+                             "currency", currency,
+                             "currency_multiplier", currency_multiplier,
+                             "invoice_id", invoice_id,
+                             "eur_cent_price", eur_cent_price)
+          FROM burn_purchase
           WHERE burn_purchase.nft_id=burn.nft_id
-          AND burn.contract_id=burn.contract_id
-          ORDER BY transaction_date DESC LIMIT 1) last_purchase_price,
-        ( SELECT invoice_id FROM burn_purchase
-          WHERE burn_purchase.nft_id=burn.nft_id
-          AND burn.contract_id=burn.contract_id
-          ORDER BY transaction_date DESC LIMIT 1) invoice_id,
-        ( SELECT eur_cent_price FROM burn_purchase
-          WHERE burn_purchase.nft_id=burn.nft_id
-          AND burn.contract_id=burn.contract_id
-          ORDER BY transaction_date DESC LIMIT 1) eur_cent_price,
+          AND burn_purchase.contract_id=burn.contract_id
+          ORDER BY transaction_date DESC LIMIT 1) last_purchase_info,
         ( SELECT tx_hash FROM signed_copy
           WHERE signed_copy.nft_id=burn.nft_id
-          AND burn.contract_id=burn.contract_id
+          AND signed_copy.contract_id=burn.contract_id
           AND (status <> 'delivered' OR created > NOW() + INTERVAL 1 MONTH)
           AND collector_id=burn.owner_id
           ORDER BY created DESC LIMIT 1) signed_copy_tx_hash,
@@ -461,18 +461,15 @@ async function getMyBurns(collectorId) {
         latitude, longitude, birth, drop_date, reveal_date,
         prereveal_wei_price, dns,
         contract_addr, nft_id, show_owner,
-        ( SELECT wei_price FROM burn_purchase
+        ( SELECT JSON_OBJECT("price", price,
+                             "currency", currency,
+                             "currency_multiplier", currency_multiplier,
+                             "invoice_id", invoice_id,
+                             "eur_cent_price", eur_cent_price)
+          FROM burn_purchase
           WHERE burn_purchase.nft_id=pending_burn.nft_id
-          AND pending_burn.contract_id=pending_burn.contract_id
-          ORDER BY transaction_date DESC LIMIT 1) last_purchase_price,
-        ( SELECT invoice_id FROM burn_purchase
-          WHERE burn_purchase.nft_id=pending_burn.nft_id
-          AND pending_burn.contract_id=pending_burn.contract_id
-          ORDER BY transaction_date DESC LIMIT 1) invoice_id,
-        ( SELECT eur_cent_price FROM burn_purchase
-          WHERE burn_purchase.nft_id=pending_burn.nft_id
-          AND pending_burn.contract_id=pending_burn.contract_id
-          ORDER BY transaction_date DESC LIMIT 1) eur_cent_price,
+          AND burn_purchase.contract_id=pending_burn.contract_id
+          ORDER BY transaction_date DESC LIMIT 1) last_purchase_info,
         ( ${sqlSnippet.artistsForArtwork} ) artists
       FROM contract, artwork, pending_burn
       WHERE pending_burn.artwork_id = artwork.id

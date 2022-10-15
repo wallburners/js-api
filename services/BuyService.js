@@ -11,6 +11,7 @@ import { priceTag } from '../models/Artwork.js';
 import assetSvc from './AssetService.js';
 import burnSvc from './BurnService.js';
 import whitelistSvc from './WhitelistService.js';
+import contractSvc from './ContractService.js';
 import idSvc from './IDService.js';
 
 class NotForSaleError extends Error {}
@@ -261,15 +262,27 @@ async function recordPurchase(
   sellerAddr,
   buyerAddr,
   price,
+  currencyMultiplier,
+  currency,
+  eurCentPrice,
+  invoiceId,
 ) {
   const query = `INSERT INTO burn_purchase
                    (payment_scope, transaction_hash, contract_id, nft_id,
-                    wei_price, buyer_eth_addr, seller_id)
-                 VALUES (?, ${txHash}, ?, ${tokenId}, ?, ${buyerAddr},
+                    price, currency_multiplier, currency, eur_cent_price,
+                    invoice_id, buyer_eth_addr,
+                    seller_id)
+                 VALUES (?, ${txHash}, ?, ${tokenId},
+                         ?, ?, ?, ?,
+                         ?, ${buyerAddr},
                          (SELECT id FROM collector
                           WHERE eth_addr=${sellerAddr}))`;
   logger.debug(`Recording purchase with ${query}`);
-  const [res] = await sql.query(query, [paymentScope, contractId, price]);
+  const [res] = await sql.query(
+    query,
+    [paymentScope, contractId, price, currencyMultiplier, currency,
+      eurCentPrice, invoiceId],
+  );
   sql.checkInsertNoDupResult(res, `record purchase ${txHash}`);
 }
 
@@ -279,7 +292,7 @@ async function recordETHPurchase(
   tokenId,
   sellerAddr,
   buyerAddr,
-  price,
+  weiPrice,
 ) {
   await recordPurchase(
     'ethereum',
@@ -288,13 +301,62 @@ async function recordETHPurchase(
     tokenId,
     sellerAddr,
     buyerAddr,
-    price,
+    weiPrice,
+    18,
+    'ETH',
+    null,
+    null,
+  );
+}
+
+async function recordEURPurchase(
+  paymentId,
+  contractId,
+  tokenId,
+  sellerAddr,
+  buyerAddr,
+  eurCentPrice,
+) {
+  const contract = await contractSvc.getContractById(contractId);
+  const burnP = burnSvc.getBurnInfoByContractAndNFT(
+    contract.addr,
+    tokenId,
+    null,
+  );
+  const invoiceId = await idSvc.getInvoiceId();
+  await recordPurchase(
+    'square',
+    `0x${Buffer.from(paymentId, 'ascii').toString('hex').padStart(64, '0')}`,
+    contractId,
+    tokenId,
+    sellerAddr,
+    buyerAddr,
+    eurCentPrice,
+    2,
+    'EUR',
+    eurCentPrice,
+    invoiceId,
+  );
+  const burnInfo = await burnP;
+  await assetSvc.generateInvoice(
+    invoiceId,
+    new Date(),
+    paymentId,
+    burnInfo.name,
+    burnInfo.editions[0].rarenesscode,
+    burnInfo.editions[0].burns[0].rank,
+    burnInfo.editions[0].total,
+    eurCentPrice,
+    'EUR',
+    2,
+    eurCentPrice,
+    burnInfo.dns,
   );
 }
 
 async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
   const [rows] = await sql.query(
-    `SELECT contract_addr, nft_id, wei_price
+    `SELECT contract_addr, nft_id, price, currency, currency_multiplier
      FROM burn_purchase, contract
      WHERE contract_id=contract.id
      AND transaction_hash=${txHash}
@@ -308,7 +370,7 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
     `0x${rows[0].nft_id.toString('hex')}`,
     null,
   );
-  const ethCentPrice = web3.utils.fromWei(`${rows[0].wei_price}00`);
+  const ethCentPrice = web3.utils.fromWei(`${rows[0].price}00`);
   const eurCentPrice = new web3.utils.BN(ethCentPrice).imuln(ethToEurRate);
   const invoiceId = await idSvc.getInvoiceId();
   const [res] = await sql.query(
@@ -321,26 +383,17 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
     `set EUR=${eurCentPrice}, inv=${invoiceId} for ethereum/${txHash}`,
   );
   const burnInfo = await burnP;
-  let rareness;
-  switch (burnInfo.editions[0].rarenesscode) {
-    case 'unique':
-      rareness = 'Unique';
-      break;
-    case 'ultra-rare':
-      rareness = 'Ultra-rare';
-      break;
-    default:
-      rareness = 'Rare';
-  }
   await assetSvc.generateInvoice(
     invoiceId,
     new Date(),
     txHash,
     burnInfo.name,
-    rareness,
+    burnInfo.editions[0].rarenesscode,
     burnInfo.editions[0].burns[0].rank,
     burnInfo.editions[0].total,
-    web3.utils.fromWei(rows[0].wei_price),
+    rows[0].price,
+    rows[0].currency,
+    rows[0].currency_mulitplier,
     eurCentPrice.toNumber(),
     burnInfo.dns,
   );
@@ -352,4 +405,5 @@ export default {
   purchaseUnrevealedToken,
   recordETHPurchase,
   setETHPurchaseEuroPrice,
+  recordEURPurchase,
 };

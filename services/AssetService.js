@@ -491,13 +491,26 @@ async function generateInvoice(
   date, // To simplify testing as it is included in the rendered PDF
   transactionHash,
   work,
-  edition,
+  rarenessCode,
   burnRank,
   totalBurns,
-  ethPrice,
+  price,
+  currency,
+  currencyMultiplier,
   eurCentPrice,
   dns,
 ) {
+  let rareness;
+  switch (rarenessCode) {
+    case 'unique':
+      rareness = 'Unique';
+      break;
+    case 'ultra-rare':
+      rareness = 'Ultra-rare';
+      break;
+    default:
+      rareness = 'Rare';
+  }
   const year = date.getFullYear().toString().slice(2, 4);
   const publicInvoiceId = `MP${year}${invoiceFileName(invoiceId)}`;
   const dateStr = date.toISOString(date).slice(0, 10);
@@ -510,15 +523,20 @@ async function generateInvoice(
   await fs.promises.mkdir(outFolder, { recursive: true });
   const destFile = path.join(outFolder, `${invoiceFileName(invoiceId)}.pdf`);
   const child = spawn('wkhtmltopdf', ['-', destFile.toString()]);
+  let intPart = price.slice(0, -currencyMultiplier);
+  intPart = intPart === '' ? '0' : intPart;
+  let fracPart = price.slice(-currencyMultiplier).replace(/0*$/, '');
+  fracPart = fracPart !== '' ? `.${fracPart}` : '';
+  const priceStr = `${intPart}${fracPart}  ${currency}`;
   let source = await fs.promises.readFile(templateFile, { encoding: 'utf8' });
   source = source.replaceAll('__INVOICE__', publicInvoiceId);
   source = source.replaceAll('__DATE__', dateStr);
   source = source.replaceAll('__TRANSACTION__', transactionHash.slice(2));
   source = source.replaceAll('__WORKNAME__', work);
-  source = source.replaceAll('__EDITION__', edition);
+  source = source.replaceAll('__EDITION__', rareness);
   source = source.replaceAll('__RANK__', burnRank);
   source = source.replaceAll('__TOTAL__', totalBurns);
-  source = source.replaceAll('__PRIXETH__', ethPrice);
+  source = source.replaceAll('__PRIX__', priceStr);
   source = source.replaceAll('__PRIXTTC__', eurCentPrice / 100);
   const vat = Math.floor(eurCentPrice * VAT_RATE) / 100;
   const untaxedPrice = eurCentPrice / 100 - vat;

@@ -1,1 +1,2 @@
 * Run sql/015-credit-card.sql
+* After deployment of new version, run sql/016-credit-card-step2.sql

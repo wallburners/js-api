@@ -69,7 +69,7 @@ describe('Purchase a burn', () => {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
         `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
-                wei_price
+                price, currency
          FROM burn_purchase WHERE nft_id = ${tokenId}
          ORDER BY transaction_date DESC LIMIT 1`,
       );
@@ -88,7 +88,8 @@ describe('Purchase a burn', () => {
       (rows[0].transaction_date - Date.now()) < 2000,
       'Tx registered >2s ago',
     );
-    assert.strictEqual(rows[0].wei_price, '2000000000000');
+    assert.strictEqual(rows[0].price, '2000000000000');
+    assert.strictEqual(rows[0].currency, 'ETH');
   }).timeout(3000);
 
   it('buy a burn not on sale', async () => {
@@ -228,7 +229,7 @@ describe('Purchase a burn', () => {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
         `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
-                wei_price
+                price, currency
          FROM burn_purchase WHERE nft_id = ${tokenId}
          ORDER BY transaction_date DESC LIMIT 1`,
       );
@@ -243,7 +244,8 @@ describe('Purchase a burn', () => {
       (rows[0].transaction_date - Date.now()) < 2000,
       'Tx registered >2s ago',
     );
-    assert.strictEqual(rows[0].wei_price, '2000000000000');
+    assert.strictEqual(rows[0].price, '2000000000000');
+    assert.strictEqual(rows[0].currency, 'ETH');
     //  Set ETH <-> EUR rate
     const dbHash = rows[0].transaction_hash.toString('hex');
     assert.strictEqual(dbHash, tx.transactionHash.slice(2));
@@ -428,7 +430,7 @@ describe('Purchase unrevealed burn', () => {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
         `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
-                wei_price
+                price, currency
          FROM burn_purchase WHERE nft_id = ${nftIds[0]}
          ORDER BY transaction_date DESC LIMIT 1`,
       );
@@ -447,7 +449,8 @@ describe('Purchase unrevealed burn', () => {
       (rows[0].transaction_date - Date.now()) < 2000,
       'Tx registered >2s ago',
     );
-    assert.strictEqual(rows[0].wei_price, '3000000000000');
+    assert.strictEqual(rows[0].price, '3000000000000');
+    assert.strictEqual(rows[0].currency, 'ETH');
     // Cannot buy when eveyrhitng is sold. But first, make sure it's not
     // the lock that prevents us form buying
     await sql.query(

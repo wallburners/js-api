@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.10.1
+  version: 2.11.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -2920,6 +2920,16 @@ components:
                 type: string
                 description: Price of latest purchase in wei
                 pattern: '^\d{1,78}$'
+              purchasecurrency:
+                type: string
+                description: Currency of latest purchase (e.g. ETH or EUR)
+                pattern: '^[A-Z]{3}$'
+              purchasecurrencymultiplier:
+                type: integer
+                description: |
+                  multiplier used to express price (18 for ETH, meaning price
+                  is realy expressed in Wei and should be divided by 1E18 to
+                  get price in ETH).
               putonsaletimestamp:
                 type: integer
                 description: when it was put on sale
