@@ -3,7 +3,7 @@ import assert from 'assert';
 
 import sql from '../../utils/db.js';
 
-import burnSvc from '../../services/BurnService.js';
+import revealSvc from '../../services/RevealService.js';
 
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
 import data from '../helpers/data.js';
@@ -17,7 +17,10 @@ describe('Random algorithm', () => {
   }
 
   it('Reveal attributes unique in priority', async () => {
-    const decision = burnSvc.testingExport.revealShuffle(toReveal, revealPool);
+    const decision = revealSvc.testingExport.revealShuffle(
+      toReveal,
+      revealPool,
+    );
     assert.strictEqual(decision.length, 1);
     assert.strictEqual(decision[0].editionId, 1);
     assert.strictEqual(decision[0].rank, 1);
@@ -26,7 +29,7 @@ describe('Random algorithm', () => {
   });
 
   it('True random does not attribute unique in priority', async () => {
-    const decision = burnSvc.testingExport.revealShuffle(
+    const decision = revealSvc.testingExport.revealShuffle(
       toReveal,
       revealPool,
       true,
@@ -53,7 +56,7 @@ describe('Reveal a work', () => {
        WHERE artwork_id=?`,
       [workId],
     );
-    await burnSvc.revealArtwork(workId);
+    await revealSvc.revealArtwork(workId);
     let [rows] = await sql.query(
       'SELECT * FROM pending_burn WHERE artwork_id=?',
       [workId],
@@ -90,7 +93,7 @@ describe('Reveal a work', () => {
        WHERE artwork_id=? AND nft_id=${nftIds[0]}`,
       [workId],
     );
-    await burnSvc.revealArtwork(workId);
+    await revealSvc.revealArtwork(workId);
     let [rows] = await sql.query(
       'SELECT * FROM pending_burn WHERE artwork_id=?',
       [workId],

@@ -2,16 +2,19 @@ import assert from 'assert';
 import crypto from 'crypto';
 
 import burnSvc from '../../services/BurnService.js';
+import revealSvc from '../../services/RevealService.js';
 import sql from '../../utils/db.js';
 
 import Burn from '../../models/Burn.js';
 
+import createBurn from '../helpers/createBurn.js';
+import createBurnToReveal from '../helpers/createBurnToReveal.js';
+import ensureWalletCollector from '../helpers/setupAccount.js';
 import data from '../helpers/data.js';
 
-const wbDNS = 'wallburners.art';
 const wbCId = 1;
 
-describe('BurnService - sale', () => {
+describe('BurnService - sale ETH', () => {
   it('sets owner', async () => {
     await sql.query(
       `UPDATE burn SET owner_id=NULL
@@ -19,7 +22,7 @@ describe('BurnService - sale', () => {
        AND contract_id=?`,
       [wbCId],
     );
-    await burnSvc.setOwner(wbCId, data.banksyBurn, data.founderAccount, wbDNS);
+    await burnSvc.setETHOwner(wbCId, data.banksyBurn, data.founderAccount);
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
@@ -31,8 +34,8 @@ describe('BurnService - sale', () => {
   it('sets owner twice', async () => {
     await sql.query(`UPDATE burn SET owner_id=NULL
                      WHERE nft_id=${data.banksyBurn}`);
-    await burnSvc.setOwner(wbCId, data.banksyBurn, data.founderAccount, wbDNS);
-    await burnSvc.setOwner(wbCId, data.banksyBurn, data.founderAccount, wbDNS);
+    await burnSvc.setETHOwner(wbCId, data.banksyBurn, data.founderAccount);
+    await burnSvc.setETHOwner(wbCId, data.banksyBurn, data.founderAccount);
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
@@ -121,7 +124,7 @@ describe('Put on sale with pending', () => {
     const rank = await burnSvc.createBurn(editionId);
     const burnId = Burn.toBurnId(editionId, rank);
     await burnSvc.createBurnOnMint(wbCId, burnId, address);
-    await burnSvc.setOwner(wbCId, burnId, address, 'wallburners.art');
+    await burnSvc.setETHOwner(wbCId, burnId, address);
     try {
       await burnSvc.onSale(editionId, rank, 200000000000000000, null);
       assert.fail('Should not set price if pending owner');
@@ -130,5 +133,43 @@ describe('Put on sale with pending', () => {
         throw e;
       }
     }
+  });
+});
+
+const ownerAccount = `0x${crypto.randomBytes(20).toString('hex')}`;
+const ownerId = await ensureWalletCollector(ownerAccount);
+describe('BurnService - sale EUR', async () => {
+  it('sets burn owner', async () => {
+    const { editionId } = await createBurn();
+    await burnSvc.setBurnFiatOwner(editionId, 1, ownerId);
+    const work = await burnSvc.getBurnInfo(editionId, 1, null);
+    assert.strictEqual(work.editions[0].burns[0].collector.id, ownerId);
+  });
+
+  it('sets burn owner twice', async () => {
+    const { editionId } = await createBurn();
+    await burnSvc.setBurnFiatOwner(editionId, 1, ownerId);
+    await burnSvc.setBurnFiatOwner(editionId, 1, ownerId);
+    const work = await burnSvc.getBurnInfo(editionId, 1, null);
+    assert.strictEqual(work.editions[0].burns[0].collector.id, ownerId);
+  });
+
+  it('put on sale and sell', async () => {
+    const { editionId } = await createBurn();
+    await burnSvc.onSale(editionId, 1, 3000000000000, null);
+    await burnSvc.setBurnFiatOwner(editionId, 1, ownerId);
+    const work = await burnSvc.getBurnInfo(editionId, 1, null);
+    assert.strictEqual(work.editions[0].burns[0].collector.id, ownerId);
+    const burn = work.editions[0].burns[0];
+    assert.strictEqual(burn.status, 'not-for-sale');
+    assert.strictEqual(burn.price, undefined);
+  });
+
+  it('sets pending burn owner', async () => {
+    const { workId, editionId } = await createBurnToReveal();
+    await burnSvc.setUnrevealedBurnFiatOwner(workId, 1, ownerId);
+    await revealSvc.revealArtwork(workId);
+    const work = await burnSvc.getBurnInfo(editionId, 1, null);
+    assert.strictEqual(work.editions[0].burns[0].collector.id, ownerId);
   });
 });

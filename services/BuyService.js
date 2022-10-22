@@ -4,6 +4,7 @@ import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
+import TechnicalError from '../utils/TechnicalError.js';
 
 import Burn from '../models/Burn.js';
 import { priceTag } from '../models/Artwork.js';
@@ -12,6 +13,7 @@ import assetSvc from './AssetService.js';
 import burnSvc from './BurnService.js';
 import whitelistSvc from './WhitelistService.js';
 import contractSvc from './ContractService.js';
+import collectorSvc from './CollectorService.js';
 import idSvc from './IDService.js';
 
 class NotForSaleError extends Error {}
@@ -162,7 +164,7 @@ async function purchaseUnrevealedToken(workId, buyer) {
   const [rows] = await sql.query(`SELECT nft_id, prereveal_wei_price,
       reveal_date, drop_date, sale_in_progress_since,
       artwork_id, artwork.contract_id, contract.name contract_name,
-      contract_addr, secondary_sales_addr, owner_eth_addr
+      contract_addr, secondary_sales_addr, owner_eth_addr, owner_id
       FROM pending_burn, artwork, contract
       WHERE artwork_id=?
       AND artwork.id=pending_burn.artwork_id
@@ -174,6 +176,7 @@ async function purchaseUnrevealedToken(workId, buyer) {
   const candidates = rows.filter(
     (r) => (
       r.owner_eth_addr === null
+      && r.owner_id === null
       && (
         r.sale_in_progress_since === null
         || Date.now() - r.sale_in_progress_since > 240 * 1000
@@ -259,8 +262,10 @@ async function recordPurchase(
   txHash,
   contractId,
   tokenId,
-  sellerAddr,
-  buyerAddr,
+  editionId,
+  rank,
+  sellerId,
+  buyerId,
   price,
   currencyMultiplier,
   currency,
@@ -269,19 +274,20 @@ async function recordPurchase(
 ) {
   const query = `INSERT INTO burn_purchase
                    (payment_scope, transaction_hash, contract_id, nft_id,
+                    edition_id, rank,
                     price, currency_multiplier, currency, eur_cent_price,
-                    invoice_id, buyer_eth_addr,
-                    seller_id)
+                    invoice_id, buyer_id, seller_id)
                  VALUES (?, ${txHash}, ?, ${tokenId},
+                         ?, ?,
                          ?, ?, ?, ?,
-                         ?, ${buyerAddr},
-                         (SELECT id FROM collector
-                          WHERE eth_addr=${sellerAddr}))`;
+                         ?, ?, ?)`;
   logger.debug(`Recording purchase with ${query}`);
   const [res] = await sql.query(
     query,
-    [paymentScope, contractId, price, currencyMultiplier, currency,
-      eurCentPrice, invoiceId],
+    [paymentScope, contractId,
+      editionId, rank,
+      price, currencyMultiplier, currency, eurCentPrice,
+      invoiceId, buyerId, sellerId],
   );
   sql.checkInsertNoDupResult(res, `record purchase ${txHash}`);
 }
@@ -294,13 +300,40 @@ async function recordETHPurchase(
   buyerAddr,
   weiPrice,
 ) {
+  const { dns, addr: cAddr } = await contractSvc.getContractById(contractId);
+  const { id: buyerId } = await collectorSvc.getCollectorByWalletAndDomain(
+    buyerAddr,
+    dns,
+  );
+  const { id: sellerId } = sellerAddr === null ? { id: null }
+    : await collectorSvc.getCollectorByWalletAndDomain(sellerAddr, dns);
+  let editionId = null;
+  let rank = null;
+  try {
+    const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+      cAddr,
+      tokenId,
+      null,
+    );
+    editionId = burnInfo.editions[0].id;
+    rank = burnInfo.editions[0].burns[0].rank;
+  } catch (err) {
+    if (!(err instanceof NotFoundError)) {
+      throw err;
+    }
+    logger.debug(
+      `No burn ${cAddr}/${tokenId} on ETH purchase. It is pending.`,
+    );
+  }
   await recordPurchase(
     'ethereum',
     txHash,
     contractId,
     tokenId,
-    sellerAddr,
-    buyerAddr,
+    editionId,
+    rank,
+    sellerId,
+    buyerId,
     weiPrice,
     18,
     'ETH',
@@ -311,26 +344,29 @@ async function recordETHPurchase(
 
 async function recordEURPurchase(
   paymentId,
-  contractId,
-  tokenId,
-  sellerAddr,
-  buyerAddr,
+  editionId,
+  rank,
+  sellerId,
+  buyerId,
   eurCentPrice,
 ) {
-  const contract = await contractSvc.getContractById(contractId);
-  const burnP = burnSvc.getBurnInfoByContractAndNFT(
-    contract.addr,
-    tokenId,
-    null,
-  );
-  const invoiceId = await idSvc.getInvoiceId();
+  const [
+    { contractid: contractId, tokenid: tokenId },
+    invoiceId,
+  ] = await Promise.all([
+    burnSvc.getContractAndNFT(editionId, rank),
+    idSvc.getInvoiceId(),
+  ]);
+  const burnP = burnSvc.getBurnInfo(editionId, rank, null);
   await recordPurchase(
     'square',
     `0x${Buffer.from(paymentId, 'ascii').toString('hex').padStart(64, '0')}`,
     contractId,
     tokenId,
-    sellerAddr,
-    buyerAddr,
+    editionId,
+    rank,
+    sellerId,
+    buyerId,
     eurCentPrice,
     2,
     'EUR',
@@ -352,6 +388,32 @@ async function recordEURPurchase(
     eurCentPrice,
     burnInfo.dns,
   );
+}
+
+async function recordUnrevealedEURPurchase(
+  paymentId,
+  contractId,
+  tokenId,
+  sellerId,
+  buyerId,
+  eurCentPrice,
+) {
+  await recordPurchase(
+    'square',
+    `0x${Buffer.from(paymentId, 'ascii').toString('hex').padStart(64, '0')}`,
+    contractId,
+    tokenId,
+    null,
+    null,
+    sellerId,
+    buyerId,
+    eurCentPrice,
+    2,
+    'EUR',
+    eurCentPrice,
+    null,
+  );
+  // Invoices to generate on reveal if purchase was in EUR (cannot do earlier).
 }
 
 async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
@@ -399,6 +461,60 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
   );
 }
 
+async function revealPurchase(contractId, oldNftId, newNftId, editionId, rank) {
+  const [rows] = await sql.query(
+    `SELECT transaction_hash, eur_cent_price, price, currency,
+            currency_multiplier
+     FROM burn_purchase
+     WHERE burn_purchase.contract_id=?
+     AND burn_purchase.nft_id=${oldNftId}`,
+    [contractId],
+  );
+  if (rows.length > 1) {
+    throw new TechnicalError(
+      `Too many purchases to reveal ${contractId}/${oldNftId}`,
+    );
+  } else if (rows.length === 0) {
+    logger.info(`No purchase when revealing burn ${contractId}/${oldNftId}`);
+    return;
+  }
+  let invoiceId = null;
+  let burnP = null;
+  if (rows[0].eur_cent_price) {
+    burnP = burnSvc.getBurnInfo(editionId, rank);
+    invoiceId = await idSvc.getInvoiceId();
+  } else {
+    logger.info(`No EUR => no invoice for ${contractId}/${oldNftId}`);
+  }
+  const [res] = await sql.query(
+    `UPDATE burn_purchase
+     SET edition_id=?, rank=?, invoice_id=?, nft_id=${newNftId}
+     WHERE contract_id=? AND nft_id=${oldNftId}`,
+    [editionId, rank, invoiceId, contractId],
+  );
+  sql.checkUpdateResult(
+    res,
+    `reveal purchase (${editionId}/${rank}, inv=${invoiceId}, nft=${newNftId}) for ${contractId}/${oldNftId}`,
+  );
+  if (invoiceId !== null) {
+    const burnInfo = await burnP;
+    await assetSvc.generateInvoice(
+      invoiceId,
+      new Date(),
+      `0x${rows[0].transaction_hash.toString('hex')}`,
+      burnInfo.name,
+      burnInfo.editions[0].rarenesscode,
+      burnInfo.editions[0].burns[0].rank,
+      burnInfo.editions[0].total,
+      rows[0].price,
+      rows[0].currency,
+      rows[0].currency_mulitplier,
+      rows[0].eur_cent_price,
+      burnInfo.dns,
+    );
+  }
+}
+
 export default {
   NotForSaleError,
   purchaseToken,
@@ -406,4 +522,6 @@ export default {
   recordETHPurchase,
   setETHPurchaseEuroPrice,
   recordEURPurchase,
+  recordUnrevealedEURPurchase,
+  revealPurchase,
 };

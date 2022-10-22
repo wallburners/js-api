@@ -97,7 +97,8 @@ const exclPreviewForEdition = `SELECT
         AND asset.type <> "certificate"`;
 const pendingBurnLeftForArtwork = `SELECT COUNT(*) FROM pending_burn
                                    WHERE pending_burn.artwork_id=artwork.id
-                                   AND pending_burn.owner_eth_addr IS NULL`;
+                                   AND pending_burn.owner_eth_addr IS NULL
+                                   AND pending_burn.owner_id IS NULL`;
 const salesInfoForArtwork = `SELECT JSON_OBJECT(
       "min_price", MIN(LPAD(wei_price, 78, "0")),
       "max_price", MAX(LPAD(wei_price, 78, "0")),

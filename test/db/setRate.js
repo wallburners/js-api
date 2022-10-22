@@ -16,7 +16,7 @@ describe('setRate', () => {
   it('sets euro price for an existing burn purchase', async () => {
     await buySvc.recordETHPurchase(
       txHash,
-      1,
+      data.wbCId,
       data.banksyBurn,
       null,
       data.founderAccount,
@@ -24,11 +24,14 @@ describe('setRate', () => {
     );
     await buySvc.setETHPurchaseEuroPrice(txHash, 3197.99);
     const [rows] = await sql.query(
-      `SELECT eur_cent_price, invoice_id FROM burn_purchase
+      `SELECT eur_cent_price, invoice_id, edition_id, rank
+       FROM burn_purchase
        WHERE transaction_hash=${txHash} AND payment_scope='ethereum'`,
     );
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].eur_cent_price, 3197);
+    assert.strictEqual(rows[0].edition_id, data.banksyEdition);
+    assert.strictEqual(rows[0].rank, data.banksyRank);
     invoice = path.join(
       config.asset.folder,
       'invoices',

@@ -4,7 +4,7 @@ import fetch from 'node-fetch';
 import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
-import burnSvc from '../../services/BurnService.js';
+import revealSvc from '../../services/RevealService.js';
 import editionSvc from '../../services/EditionService.js';
 
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
@@ -66,7 +66,7 @@ describe('External transfer of unrevealed burn', () => {
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, randomGuy.toLowerCase());
     assert.strictEqual(rows[0].owner_id, null);
-    await burnSvc.revealArtwork(workId);
+    await revealSvc.revealArtwork(workId);
     [rows] = await sql.query(
       `SELECT edition_id, rank, owner_id
        FROM burn WHERE nft_id = ${nftIds[0]}

@@ -2,7 +2,7 @@ import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 
-import burnSvc from '../services/BurnService.js';
+import revealSvc from '../services/RevealService.js';
 
 function help() {
   process.stdout.write(
@@ -18,10 +18,10 @@ function help() {
   let workId;
   if (argv.length === 3) {
     workId = parseInt(argv[2], 10);
-    await burnSvc.revealArtwork(workId, false);
+    await revealSvc.revealArtwork(workId, false);
   } else if (argv.length === 4 && argv[3] === 'truerandom') {
     workId = parseInt(argv[2], 10);
-    await burnSvc.revealArtwork(workId, true);
+    await revealSvc.revealArtwork(workId, true);
   } else {
     help();
     return;

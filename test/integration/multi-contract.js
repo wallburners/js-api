@@ -16,6 +16,7 @@ import burnSvc from '../../services/BurnService.js';
 import artworkSvc from '../../services/ArtworkService.js';
 import assetSvc from '../../services/AssetService.js';
 import collectorSvc from '../../services/CollectorService.js';
+import revealSvc from '../../services/RevealService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import { login } from '../helpers/login.js';
@@ -256,7 +257,7 @@ describe('pending owners from different contracts', () => {
       editionId: edition2,
       ranks: [rank2],
     } = await createBurnToReveal(1, { contractid: 2 }, account.address);
-    await burnSvc.revealArtwork(work2);
+    await revealSvc.revealArtwork(work2);
     let [rows] = await sql.query(
       `SELECT edition_id, rank FROM pending_owner
        WHERE eth_addr=${account.address}

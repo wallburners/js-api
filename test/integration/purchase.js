@@ -17,7 +17,7 @@ import testConfig from '../config.js';
 describe('Purchase a burn', () => {
   it('mints a burn and buys it from another account', async () => {
     const [, , seller, buyer] = await web3.eth.getAccounts();
-    await ensureWalletCollector(buyer);
+    const buyerId = await ensureWalletCollector(buyer);
     const sellerId = await ensureWalletCollector(seller);
     const { tokenId, editionId, newRank } = await createBurnForAccount(seller);
     const contractId = await editionSvc.getContractIdForEdition(editionId);
@@ -68,7 +68,7 @@ describe('Purchase a burn', () => {
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
-        `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
+        `SELECT transaction_hash, seller_id, buyer_id, transaction_date,
                 price, currency
          FROM burn_purchase WHERE nft_id = ${tokenId}
          ORDER BY transaction_date DESC LIMIT 1`,
@@ -80,10 +80,7 @@ describe('Purchase a burn', () => {
       tx.transactionHash.slice(2),
     );
     assert.strictEqual(rows[0].seller_id, sellerId);
-    assert.strictEqual(
-      `0x${rows[0].buyer_eth_addr.toString('hex')}`,
-      buyer.toLowerCase(),
-    );
+    assert.strictEqual(rows[0].buyer_id, buyerId);
     assert.ok(
       (rows[0].transaction_date - Date.now()) < 2000,
       'Tx registered >2s ago',
@@ -172,7 +169,7 @@ describe('Purchase a burn', () => {
 
   it('put a burn on sale and buy it without minting', async () => {
     const [, buyer] = await web3.eth.getAccounts();
-    await ensureWalletCollector(buyer);
+    const buyerId = await ensureWalletCollector(buyer);
     let [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
     );
@@ -228,7 +225,7 @@ describe('Purchase a burn', () => {
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
-        `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
+        `SELECT transaction_hash, seller_id, buyer_id, transaction_date,
                 price, currency
          FROM burn_purchase WHERE nft_id = ${tokenId}
          ORDER BY transaction_date DESC LIMIT 1`,
@@ -236,10 +233,7 @@ describe('Purchase a burn', () => {
     }
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].seller_id, null);
-    assert.strictEqual(
-      `0x${rows[0].buyer_eth_addr.toString('hex')}`,
-      buyer.toLowerCase(),
-    );
+    assert.strictEqual(rows[0].buyer_id, buyerId);
     assert.ok(
       (rows[0].transaction_date - Date.now()) < 2000,
       'Tx registered >2s ago',
@@ -382,7 +376,7 @@ describe('Purchase a burn', () => {
 describe('Purchase unrevealed burn', () => {
   it('buy a burn that has yet to be revealed', async () => {
     const [, buyer] = (await web3.eth.getAccounts());
-    const { authHeader } = await login(buyer);
+    const { authHeader, id: buyerId } = await login(buyer);
     const { workId, editionId, nftIds } = await createBurnToReveal();
     const contractId = await editionSvc.getContractIdForEdition(editionId);
     const contractMethods = web3.PNFT[contractId].methods;
@@ -429,7 +423,7 @@ describe('Purchase unrevealed burn', () => {
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
-        `SELECT transaction_hash, seller_id, buyer_eth_addr, transaction_date,
+        `SELECT transaction_hash, seller_id, buyer_id, transaction_date,
                 price, currency
          FROM burn_purchase WHERE nft_id = ${nftIds[0]}
          ORDER BY transaction_date DESC LIMIT 1`,
@@ -441,10 +435,7 @@ describe('Purchase unrevealed burn', () => {
       tx.transactionHash.slice(2),
     );
     assert.strictEqual(rows[0].seller_id, null);
-    assert.strictEqual(
-      `0x${rows[0].buyer_eth_addr.toString('hex')}`,
-      buyer.toLowerCase(),
-    );
+    assert.strictEqual(rows[0].buyer_id, buyerId);
     assert.ok(
       (rows[0].transaction_date - Date.now()) < 2000,
       'Tx registered >2s ago',

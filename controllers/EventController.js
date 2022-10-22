@@ -13,13 +13,14 @@ const [BUY_AT_PRICE] = web3.PNFT[1].options.jsonInterface.filter(
   (x) => x.name === 'buyAtPrice',
 );
 
+const NULL_ADDR = '0x0000000000000000000000000000000000000000';
 async function handleTransfer(evt, txHash) {
   const nftId = Burn.toBurnId(evt.tokenId);
   const txReceipt = await web3.eth.getTransaction(txHash);
   logger.debug(`Tx ${txHash} was ${JSON.stringify(txReceipt)}`);
   logger.info(`Handling ${evt.tokenId}=${nftId} mv ${evt.from} -> ${evt.to}`);
   const contract = await contractSvc.getContractByAddr(txReceipt.to);
-  if (evt.from === '0x0000000000000000000000000000000000000000') {
+  if (evt.from === NULL_ADDR) {
     try {
       await burnSvc.createBurnOnMint(contract.id, nftId, evt.to);
     } catch (err) {
@@ -30,7 +31,7 @@ async function handleTransfer(evt, txHash) {
     }
   } else {
     try {
-      await burnSvc.setOwner(contract.id, nftId, evt.to, contract.dns);
+      await burnSvc.setETHOwner(contract.id, nftId, evt.to);
     } catch (err) {
       logger.error(
         `setOwner failed for ${contract.id}/${nftId}->${evt.to}@${contract.dns}: ${err.stack}`,
@@ -53,7 +54,7 @@ async function handleTransfer(evt, txHash) {
       txHash,
       contract.id,
       nftId,
-      evt.from,
+      evt.from === NULL_ADDR ? null : evt.from,
       evt.to,
       price,
     );

@@ -251,14 +251,14 @@ class UndeletableArtworkHasNFTError extends Error {
 }
 
 async function deleteArtwork(artworkId) {
-  const query = `SELECT nft_id FROM edition, burn
+  const query = `SELECT 1 FROM edition, burn
         WHERE artwork_id=?
         AND burn.edition_id=edition.id
-        AND nft_id IS NOT NULL
+        AND (nft_id IS NOT NULL OR owner_id IS NOT NULL)
         UNION
-        SELECT nft_id FROM pending_burn
+        SELECT 2 FROM pending_burn
         WHERE artwork_id=?
-        AND owner_eth_addr IS NOT NULL`;
+        AND (owner_eth_addr IS NOT NULL OR owner_id IS NOT NULL)`;
   const [rows] = await sql.query(query, [artworkId, artworkId]);
   if (rows.length !== 0) {
     throw new UndeletableArtworkHasNFTError(artworkId);
