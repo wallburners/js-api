@@ -24,6 +24,9 @@ const dev = {
   xfer: {
     secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
   },
+  payment: {
+    secret_b64: 'V4y6JexZAsvXwwU05xs1vr8I+JKrFlmVx1BTfqasyc8=',
+  },
   app: {
     secret_b64: 'VTJeanTPdahsavSezH9FpMhcyKZxXM2xaUlcL0EbhK4=',
   },
@@ -60,6 +63,9 @@ const int = {
   },
   app: {
     secret_b64: 'VTJeaGTPdahsavSezH9FpMhcyKZxXM2xaUlcL0EbhK4=',
+  },
+  payment: {
+    secret_b64: 'AyOtMbW96yng5kX2lM6t5LlN/2WmioFDI2FyE2QBF9Q=',
   },
   xfer: {
     secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
@@ -100,6 +106,9 @@ const prod = {
   },
   app: {
     secret_b64: process.env.APP_SECRET_B64 ?? 'use ENV APP_SECRET_B64',
+  },
+  payment: {
+    secret_b64: process.env.PAYMENT_SECRET_B64 ?? 'use ENV PAYMENT_SECRET_B64',
   },
   checkmail: {
     secret_b64: process.env.CHECKMAIL_SECRET_B64

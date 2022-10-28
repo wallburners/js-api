@@ -2,6 +2,7 @@ import config from '../config.js';
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
+import cipher from '../utils/cipher.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
@@ -15,8 +16,10 @@ import whitelistSvc from './WhitelistService.js';
 import contractSvc from './ContractService.js';
 import collectorSvc from './CollectorService.js';
 import idSvc from './IDService.js';
+import fiatPriceSvc from './FiatPriceService.js';
 
 class NotForSaleError extends Error {}
+class InvalidTokenError extends Error {}
 
 async function signPriceWithAccount(
   domainName,
@@ -76,13 +79,14 @@ async function signPriceWithAccount(
   return openZeppelinSig;
 }
 
-async function purchaseToken(editionId, rank, buyer) {
+async function burnSaleInfo(editionId, rank, buyer) {
   const wlP = whitelistSvc.getWhitelistEdition(editionId, buyer);
   const [rows] = await sql.query(`SELECT nft_id, wei_price, drop_date,
       artwork_id, artwork.contract_id, contract.name contract_name,
       contract_addr, secondary_sales_addr,
       ( SELECT COUNT(*) FROM burn_purchase
-        WHERE burn_purchase.nft_id=burn.nft_id) previous_sales
+        WHERE burn_purchase.edition_id=burn.edition_id
+        AND burn_purchase.rank=burn.rank ) previous_sales
       FROM burn, edition, artwork, contract
       WHERE edition_id=? AND rank = ?
       AND edition.id=burn.edition_id
@@ -95,69 +99,110 @@ async function purchaseToken(editionId, rank, buyer) {
   const dropDate = rows[0].drop_date;
   let price = rows[0].wei_price;
   logger.debug(`Found ${whitelistArray.length} whitelists`);
+  const now = Date.now();
+  let whitelistId = null;
   if (whitelistArray.length !== 0) {
-    price = whitelistArray[0].price;
-    logger.info(`Using price ${price} from whitelist ${whitelistArray[0].id}`);
-  } else if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
+    //  Get cheapest price from whitelists.
+    whitelistArray.forEach((wl) => {
+      if (price > wl.price) {
+        price = wl.price;
+        whitelistId = wl.whitelistid;
+      }
+    });
+    logger.info(`Using price ${price} from whitelist ${whitelistId}`);
+  } else if (price === null || (dropDate && dropDate.getTime() > now)) {
     throw new NotForSaleError(`Burn ${editionId}/${rank} is not for sale.`);
   }
   const tokenId = Burn.toBurnId(editionId, rank);
   const contractId = rows[0].contract_id;
   let owner;
-  if (rows[0].nft_id === null) {
+  const nftMinted = rows[0].nft_id !== null;
+  if (nftMinted) {
+    owner = await web3.PNFT[contractId].methods.ownerOf(tokenId).call();
+  } else {
     logger.info(`Selling non-minted burn : ${editionId}/${rank}`);
     // Anything but a valid address will fail here, so use the contract one.
     owner = web3.PNFT[contractId].options.address;
-  } else {
-    owner = await web3.PNFT[contractId].methods.ownerOf(tokenId).call();
   }
-  const deadline = Date.now() + 120 * 1000;
+  const deadline = now + 120 * 1000;
   let royalty = '0';
   if (rows[0].previous_sales > 0) {
     // 5%
     royalty = web3.utils.toBN(price).divn(20).toString();
   }
+  return {
+    tokenId,
+    weiPrice: price,
+    whitelistId,
+    contractAddr: rows[0].contract_addr.toString('hex'),
+    secondarySales: `0x${rows[0].secondary_sales_addr.toString('hex')}`,
+    contractName: rows[0].contract_name,
+    owner,
+    royalty,
+    deadline,
+    nftMinted,
+  };
+}
+
+async function purchaseToken(editionId, rank, buyer) {
+  const saleInfo = await burnSaleInfo(editionId, rank, buyer);
   let banP = null;
-  if (whitelistArray.length !== 0) {
+  if (saleInfo.whitelistId) {
     banP = whitelistSvc.banMember(
-      whitelistArray[0].whitelistid,
+      saleInfo.whitelistId,
       buyer,
-      new Date(deadline + 300 * 1000),
+      new Date(saleInfo.deadline + 300 * 1000),
     );
   }
-  const contractAddr = rows[0].contract_addr.toString('hex');
-  const secondarySales = `0x${rows[0].secondary_sales_addr.toString('hex')}`;
   const signature = await signPriceWithAccount(
-    rows[0].contract_name,
-    contractAddr,
-    tokenId,
-    price,
-    owner,
+    saleInfo.contractName,
+    saleInfo.contractAddr,
+    saleInfo.tokenId,
+    saleInfo.weiPrice,
+    saleInfo.owner,
     buyer,
-    deadline,
-    royalty,
-    secondarySales,
+    saleInfo.deadline,
+    saleInfo.royalty,
+    saleInfo.secondarySales,
   );
-  if (banP !== null) {
-    await banP;
-  }
+  await banP; // OK even if bamP is null
   return {
-    contractaddr: `0x${contractAddr}`,
-    price,
-    pricetag: priceTag(price),
+    contractaddr: `0x${saleInfo.contractAddr}`,
+    price: saleInfo.weiPrice,
+    pricetag: priceTag(saleInfo.weiPrice),
     params: [
-      tokenId,
-      price,
-      owner,
-      deadline,
-      royalty,
-      secondarySales,
+      saleInfo.tokenId,
+      saleInfo.weiPrice,
+      saleInfo.owner,
+      saleInfo.deadline,
+      saleInfo.royalty,
+      saleInfo.secondarySales,
       signature,
     ],
   };
 }
 
-async function purchaseUnrevealedToken(workId, buyer) {
+const PAYMENT_SECRET = Buffer.from(config.payment.secret_b64, 'base64');
+
+async function fiatPurchaseToken(editionId, rank, buyer) {
+  const saleInfo = await burnSaleInfo(editionId, rank, buyer);
+  if (saleInfo.nftMinted) {
+    throw new NotForSaleError(
+      `${editionId}/${rank} not for sale in fiat: it exists on the blockchain`,
+    );
+  }
+  const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
+  const s = eurocentprice.toString();
+  const euro = [s.slice(0, -2), s.slice(-2)].join('.');
+  const toSign = `${Date.now()}-${eurocentprice}-${buyer}-${editionId}-${rank}`;
+  return {
+    eurocentprice,
+    pricetag: `${priceTag(saleInfo.weiPrice)}/${euro} €`,
+    purchasetoken: cipher.crypt(toSign, PAYMENT_SECRET),
+  };
+}
+
+async function unrevealedSaleInfo(workId, buyer) {
   const wlP = whitelistSvc.getWhitelist(workId, buyer);
   //  Sales can be in progress for 4 minutes max (that's 2x the deadline of
   // the purchase token): pending burns are locked from sale for this period.
@@ -173,13 +218,14 @@ async function purchaseUnrevealedToken(workId, buyer) {
   if (rows.length === 0) {
     throw new NotFoundError(`No pending burn on sale for ${workId}`);
   }
+  const now = Date.now();
   const candidates = rows.filter(
     (r) => (
       r.owner_eth_addr === null
       && r.owner_id === null
       && (
         r.sale_in_progress_since === null
-        || Date.now() - r.sale_in_progress_since > 240 * 1000
+        || now - r.sale_in_progress_since > 240 * 1000
       )
     ),
   );
@@ -188,7 +234,7 @@ async function purchaseUnrevealedToken(workId, buyer) {
   }
   logger.info(`${candidates.length} pending burns on sale for work ${workId}`);
   const [onSale] = candidates;
-  if (onSale.reveal_date === null || onSale.reveal_date < Date.now()) {
+  if (onSale.reveal_date === null || onSale.reveal_date < now) {
     throw new NotForSaleError(`Reveal date for burn ${workId} passed.`);
   }
   const dropDate = onSale.drop_date;
@@ -203,7 +249,7 @@ async function purchaseUnrevealedToken(workId, buyer) {
       }
     });
     logger.info(`Using price ${price} from whitelist ${wlId}`);
-  } else if (price === null || (dropDate && dropDate.getTime() > Date.now())) {
+  } else if (price === null || (dropDate && dropDate.getTime() > now)) {
     throw new NotForSaleError(`Unrevealed burn ${workId} is not for sale.`);
   }
   const nftId = `0x${onSale.nft_id.toString('hex')}`;
@@ -211,7 +257,7 @@ async function purchaseUnrevealedToken(workId, buyer) {
   // Anything but a valid address will fail here, so use the contract one.
   const contractAddr = onSale.contract_addr.toString('hex');
   const owner = `0x${contractAddr}`;
-  const deadline = Date.now() + 120 * 1000;
+  const deadline = now + 120 * 1000;
   const banTasks = [];
   if (wlId !== undefined) {
     banTasks.push(whitelistSvc.banMember(
@@ -225,36 +271,95 @@ async function purchaseUnrevealedToken(workId, buyer) {
      WHERE nft_id=${nftId} AND contract_id=?`,
     [contractId],
   ));
+  await Promise.all(banTasks);
   // It is always a first sale (comes from pending_burn), so no royalty.
   // But account MUST be a valid address.
-  const royalty = '0';
-  const secondarySales = `0x${onSale.secondary_sales_addr.toString('hex')}`;
-  const signature = await signPriceWithAccount(
-    onSale.contract_name,
+  return {
+    royalty: '0',
+    secondarySales: `0x${onSale.secondary_sales_addr.toString('hex')}`,
+    contractName: onSale.contract_name,
     contractAddr,
     nftId,
-    price,
+    weiPrice: price,
     owner,
-    buyer,
     deadline,
-    royalty,
-    secondarySales,
+  };
+}
+
+async function unrevealedPurchaseToken(workId, buyer) {
+  const saleInfo = await unrevealedSaleInfo(workId, buyer);
+  const signature = await signPriceWithAccount(
+    saleInfo.contractName,
+    saleInfo.contractAddr,
+    saleInfo.nftId,
+    saleInfo.weiPrice,
+    saleInfo.owner,
+    buyer,
+    saleInfo.deadline,
+    saleInfo.royalty,
+    saleInfo.secondarySales,
   );
-  await Promise.all(banTasks);
   return {
-    contractaddr: `0x${contractAddr}`,
-    price,
-    pricetag: priceTag(price),
+    contractaddr: `0x${saleInfo.contractAddr}`,
+    price: saleInfo.weiPrice,
+    pricetag: priceTag(saleInfo.weiPrice),
     params: [
-      nftId,
-      price,
-      owner,
-      deadline,
-      royalty,
-      secondarySales,
+      saleInfo.nftId,
+      saleInfo.weiPrice,
+      saleInfo.owner,
+      saleInfo.deadline,
+      saleInfo.royalty,
+      saleInfo.secondarySales,
       signature,
     ],
   };
+}
+
+async function unrevealedFiatPurchaseToken(workId, buyer) {
+  const saleInfo = await unrevealedSaleInfo(workId, buyer);
+  const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
+  const s = eurocentprice.toString();
+  const euro = [s.slice(0, -2), s.slice(-2)].join('.');
+  const toSign = `${Date.now()}-${eurocentprice}-${buyer}-${saleInfo.nftId}`;
+  return {
+    eurocentprice,
+    pricetag: `${priceTag(saleInfo.weiPrice)}/${euro} €`,
+    purchasetoken: cipher.crypt(toSign, PAYMENT_SECRET),
+  };
+}
+
+function validateFiatPurchaseToken(token, eurocentprice) {
+  try {
+    const [ts, originalPrice, buyer, ...idArr] = cipher.decrypt(
+      token,
+      PAYMENT_SECRET,
+    ).split('-');
+    const now = Date.now();
+    if (ts > now) {
+      throw new InvalidTokenError(`Purchase token in the future: ${ts}`);
+    }
+    if (now > ts + 300 * 1000) {
+      throw new InvalidTokenError(`Purchase token too old: ${ts}`);
+    }
+    if (buyer !== 'null') {
+      throw new InvalidTokenError('Whitelist not supported for EUR purchases');
+    }
+    if (eurocentprice !== parseInt(originalPrice, 10)) {
+      throw new InvalidTokenError(
+        `Price changed: now ${eurocentprice} was ${originalPrice}`,
+      );
+    }
+    if (idArr.length === 2) {
+      return { editionId: idArr[0], rank: parseInt(idArr[1], 10) };
+    }
+    if (idArr.length !== 1) {
+      throw new InvalidTokenError(`Too many IDs in token: ${idArr}`);
+    }
+    return { nftId: idArr[0] };
+  } catch (err) {
+    logger.info(`Invalid fiat purchase token ${token}: ${err.stack}`);
+    throw new InvalidTokenError(err.message);
+  }
 }
 
 async function recordPurchase(
@@ -517,8 +622,12 @@ async function revealPurchase(contractId, oldNftId, newNftId, editionId, rank) {
 
 export default {
   NotForSaleError,
+  InvalidTokenError,
   purchaseToken,
-  purchaseUnrevealedToken,
+  unrevealedPurchaseToken,
+  fiatPurchaseToken,
+  unrevealedFiatPurchaseToken,
+  validateFiatPurchaseToken,
   recordETHPurchase,
   setETHPurchaseEuroPrice,
   recordEURPurchase,

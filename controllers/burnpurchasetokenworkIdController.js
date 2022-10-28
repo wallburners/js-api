@@ -9,7 +9,7 @@ async function purchaseUnrevealedToken(req, res) {
   } else {
     const workId = req.swagger.params.workId.value;
     try {
-      const token = await buySvc.purchaseUnrevealedToken(
+      const token = await buySvc.unrevealedPurchaseToken(
         workId,
         req.authInfo.address,
       );
