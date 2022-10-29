@@ -523,9 +523,10 @@ async function generateInvoice(
   await fs.promises.mkdir(outFolder, { recursive: true });
   const destFile = path.join(outFolder, `${invoiceFileName(invoiceId)}.pdf`);
   const child = spawn('wkhtmltopdf', ['-', destFile.toString()]);
-  let intPart = price.slice(0, -currencyMultiplier);
+  const p = price.toString();
+  let intPart = p.slice(0, -currencyMultiplier);
   intPart = intPart === '' ? '0' : intPart;
-  let fracPart = price.slice(-currencyMultiplier).replace(/0*$/, '');
+  let fracPart = p.slice(-currencyMultiplier).replace(/0*$/, '');
   fracPart = fracPart !== '' ? `.${fracPart}` : '';
   const priceStr = `${intPart}${fracPart}  ${currency}`;
   let source = await fs.promises.readFile(templateFile, { encoding: 'utf8' });

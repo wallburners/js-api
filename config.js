@@ -26,6 +26,11 @@ const dev = {
   },
   payment: {
     secret_b64: 'V4y6JexZAsvXwwU05xs1vr8I+JKrFlmVx1BTfqasyc8=',
+    square: {
+      locationId: 'LNCZ2XZHZA8P3',
+      applicationId: 'sandbox-sq0idb-7fbsISIRXEZ84_cEOiBXzg',
+      accessToken: 'EAAAEP7kpJC93IVFV0AZQ4jm2jQfL-YMrjuFs7uEdzNaPs2tgTmGfMy72StVss2o',
+    },
   },
   app: {
     secret_b64: 'VTJeanTPdahsavSezH9FpMhcyKZxXM2xaUlcL0EbhK4=',
@@ -66,6 +71,11 @@ const int = {
   },
   payment: {
     secret_b64: 'AyOtMbW96yng5kX2lM6t5LlN/2WmioFDI2FyE2QBF9Q=',
+    square: {
+      locationId: 'LNCZ2XZHZA8P3',
+      applicationId: 'sandbox-sq0idb-7fbsISIRXEZ84_cEOiBXzg',
+      accessToken: 'EAAAEP7kpJC93IVFV0AZQ4jm2jQfL-YMrjuFs7uEdzNaPs2tgTmGfMy72StVss2o',
+    },
   },
   xfer: {
     secret_b64: 'fsmis9OcTPthX4uTgflbPHZyloe6kSUghMPVn3qpHQ8=',
@@ -109,6 +119,12 @@ const prod = {
   },
   payment: {
     secret_b64: process.env.PAYMENT_SECRET_B64 ?? 'use ENV PAYMENT_SECRET_B64',
+    square: {
+      locationId: process.env.SQUARE_LOCATIONID ?? 'use ENV SQUARE_LOCATIONID',
+      applicationId: process.env.SQUARE_APPID ?? 'use ENV SQUARE_APPID',
+      accessToken: process.env.SQUARE_ACCESSTOKEN
+        ?? 'use ENV SQUARE_ACCESSTOKEN',
+    },
   },
   checkmail: {
     secret_b64: process.env.CHECKMAIL_SECRET_B64

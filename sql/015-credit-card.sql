@@ -32,6 +32,12 @@ ALTER TABLE burn_purchase ADD CONSTRAINT `nft_or_edition_rank`
     OR (edition_id IS NOT NULL AND rank IS NOT NULL)
   );
 ALTER TABLE burn_purchase MODIFY COLUMN nft_id BINARY(32) NULL;
+ALTER TABLE burn_purchase MODIFY COLUMN contract_id INTEGER UNSIGNED NULL;
+ALTER TABLE burn_purchase ADD CONSTRAINT `nft_and_contract_null_together`
+  CHECK (
+    (nft_id IS NULL AND contract_id IS NULL)
+    OR (nft_id IS NOT NULL AND contract_id IS NOT NULL)
+  );
 ALTER TABLE pending_burn DROP CONSTRAINT `CONSTRAINT_1`;
 ALTER TABLE pending_burn DROP CONSTRAINT `CONSTRAINT_2`;
 ALTER TABLE pending_burn DROP CONSTRAINT `CONSTRAINT_3`;

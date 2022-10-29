@@ -1,3 +1,6 @@
-* Add to env PAYMENT_SECRET_B64 (openssl rand -base64 32 can be used)
+* Add to env:
+  * PAYMENT_SECRET_B64 (openssl rand -base64 32 can be used)
+  * SQUARE_LOCATIONID (from dashboard)
+  * SQUARE_APPID (from dashboard)
 * Run sql/015-credit-card.sql
 * After deployment of new version, run sql/016-credit-card-step2.sql

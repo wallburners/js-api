@@ -83,7 +83,7 @@ async function burnSaleInfo(editionId, rank, buyer) {
   const wlP = whitelistSvc.getWhitelistEdition(editionId, buyer);
   const [rows] = await sql.query(`SELECT nft_id, wei_price, drop_date,
       artwork_id, artwork.contract_id, contract.name contract_name,
-      contract_addr, secondary_sales_addr,
+      contract_addr, secondary_sales_addr, owner_id,
       ( SELECT COUNT(*) FROM burn_purchase
         WHERE burn_purchase.edition_id=burn.edition_id
         AND burn_purchase.rank=burn.rank ) previous_sales
@@ -141,6 +141,7 @@ async function burnSaleInfo(editionId, rank, buyer) {
     royalty,
     deadline,
     nftMinted,
+    ownerId: rows[0].owner_id,
   };
 }
 
@@ -194,7 +195,8 @@ async function fiatPurchaseToken(editionId, rank, buyer) {
   const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
   const s = eurocentprice.toString();
   const euro = [s.slice(0, -2), s.slice(-2)].join('.');
-  const toSign = `${Date.now()}-${eurocentprice}-${buyer}-${editionId}-${rank}`;
+  const toSign = [Date.now(), eurocentprice, saleInfo.ownerId, buyer,
+    'B', editionId, rank].join('-');
   return {
     eurocentprice,
     pricetag: `${priceTag(saleInfo.weiPrice)}/${euro} €`,
@@ -207,7 +209,7 @@ async function unrevealedSaleInfo(workId, buyer) {
   //  Sales can be in progress for 4 minutes max (that's 2x the deadline of
   // the purchase token): pending burns are locked from sale for this period.
   const [rows] = await sql.query(`SELECT nft_id, prereveal_wei_price,
-      reveal_date, drop_date, sale_in_progress_since,
+      reveal_date, drop_date, sale_in_progress_since, artwork_rank,
       artwork_id, artwork.contract_id, contract.name contract_name,
       contract_addr, secondary_sales_addr, owner_eth_addr, owner_id
       FROM pending_burn, artwork, contract
@@ -283,6 +285,9 @@ async function unrevealedSaleInfo(workId, buyer) {
     weiPrice: price,
     owner,
     deadline,
+    contractId,
+    workRank: onSale.artwork_rank,
+    ownerId: onSale.owner_id,
   };
 }
 
@@ -320,7 +325,8 @@ async function unrevealedFiatPurchaseToken(workId, buyer) {
   const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
   const s = eurocentprice.toString();
   const euro = [s.slice(0, -2), s.slice(-2)].join('.');
-  const toSign = `${Date.now()}-${eurocentprice}-${buyer}-${saleInfo.nftId}`;
+  const toSign = [Date.now(), eurocentprice, saleInfo.ownerId, buyer, 'U',
+    workId, saleInfo.workRank, saleInfo.contractId, saleInfo.nftId].join('-');
   return {
     eurocentprice,
     pricetag: `${priceTag(saleInfo.weiPrice)}/${euro} €`,
@@ -330,7 +336,7 @@ async function unrevealedFiatPurchaseToken(workId, buyer) {
 
 function validateFiatPurchaseToken(token, eurocentprice) {
   try {
-    const [ts, originalPrice, buyer, ...idArr] = cipher.decrypt(
+    const [ts, originalPrice, sellerId, buyer, type, ...idArr] = cipher.decrypt(
       token,
       PAYMENT_SECRET,
     ).split('-');
@@ -341,7 +347,7 @@ function validateFiatPurchaseToken(token, eurocentprice) {
     if (now > ts + 300 * 1000) {
       throw new InvalidTokenError(`Purchase token too old: ${ts}`);
     }
-    if (buyer !== 'null') {
+    if (buyer !== '') {
       throw new InvalidTokenError('Whitelist not supported for EUR purchases');
     }
     if (eurocentprice !== parseInt(originalPrice, 10)) {
@@ -349,13 +355,23 @@ function validateFiatPurchaseToken(token, eurocentprice) {
         `Price changed: now ${eurocentprice} was ${originalPrice}`,
       );
     }
-    if (idArr.length === 2) {
-      return { editionId: idArr[0], rank: parseInt(idArr[1], 10) };
+    if (type === 'B') {
+      return {
+        sellerId: sellerId === '' ? null : parseInt(sellerId, 10),
+        editionId: idArr[0],
+        rank: parseInt(idArr[1], 10),
+      };
     }
-    if (idArr.length !== 1) {
-      throw new InvalidTokenError(`Too many IDs in token: ${idArr}`);
+    if (type !== 'U') {
+      throw new InvalidTokenError(`Unknonw token type: ${type}`);
     }
-    return { nftId: idArr[0] };
+    return {
+      sellerId: sellerId === '' ? null : sellerId,
+      workId: parseInt(idArr[0], 10),
+      workRank: parseInt(idArr[1], 10),
+      contractId: parseInt(idArr[2], 10),
+      nftId: idArr[3],
+    };
   } catch (err) {
     logger.info(`Invalid fiat purchase token ${token}: ${err.stack}`);
     throw new InvalidTokenError(err.message);
@@ -382,7 +398,7 @@ async function recordPurchase(
                     edition_id, rank,
                     price, currency_multiplier, currency, eur_cent_price,
                     invoice_id, buyer_id, seller_id)
-                 VALUES (?, ${txHash}, ?, ${tokenId},
+                 VALUES (?, ${txHash}, ?, ${tokenId ?? 'NULL'},
                          ?, ?,
                          ?, ?, ?, ?,
                          ?, ?, ?)`;
@@ -591,9 +607,10 @@ async function revealPurchase(contractId, oldNftId, newNftId, editionId, rank) {
   } else {
     logger.info(`No EUR => no invoice for ${contractId}/${oldNftId}`);
   }
+  const resetContract = (newNftId === null) ? ', contract_id=NULL' : '';
   const [res] = await sql.query(
     `UPDATE burn_purchase
-     SET edition_id=?, rank=?, invoice_id=?, nft_id=${newNftId}
+     SET edition_id=?, rank=?, invoice_id=?, nft_id=${newNftId}${resetContract}
      WHERE contract_id=? AND nft_id=${oldNftId}`,
     [editionId, rank, invoiceId, contractId],
   );

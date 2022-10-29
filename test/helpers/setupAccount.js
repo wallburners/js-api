@@ -1,3 +1,4 @@
+import web3 from '../../utils/web3.js';
 import NotFoundError from '../../utils/NotFoundError.js';
 
 import collectorSvc from '../../services/CollectorService.js';
@@ -5,7 +6,8 @@ import collectorSvc from '../../services/CollectorService.js';
 /**
  * @params {string} eth address of the wallet (starts with 0x).
  */
-async function ensureWalletCollector(eth, dns = 'wallburners.art') {
+async function ensureWalletCollector(accountAddr, dns = 'wallburners.art') {
+  const eth = accountAddr ?? await web3.eth.accounts.create().address;
   try {
     const coll = await collectorSvc.getCollectorByWalletAndDomain(eth, dns);
     return coll.id;

@@ -5,6 +5,7 @@ import burnSvc from '../../services/BurnService.js';
 
 import createBurn from '../helpers/createBurn.js';
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
+import data from '../helpers/data.js';
 
 describe('Purchase token to buy in EUR', () => {
   it('create and check purchase token for burn', async () => {
@@ -22,6 +23,9 @@ describe('Purchase token to buy in EUR', () => {
     );
     assert.strictEqual(buying.editionId, editionId);
     assert.strictEqual(buying.rank, 1);
+    assert.strictEqual(buying.sellerId, null);
+    assert.strictEqual(buying.workId, undefined);
+    assert.strictEqual(buying.workRank, undefined);
   });
 
   it('tampering with price invalidates token', async () => {
@@ -58,7 +62,11 @@ describe('Purchase token to buy in EUR', () => {
       token.purchasetoken,
       token.eurocentprice,
     );
+    assert.strictEqual(buying.workId, workId);
+    assert.strictEqual(buying.workRank, 1);
     assert.strictEqual(buying.nftId, nftId);
+    assert.strictEqual(buying.contractId, data.wbCId);
+    assert.strictEqual(buying.sellerId, null);
     assert.strictEqual(buying.rank, undefined);
     assert.strictEqual(buying.editionId, undefined);
   });
