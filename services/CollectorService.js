@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import bcrypt from 'bcrypt';
 
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
@@ -23,7 +24,10 @@ class CollectorInfo {
     this.id = oneRow.id;
     this.dns = oneRow.dns;
     this.img = imgSvc.collectorImg(oneRow.id);
-    this.ethAddr = `0x${oneRow.eth_addr.toString('hex')}`;
+    if (oneRow.eth_addr) {
+      this.ethAddr = `0x${oneRow.eth_addr.toString('hex')}`;
+    }
+    this.haspassword = oneRow.password !== null;
     this.name = oneRow.name;
     this.email = oneRow.email;
     this.language = oneRow.language;
@@ -40,7 +44,7 @@ class CollectorInfo {
 }
 
 const SELECT_FIELDS = `SELECT id, eth_addr, name, description, email,
-                              email_valid, language, social_json, dns,
+                              email_valid, password, language, social_json, dns,
                               ( ${sqlSnippet.tagsForCollector} ) tags`;
 async function getCollectorById(collectorId, selfView = false) {
   const worksCountSQL = selfView
@@ -134,13 +138,19 @@ async function validationEmail(collInfo) {
 
 async function createCollector(createParam) {
   const newId = await idSvc.getId('collector');
-  const name = createParam.name ?? createParam.ethAddr;
+  const defaultName = createParam.ethAddr ?? createParam.email.split('@')[0];
+  const name = createParam.name ?? defaultName;
+  let dbPassword = null;
+  if (createParam.password) {
+    dbPassword = await bcrypt.hash(createParam.password, 12);
+  }
   const [res] = await sql.query(
-    `INSERT INTO collector (id, dns, eth_addr, name, description, email)
-        VALUES (?, ?, ${createParam.ethAddr}, ?, ?, ?)`,
+    `INSERT INTO collector (id, dns, eth_addr, name, description, email,
+                            password)
+        VALUES (?, ?, ${createParam.ethAddr ?? 'null'}, ?, ?, ?, ?)`,
     [
       newId, createParam.dns, name, JSON.stringify(createParam.description),
-      createParam.email,
+      createParam.email, dbPassword,
     ],
   );
   sql.checkInsertNoDupResult(
@@ -161,6 +171,26 @@ async function createCollector(createParam) {
   return newCollectorInfo;
 }
 
+async function checkPasswordAndGetId(dns, email, password) {
+  const [rows] = await sql.query(
+    'SELECT id, password FROM collector WHERE dns=? AND email=?',
+    [dns, email],
+  );
+  if (rows.length === 0) {
+    throw new NotFoundError(`No collector for ${dns}/${email}`);
+  }
+  //  Timing attacks should have a hard time with this.
+  const [id, ok] = await Promise.all([
+    rows[0].id,
+    bcrypt.compare(password, rows[0].password),
+    new Promise((res) => { setTimeout(res, 1000); }),
+  ]);
+  if (!ok) {
+    throw new NotFoundError(`No collector for ${dns}/${email}`);
+  }
+  return id;
+}
+
 async function updateCollector(id, param) {
   const querySet = [];
   const queryParam = [];
@@ -177,6 +207,10 @@ async function updateCollector(id, param) {
   if (param.email) {
     querySet.push(' email=?');
     queryParam.push(param.email);
+  }
+  if (param.password) {
+    querySet.push(' password=?');
+    queryParam.push(bcrypt.hash(param.password, 12));
   }
   const query = `UPDATE collector SET ${querySet.join(',')} WHERE id=?`;
   queryParam.push(id);
@@ -220,4 +254,5 @@ export default {
   validateEmail,
   setSocialMedia,
   removeSocialMedia,
+  checkPasswordAndGetId,
 };

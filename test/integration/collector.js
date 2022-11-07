@@ -63,6 +63,7 @@ describe('Collector', () => {
       assert.strictEqual(res.status, 200);
       const body = await res.json();
       assert.strictEqual(body.id, id);
+      assert.strictEqual(body.haspassword, false);
       assert.strictEqual(body.email, `${account}@wallburners.art`);
     });
     it('when logged as oneself, language is set automatically', async () => {

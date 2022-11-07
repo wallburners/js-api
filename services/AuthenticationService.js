@@ -1,8 +1,10 @@
 import crypto from 'crypto';
 
 import config from '../config.js';
+
 import logger from '../utils/logger.js';
 import web3 from '../utils/web3.js';
+import cipher from '../utils/cipher.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 
@@ -22,18 +24,18 @@ class InvalidHeaderError extends Error {}
  */
 class ExpiredHeaderError extends Error {}
 
-/**
- * @params {string} authorization header with Bearer start.
- * @returns {object} authorization level (weak or strong),
- *                address of collector and id (if user in DB)
- * @throws {InvalidHeaderError, ExpiredHeaderError, NoCollectorForWalletError}
- */
-async function getAuthentication(authHeader, lang, dns) {
-  logger.debug(`Analyzing auth header: ${authHeader}`);
-  if (!(authHeader && authHeader.startsWith('Bearer '))) {
-    throw new InvalidHeaderError();
+function getLevel(genTime) {
+  const now = Date.now();
+  if (now - genTime < STRONG_DELAY_MS) {
+    return 'strong';
   }
-  const realm = authHeader.slice(7, 10);
+  if (now - genTime < WEAK_DELAY_MS) {
+    return 'weak';
+  }
+  throw new ExpiredHeaderError();
+}
+
+async function getWalletAuthentication(authHeader, lang, dns, realm) {
   const startSignature = authHeader.lastIndexOf('.');
   const sign = authHeader.slice(startSignature + 1);
   const startB64encrypted = authHeader.lastIndexOf('.', startSignature - 1);
@@ -44,9 +46,6 @@ async function getAuthentication(authHeader, lang, dns) {
   logger.debug(
     `Parsed auth hdr: ${realm}/${b64iv}/${b64encrypted}/${challenge}/${sign}`,
   );
-  if (realm !== 'wbr') {
-    throw new InvalidHeaderError();
-  }
   const iv = Buffer.from(b64iv, 'base64');
   const encrypted = Buffer.from(b64encrypted, 'base64');
   const decipher = crypto.createDecipheriv(ALGORITHM, AUTH_SECRET, iv);
@@ -58,15 +57,7 @@ async function getAuthentication(authHeader, lang, dns) {
   if (Number.isNaN(genTime)) {
     throw new InvalidHeaderError();
   }
-  const now = Date.now();
-  let level;
-  if (now - genTime < STRONG_DELAY_MS) {
-    level = 'strong';
-  } else if (now - genTime < WEAK_DELAY_MS) {
-    level = 'weak';
-  } else {
-    throw new ExpiredHeaderError();
-  }
+  const level = getLevel(genTime);
   const signingAccount = web3.eth.accounts.recover(challenge, sign);
   logger.debug(`authentication challenge signed by: ${signingAccount}`);
   try {
@@ -88,16 +79,63 @@ async function getAuthentication(authHeader, lang, dns) {
   }
 }
 
+async function getLoginPwdAuthentication(authHeader) {
+  const encrypted = authHeader.slice(11);
+  let clear;
+  try {
+    clear = cipher.decrypt(encrypted, AUTH_SECRET);
+  } catch (err) {
+    logger.error(`Problem decrypting header ${authHeader}: ${err.stack}`);
+    throw new InvalidHeaderError();
+  }
+  const [genTime, id] = clear.split('-').map((i) => parseInt(i, 10));
+  const level = getLevel(genTime);
+  const res = { level, id };
+  const coll = await collectorSvc.getCollectorById(id);
+  if (coll.ethAddr) {
+    res.address = res.ethAddr;
+  }
+  return res;
+}
+
+async function loginWithPassword(dns, email, password) {
+  const id = await collectorSvc.checkPasswordAndGetId(dns, email, password);
+  const genTime = Date.now();
+  const encrypted = cipher.crypt([genTime, id].join('-'), AUTH_SECRET);
+  return { collectorId: id, header: `Bearer wbs.${encrypted}` };
+}
+
+/**
+ * @params {string} authorization header with Bearer start.
+ * @returns {object} authorization level (weak or strong),
+ *                address of collector and id (if user in DB)
+ * @throws {InvalidHeaderError, ExpiredHeaderError}
+ */
+async function getAuthentication(authHeader, lang, dns) {
+  logger.debug(`Analyzing auth header: ${authHeader}`);
+  if (!(authHeader && authHeader.startsWith('Bearer '))) {
+    throw new InvalidHeaderError();
+  }
+  const realm = authHeader.slice(7, 10);
+  if (realm === 'wbr') {
+    return getWalletAuthentication(authHeader, lang, dns, realm);
+  }
+  if (realm === 'wbs') {
+    return getLoginPwdAuthentication(authHeader, lang, dns, realm);
+  }
+  throw new InvalidHeaderError();
+}
+
 /**
  * @returns {string} base64 encoded string of the form iv.challenge to send
  *           as challenge.
  */
 function createChallenge(ln) {
   const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv(ALGORITHM, AUTH_SECRET, iv);
+  const ciph = crypto.createCipheriv(ALGORITHM, AUTH_SECRET, iv);
   const message = Date.now().toString();
   const encrypted = Buffer.concat(
-    [cipher.update(message, 'utf8'), cipher.final()],
+    [ciph.update(message, 'utf8'), ciph.final()],
   );
   const unique = `${iv.toString('base64')}.${encrypted.toString('base64')}`;
   const pleaseConnect = ln.bestForKey('connect');
@@ -111,4 +149,5 @@ export default {
   ExpiredHeaderError,
   getAuthentication,
   createChallenge,
+  loginWithPassword,
 };

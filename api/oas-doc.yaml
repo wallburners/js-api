@@ -26,8 +26,8 @@ paths:
         The Authorization header is of the form
         "Bearer realm=wbr, challenge={string}"
         where the challenge is provided as a base64 string and has to be
-        signed by the wallet and provided back in the WWW-Authenticate header
-        as "Bearer wbr-{challenge}-{signedchallenge}" wherer the two strings are
+        signed by the wallet and provided back in the Authorization header
+        as "Bearer wbr-{challenge}-{signedchallenge}" where the two strings are
         provided as base64 strings
       operationId: login
       security:
@@ -62,6 +62,48 @@ paths:
           description: >
             No collector associated with signing wallet. Should send user to
             profile page to create one.
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+    post:
+      summary: Checks login/pwd and generates an Authorization header.
+      description: >
+        Checks a login/pwd and generates an Authorization header which can
+        later be used for authentication (much like one produced by signing
+        a challenge with a wallet - see the get method).
+        a challen
+      operationId: loginWithPassword
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: api@wallburners.art
+                password:
+                  type: string
+              required: [email,password]
+      responses:
+        '200':
+          description: Login/pwd is valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collectorId:
+                    type: integer
+                    minimum: 1
+                  header:
+                    type: string
+                required: [collectorId,header]
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+          description: login/pwd is invalid (or collector does not exist).
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/artist/{id}':
@@ -129,6 +171,15 @@ paths:
   '/collector':
     post:
       summary: Creates collector.
+      description: |
+        This method can be used in two different modes.
+
+        The first one is with a strong authentication from signing the
+        challenge with the user wallet. In this situation the collector
+        is associated to the eth addr he/she used to sign the challenge.
+
+        The second one is in 'public' authentication (so, no authentication
+        really) but with a password that must then be used to authenticate.
       operationId: createCollector
       requestBody:
         x-name: body
@@ -145,12 +196,15 @@ paths:
                   type: string
                   format: email
                   example: api@wallburners.art
+                password:
+                  type: string
+                  minimum: 8
                 rawdescription:
                   type: string
                   description: A text about the collector (in markdown).
               required: [email]
       security:
-        - wbrAuth: [strong]
+        - wbrAuth: [strong, public]
       responses:
         '200':
           description: collector created
@@ -222,6 +276,8 @@ paths:
                   type: string
                   format: email
                   example: api@wallburners.art
+                password:
+                  type: string
                 description:
                   type: string
                 avatarb64:
@@ -2470,6 +2526,8 @@ components:
               type: string
               format: email
             emailvalid:
+              type: boolean
+            haspassword:
               type: boolean
             language:
               description: language used when sending emails. Set automatically

@@ -3,6 +3,7 @@ import fs from 'fs';
 import sharp from 'sharp';
 import fileType from 'file-type';
 import stream from 'node:stream';
+import crypto from 'crypto';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -32,7 +33,9 @@ class NoImgForUnrevealedWorkError extends Error {}
 
 async function buildDefaultCollectorImg(collectorId, ethAddr, dns) {
   const logo = path.join('resources', cleanPlatform(dns), 'avatar-logo.png');
-  const background = `#${ethAddr.slice(-6)}`;
+  const colorHex = ethAddr ? ethAddr.slice(-6)
+    : crypto.randomBytes(3).toString('hex');
+  const background = `#${colorHex}`;
   logger.debug(`Default avatar for ${collectorId} : ${background}`);
   const fileName = path.join(IMG_FOLDER, 'collector', `${collectorId}.jpg`);
   await sharp(logo).flatten({ background }).jpeg().toFile(fileName);

@@ -1,8 +1,13 @@
 async function login(req, res, next) {
   const esm = await import('../loginController.js');
-  esm.default(req, res, next);
+  esm.login(req, res, next);
+}
+async function loginWithPassword(req, res, next) {
+  const esm = await import('../loginController.js');
+  esm.loginWithPassword(req, res, next);
 }
 module.exports.login = login;
+module.exports.loginWithPassword = loginWithPassword;
 
 async function findWorkByArtist(req, res, next) {
   const esm = await import('../artistartistIdworksController.js');

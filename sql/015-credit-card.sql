@@ -62,3 +62,10 @@ SET buyer_id = ( SELECT collector.id FROM collector, contract
                  AND burn_purchase.contract_id=contract.id );
 ALTER TABLE burn_purchase MODIFY COLUMN buyer_id INT UNSIGNED NOT NULL;
 ALTER TABLE burn_purchase DROP COLUMN buyer_eth_addr;
+ALTER TABLE collector ADD COLUMN password VARCHAR(60)
+  COMMENT 'bcrypt hashed password';
+ALTER TABLE collector MODIFY COLUMN eth_addr BINARY(20) NULL;
+ALTER TABLE collector ADD CONSTRAINT `email_and_ethaddr_not_null_together`
+  CHECK (email IS NOT NULL OR eth_addr IS NOT NULL);
+ALTER TABLE collector ADD CONSTRAINT `unique_email` UNIQUE (dns, email);
+ALTER TABLE collector ADD CONSTRAINT `unique_eth_addr` UNIQUE (dns, eth_addr);

@@ -5,9 +5,11 @@ import logger from '../utils/logger.js';
 import collectorSvc from '../services/CollectorService.js';
 
 class CreateCollectorParam {
-  constructor(ethAddr, req) {
+  constructor(req, ethAddr) {
     const body = req.swagger.params.body.value;
-    this.ethAddr = ethAddr;
+    if (ethAddr) {
+      this.ethAddr = ethAddr;
+    }
     this.name = body.name;
     this.description = {};
     if (body.rawdescription) {
@@ -17,19 +19,34 @@ class CreateCollectorParam {
     }
     this.email = body.email;
     this.dns = req.partnerDNS;
+    if (body.password) {
+      this.password = body.password;
+    }
   }
 }
 
 async function createCollector(req, res) {
-  //  Make sure the user is authenticated before allowing him/her to
-  // create an account.
-  logger.debug(`Creating collector - authentified ${req.authInfo.id}`);
-  if (req.authInfo.id !== undefined) {
-    res.status(409).send([{
-      message: `Collector already exists : ${req.authInfo.id}`,
-    }]);
+  let createParam;
+  if (req.authInfo) {
+    //  Make sure the user is authenticated before allowing him/her to
+    // create an account.
+    if (req.authInfo.id !== undefined) {
+      res.status(409).send([{
+        message: `Collector already exists : ${req.authInfo.id}`,
+      }]);
+    } else {
+      logger.debug(`Creating collector for addr ${req.authInfo.address}`);
+      createParam = new CreateCollectorParam(req, req.authInfo.address);
+    }
+  } else if (req.swagger.params.body.value.password) {
+    // Public role but password provided.
+    createParam = new CreateCollectorParam(req);
+    logger.debug(`Creating collector with password for ${createParam.email}`);
   } else {
-    const createParam = new CreateCollectorParam(req.authInfo.address, req);
+    // Public role. Must have a login/pwd.
+    res.status(400).send([{ message: 'password is mandatory' }]);
+  }
+  if (createParam) {
     let collectorInfo;
     try {
       collectorInfo = await collectorSvc.createCollector(createParam);
