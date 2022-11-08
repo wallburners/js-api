@@ -286,3 +286,19 @@ async function getArtistList(req, res, next) {
   esm.default(req, res, next);
 }
 module.exports.getArtistList = getArtistList;
+
+async function purchaseTokenSquareUnrevealed(req, res, next) {
+  const esm = await import('../purchasesquareController.js');
+  esm.purchaseTokenSquareUnrevealed(req, res, next);
+}
+async function purchaseTokenSquare(req, res, next) {
+  const esm = await import('../purchasesquareController.js');
+  esm.purchaseTokenSquare(req, res, next);
+}
+async function squarePayment(req, res, next) {
+  const esm = await import('../purchasesquareController.js');
+  esm.squarePayment(req, res, next);
+}
+module.exports.purchaseTokenSquareUnrevealed = purchaseTokenSquareUnrevealed;
+module.exports.purchaseTokenSquare = purchaseTokenSquare;
+module.exports.squarePayment = squarePayment;

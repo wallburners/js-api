@@ -39,7 +39,7 @@ async function redeemPurchaseToken(
       `Buying burn ${buying.editionId}/${buying.rank} for ${euroCentPrice} EUR`,
     );
     payment.idempotencyKey = [buyerId, buying.editionId, buying.rank,
-      euroCentPrice].join('-');
+      euroCentPrice, new Date().toISOString().substring(0, 10)].join('-');
   } else if (buying.nftId) {
     logger.info(
       `Buying unrevealed burn ${buying.nftId} for ${euroCentPrice} EUR`,
@@ -49,7 +49,13 @@ async function redeemPurchaseToken(
   } else {
     throw new TechnicalError(`Don't know what you are buying: ${buying}`);
   }
-  const { result } = await square.paymentsApi.createPayment(payment);
+  let result;
+  try {
+    ({ result } = await square.paymentsApi.createPayment(payment));
+  } catch (err) {
+    logger.error(`Problem when creating payment ${JSON.stringify(payment)}: ${JSON.stringify(err)}`);
+    throw err;
+  }
   try {
     if (buying.editionId) {
       await burnSvc.setBurnFiatOwner(buying.editionId, buying.rank, buyerId);

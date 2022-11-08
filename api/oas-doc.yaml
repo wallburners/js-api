@@ -1595,6 +1595,197 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/purchase/square/unrevealed/token/{workId}':
+    get:
+      summary: |
+        Gives a token suitable for buying an unrevealed burn with the Square
+        payment method.
+      operationId: purchaseTokenSquareUnrevealed
+      parameters:
+        - in: path
+          name: workId
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: query
+          name: cgvcheck
+          schema:
+            type: boolean
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - eurocentprice
+                  - pricetag
+                  - applicationid
+                  - locationid
+                  - purchasetoken
+                properties:
+                  eurocentprice:
+                    type: integer
+                    description: Price in cents of EURo
+                    example: 100
+                    minimum: 1
+                  pricetag:
+                    type: string
+                    description: Real price suitable to show user
+                  applicationid:
+                    type: string
+                  locationid:
+                    type: string
+                  purchasetoken:
+                    type: string
+                    description: send back when redeeming token with payment
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn to purchase found
+        '409':
+          description: This burn is not for sale.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/purchase/square/token/{editionId}/{rank}':
+    get:
+      summary: |
+        Gives a token suitable for buying a burn with the Square
+        payment method.
+      operationId: purchaseTokenSquare
+      parameters:
+        - in: path
+          name: editionId
+          schema:
+            type: string
+            pattern: '\d{1,20}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: query
+          name: cgvcheck
+          schema:
+            type: boolean
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - eurocentprice
+                  - pricetag
+                  - applicationid
+                  - locationid
+                  - purchasetoken
+                properties:
+                  eurocentprice:
+                    type: integer
+                    description: Price in cents of EURo
+                    example: 100
+                    minimum: 1
+                  pricetag:
+                    type: string
+                    description: Real price suitable to show user
+                  applicationid:
+                    type: string
+                  locationid:
+                    type: string
+                  purchasetoken:
+                    type: string
+                    description: send back when redeeming token with payment
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn to purchase found
+        '409':
+          description: This burn is not for sale.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/purchase/square/payment':
+    post:
+      summary: |
+        Redeems a purchase token based on the payment information provided
+        by the end-user in the interface (credit-card mostly). If the
+        payment is successful, it will transfer ownership of the burn
+        (revealed or not) to the authentified user.
+      operationId: squarePayment
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - sourceid
+                - purchasetoken
+                - eurocentprice
+              properties:
+                sourceid:
+                  type: string
+                verificationtoken:
+                  type: string
+                purchasetoken:
+                  type: string
+                eurocentprice:
+                  type: integer
+      security:
+        - wbrAuth: [strong]
+      responses:
+        '200':
+          description: successful operation
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: No burn to purchase found
+        '409':
+          description: |
+            This burn is not for sale or payment problem. In case of payment
+            problem, the original problem (from the square API) is included
+            in the message (including the status code, error code and
+            category - see
+            https://developer.squareup.com/reference/square/payments-api/create-payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}/purchasetoken':
     get:
       summary: |

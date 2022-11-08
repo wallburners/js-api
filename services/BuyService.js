@@ -336,7 +336,7 @@ async function unrevealedFiatPurchaseToken(workId, buyer) {
 
 function validateFiatPurchaseToken(token, eurocentprice) {
   try {
-    const [ts, originalPrice, sellerId, buyer, type, ...idArr] = cipher.decrypt(
+    const [ts, originalPrice, sellerId, buyerId, type, ...ids] = cipher.decrypt(
       token,
       PAYMENT_SECRET,
     ).split('-');
@@ -347,9 +347,6 @@ function validateFiatPurchaseToken(token, eurocentprice) {
     if (now > ts + 300 * 1000) {
       throw new InvalidTokenError(`Purchase token too old: ${ts}`);
     }
-    if (buyer !== '') {
-      throw new InvalidTokenError('Whitelist not supported for EUR purchases');
-    }
     if (eurocentprice !== parseInt(originalPrice, 10)) {
       throw new InvalidTokenError(
         `Price changed: now ${eurocentprice} was ${originalPrice}`,
@@ -358,8 +355,8 @@ function validateFiatPurchaseToken(token, eurocentprice) {
     if (type === 'B') {
       return {
         sellerId: sellerId === '' ? null : parseInt(sellerId, 10),
-        editionId: idArr[0],
-        rank: parseInt(idArr[1], 10),
+        editionId: ids[0],
+        rank: parseInt(ids[1], 10),
       };
     }
     if (type !== 'U') {
@@ -367,10 +364,11 @@ function validateFiatPurchaseToken(token, eurocentprice) {
     }
     return {
       sellerId: sellerId === '' ? null : sellerId,
-      workId: parseInt(idArr[0], 10),
-      workRank: parseInt(idArr[1], 10),
-      contractId: parseInt(idArr[2], 10),
-      nftId: idArr[3],
+      buyerId: buyerId === '' ? null : buyerId,
+      workId: parseInt(ids[0], 10),
+      workRank: parseInt(ids[1], 10),
+      contractId: parseInt(ids[2], 10),
+      nftId: ids[3],
     };
   } catch (err) {
     logger.info(`Invalid fiat purchase token ${token}: ${err.stack}`);

@@ -32,4 +32,32 @@ async function halfLogin() {
   return { authHeader: `Bearer wbr.${challenge}.${signed.signature}` };
 }
 
-export { login, halfLogin };
+async function newLoggedInPwdAccount(account, dns = 'wallburners.art') {
+  const now = Date.now();
+  const email = `auto${now}@${dns}`;
+  const password = 'password';
+  let res = await fetch(`${testConf.server}/collector`, {
+    method: 'POST',
+    body: JSON.stringify({
+      email,
+      password,
+      rawdescription: 'Auto description for tests',
+    }),
+    headers: {
+      Host: dns,
+      'Content-Type': 'application/json',
+    },
+  });
+  res = await fetch(`${testConf.server}/login`, {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+    headers: {
+      Host: dns,
+      'Content-Type': 'application/json',
+    },
+  });
+  const { collectorId, header } = await res.json();
+  return { id: collectorId, authHeader: header };
+}
+
+export { login, halfLogin, newLoggedInPwdAccount };
