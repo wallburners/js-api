@@ -167,14 +167,6 @@ async function host(
     );
     throw new WrongNonceError('Transfer nonce not for this burn');
   }
-  let nonceAccount;
-  try {
-    nonceAccount = web3.eth.accounts.recover(hostnonce, signature);
-  } catch (err) {
-    logger.error(err.stack);
-    throw new WrongNonceError(err.message);
-  }
-  logger.debug(`account from nonce : ${nonceAccount}`);
   const { contractid, tokenid } = await burnSvc.getContractAndNFT(
     xferEditionId,
     xferRank,
@@ -182,11 +174,19 @@ async function host(
   if (contractid) {
     const ethOwnr = await web3.PNFT[contractid].methods.ownerOf(tokenid).call();
     logger.debug(`owner from blockchain : ${ethOwnr}`);
+    let nonceAccount;
+    try {
+      nonceAccount = web3.eth.accounts.recover(hostnonce, signature);
+    } catch (err) {
+      logger.error(err.stack);
+      throw new WrongNonceError(err.message);
+    }
+    logger.debug(`account from nonce : ${nonceAccount}`);
     if (ethOwnr.toUpperCase() !== nonceAccount.toUpperCase()) {
       throw new WrongNonceError('Transfer nonce not from burn owner');
     }
   } else {
-    logger.error(`Transfer burn ${xferEditionId}/${xferRank} not on chain !`);
+    logger.info(`Transfer burn ${xferEditionId}/${xferRank} not on chain !`);
   }
   await assetSvc.changeBurnDevice(
     xferEditionId,
