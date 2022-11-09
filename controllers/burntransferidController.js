@@ -41,7 +41,7 @@ async function initTransfer(req, res) {
   try {
     const userId = req.authInfo.id;
     if (userId === undefined) {
-      res.status(403).send([{ message: 'No user for this wallet' }]);
+      res.status(403).send([{ message: 'No user identified for transfer' }]);
       return;
     }
     let editionId;

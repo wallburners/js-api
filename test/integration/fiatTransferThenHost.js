@@ -60,7 +60,6 @@ describe('Purchase a burn in fiat and host it on the app', () => {
     });
     assert.strictEqual(res.status, 200);
     const { hostnonce } = await res.json();
-    const signed = 'cannotsignwithoutwallet';
     //  Key generated on device.
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
@@ -80,7 +79,7 @@ describe('Purchase a burn in fiat and host it on the app', () => {
         Authorization: `Bearer wbr=${appToken}`,
       },
       body: JSON.stringify({
-        signednonce: `${hostnonce}-${signed}`,
+        signednonce: `${hostnonce}-`,
         publickey: `0x${pubKey}`,
         devicename: 'iPhone de Gerard',
       }),
@@ -136,4 +135,97 @@ describe('Purchase a burn in fiat and host it on the app', () => {
     );
     assert.strictEqual(row.device_name, 'iPhone de Gerard');
   }).timeout(5000);
+
+  it('Cannot transfer non-owned burn', async () => {
+    const { editionId, ranks: [rank] } = await createBurn();
+    const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
+    await assetSvc.setAsset(
+      editionId,
+      'balloon',
+      fs.createReadStream(src),
+      true,
+    );
+    let res = await fetch(
+      `${testConfig.server}/burntransfer/${editionId}/${rank}`,
+      { method: 'PUT', headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 403);
+    res = await fetch(
+      `${testConfig.server}/burntransfer/${editionId}/${rank}`,
+      { method: 'PUT' },
+    );
+    assert.strictEqual(res.status, 401);
+  });
+
+  it('Transfer, sell, host => host fails', async () => {
+    const { editionId, ranks: [rank] } = await createBurn();
+    const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
+    await assetSvc.setAsset(
+      editionId,
+      'balloon',
+      fs.createReadStream(src),
+      true,
+    );
+    // .01 ETH
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    let res = await fetch(
+      `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    const {
+      eurocentprice,
+      purchasetoken,
+    } = await res.json();
+    res = await fetch(`${testConfig.server}/purchase/square/payment`, {
+      method: 'POST',
+      body: JSON.stringify({
+        eurocentprice,
+        sourceid: 'cnon:card-nonce-ok',
+        purchasetoken,
+      }),
+      headers: {
+        Authorization: authHeader,
+        'Content-type': 'application/json',
+      },
+    });
+    assert.strictEqual(res.status, 200);
+    res = await fetch(
+      `${testConfig.server}/burntransfer/${editionId}/${rank}`,
+      { method: 'PUT', headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    const { id: buyerId2 } = await newLoggedInPwdAccount();
+    const { hostnonce } = await res.json();
+    // Transfer burn to someone else
+    await sql.query(
+      'UPDATE burn SET owner_id=? WHERE edition_id=? AND rank=?',
+      [buyerId2, editionId, rank],
+    );
+    //  Key generated on device.
+    const ecdh = crypto.createECDH(CURVE);
+    const pubKey = ecdh.generateKeys('hex');
+    //  Token generated on device to authentify it's the app talking to
+    // backend.
+    const appSecret = Buffer.from(config.app.secret_b64, 'base64');
+    const appIV = crypto.randomBytes(16);
+    const now = Math.round(Date.now() / 1000).toString();
+    const cipher = crypto.createCipheriv('aes-256-cbc', appSecret, appIV);
+    const appToken = Buffer.concat(
+      [appIV, cipher.update(now), cipher.final()],
+    ).toString('base64');
+    res = await fetch(`${testConfig.server}/burnhost`, {
+      method: 'put',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer wbr=${appToken}`,
+      },
+      body: JSON.stringify({
+        signednonce: `${hostnonce}-`,
+        publickey: `0x${pubKey}`,
+        devicename: 'iPhone de Gerard',
+      }),
+    });
+    assert.strictEqual(res.status, 409);
+  }).timeout(4500);
 });

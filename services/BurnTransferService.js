@@ -5,6 +5,7 @@ import config from '../config.js';
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
+import cipher from '../utils/cipher.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 
@@ -12,7 +13,6 @@ import assetSvc from './AssetService.js';
 import imgSvc from './ImgService.js';
 import burnSvc from './BurnService.js';
 
-const nonceAlgorithm = 'aes-256-ctr';
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
 // 10 minutes default
 const EXPIRE_TRANSFER_TOKEN_DELAY_MS = config.xfer.validity_ms ?? 600 * 1000;
@@ -58,12 +58,9 @@ async function initTransfer(editionId, rank, userId, ln) {
   if (ownerId !== userId) {
     throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
   }
-  const iv = crypto.randomBytes(16);
-  logger.debug(`iv: ${iv.toString('hex')}`);
-  const cipher = crypto.createCipheriv(nonceAlgorithm, XFER_SECRET, iv);
-  const message = `${Date.now().toString()}-${editionId}-${rank}`;
-  const encrypted = Buffer.concat(
-    [iv, cipher.update(message), cipher.final()],
+  const encrypted = cipher.crypt(
+    [Date.now(), editionId, rank, userId].join('-'),
+    XFER_SECRET,
   );
   const transferMsg = ln.bestForKey('transfer');
   const hostnonce = `${transferMsg} ${encrypted.toString('base64')}`;
@@ -129,22 +126,15 @@ async function host(
   const signature = signednonce.slice(startSignature + 1);
   logger.debug(`nonce | signature: ${hostnonce} | ${signature}`);
   const startB64 = hostnonce.lastIndexOf(' ');
-  const encrypted = Buffer.from(hostnonce.slice(startB64 + 1), 'base64');
-  const iv = encrypted.slice(0, 16);
-  const content = encrypted.slice(16);
   let genTime;
   let xferEditionId;
   let xferRank;
+  let xferBuyerId;
   try {
-    const decipher = crypto.createDecipheriv(nonceAlgorithm, XFER_SECRET, iv);
-
-    const decrypted = Buffer.concat([
-      decipher.update(content),
-      decipher.final(),
-    ]).toString('utf8');
-    let xferRankString;
-    [genTime, xferEditionId, xferRankString] = decrypted.split('-');
-    xferRank = parseInt(xferRankString, 10);
+    let rankAndBuyer;
+    const clear = cipher.decrypt(hostnonce.slice(startB64 + 1), XFER_SECRET);
+    [genTime, xferEditionId, ...rankAndBuyer] = clear.split('-');
+    [xferRank, xferBuyerId] = rankAndBuyer.map((e) => parseInt(e, 10));
     logger.debug(`Tranfer nonce is for ${xferEditionId}/${xferRank}`);
   } catch (err) {
     logger.error(err.stack);
@@ -183,10 +173,18 @@ async function host(
     }
     logger.debug(`account from nonce : ${nonceAccount}`);
     if (ethOwnr.toUpperCase() !== nonceAccount.toUpperCase()) {
-      throw new WrongNonceError('Transfer nonce not from burn owner');
+      throw new WrongNonceError('Transfer nonce not from NFT owner');
     }
   } else {
     logger.info(`Transfer burn ${xferEditionId}/${xferRank} not on chain !`);
+  }
+  const ownerId = await burnSvc.getOwnerByEditionAndRank(
+    xferEditionId,
+    xferRank,
+  );
+  if (ownerId !== xferBuyerId) {
+    logger.info(`Owner changed: xfer=${xferBuyerId}, db=${ownerId}`);
+    throw new WrongNonceError('Transfer nonce not from burn owner');
   }
   await assetSvc.changeBurnDevice(
     xferEditionId,
