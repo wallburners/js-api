@@ -190,7 +190,7 @@ describe('Host when not owner - MUST BE LAST TEST', () => {
         publickey: `0x${pubKey}`,
       }),
     });
-    assert.strictEqual(res.status, 409);
+    assert.strictEqual(res.status, 403);
   });
 
   it('Not owner', async () => {
@@ -202,6 +202,6 @@ describe('Host when not owner - MUST BE LAST TEST', () => {
         publickey: `0x${pubKey}`,
       }),
     });
-    assert.strictEqual(res.status, 409);
+    assert.strictEqual(res.status, 403);
   });
 });

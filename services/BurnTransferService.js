@@ -169,11 +169,11 @@ async function host(
       nonceAccount = web3.eth.accounts.recover(hostnonce, signature);
     } catch (err) {
       logger.error(err.stack);
-      throw new WrongNonceError(err.message);
+      throw new NotOwnerError(err.message);
     }
     logger.debug(`account from nonce : ${nonceAccount}`);
     if (ethOwnr.toUpperCase() !== nonceAccount.toUpperCase()) {
-      throw new WrongNonceError('Transfer nonce not from NFT owner');
+      throw new NotOwnerError('Transfer nonce not from NFT owner');
     }
   } else {
     logger.info(`Transfer burn ${xferEditionId}/${xferRank} not on chain !`);

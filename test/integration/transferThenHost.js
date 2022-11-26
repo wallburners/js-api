@@ -389,4 +389,36 @@ describe('Call Transfer then host', () => {
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].device_name, 'Inconnu');
   });
+
+  it('Owner signature mandatory for NFT burns', async () => {
+    let res = await fetch(
+      `${testConfig.server}/burntransfer/${editionId}/${newRank}`,
+      { method: 'put', headers: { Authorization: ownerLogin.authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    const body = await res.json();
+    const nonce = body.hostnonce;
+    const ecdh = crypto.createECDH(CURVE);
+    const pubKey = ecdh.generateKeys('hex');
+    const appSecret = Buffer.from(config.app.secret_b64, 'base64');
+    const appIV = crypto.randomBytes(16);
+    const now = Math.round(Date.now() / 1000).toString();
+    const cipher = crypto.createCipheriv('aes-256-cbc', appSecret, appIV);
+    const appToken = Buffer.concat(
+      [appIV, cipher.update(now), cipher.final()],
+    ).toString('base64');
+    res = await fetch(`${testConfig.server}/burnhost`, {
+      method: 'put',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept-Language': 'fr',
+        Authorization: `Bearer wbr=${appToken}`,
+      },
+      body: JSON.stringify({
+        signednonce: `${nonce}-`,
+        publickey: `0x${pubKey}`,
+      }),
+    });
+    assert.strictEqual(res.status, 403);
+  });
 });
