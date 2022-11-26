@@ -60,6 +60,33 @@ describe('Purchase burns in fiat', () => {
     assert.strictEqual(nftId, null);
   }).timeout(4000);
 
+  it('problem with payment', async () => {
+    const { editionId, ranks: [rank] } = await createBurn();
+    // .01 ETH
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    let res = await fetch(
+      `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    const { eurocentprice, purchasetoken } = await res.json();
+    res = await fetch(`${testConfig.server}/purchase/square/payment`, {
+      method: 'POST',
+      body: JSON.stringify({
+        eurocentprice,
+        sourceid: 'cnon:card-nonce-declined',
+        purchasetoken,
+      }),
+      headers: {
+        Authorization: authHeader,
+        'Content-type': 'application/json',
+      },
+    });
+    assert.strictEqual(res.status, 400);
+    const body = await res.text();
+    assert.match(body, /GENERIC_DECLINE/);
+  }).timeout(4000);
+
   it('create unrevealed burn and buy it in fiat', async () => {
     const { workId } = await createBurnToReveal(
       1,

@@ -71,7 +71,8 @@ async function squarePayment(req, res) {
   } catch (err) {
     if (err instanceof square.ApiError) {
       logger.warn(err.stack);
-      res.status(400).send([{ message: err.message }]);
+      console.log(err);
+      res.status(400).send([{ message: JSON.stringify(err.errors) }]);
     } else if (err instanceof buySvc.NotForSaleError) {
       logger.warn(err.stack);
       res.status(409).send([{ message: err.message }]);
