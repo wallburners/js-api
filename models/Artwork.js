@@ -1,22 +1,28 @@
-import BN from 'bn.js';
-
-import web3 from '../utils/web3.js';
+import toReadable from '../utils/currency.js';
 
 import imgSvc from '../services/ImgService.js';
 
 function priceTag(price1, price2) {
-  const p1BN = web3.utils.toBN(price1);
+  const p1BI = BigInt(price1);
   if (price2) {
-    const p2BN = web3.utils.toBN(price2);
-    if (p1BN.lt(p2BN)) {
-      return `${web3.utils.fromWei(p1BN)} - ${web3.utils.fromWei(p2BN)} ETH`;
+    const p2BI = BigInt(price2);
+    if (p1BI < p2BI) {
+      return `${toReadable(price1)} - ${toReadable(price2)} ETH`;
     }
-    if (p1BN.gt(p2BN)) {
-      return `${web3.utils.fromWei(p2BN)} - ${web3.utils.fromWei(p1BN)} ETH`;
+    if (p1BI > p2BI) {
+      return `${toReadable(price2)} - ${toReadable(price1)} ETH`;
     }
     // Both are equal
   }
-  return `${web3.utils.fromWei(p1BN)} ETH`;
+  return `${toReadable(price1)} ETH`;
+}
+
+// For BigInt
+function min(a, b) {
+  return a < b ? a : b;
+}
+function max(a, b) {
+  return a < b ? b : a;
 }
 
 class ArtworkCommon {
@@ -139,10 +145,7 @@ class ArtworkShort extends ArtworkCommon {
       const salesInfo = JSON.parse(row.sales_info);
       if (salesInfo.min_price) {
         // If there is a min, there is a max.
-        this.pricetag = priceTag(
-          web3.utils.toBN(salesInfo.min_price),
-          web3.utils.toBN(salesInfo.max_price),
-        );
+        this.pricetag = priceTag(salesInfo.min_price, salesInfo.max_price);
         this.minprice = removeZeroPadding(salesInfo.min_price);
         this.maxprice = removeZeroPadding(salesInfo.max_price);
       }
@@ -285,7 +288,7 @@ class Artwork extends ArtworkCommon {
   setPriceTags() {
     this.setTotalAndLeft();
     if (this.prerevealprice) {
-      const pTag = priceTag(web3.utils.toBN(this.prerevealprice));
+      const pTag = priceTag(this.prerevealprice);
       this.pricetag = pTag;
       this.editions.forEach((e) => { e.pricetag = pTag; });
       return;
@@ -299,18 +302,18 @@ class Artwork extends ArtworkCommon {
       for (let j = 0; j < edition.burns.length; j++) {
         const burn = edition.burns[j];
         if (burn.price) {
-          const price = web3.utils.toBN(burn.price);
-          burn.pricetag = priceTag(price, price);
+          const price = BigInt(burn.price);
+          burn.pricetag = priceTag(burn.price, burn.price);
           if (editionMinPrice) {
-            editionMinPrice = BN.min(editionMinPrice, price);
-            editionMaxPrice = BN.max(editionMaxPrice, price);
+            editionMinPrice = min(editionMinPrice, price);
+            editionMaxPrice = max(editionMaxPrice, price);
           } else {
             editionMinPrice = price;
             editionMaxPrice = price;
           }
           if (artworkMinPrice) {
-            artworkMinPrice = BN.min(artworkMinPrice, price);
-            artworkMaxPrice = BN.max(artworkMaxPrice, price);
+            artworkMinPrice = min(artworkMinPrice, price);
+            artworkMaxPrice = max(artworkMaxPrice, price);
           } else {
             artworkMinPrice = price;
             artworkMaxPrice = price;

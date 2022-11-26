@@ -1,4 +1,4 @@
-export default function toReadable(amount, currencyMultiplier) {
+export default function toReadable(amount, currencyMultiplier = 18) {
   const full = amount.toString().padStart(currencyMultiplier + 1, '0');
   const dec = full.slice(0, -currencyMultiplier).replace(/^0*(.)$/, '$1');
   const frac = full.slice(-currencyMultiplier).replace(/0*$/, '');
