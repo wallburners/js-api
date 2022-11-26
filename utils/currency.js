@@ -1,0 +1,9 @@
+export default function toReadable(amount, currencyMultiplier) {
+  const full = amount.toString().padStart(currencyMultiplier + 1, '0');
+  const dec = full.slice(0, -currencyMultiplier).replace(/^0*(.)$/, '$1');
+  const frac = full.slice(-currencyMultiplier).replace(/0*$/, '');
+  if (frac !== '') {
+    return [dec, frac].join('.');
+  }
+  return dec;
+}
