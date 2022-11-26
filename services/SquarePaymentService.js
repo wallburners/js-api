@@ -36,13 +36,13 @@ async function redeemPurchaseToken(
   }
   if (buying.editionId) {
     logger.info(
-      `Buying burn ${buying.editionId}/${buying.rank} for ${euroCentPrice} EUR`,
+      `Buying burn ${buying.editionId}/${buying.rank} for ${euroCentPrice} EURcents`,
     );
     payment.idempotencyKey = [buyerId, buying.editionId, buying.rank,
       euroCentPrice, new Date().toISOString().substring(0, 10)].join('-');
   } else if (buying.nftId) {
     logger.info(
-      `Buying unrevealed burn ${buying.nftId} for ${euroCentPrice} EUR`,
+      `Buying unrevealed burn ${buying.nftId} for ${euroCentPrice} EURcents`,
     );
     payment.idempotencyKey = [buyerId, buying.workId, buying.workRank,
       euroCentPrice].join('-');
