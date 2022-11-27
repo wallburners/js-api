@@ -45,6 +45,10 @@ class UpdateCollectorParam {
       this.email = body.email;
       this.fieldsToUpdate += 1;
     }
+    if (body.password) {
+      this.password = body.password;
+      this.fieldsToUpdate += 1;
+    }
   }
 }
 

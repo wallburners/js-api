@@ -32,7 +32,7 @@ async function halfLogin() {
   return { authHeader: `Bearer wbr.${challenge}.${signed.signature}` };
 }
 
-async function newLoggedInPwdAccount(account, dns = 'wallburners.art') {
+async function newLoggedInPwdAccount(dns = 'wallburners.art') {
   const now = Date.now();
   const email = `auto${now}@${dns}`;
   const password = 'password';

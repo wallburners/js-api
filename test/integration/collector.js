@@ -9,7 +9,7 @@ import mail from '../../utils/mail.js';
 
 import config from '../../config.js';
 
-import { login } from '../helpers/login.js';
+import { login, newLoggedInPwdAccount } from '../helpers/login.js';
 import rowCount from '../helpers/rowCount.js';
 import hashfile from '../helpers/hashfile.js';
 
@@ -313,5 +313,38 @@ describe('Collector', () => {
       );
       assert.strictEqual(res.status, 403);
     });
+
+    it('Can update password', async () => {
+      const { id, authHeader } = await newLoggedInPwdAccount();
+      let res = await fetch(`${testConf.server}/collector/${id}`, {
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
+      const original = await res.json();
+      assert.strictEqual(original.id, id);
+      res = await fetch(`${testConf.server}/collector/${id}`, {
+        method: 'patch',
+        body: JSON.stringify({
+          password: 'newpass',
+        }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      res = await fetch(`${testConf.server}/login`, {
+        method: 'post',
+        body: JSON.stringify({ email: original.email, password: 'newpass' }),
+        headers: {
+          Host: 'wallburners.art',
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      const { collectorId } = await res.json();
+      assert.strictEqual(collectorId, id);
+      // For security reasons, login attempts last 1s minimum
+    }).timeout(3000);
   });
 });

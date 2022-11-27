@@ -210,7 +210,7 @@ async function updateCollector(id, param) {
   }
   if (param.password) {
     querySet.push(' password=?');
-    queryParam.push(bcrypt.hash(param.password, 12));
+    queryParam.push(await bcrypt.hash(param.password, 12));
   }
   const query = `UPDATE collector SET ${querySet.join(',')} WHERE id=?`;
   queryParam.push(id);
