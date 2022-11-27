@@ -5,6 +5,7 @@ import fs from 'fs';
 import { pipeline } from 'stream/promises';
 
 import sql from '../../utils/db.js';
+import cipher from '../../utils/cipher.js';
 
 import burnSvc from '../../services/BurnService.js';
 import assetSvc from '../../services/AssetService.js';
@@ -17,7 +18,7 @@ import config from '../../config.js';
 
 import testConfig from '../config.js';
 
-const { authHeader } = await newLoggedInPwdAccount();
+const { id: collectorId, authHeader } = await newLoggedInPwdAccount();
 const CURVE = 'prime256v1';
 
 describe('Purchase a burn in fiat and host it on the app', () => {
@@ -68,9 +69,9 @@ describe('Purchase a burn in fiat and host it on the app', () => {
     const appSecret = Buffer.from(config.app.secret_b64, 'base64');
     const appIV = crypto.randomBytes(16);
     const now = Math.round(Date.now() / 1000).toString();
-    const cipher = crypto.createCipheriv('aes-256-cbc', appSecret, appIV);
+    const ciph = crypto.createCipheriv('aes-256-cbc', appSecret, appIV);
     const appToken = Buffer.concat(
-      [appIV, cipher.update(now), cipher.final()],
+      [appIV, ciph.update(now), ciph.final()],
     ).toString('base64');
     res = await fetch(`${testConfig.server}/burnhost`, {
       method: 'put',
@@ -157,6 +158,22 @@ describe('Purchase a burn in fiat and host it on the app', () => {
     assert.strictEqual(res.status, 401);
   });
 
+  it('Transfer non-minted burn requires strong auth', async () => {
+    const { editionId, ranks: [rank] } = await createBurn();
+    // An expired authentication header
+    const genTime = Date.now() - 3600 * 1000;
+    const secret = Buffer.from(config.auth.secret_b64, 'base64');
+    const encrypted = cipher.crypt([genTime, collectorId].join('-'), secret);
+    const header = `Bearer wbs.${encrypted}`;
+    const res = await fetch(
+      `${testConfig.server}/burntransfer/${editionId}/${rank}`,
+      { method: 'PUT', headers: { Authorization: header } },
+    );
+    assert.strictEqual(res.status, 401);
+    const [{ message }] = await res.json();
+    assert.match(message, /strong auth/);
+  });
+
   it('Transfer, sell, host => host fails', async () => {
     const { editionId, ranks: [rank] } = await createBurn();
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
@@ -210,9 +227,9 @@ describe('Purchase a burn in fiat and host it on the app', () => {
     const appSecret = Buffer.from(config.app.secret_b64, 'base64');
     const appIV = crypto.randomBytes(16);
     const now = Math.round(Date.now() / 1000).toString();
-    const cipher = crypto.createCipheriv('aes-256-cbc', appSecret, appIV);
+    const ciph = crypto.createCipheriv('aes-256-cbc', appSecret, appIV);
     const appToken = Buffer.concat(
-      [appIV, cipher.update(now), cipher.final()],
+      [appIV, ciph.update(now), ciph.final()],
     ).toString('base64');
     res = await fetch(`${testConfig.server}/burnhost`, {
       method: 'put',

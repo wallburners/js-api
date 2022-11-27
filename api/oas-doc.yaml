@@ -1999,7 +1999,9 @@ paths:
             minimum: 1
           required: true
       security:
-        - wbrAuth: [weak]
+        # Weak when NFT associated (signature by wallet will be required),
+        # strong otherwise.
+        - wbrAuth: [weak, strong]
       responses:
         '200':
           description: transaction submitted
