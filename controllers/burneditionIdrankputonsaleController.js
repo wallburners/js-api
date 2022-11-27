@@ -16,6 +16,8 @@ async function putOnSale(req, res) {
       res.status(404).send([{ message: err.message }]);
     } else if (err instanceof burnSvc.NotOwnerError) {
       res.status(403).send([{ message: 'Only owner can put on sale' }]);
+    } else if (err instanceof burnSvc.NoNFTError) {
+      res.status(409).send([{ message: err.message }]);
     } else {
       logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);

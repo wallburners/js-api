@@ -30,6 +30,8 @@ class NotOwnerError extends Error {}
 
 class NotOnSaleError extends Error {}
 
+class NoNFTError extends Error {}
+
 function queryBurn(collectorId) {
   return `SELECT ${sqlSnippet.workEditionBurnFields('artwork')}
       ${sqlSnippet.likeCount(collectorId)},
@@ -298,8 +300,8 @@ async function getOwnerByContractAndNFT(contractAddr, nftId) {
   return rows[0].owner_id;
 }
 
-async function getOwnerAndPrice(editionId, rank) {
-  const query = `SELECT owner_id, wei_price
+async function getOwnerPriceAndNftId(editionId, rank) {
+  const query = `SELECT owner_id, wei_price, nft_id
                  FROM burn WHERE edition_id=? AND rank=?`;
   logger.debug(`Getting burn owner and price with ${query}`);
   const [rows] = await sql.query(query, [editionId, rank]);
@@ -308,7 +310,11 @@ async function getOwnerAndPrice(editionId, rank) {
   } else if (rows.length !== 1) {
     logger.error(`Found too many burns for ${editionId}/${rank}. Using first`);
   }
-  const res = { price: rows[0].wei_price, ownerId: rows[0].owner_id };
+  const res = {
+    price: rows[0].wei_price,
+    ownerId: rows[0].owner_id,
+    nftId: rows[0].nft_id ? `0x${rows[0].nft_id.toString('hex')}` : null,
+  };
   if (rows[0].owner_id === null) {
     const [po] = await sql.query(
       'SELECT eth_addr FROM pending_owner WHERE edition_id=? AND rank=?',
@@ -322,7 +328,7 @@ async function getOwnerAndPrice(editionId, rank) {
 }
 
 async function getOwnerByEditionAndRank(editionId, rank) {
-  const { ownerId } = await getOwnerAndPrice(editionId, rank);
+  const { ownerId } = await getOwnerPriceAndNftId(editionId, rank);
   return ownerId;
 }
 
@@ -335,17 +341,25 @@ async function setPrice(editionId, rank, salePrice) {
 }
 
 async function onSale(editionId, rank, salePrice, userId) {
-  const { ownerId, pendingOwner } = await getOwnerAndPrice(editionId, rank);
+  const { ownerId, pendingOwner, nftId } = await getOwnerPriceAndNftId(
+    editionId,
+    rank,
+  );
   if (ownerId !== userId || (userId === null && pendingOwner !== undefined)) {
     throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
   }
+  if (nftId === null && (ownerId || pendingOwner)) {
+    throw new NoNFTError(
+      `${editionId}/${rank} not minted: cannot resell.`,
+    );
+  }
   await setPrice(editionId, rank, salePrice);
-  const { price } = await getOwnerAndPrice(editionId, rank);
+  const { price } = await getOwnerPriceAndNftId(editionId, rank);
   return price;
 }
 
 async function stopSale(editionId, rank, userId) {
-  const { price, ownerId, pendingOwner } = await getOwnerAndPrice(
+  const { price, ownerId, pendingOwner } = await getOwnerPriceAndNftId(
     editionId,
     rank,
   );
@@ -741,6 +755,7 @@ export default {
   NotOwnerError,
   NFTExistsError,
   RarenessChangeError,
+  NoNFTError,
   getBurnInfo,
   getBurnInfoByContractAndNFT,
   getERC721Meta,

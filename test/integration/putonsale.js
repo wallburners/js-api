@@ -4,7 +4,10 @@ import fetch from 'node-fetch';
 import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
+import Burn from '../../models/Burn.js';
+
 import { login } from '../helpers/login.js';
+import data from '../helpers/data.js';
 
 import testConfig from '../config.js';
 
@@ -25,8 +28,9 @@ describe('Puts on sale', () => {
     assert.strictEqual(rows.length, 1);
     rank = rows[0].rank;
     const [res] = await sql.query(
-      'INSERT INTO burn (edition_id, rank, owner_id) VALUES (2, ?, ?)',
-      [rank, ownerId],
+      `INSERT INTO burn (edition_id, rank, owner_id, contract_id, nft_id)
+       VALUES (2, ?, ?, ?, ${Burn.toBurnId(2, rank)})`,
+      [rank, ownerId, data.wbCId],
     );
     assert.strictEqual(res.affectedRows, 1);
   });

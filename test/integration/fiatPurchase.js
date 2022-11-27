@@ -152,7 +152,7 @@ describe('Purchase burns in fiat', () => {
     assert.strictEqual(body[0].message, 'No burn for 2/404404');
   });
 
-  it('Buy, resell, new buyer', async () => {
+  it('Buy, resell fails', async () => {
     const { editionId, ranks: [rank] } = await createBurn();
     // .01 ETH
     await burnSvc.onSale(editionId, rank, '10000000000000000', null);
@@ -177,38 +177,17 @@ describe('Purchase burns in fiat', () => {
         'Content-type': 'application/json',
       },
     });
-    const {
-      id: buyer2Id,
-      authHeader: buyer2Hdr,
-    } = await newLoggedInPwdAccount();
-    // .001 ETH
-    await burnSvc.onSale(editionId, rank, '1000000000000000', id);
-    res = await fetch(
-      `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
-      { headers: { Authorization: buyer2Hdr } },
-    );
-    assert.strictEqual(res.status, 200);
-    const {
-      eurocentprice: eurocentprice2,
-      purchasetoken: purchasetoken2,
-    } = await res.json();
-    res = await fetch(`${testConfig.server}/purchase/square/payment`, {
-      method: 'POST',
-      body: JSON.stringify({
-        eurocentprice: eurocentprice2,
-        sourceid: 'cnon:card-nonce-ok',
-        purchasetoken: purchasetoken2,
-      }),
+    const url = `${testConfig.server}/burn/${editionId}/${rank}/putonsale`;
+    res = await fetch(url, {
+      method: 'put',
       headers: {
-        Authorization: buyer2Hdr,
-        'Content-type': 'application/json',
+        Authorization: authHeader,
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify({ price: '1000000000000000' }),
     });
-    const [[{ owner_id: ownerId, nft_id: nftId }]] = await sql.query(
-      'SELECT owner_id, nft_id FROM burn WHERE edition_id=? AND rank=?',
-      [editionId, rank],
-    );
-    assert.strictEqual(ownerId, buyer2Id);
-    assert.strictEqual(nftId, null);
-  }).timeout(6000);
+    assert.strictEqual(res.status, 409);
+    const [{ message }] = await res.json();
+    assert.match(message, /not minted/);
+  }).timeout(4000);
 });

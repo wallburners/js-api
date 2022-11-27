@@ -1035,6 +1035,14 @@ paths:
             Not authorized to put this burn on sale.
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            The burn has not been minted and cannot be sold (would not
+            know where to send the money).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/burn/{editionId}/{rank}/stopsale':
