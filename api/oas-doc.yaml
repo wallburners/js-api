@@ -226,7 +226,7 @@ paths:
           $ref: '#/components/responses/UncaughtException'
   '/collector/attachwallet':
     get:
-      summary: Gets a cahllenges to attach a wallet.
+      summary: Gets a challenge to attach a wallet.
       description: |
         Gets a challenge for the currently logged collector to
         attach a blockchain account. The challenge is to be signed by
@@ -246,6 +246,12 @@ paths:
                     type: string
         '401':
           $ref: '#/components/responses/InvalidAuthentication'
+        '409':
+          description: This collector already has a wallet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/UncaughtException'
     patch:

@@ -440,5 +440,34 @@ describe('Collector', () => {
       const [{ message }] = await res.json();
       assert.match(message, /already in use/);
     });
+
+    it('Cannot attach wallet to account with wallet', async () => {
+      const { authHeader } = await newLoggedInPwdAccount();
+      let res = await fetch(`${testConf.server}/collector/attachwallet`, {
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
+      const { challenge } = await res.json();
+      const account = await web3.eth.accounts.create();
+      const { signature } = await web3.eth.accounts.sign(
+        challenge,
+        account.privateKey,
+      );
+      res = await fetch(`${testConf.server}/collector/attachwallet`, {
+        method: 'patch',
+        body: JSON.stringify({ challenge, signature }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      res = await fetch(`${testConf.server}/collector/attachwallet`, {
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 409);
+      const [{ message }] = await res.json();
+      assert.match(message, /already set/);
+    });
   });
 });

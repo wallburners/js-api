@@ -29,6 +29,8 @@ const ATTACH_WALLET_VALIDITY_MS = 5 * 60 * 1000; // 5 minutes
 
 class InvalidAttachSignatureError extends Error {}
 
+class WalletAttachedError extends Error {}
+
 class CollectorInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
@@ -278,7 +280,13 @@ async function removeSocialMedia(collectorId, media) {
 /**
  *  @return a challenge for this user to attach a wallet to his/her account.
  */
-function createAttachWalletChallenge(collectorId, ln) {
+async function createAttachWalletChallenge(collectorId, ln) {
+  const { ethAddr } = await getCollectorById(collectorId);
+  if (ethAddr) {
+    throw new WalletAttachedError(
+      `Collector ${collectorId} has address ${ethAddr} already set.`,
+    );
+  }
   const genTime = Date.now();
   const encrypted = cipher.crypt(
     [genTime, collectorId].join('-'),
@@ -348,6 +356,7 @@ async function attachWallet(collectorId, challenge, signature) {
 
 export default {
   InvalidAttachSignatureError,
+  WalletAttachedError,
   getCollectorById,
   getCollectorByWalletAndDomain,
   createCollector,

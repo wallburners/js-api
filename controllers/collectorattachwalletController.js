@@ -15,8 +15,13 @@ async function getAttachWalletChallenge(req, res) {
     );
     res.send({ challenge });
   } catch (err) {
-    logger.error(err.stack);
-    res.status(500).send([{ message: err.message }]);
+    if (err instanceof collectorSvc.WalletAttachedError) {
+      logger.warn(err.message);
+      res.status(409).send([{ message: err.message }]);
+    } else {
+      logger.error(err.stack);
+      res.status(500).send([{ message: err.message }]);
+    }
   }
 }
 
