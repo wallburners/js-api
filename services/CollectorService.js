@@ -173,7 +173,9 @@ async function createCollector(createParam) {
       if (err.message.match(/'unique_email'/)) {
         throw new DuplicateError(`Email ${createParam.email} already in use.`);
       } else if (err.message.match(/'collector_eth_addr_dns'/)) {
-        throw new DuplicateError(`Account ${createParam.ethAddr} in use.`);
+        throw new DuplicateError(
+          `Address ${createParam.ethAddr} already in use.`,
+        );
       }
     }
     throw err;
@@ -236,11 +238,18 @@ async function updateCollector(id, param) {
   const query = `UPDATE collector SET ${querySet.join(',')} WHERE id=?`;
   queryParam.push(id);
   logger.debug(`Run ${query} with ${queryParam}`);
-  const [res] = await sql.query(query, queryParam);
-  sql.checkUpdateResult(
-    res,
-    `set collector ${id} with ${querySet.join(',')}/${queryParam.join(',')}`,
-  );
+  try {
+    const [res] = await sql.query(query, queryParam);
+    sql.checkUpdateResult(
+      res,
+      `set collector ${id} with ${querySet.join(',')}/${queryParam.join(',')}`,
+    );
+  } catch (err) {
+    if (err.message.match(/^Duplicate entry.*'unique_email'/)) {
+      throw new DuplicateError(`Email ${param.email} already in use.`);
+    }
+    throw err;
+  }
   const collectorInfo = await getCollectorById(id);
   return collectorInfo;
 }
@@ -318,11 +327,18 @@ async function attachWallet(collectorId, challenge, signature) {
     throw new InvalidAttachSignatureError(err.message);
   }
   logger.debug(`account from attach wallet signature : ${account}`);
-  const res = await sql.query(
-    `UPDATE collector SET eth_addr=${account} WHERE id=?`,
-    [collectorId],
-  );
-  sql.checkUpdateResult(res, `set eth_addr ${account} for ${collectorId}`);
+  try {
+    const res = await sql.query(
+      `UPDATE collector SET eth_addr=${account} WHERE id=?`,
+      [collectorId],
+    );
+    sql.checkUpdateResult(res, `set eth_addr ${account} for ${collectorId}`);
+  } catch (err) {
+    if (err.message.match(/^Duplicate entry.*'collector_eth_addr_dns'/)) {
+      throw new DuplicateError(`Address ${account} already in use.`);
+    }
+    throw err;
+  }
   const [newCollectorInfo] = await Promise.all([
     getCollectorById(collectorId),
     burnSvc.applyPendingOwnership(collectorId),

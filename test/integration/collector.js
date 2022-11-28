@@ -414,5 +414,31 @@ describe('Collector', () => {
       assert.strictEqual(collectorId, id);
       assert.strictEqual(ethAddr, account.address.toLowerCase());
     });
+
+    it('Cannot attach wallet already in use', async () => {
+      const { authHeader } = await newLoggedInPwdAccount();
+      let res = await fetch(`${testConf.server}/collector/attachwallet`, {
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
+      const { challenge } = await res.json();
+      const account = await web3.eth.accounts.create();
+      await login(account);
+      const { signature } = await web3.eth.accounts.sign(
+        challenge,
+        account.privateKey,
+      );
+      res = await fetch(`${testConf.server}/collector/attachwallet`, {
+        method: 'patch',
+        body: JSON.stringify({ challenge, signature }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 409);
+      const [{ message }] = await res.json();
+      assert.match(message, /already in use/);
+    });
   });
 });
