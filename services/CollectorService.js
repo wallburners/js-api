@@ -6,6 +6,7 @@ import logger from '../utils/logger.js';
 import mail from '../utils/mail.js';
 import LN from '../utils/LanguageNegotiator.js';
 import NotFoundError from '../utils/NotFoundError.js';
+import DuplicateError from '../utils/DuplicateError.js';
 
 import config from '../config.js';
 
@@ -144,19 +145,30 @@ async function createCollector(createParam) {
   if (createParam.password) {
     dbPassword = await bcrypt.hash(createParam.password, 12);
   }
-  const [res] = await sql.query(
-    `INSERT INTO collector (id, dns, eth_addr, name, description, email,
-                            password)
-        VALUES (?, ?, ${createParam.ethAddr ?? 'null'}, ?, ?, ?, ?)`,
-    [
-      newId, createParam.dns, name, JSON.stringify(createParam.description),
-      createParam.email, dbPassword,
-    ],
-  );
-  sql.checkInsertNoDupResult(
-    res,
-    `insert collector ${newId} - ${JSON.stringify(createParam)}`,
-  );
+  try {
+    const [res] = await sql.query(
+      `INSERT INTO collector (id, dns, eth_addr, name, description, email,
+                              password)
+          VALUES (?, ?, ${createParam.ethAddr ?? 'null'}, ?, ?, ?, ?)`,
+      [
+        newId, createParam.dns, name, JSON.stringify(createParam.description),
+        createParam.email, dbPassword,
+      ],
+    );
+    sql.checkInsertNoDupResult(
+      res,
+      `insert collector ${newId} - ${JSON.stringify(createParam)}`,
+    );
+  } catch (err) {
+    if (err.message.startsWith('Duplicate entry')) {
+      if (err.message.match(/'unique_email'/)) {
+        throw new DuplicateError(`Email ${createParam.email} already in use.`);
+      } else if (err.message.match(/'collector_eth_addr_dns'/)) {
+        throw new DuplicateError(`Account ${createParam.ethAddr} in use.`);
+      }
+    }
+    throw err;
+  }
   //  Do something else before interacting with existiong collector in DB
   // in case of DB load-balancing
   await imgSvc.buildDefaultCollectorImg(

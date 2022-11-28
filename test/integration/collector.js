@@ -158,6 +158,40 @@ describe('Collector', () => {
       });
       assert.strictEqual(res.status, 200);
     });
+
+    it('Cannot create collector with existing email', async () => {
+      const now = Date.now();
+      const dns = 'wallburners.art';
+      const email = `auto${now}@${dns}`;
+      let res = await fetch(`${testConf.server}/collector`, {
+        method: 'POST',
+        body: JSON.stringify({
+          email,
+          password: 'password',
+          rawdescription: 'Auto description for tests',
+        }),
+        headers: {
+          Host: dns,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      res = await fetch(`${testConf.server}/collector`, {
+        method: 'POST',
+        body: JSON.stringify({
+          email,
+          password: 'another password',
+          rawdescription: 'Auto description for tests',
+        }),
+        headers: {
+          Host: dns,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 409);
+      const [{ message }] = await res.json();
+      assert.match(message, /Email.*already in use/);
+    });
   });
 
   describe('Update collector info', () => {

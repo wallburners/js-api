@@ -68,4 +68,3 @@ ALTER TABLE collector MODIFY COLUMN eth_addr BINARY(20) NULL;
 ALTER TABLE collector ADD CONSTRAINT `email_and_ethaddr_not_null_together`
   CHECK (email IS NOT NULL OR eth_addr IS NOT NULL);
 ALTER TABLE collector ADD CONSTRAINT `unique_email` UNIQUE (dns, email);
-ALTER TABLE collector ADD CONSTRAINT `unique_eth_addr` UNIQUE (dns, eth_addr);

@@ -1,3 +1,4 @@
+import DuplicateError from '../utils/DuplicateError.js';
 import present from '../utils/present.js';
 import LN from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
@@ -53,8 +54,13 @@ async function createCollector(req, res) {
       present(collectorInfo, req, true);
       res.status(200).send(collectorInfo);
     } catch (err) {
-      logger.error(err.stack);
-      res.status(500).send({ message: err.message });
+      if (err instanceof DuplicateError) {
+        logger.warn(err.message);
+        res.status(409).send([{ message: err.message }]);
+      } else {
+        logger.error(err.stack);
+        res.status(500).send([{ message: err.message }]);
+      }
     }
   }
 }
