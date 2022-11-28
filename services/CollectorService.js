@@ -336,7 +336,7 @@ async function attachWallet(collectorId, challenge, signature) {
   }
   logger.debug(`account from attach wallet signature : ${account}`);
   try {
-    const res = await sql.query(
+    const [res] = await sql.query(
       `UPDATE collector SET eth_addr=${account} WHERE id=?`,
       [collectorId],
     );
