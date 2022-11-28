@@ -313,3 +313,9 @@ async function attachWallet(req, res, next) {
 }
 module.exports.attachWallet = attachWallet;
 module.exports.getAttachWalletChallenge = getAttachWalletChallenge;
+
+async function mint(req, res, next) {
+  const esm = await import('../burneditionIdrankmintController.js');
+  esm.default(req, res, next);
+}
+module.exports.mint = mint;

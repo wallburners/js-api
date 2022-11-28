@@ -1152,6 +1152,61 @@ paths:
           description: No burn found
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/burn/{editionId}/{rank}/mint':
+    get:
+      summary: Mints a burn you already own.
+      description: |
+        Actually gives the info necessary to send the transaction to the
+        smart contract. This way you pay for the fees from your metamask.
+      operationId: mint
+      parameters:
+        - in: path
+          name: editionId
+          schema:
+            type: string
+            pattern: '^\d{1,20}$'
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      security:
+        - wbrAuth: [strong]
+      responses:
+        '200':
+          description: mint token generated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contractaddr, params]
+                properties:
+                  contractaddr:
+                    type: string
+                    pattern: '^0x[A-Fa-f0-9]{40}$'
+                  params:
+                    type: array
+                    description: parameters to use in the call to buyAtPrice
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not owner of the burn
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            The burn has already been minted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/signedcopy/{burnId}':
     get:
       summary: |

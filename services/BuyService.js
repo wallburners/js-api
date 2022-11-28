@@ -20,6 +20,9 @@ import fiatPriceSvc from './FiatPriceService.js';
 
 class NotForSaleError extends Error {}
 class InvalidTokenError extends Error {}
+class AlreadyMintedError extends Error {}
+class NotOwnerError extends Error {}
+class NoWalletError extends Error {}
 
 async function signPriceWithAccount(
   domainName,
@@ -178,6 +181,72 @@ async function purchaseToken(editionId, rank, buyer) {
       saleInfo.deadline,
       saleInfo.royalty,
       saleInfo.secondarySales,
+      signature,
+    ],
+  };
+}
+
+async function mintOwned(editionId, rank, collectorId) {
+  const [collInfo, [rows]] = await Promise.all([
+    collectorSvc.getCollectorById(collectorId),
+    sql.query(`SELECT nft_id, contract.name contract_name,
+           artwork.contract_id, secondary_sales_addr, contract_addr, owner_id
+      FROM burn, edition, artwork, contract
+      WHERE edition_id=? AND rank = ?
+      AND edition.id=burn.edition_id
+      AND artwork.id=edition.artwork_id
+      AND artwork.contract_id=contract.id`, [editionId, rank]),
+  ]);
+  if (rows.length === 0) {
+    throw new NotFoundError(`No burn for ${editionId}/${rank}`);
+  }
+  if (rows[0].nft_id) {
+    throw new AlreadyMintedError(
+      `${editionId}/${rank} already minted: ${rows[0].nft_id}`,
+    );
+  }
+  if (rows[0].owner_id !== collectorId) {
+    throw new NotOwnerError(
+      `${editionId}/${rank} owned by ${rows[0].owner_id}, not ${collectorId}`,
+    );
+  }
+  if (!collInfo.ethAddr) {
+    throw new NoWalletError(`No ETH address for ${collectorId}`);
+  }
+  // Always free for owner
+  const price = 0;
+  const buyer = collInfo.ethAddr;
+  const now = Date.now();
+  const tokenId = Burn.toBurnId(editionId, rank);
+  const contractId = rows[0].contract_id;
+  // Anything but a valid address will fail here, so use the contract one.
+  const owner = web3.PNFT[contractId].options.address;
+  const deadline = now + 120 * 1000;
+  const royalty = '0';
+  const contractAddr = rows[0].contract_addr.toString('hex');
+  const secondarySales = `0x${rows[0].secondary_sales_addr.toString('hex')}`;
+  const signature = await signPriceWithAccount(
+    rows[0].contract_name,
+    contractAddr,
+    tokenId,
+    price,
+    owner,
+    buyer,
+    deadline,
+    royalty,
+    secondarySales,
+  );
+  return {
+    contractaddr: `0x${contractAddr}`,
+    price,
+    pricetag: priceTag(price),
+    params: [
+      tokenId,
+      price,
+      owner,
+      deadline,
+      royalty,
+      secondarySales,
       signature,
     ],
   };
@@ -638,6 +707,9 @@ async function revealPurchase(contractId, oldNftId, newNftId, editionId, rank) {
 export default {
   NotForSaleError,
   InvalidTokenError,
+  AlreadyMintedError,
+  NotOwnerError,
+  NoWalletError,
   purchaseToken,
   unrevealedPurchaseToken,
   fiatPurchaseToken,
@@ -648,4 +720,5 @@ export default {
   recordEURPurchase,
   recordUnrevealedEURPurchase,
   revealPurchase,
+  mintOwned,
 };
