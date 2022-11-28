@@ -302,3 +302,14 @@ async function squarePayment(req, res, next) {
 module.exports.purchaseTokenSquareUnrevealed = purchaseTokenSquareUnrevealed;
 module.exports.purchaseTokenSquare = purchaseTokenSquare;
 module.exports.squarePayment = squarePayment;
+
+async function getAttachWalletChallenge(req, res, next) {
+  const esm = await import('../collectorattachwalletController.js');
+  esm.getAttachWalletChallenge(req, res, next);
+}
+async function attachWallet(req, res, next) {
+  const esm = await import('../collectorattachwalletController.js');
+  esm.attachWallet(req, res, next);
+}
+module.exports.attachWallet = attachWallet;
+module.exports.getAttachWalletChallenge = getAttachWalletChallenge;

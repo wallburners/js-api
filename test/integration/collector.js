@@ -380,5 +380,39 @@ describe('Collector', () => {
       assert.strictEqual(collectorId, id);
       // For security reasons, login attempts last 1s minimum
     }).timeout(3000);
+
+    it('Can attach wallet', async () => {
+      const { id, authHeader } = await newLoggedInPwdAccount();
+      let res = await fetch(`${testConf.server}/collector/${id}`, {
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
+      const original = await res.json();
+      assert.strictEqual(original.id, id);
+      res = await fetch(`${testConf.server}/collector/attachwallet`);
+      assert.strictEqual(res.status, 401);
+      res = await fetch(`${testConf.server}/collector/attachwallet`, {
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
+      const { challenge } = await res.json();
+      const account = await web3.eth.accounts.create();
+      const { signature } = await web3.eth.accounts.sign(
+        challenge,
+        account.privateKey,
+      );
+      res = await fetch(`${testConf.server}/collector/attachwallet`, {
+        method: 'patch',
+        body: JSON.stringify({ challenge, signature }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      const { id: collectorId, ethAddr } = await res.json();
+      assert.strictEqual(collectorId, id);
+      assert.strictEqual(ethAddr, account.address.toLowerCase());
+    });
   });
 });

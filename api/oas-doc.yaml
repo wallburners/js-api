@@ -224,6 +224,72 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/collector/attachwallet':
+    get:
+      summary: Gets a cahllenges to attach a wallet.
+      description: |
+        Gets a challenge for the currently logged collector to
+        attach a blockchain account. The challenge is to be signed by
+        the account private key before being "patched" back.
+      operationId: getAttachWalletChallenge
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: successful operation.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge:
+                    type: string
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+    patch:
+      summary: Attaches wallet to the current collector.
+      description: |
+        Associates the ETH address from the signature of the challenge
+        to the currently logged account.
+      operationId: attachWallet
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                challenge:
+                  type: string
+                signature:
+                  type: string
+              required: [challenge, signature]
+      security:
+        - wbrAuth: [strong]
+      responses:
+        '200':
+          description: collector associated with ETH account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '409':
+          description: There is already a collector for this wallet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/collector/{id}':
     get:
       summary: Information about a collector.

@@ -7,6 +7,8 @@ import mail from '../utils/mail.js';
 import LN from '../utils/LanguageNegotiator.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import DuplicateError from '../utils/DuplicateError.js';
+import cipher from '../utils/cipher.js';
+import web3 from '../utils/web3.js';
 
 import config from '../config.js';
 
@@ -19,6 +21,13 @@ import sqlSnippet from './SQLSnippet.js';
 const ALGORITHM = 'aes-256-ctr';
 const CHECKMAIL_SECRET = Buffer.from(config.checkmail.secret_b64, 'base64');
 const LINK_VALIDITY_MS = 15 * 60 * 1000; // 15 minutes
+const ATTACH_WALLET_SECRET = Buffer.from(
+  config.attach_wallet.secret_b64,
+  'base64',
+);
+const ATTACH_WALLET_VALIDITY_MS = 5 * 60 * 1000; // 5 minutes
+
+class InvalidAttachSignatureError extends Error {}
 
 class CollectorInfo {
   constructor(oneRow) {
@@ -118,10 +127,10 @@ async function validateEmail(token) {
 
 async function validationEmail(collInfo) {
   const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv(ALGORITHM, CHECKMAIL_SECRET, iv);
+  const ciph = crypto.createCipheriv(ALGORITHM, CHECKMAIL_SECRET, iv);
   const message = `${Date.now()}-${collInfo.id}-${collInfo.email}`;
   const encrypted = Buffer.concat(
-    [cipher.update(message, 'utf8'), cipher.final()],
+    [ciph.update(message, 'utf8'), ciph.final()],
   );
   const tkn = `${iv.toString('base64url')}.${encrypted.toString('base64url')}`;
   const link = `${config.rootURL}/checkmail/${tkn}`;
@@ -257,7 +266,72 @@ async function removeSocialMedia(collectorId, media) {
   return getCollectorById(collectorId);
 }
 
+/**
+ *  @return a challenge for this user to attach a wallet to his/her account.
+ */
+function createAttachWalletChallenge(collectorId, ln) {
+  const genTime = Date.now();
+  const encrypted = cipher.crypt(
+    [genTime, collectorId].join('-'),
+    ATTACH_WALLET_SECRET,
+  );
+  const pleaseAttach = ln.bestForKey('attachwallet');
+  const challenge = `${pleaseAttach} ${encrypted}`;
+  logger.debug(`Create attach wallet challenge: ${challenge}`);
+  return challenge;
+}
+
+async function attachWallet(collectorId, challenge, signature) {
+  logger.debug(`Attach wallet. Challenge: ${challenge}, sig: ${signature}`);
+  const startEncrypted = challenge.lastIndexOf(' ');
+  let genTime;
+  let signedCollectorId;
+  try {
+    const clear = cipher.decrypt(
+      challenge.slice(startEncrypted + 1),
+      ATTACH_WALLET_SECRET,
+    );
+    [genTime, signedCollectorId] = clear.split('-');
+  } catch (err) {
+    logger.error(err.stack);
+    throw new InvalidAttachSignatureError(err.message);
+  }
+  const now = Date.now();
+  if (now - genTime > ATTACH_WALLET_VALIDITY_MS) {
+    logger.error(`Attach wallet challenge at ${genTime} expired.`);
+    throw new InvalidAttachSignatureError('Attach wallet challenge expired');
+  }
+  if (now < genTime) {
+    logger.error('Attach wallet challenge in the future.');
+    throw new InvalidAttachSignatureError('Attach wallet challeng invalid');
+  }
+  if (signedCollectorId !== collectorId.toString()) {
+    const msg = `Attach wallet for ${signedCollectorId} used by ${collectorId}`;
+    logger.error(msg);
+    throw new InvalidAttachSignatureError(msg);
+  }
+  let account;
+  try {
+    account = web3.eth.accounts.recover(challenge, signature);
+  } catch (err) {
+    logger.error(err.stack);
+    throw new InvalidAttachSignatureError(err.message);
+  }
+  logger.debug(`account from attach wallet signature : ${account}`);
+  const res = await sql.query(
+    `UPDATE collector SET eth_addr=${account} WHERE id=?`,
+    [collectorId],
+  );
+  sql.checkUpdateResult(res, `set eth_addr ${account} for ${collectorId}`);
+  const [newCollectorInfo] = await Promise.all([
+    getCollectorById(collectorId),
+    burnSvc.applyPendingOwnership(collectorId),
+  ]);
+  return newCollectorInfo;
+}
+
 export default {
+  InvalidAttachSignatureError,
   getCollectorById,
   getCollectorByWalletAndDomain,
   createCollector,
@@ -267,4 +341,6 @@ export default {
   setSocialMedia,
   removeSocialMedia,
   checkPasswordAndGetId,
+  createAttachWalletChallenge,
+  attachWallet,
 };

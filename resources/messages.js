@@ -116,4 +116,8 @@ export default {
     en: '???',
     fr: 'XXX',
   },
+  attachwallet: {
+    en: 'Please sign this unique string to attach your wallet to your account',
+    fr: 'Merci de signer cette chaine unique pour rattacher votre wallet à votre compte',
+  },
 };

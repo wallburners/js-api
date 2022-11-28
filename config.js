@@ -18,6 +18,9 @@ const dev = {
     password: 'wb',
     name: 'wallburners',
   },
+  attach_wallet: {
+    secret_b64: 'Fux/oL0CSo1LfWJk+cJ53jcbz7PD0k5PQcnZGhYIFhw=',
+  },
   auth: {
     secret_b64: 'W0H5sl359fIuG4Kvy+OY2ScWp2tUzon8sHj4ZtJs1Ek=',
   },
@@ -63,6 +66,9 @@ const int = {
     password: '1234',
     support: 'support@wallburners.art',
   },
+  attach_wallet: {
+    secret_b64: 'Fux/oL0CSo1LfWJk+cJ53jcbz7PD0k5PQcnZGhYIFhw=',
+  },
   auth: {
     secret_b64: 'W0H5sl359fIuG4Kvy+OY2ScWp2tUzon8sHj4ZtJs1Ek=',
   },
@@ -107,6 +113,10 @@ const prod = {
     user: process.env.MAIL_USER ?? '',
     password: process.env.MAIL_PWD ?? 'use ENV MAIL_PWD',
     support: process.env.MAIL_SUPPORT ?? 'support@wallburners.art',
+  },
+  attach_wallet: {
+    secret_b64: process.env.ATTACH_WALLET_SECRET_B64
+      ?? 'use ENV ATTACH_WALLET_SECRET_B64',
   },
   auth: {
     secret_b64: process.env.AUTH_SECRET_B64 ?? 'use ENV AUTH_SECRET_B64',
