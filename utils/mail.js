@@ -6,15 +6,20 @@ import config from '../config.js';
 
 class Mail {
   constructor() {
-    this.test = (config.mail.host === 'smtp.ethereal.email');
+    this.test = (config.env === 'dev');
     this.history = [];
     this.SUPPORT_EMAIL = config.mail.support;
     this.TEST_FILE = '/var/tmp/wbmail-data.html';
-    const conf = {
-      host: config.mail.host,
-      port: config.mail.port ? config.mail.port : 465,
-      secure: config.mail.secure === undefined ? true : config.mail.secure,
-    };
+    let conf;
+    if (this.test) {
+      conf = { streamTransport: true };
+    } else {
+      conf = {
+        host: config.mail.host,
+        port: config.mail.port ? config.mail.port : 465,
+        secure: config.mail.secure === undefined ? true : config.mail.secure,
+      };
+    }
     if (config.mail.user !== undefined && config.mail.user !== null
       && config.mail.user !== '') {
       conf.auth = { user: config.mail.user, pass: config.mail.password };
@@ -30,10 +35,10 @@ class Mail {
   }
 
   send(data) {
+    this.history.push(data);
     logger.info(`Sending email to ${data.to}`);
     logger.debug(`Email data: ${JSON.stringify(data)}`);
     if (this.test) {
-      this.history.push(data);
       // For automated tests
       fs.writeFileSync(this.TEST_FILE, data.html);
     }

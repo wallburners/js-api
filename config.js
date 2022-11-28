@@ -5,7 +5,7 @@ const dev = {
   rootURL: 'http://localhost:8080',
   cors: true,
   mail: {
-    host: 'smtp.ethereal.email',
+    host: 'not-used-in-dev-smtp.ethereal.email',
     port: 587,
     secure: false,
     user: 'tom.damore@ethereal.email',
