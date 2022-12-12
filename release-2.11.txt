@@ -1,7 +1,9 @@
 * Add to env:
-  * PAYMENT_SECRET_B64 (openssl rand -base64 32 can be used)
   * SQUARE_LOCATIONID (from dashboard)
   * SQUARE_APPID (from dashboard)
+* Add to secrets:
+  * SQUARE_ACCESSTOKEN (from dashboard)
+  * PAYMENT_SECRET_B64 (openssl rand -base64 32 can be used)
   * ATTACH_WALLET_SECRET_B64 (openssl rand -base64 32 can be used)
 * Run sql/015-credit-card.sql
 * After deployment of new version, run sql/016-credit-card-step2.sql
