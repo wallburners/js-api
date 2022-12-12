@@ -20,7 +20,7 @@ SET edition_id=( SELECT edition_id FROM burn
                  WHERE burn.nft_id=burn_purchase.nft_id
                  AND burn.contract_id=burn_purchase.contract_id )
 WHERE edition_id IS NULL;
-UPDATE burn_purchase SET rank=( SELECT edition_id FROM burn
+UPDATE burn_purchase SET rank=( SELECT rank FROM burn
                                 WHERE burn.nft_id=burn_purchase.nft_id
                                 AND burn.contract_id=burn_purchase.contract_id )
 WHERE rank IS NULL;
