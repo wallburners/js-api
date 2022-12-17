@@ -20,9 +20,14 @@ async function handleTransfer(evt, txHash) {
   logger.debug(`Tx ${txHash} was ${JSON.stringify(txReceipt)}`);
   logger.info(`Handling ${evt.tokenId}=${nftId} mv ${evt.from} -> ${evt.to}`);
   const contract = await contractSvc.getContractByAddr(txReceipt.to);
+  let ownedBeforeMint = false;
   if (evt.from === NULL_ADDR) {
     try {
-      await burnSvc.createBurnOnMint(contract.id, nftId, evt.to);
+      ownedBeforeMint = await burnSvc.createBurnOnMint(
+        contract.id,
+        nftId,
+        evt.to,
+      );
     } catch (err) {
       logger.error(
         `create burn on mint failed for ${contract.id}/${nftId}->${evt.to}: ${err.stack}`,
@@ -40,7 +45,7 @@ async function handleTransfer(evt, txHash) {
     }
   }
   if (txReceipt.input.indexOf(BUY_AT_PRICE.signature) === 0
-    && contract !== undefined) {
+    && contract !== undefined && !ownedBeforeMint) {
     logger.debug(`${txHash} is a BuyAtPrice from ${contract.name}`);
     const { price } = web3.eth.abi.decodeParameters(
       BUY_AT_PRICE.inputs,

@@ -2,6 +2,7 @@ import assert from 'assert';
 import fetch from 'node-fetch';
 
 import web3 from '../../utils/web3.js';
+import sql from '../../utils/db.js';
 
 import burnSvc from '../../services/BurnService.js';
 import editionSvc from '../../services/EditionService.js';
@@ -46,6 +47,12 @@ describe('Mint burn bought in fiat', () => {
       },
     });
     assert.strictEqual(res.status, 200);
+    let [rows] = await sql.query(
+      'SELECT * FROM burn_purchase WHERE edition_id=? AND rank=?',
+      [editionId, rank],
+    );
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(rows[0].currency, 'EUR');
     res = await fetch(`${testConfig.server}/collector/attachwallet`, {
       headers: { Authorization: authHeader },
     });
@@ -99,5 +106,13 @@ describe('Mint burn bought in fiat', () => {
     assert.strictEqual(rcpt.status, true);
     const newOwner = await contractMethods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, account.address);
-  }).timeout(5000);
+    // Leave enough time for changes to propagate from blockchain to DB.
+    await new Promise((resolve) => { setTimeout(resolve, 1000); });
+    [rows] = await sql.query(
+      'SELECT * FROM burn_purchase WHERE edition_id=? AND rank=?',
+      [editionId, rank],
+    );
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(rows[0].currency, 'EUR');
+  }).timeout(6000);
 });

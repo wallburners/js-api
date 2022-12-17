@@ -636,6 +636,7 @@ async function getERC721Meta(contractName, nftId) {
 
 async function createBurnOnMint(contractId, nftId, ownerAddr) {
   const contract = await contractSvc.getContractById(contractId);
+  let ownedBeforeMint = false;
   if (contract.type === 'ERC721') {
     logger.debug(`Create burn on mint for ERC721 ${contractId}/${nftId}`);
     const [burnRows] = await sql.query(
@@ -694,9 +695,12 @@ async function createBurnOnMint(contractId, nftId, ownerAddr) {
       );
     } else {
       await createOrUpdateBurn(contractId, nftId, editionId, rank);
+      const ownerId = await getOwnerByEditionAndRank(editionId, rank);
+      ownedBeforeMint = ownerId !== null;
       await setETHOwner(contractId, nftId, ownerAddr);
     }
   }
+  return ownedBeforeMint;
 }
 
 async function createUnrevealedBurn(contractId, workId) {
