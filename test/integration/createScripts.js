@@ -38,6 +38,20 @@ describe('Running createAEB script', () => {
     );
   }).timeout(10000);
 
+  it('creates AEB on contract 2', async () => {
+    const [[{ id }]] = await sql.query('SELECT MAX(id) id FROM artwork');
+    spawnSync(
+      'node',
+      ['scripts/createAEB.js', 'sample-metadata/artworks/ladyper/'],
+      { stdio: 'inherit' },
+    );
+    const work = await artworkSvc.getArtworkById(id + 1);
+    assert.strictEqual(work.name, 'Lady K at perrotin');
+    assert.strictEqual(work.dns, 'perrotin.com');
+    assert.strictEqual(work.editions.length, 1);
+    assert.strictEqual(work.editions[0].burns.length, 1);
+  }).timeout(4000);
+
   it('creates work, edition and pending burn', async () => {
     const [[{ id }]] = await sql.query('SELECT MAX(id) id FROM artwork');
     spawnSync(

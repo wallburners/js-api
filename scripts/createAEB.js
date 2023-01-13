@@ -70,10 +70,12 @@ async function createEdition(artworkId, dir) {
   logger.info('Edition created.');
 }
 
-async function setArtist(artworkId, artistName) {
+async function setArtist(artworkId, artistName, contractId) {
   const [rows] = await sql.query(
-    'SELECT id FROM artist WHERE name=?',
-    [artistName],
+    `SELECT id FROM artist, contract
+     WHERE artist.name=? AND contract.dns = artist.dns
+     AND contract.id = artist.contract_id`,
+    [artistName, contractId],
   );
   if (rows.length === 0) {
     logger.warn(`No artist named ${artistName}. Ignoring artist field.`);
@@ -133,7 +135,7 @@ async function setArtist(artworkId, artistName) {
   const artworkId = await artworkSvc.createArtwork(adminWork);
   logger.info(`Successfully created artwork ${meta.name} : ${artworkId}`);
   if (meta.artist) {
-    await setArtist(artworkId, meta.artist);
+    await setArtist(artworkId, meta.artist, adminWork.contractid);
   }
   if (meta.tags) {
     logger.info('Setting tags');
