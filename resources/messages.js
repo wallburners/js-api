@@ -8,6 +8,9 @@ export default {
       en: 'Please sign this unique string to connect to perrotin.com',
       fr: 'Merci de signer cette chaine unique pour vous connecter à perrotin.com',
     },
+    '99cameras.club': {
+      en: 'Please sign this unique string to connect to 99cameras.club',
+    },
   },
   verifemail: {
     en: {
