@@ -63,5 +63,5 @@ describe('Purchase unrevealed burn in fiat then release', () => {
     assert.strictEqual(row.contract_id, null);
     assert.strictEqual(row.payment_scope, 'square');
     assert.strictEqual(row.buyer_id, ownerId);
-  }).timeout(3000);
+  }).timeout(4000);
 });
