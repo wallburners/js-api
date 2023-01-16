@@ -16,8 +16,8 @@ class Mail {
     } else {
       conf = {
         host: config.mail.host,
-        port: config.mail.port ? config.mail.port : 465,
-        secure: config.mail.secure === undefined ? true : config.mail.secure,
+        port: config.mail.port ?? 465,
+        secure: config.mail.secure ?? true,
       };
     }
     if (config.mail.user !== undefined && config.mail.user !== null
