@@ -539,8 +539,9 @@ async function generateInvoice(
   source = source.replaceAll('__TOTAL__', totalBurns);
   source = source.replaceAll('__PRIX__', priceStr);
   source = source.replaceAll('__PRIXTTC__', eurCentPrice / 100);
-  const vat = Math.floor(eurCentPrice * VAT_RATE) / 100;
-  const untaxedPrice = eurCentPrice / 100 - vat;
+  const vatCent = Math.floor(eurCentPrice * VAT_RATE);
+  const vat = vatCent / 100;
+  const untaxedPrice = (eurCentPrice - vatCent) / 100;
   source = source.replaceAll('__TVA__', vat);
   source = source.replaceAll('__PRIXHT__', untaxedPrice);
   child.stdin.write(source);

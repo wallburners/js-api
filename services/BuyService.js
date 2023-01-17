@@ -646,7 +646,7 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
   const burnInfo = await burnP;
   await assetSvc.generateInvoice(
     invoiceId,
-    new Date(),
+    rows[0].transaction_date,
     txHash,
     burnInfo.name,
     burnInfo.editions[0].rarenesscode,
