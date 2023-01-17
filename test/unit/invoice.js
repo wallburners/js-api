@@ -33,8 +33,8 @@ describe('Invoice', () => {
     //  Varies depending on Font it chosses to use... Both versions were
     // checked manually.
     const validHashes = [
-      '850b6992f025af98f0941cc2ea71fb0585c34101103f230776eca66b036a2266',
-      'e47157c4de9d099f38be5ea784d308b11503b4e8ddd1eec41f326d4ee38bca5e',
+      'efeb7d898968c9930036dcc0e5eea4a5be5051af7afe1a7f9045e3a7e94c8c00',
+      'cb1b3068fd2f19e5e8f5c01099cd32956ed03e6bac7de678e8324a16ecf5ee93',
     ];
     assert.ok(validHashes.includes(pdfHash), `Unexpected hash: ${pdfHash}`);
   });
