@@ -567,7 +567,7 @@ async function recordEURPurchase(
   await assetSvc.generateInvoice(
     invoiceId,
     new Date(),
-    paymentId,
+    Buffer.from(paymentId, 'ascii').toString('hex').padStart(64, '0'),
     burnInfo.name,
     burnInfo.editions[0].rarenesscode,
     burnInfo.editions[0].burns[0].rank,
@@ -647,7 +647,7 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
   await assetSvc.generateInvoice(
     invoiceId,
     rows[0].transaction_date,
-    txHash,
+    txHash.slice(2),
     burnInfo.name,
     burnInfo.editions[0].rarenesscode,
     burnInfo.editions[0].burns[0].rank,
@@ -662,12 +662,11 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
 
 async function regenInvoice(txType, txHash) {
   const [rows] = await sql.query(
-    `SELECT invoice_id, contract_addr, nft_id, price,
+    `SELECT invoice_id, edition_id, rank, price,
             currency, currency_multiplier, eur_cent_price,
             transaction_date
-     FROM burn_purchase, contract
-     WHERE contract_id=contract.id
-     AND transaction_hash=${txHash}
+     FROM burn_purchase
+     WHERE transaction_hash=${txHash}
      AND payment_scope=?`,
     [txType],
   );
@@ -680,22 +679,18 @@ async function regenInvoice(txType, txHash) {
       `Cannot regenerate non-existent invoice for ${txType}/${txHash}.`,
     );
   }
-  const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
-    `0x${rows[0].contract_addr.toString('hex')}`,
-    `0x${rows[0].nft_id.toString('hex')}`,
-    null,
-  );
+  const burnInfo = await burnSvc.getBurnInfo(rows[0].edition_id, rows[0].rank);
   await assetSvc.generateInvoice(
     invoiceId,
     rows[0].transaction_date,
-    txHash,
+    txHash.slice(2),
     burnInfo.name,
     burnInfo.editions[0].rarenesscode,
     burnInfo.editions[0].burns[0].rank,
     burnInfo.editions[0].total,
     rows[0].price,
     rows[0].currency,
-    rows[0].currency_mulitplier,
+    rows[0].currency_multiplier,
     rows[0].eur_cent_price,
     burnInfo.dns,
   );
@@ -703,7 +698,7 @@ async function regenInvoice(txType, txHash) {
 
 async function revealPurchase(contractId, oldNftId, newNftId, editionId, rank) {
   const [rows] = await sql.query(
-    `SELECT transaction_hash, eur_cent_price, price, currency,
+    `SELECT transaction_hash, transaction_date, eur_cent_price, price, currency,
             currency_multiplier
      FROM burn_purchase
      WHERE burn_purchase.contract_id=?
@@ -741,8 +736,8 @@ async function revealPurchase(contractId, oldNftId, newNftId, editionId, rank) {
     const burnInfo = await burnP;
     await assetSvc.generateInvoice(
       invoiceId,
-      new Date(),
-      `0x${rows[0].transaction_hash.toString('hex')}`,
+      rows[0].transaction_date,
+      rows[0].transaction_hash.toString('hex'),
       burnInfo.name,
       burnInfo.editions[0].rarenesscode,
       burnInfo.editions[0].burns[0].rank,

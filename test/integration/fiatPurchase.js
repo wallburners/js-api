@@ -1,5 +1,7 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
+import fs from 'fs';
+import path from 'path';
 
 import sql from '../../utils/db.js';
 
@@ -57,6 +59,23 @@ describe('Purchase burns in fiat', () => {
       [editionId, rank],
     );
     assert.strictEqual(ownerId, id);
+    assert.strictEqual(nftId, null);
+    const [[{
+      eur_cent_price: dbEuroCentPrice,
+      invoice_id: invoiceId,
+    }]] = await sql.query(
+      `SELECT eur_cent_price, invoice_id
+       FROM burn_purchase WHERE edition_id=? AND rank=?`,
+      [editionId, rank],
+    );
+    assert.strictEqual(dbEuroCentPrice, eurocentprice);
+    const invoice = path.join(
+      config.asset.folder,
+      'invoices',
+      `${invoiceId.toString().padStart(7, '0')}.pdf`,
+    );
+    const stats = fs.statSync(invoice);
+    assert.strictEqual(Math.round(stats.size / 1024), 24);
     assert.strictEqual(nftId, null);
   }).timeout(4000);
 

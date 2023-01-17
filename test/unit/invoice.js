@@ -12,7 +12,7 @@ describe('Invoice', () => {
     await assetSvc.generateInvoice(
       1,
       new Date('1970-05-24T11:15'),
-      '0x54C4F4E3882087E9C24E4D5F57BC447B15CAE88A0DE4C2E96D4079F9D41C1CA5',
+      '54C4F4E3882087E9C24E4D5F57BC447B15CAE88A0DE4C2E96D4079F9D41C1CA5',
       'Girl with balloon and liberté',
       'unique',
       1,

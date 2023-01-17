@@ -12,6 +12,7 @@ import TechnicalError from '../utils/TechnicalError.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import cleanPlatform from '../utils/cleanPlatform.js';
 import UnsupportedFormatError from '../utils/UnsupportedFormatError.js';
+import toReadable from '../utils/currency.js';
 
 import contractSvc from './ContractService.js';
 import imgSvc from './ImgService.js';
@@ -523,16 +524,12 @@ async function generateInvoice(
   await fs.promises.mkdir(outFolder, { recursive: true });
   const destFile = path.join(outFolder, `${invoiceFileName(invoiceId)}.pdf`);
   const child = spawn('wkhtmltopdf', ['-', destFile.toString()]);
-  const p = price.toString();
-  let intPart = p.slice(0, -currencyMultiplier);
-  intPart = intPart === '' ? '0' : intPart;
-  let fracPart = p.slice(-currencyMultiplier).replace(/0*$/, '');
-  fracPart = fracPart !== '' ? `.${fracPart}` : '';
-  const priceStr = `${intPart}${fracPart}  ${currency}`;
+  const p = toReadable(price, currencyMultiplier);
+  const priceStr = `${p}  ${currency}`;
   let source = await fs.promises.readFile(templateFile, { encoding: 'utf8' });
   source = source.replaceAll('__INVOICE__', publicInvoiceId);
   source = source.replaceAll('__DATE__', dateStr);
-  source = source.replaceAll('__TRANSACTION__', transactionHash.slice(2));
+  source = source.replaceAll('__TRANSACTION__', transactionHash);
   source = source.replaceAll('__WORKNAME__', work);
   source = source.replaceAll('__EDITION__', rareness);
   source = source.replaceAll('__RANK__', burnRank);
