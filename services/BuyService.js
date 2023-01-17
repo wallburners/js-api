@@ -660,6 +660,47 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
   );
 }
 
+async function regenInvoice(txType, txHash) {
+  const [rows] = await sql.query(
+    `SELECT invoice_id, contract_addr, nft_id, price,
+            currency, currency_multiplier, eur_cent_price,
+            transaction_date
+     FROM burn_purchase, contract
+     WHERE contract_id=contract.id
+     AND transaction_hash=${txHash}
+     AND payment_scope=?`,
+    [txType],
+  );
+  if (rows.length !== 1) {
+    throw new NotFoundError(`No purchase for ${txType}/${txHash}`);
+  }
+  const invoiceId = rows[0].invoice_id;
+  if (invoiceId === null) {
+    throw new NotFoundError(
+      `Cannot regenerate non-existent invoice for ${txType}/${txHash}.`,
+    );
+  }
+  const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+    `0x${rows[0].contract_addr.toString('hex')}`,
+    `0x${rows[0].nft_id.toString('hex')}`,
+    null,
+  );
+  await assetSvc.generateInvoice(
+    invoiceId,
+    rows[0].transaction_date,
+    txHash,
+    burnInfo.name,
+    burnInfo.editions[0].rarenesscode,
+    burnInfo.editions[0].burns[0].rank,
+    burnInfo.editions[0].total,
+    rows[0].price,
+    rows[0].currency,
+    rows[0].currency_mulitplier,
+    rows[0].eur_cent_price,
+    burnInfo.dns,
+  );
+}
+
 async function revealPurchase(contractId, oldNftId, newNftId, editionId, rank) {
   const [rows] = await sql.query(
     `SELECT transaction_hash, eur_cent_price, price, currency,
@@ -732,4 +773,5 @@ export default {
   recordUnrevealedEURPurchase,
   revealPurchase,
   mintOwned,
+  regenInvoice,
 };

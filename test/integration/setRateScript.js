@@ -47,7 +47,15 @@ describe('setRate', () => {
     );
     const stats = fs.statSync(invoice);
     assert.strictEqual(Math.round(stats.size / 1024), 24);
-  });
+    fs.unlinkSync(invoice);
+    spawnSync(
+      'node',
+      ['scripts/regenInvoice.js', `ethereum/${txHash.slice(2)}`],
+      { stdio: 'inherit' },
+    );
+    const newStats = fs.statSync(invoice);
+    assert.strictEqual(newStats.size, stats.size);
+  }).timeout(3000);
 
   after(async () => {
     await sql.query(
