@@ -414,7 +414,7 @@ describe('Purchase unrevealed burn', () => {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
         `SELECT owner_eth_addr dbOwner FROM pending_burn
-         WHERE nft_id=${nftIds[0]}`,
+         WHERE nft_id=${nftIds[0]} AND owner_eth_addr IS NOT NULL`,
       );
     }
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
