@@ -1,3 +1,5 @@
+import BN from 'bn.js';
+
 import config from '../config.js';
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -606,7 +608,8 @@ async function recordUnrevealedEURPurchase(
 
 async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
   const [rows] = await sql.query(
-    `SELECT contract_addr, nft_id, price, currency, currency_multiplier
+    `SELECT contract_addr, nft_id, price, currency, currency_multiplier,
+            transaction_date
      FROM burn_purchase, contract
      WHERE contract_id=contract.id
      AND transaction_hash=${txHash}
@@ -620,13 +623,21 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
     `0x${rows[0].nft_id.toString('hex')}`,
     null,
   );
-  const ethCentPrice = web3.utils.fromWei(`${rows[0].price}00`);
-  const eurCentPrice = new web3.utils.BN(ethCentPrice).imuln(ethToEurRate);
+  let eurCentPrice;
+  if (ethToEurRate === undefined) {
+    eurCentPrice = await fiatPriceSvc.getEuroCentPrice(
+      rows[0].price,
+      rows[0].transaction_date,
+    );
+  } else {
+    eurCentPrice = new BN(rows[0].price).imuln(ethToEurRate)
+      .divRound(new BN('10000000000000000')).toNumber();
+  }
   const invoiceId = await idSvc.getInvoiceId();
   const [res] = await sql.query(
     `UPDATE burn_purchase SET eur_cent_price=?, invoice_id=?
      WHERE transaction_hash=${txHash} AND payment_scope='ethereum'`,
-    [eurCentPrice.toNumber(), invoiceId],
+    [eurCentPrice, invoiceId],
   );
   sql.checkUpdateResult(
     res,
@@ -644,7 +655,7 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
     rows[0].price,
     rows[0].currency,
     rows[0].currency_mulitplier,
-    eurCentPrice.toNumber(),
+    eurCentPrice,
     burnInfo.dns,
   );
 }

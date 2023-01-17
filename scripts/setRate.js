@@ -6,8 +6,8 @@ import web3 from '../utils/web3.js';
 import buySvc from '../services/BuyService.js';
 
 function help() {
-  process.stdout.write(
-    `node scripts/setRate.js eth_price_in_euro tx1 [tx2...txN]
+  logger.info(
+    `Usage: node scripts/setRate.js [eth_price_in_euro] tx1 [tx2...txN]
        where tx are transactions hashs without leading 0x. Find them with:
        SELECT HEX(transaction_hash) FROM burn_purchase WHERE...\n`,
   );
@@ -15,19 +15,25 @@ function help() {
   web3.end();
 }
 
-(async (argv) => {
-  if (argv.length < 4) {
+await (async (argv) => {
+  if (argv.length < 3) {
     help();
     return;
   }
-  const rate = parseFloat(argv[2]);
+
+  let rate = parseFloat(argv[2]);
+  let txStart = 3;
   if (Number.isNaN(rate) || rate < 1000 || rate > 10000) {
-    process.stdout.write(`Invalid rate: ${argv[2]}`);
-    sql.end();
-    web3.end();
-    return;
+    if (/^[0-9a-fA-F]{64}$/.test(argv[2])) {
+      rate = undefined;
+      txStart = 2;
+    } else {
+      logger.warn(`${argv[2]} looks neither like a rate, nor like a txHash`);
+      help();
+      return;
+    }
   }
-  for (let i = 3; i < argv.length; i++) {
+  for (let i = txStart; i < argv.length; i++) {
     if (/^[0-9a-fA-F]{64}$/.test(argv[i])) {
       const txHash = `0x${argv[i]}`;
       logger.info(`Setting rate ${rate} for ${txHash}.`);

@@ -29,7 +29,7 @@ describe('setRate', () => {
        WHERE transaction_hash=${txHash} AND payment_scope='ethereum'`,
     );
     assert.strictEqual(rows.length, 1);
-    assert.strictEqual(rows[0].eur_cent_price, 3197);
+    assert.strictEqual(rows[0].eur_cent_price, 3198);
     assert.strictEqual(rows[0].edition_id, data.banksyEdition);
     assert.strictEqual(rows[0].rank, data.banksyRank);
     invoice = path.join(
