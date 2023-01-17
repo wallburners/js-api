@@ -13,7 +13,7 @@ describe('Invoice', () => {
       1,
       new Date('1970-05-24T11:15'),
       '0x54C4F4E3882087E9C24E4D5F57BC447B15CAE88A0DE4C2E96D4079F9D41C1CA5',
-      'Girl with balloon',
+      'Girl with balloon and liberté',
       'unique',
       1,
       1,
@@ -33,8 +33,8 @@ describe('Invoice', () => {
     //  Varies depending on Font it chosses to use... Both versions were
     // checked manually.
     const validHashes = [
-      'a134151e98efd3549c98cddb25a310a06e45af6cbc3c15d0dfef40320baa89fd',
-      'd46cde2355f0d2f8f6e0fc2f2232642844c007e773a3130ce80974f4fdb26e24',
+      '850b6992f025af98f0941cc2ea71fb0585c34101103f230776eca66b036a2266',
+      'e47157c4de9d099f38be5ea784d308b11503b4e8ddd1eec41f326d4ee38bca5e',
     ];
     assert.ok(validHashes.includes(pdfHash), `Unexpected hash: ${pdfHash}`);
   });
