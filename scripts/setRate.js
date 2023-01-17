@@ -23,15 +23,13 @@ await (async (argv) => {
 
   let rate = parseFloat(argv[2]);
   let txStart = 3;
-  if (Number.isNaN(rate) || rate < 1000 || rate > 10000) {
-    if (/^[0-9a-fA-F]{64}$/.test(argv[2])) {
-      rate = undefined;
-      txStart = 2;
-    } else {
-      logger.warn(`${argv[2]} looks neither like a rate, nor like a txHash`);
-      help();
-      return;
-    }
+  if (/^[0-9a-fA-F]{64}$/.test(argv[2])) {
+    rate = undefined;
+    txStart = 2;
+  } else if (Number.isNaN(rate) || rate < 1000 || rate > 10000) {
+    logger.warn(`${argv[2]} looks neither like a rate, nor like a txHash`);
+    help();
+    return;
   }
   for (let i = txStart; i < argv.length; i++) {
     if (/^[0-9a-fA-F]{64}$/.test(argv[i])) {
