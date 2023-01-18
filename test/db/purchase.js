@@ -54,7 +54,7 @@ describe('Purchase in EUR', () => {
       `${rows[0].invoice_id.toString().padStart(7, '0')}.pdf`,
     );
     const stats = fs.statSync(invoice);
-    assert.strictEqual(Math.round(stats.size / 1024), 24);
+    assert.strictEqual(Math.round(stats.size / 1024), 33);
   });
 
   it('unrevealed burn purchase for EUR', async () => {

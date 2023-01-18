@@ -46,7 +46,7 @@ describe('ETH purchase invoices', () => {
       `${rows[0].invoice_id.toString().padStart(7, '0')}.pdf`,
     );
     const stats = fs.statSync(invoice);
-    assert.strictEqual(Math.round(stats.size / 1024), 24);
+    assert.strictEqual(Math.round(stats.size / 1024), 32);
     fs.unlinkSync(invoice);
     spawnSync(
       'node',
@@ -94,7 +94,7 @@ describe('EUR purchase invoices', () => {
       `${rows[0].invoice_id.toString().padStart(7, '0')}.pdf`,
     );
     const stats = fs.statSync(invoice);
-    assert.strictEqual(Math.round(stats.size / 1024), 23);
+    assert.strictEqual(Math.round(stats.size / 1024), 32);
     fs.unlinkSync(invoice);
     spawnSync(
       'node',

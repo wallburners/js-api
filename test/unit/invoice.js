@@ -22,6 +22,7 @@ describe('Invoice', () => {
       18,
       327106,
       'wallburners.art',
+      'Mighty Collector',
     );
     const pdfFile = path.join(
       config.asset.folder,
@@ -30,11 +31,14 @@ describe('Invoice', () => {
     );
     execFileSync('sed', ['-i', '/CreationDate/s/[0-9]\\+//', pdfFile]);
     const pdfHash = await hashfile(pdfFile);
-    //  Varies depending on Font it chosses to use... Both versions were
-    // checked manually.
+    //  Varies... All versions were checked manually.
     const validHashes = [
-      'efeb7d898968c9930036dcc0e5eea4a5be5051af7afe1a7f9045e3a7e94c8c00',
-      'cb1b3068fd2f19e5e8f5c01099cd32956ed03e6bac7de678e8324a16ecf5ee93',
+      '743b3625d25ef7f396ef5febadd2a27a585e4e89e980a78e14f5ec2277f5a9e0',
+      '19f9f808c6f16d4edeb1befa5ded522f27bff457775832e1a68fb2304044d857',
+      '50645ed54f8fa8ff144e1342ba49365911a9cb4b51d3d676cf202d3f887615cb',
+      '40c2a0cec10dc28aaa48c1a3836cb6fee1f5fbaf4a21d1d20acf7561a314590e',
+      '2e5ce32bfb621d22566bd86c5b665ea5cc8d4ab91282a3c4ec3913b50274f4ef',
+      'b0bc7a90a29e871ec16134a83b34fc6d096f144aa9255a163d26aa1894bbc11b',
     ];
     assert.ok(validHashes.includes(pdfHash), `Unexpected hash: ${pdfHash}`);
   });

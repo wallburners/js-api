@@ -500,6 +500,7 @@ async function generateInvoice(
   currencyMultiplier,
   eurCentPrice,
   dns,
+  clientName,
 ) {
   let rareness;
   switch (rarenessCode) {
@@ -541,6 +542,7 @@ async function generateInvoice(
   const untaxedPrice = (eurCentPrice - vatCent) / 100;
   source = source.replaceAll('__TVA__', vat);
   source = source.replaceAll('__PRIXHT__', untaxedPrice);
+  source = source.replaceAll('__CLIENT__', clientName);
   child.stdin.write(source);
   child.stdin.end();
   await new Promise((res, rej) => {
