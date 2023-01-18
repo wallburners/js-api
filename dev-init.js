@@ -52,4 +52,6 @@ function help() {
     }
   }
   cnx.end();
+  spawnSync('rm', ['-rf', 'sample-assets'], { stdio: 'inherit' });
+  spawnSync('git', ['restore', 'sample-assets'], { stdio: 'inherit' });
 })(process.argv);
