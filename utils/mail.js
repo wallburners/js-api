@@ -8,7 +8,6 @@ class Mail {
   constructor() {
     this.test = (config.env === 'dev');
     this.history = [];
-    this.SUPPORT_EMAIL = config.mail.support;
     this.TEST_FILE = '/var/tmp/wbmail-data.html';
     let conf;
     if (this.test) {
@@ -40,6 +39,9 @@ class Mail {
 
   send(data) {
     this.history.push(data);
+    if (config.env !== 'prod') {
+      data.from = `${config.env}-${data.from}`;
+    }
     logger.info(`Sending email to ${data.to}`);
     logger.debug(`Email data: ${JSON.stringify(data)}`);
     if (this.test) {

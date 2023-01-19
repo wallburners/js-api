@@ -4,6 +4,8 @@ import LN from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
+import getConfig from '../resources/brand-config.js';
+
 import burnSvc from './BurnService.js';
 import collectorSvc from './CollectorService.js';
 
@@ -97,16 +99,16 @@ async function newOrderEmail(orderInfo) {
   const ln = new LN(collInfo.language, collInfo.dns);
   const mailCustomer = ln.bestForKey('orderemail');
   mail.send({
-    from: mail.SUPPORT_EMAIL,
+    from: getConfig(collInfo.dns, 'mailfrom'),
     to: collInfo.email,
     subject: mailCustomer.subject,
     html: mailCustomer.html(collInfo, burnInfo),
   });
   mail.send({
-    from: mail.SUPPORT_EMAIL,
-    to: mail.SUPPORT_EMAIL,
+    from: getConfig(collInfo.dns, 'mailfrom'),
+    to: getConfig(collInfo.dns, 'mailfrom'),
     subject: 'New signed copy order.',
-    html: `New order for burn
+    html: `New order for
            ${burnInfo.editions[0].id}/${burnInfo.editions[0].burns[0].rank}.
            Order info: ${JSON.stringify(orderInfo)}.`,
   });
@@ -238,7 +240,7 @@ async function startProdEmail(orderInfo) {
   const ln = new LN(collInfo.language, collInfo.dns);
   const mailCustomer = ln.bestForKey('startprodemail');
   mail.send({
-    from: mail.SUPPORT_EMAIL,
+    from: getConfig(collInfo.dns, 'mailfrom'),
     to: collInfo.email,
     subject: mailCustomer.subject,
     html: mailCustomer.html(collInfo, burnInfo),
@@ -272,7 +274,7 @@ async function shipEmail(orderInfo) {
   const ln = new LN(collInfo.language, collInfo.dns);
   const mailCustomer = ln.bestForKey('shippedemail');
   mail.send({
-    from: mail.SUPPORT_EMAIL,
+    from: getConfig(collInfo.dns, 'mailfrom'),
     to: collInfo.email,
     subject: mailCustomer.subject,
     html: mailCustomer.html(collInfo, burnInfo, htmlAddr),

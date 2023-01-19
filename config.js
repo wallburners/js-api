@@ -10,7 +10,6 @@ const dev = {
     secure: false,
     user: 'tom.damore@ethereal.email',
     password: 'GpvChwvmGvUPeHEdvJ',
-    support: 'support@wallburners.art',
   },
   db: {
     host: 'localhost',
@@ -67,7 +66,6 @@ const int = {
     host: 'smtp.mail.amazon',
     user: 'xyz',
     password: '1234',
-    support: 'support@wallburners.art',
   },
   lost_password: {
     secret_b64: 'ATOX/fL0ONLuNrh5qhQWM6LOlvyJidYZsLrP0/qjuI0=',
@@ -118,7 +116,6 @@ const prod = {
     host: process.env.MAIL_HOST ?? 'smtp-relay.sendinblue.com',
     user: process.env.MAIL_USER ?? 'antoine@wallburners.art',
     password: process.env.MAIL_PWD ?? 'use ENV MAIL_PWD',
-    support: process.env.MAIL_SUPPORT ?? 'support@wallburners.art',
   },
   lost_password: {
     secret_b64: process.env.LOST_PASSWORD_SECRET_B64

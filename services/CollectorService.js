@@ -9,6 +9,8 @@ import DuplicateError from '../utils/DuplicateError.js';
 import cipher from '../utils/cipher.js';
 import web3 from '../utils/web3.js';
 
+import getConfig from '../resources/brand-config.js';
+
 import config from '../config.js';
 
 import imgSvc from './ImgService.js';
@@ -136,7 +138,7 @@ async function sendValidationEmail(collInfo) {
     collInfo.dns,
   ).bestForKey('verifemail');
   mail.send({
-    from: mail.SUPPORT_EMAIL,
+    from: getConfig(collInfo.dns, 'mailfrom'),
     to: collInfo.email,
     subject: mailCustomer.subject,
     html: mailCustomer.html(collInfo, link),
@@ -374,7 +376,7 @@ async function sendLostPasswordEmail(email, dns) {
   logger.debug(`Lost password token: ${token}`);
   const message = new LN(rows[0].language, dns).bestForKey('lostpassword');
   mail.send({
-    from: mail.SUPPORT_EMAIL,
+    from: getConfig(dns, 'mailfrom'),
     to: email,
     subject: message.subject,
     html: message.html(rows[0].name, email, dns, token),

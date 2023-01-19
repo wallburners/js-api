@@ -44,10 +44,10 @@ describe('Signed copy', () => {
       params,
     );
     assert.strictEqual(mail.history.length, 2);
-    assert.strictEqual(mail.history[0].from, 'support@wallburners.art');
+    assert.strictEqual(mail.history[0].from, 'dev-support@wallburners.art');
     assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
     assert.strictEqual(mail.history[0].subject, 'Thank you for your order.');
-    assert.strictEqual(mail.history[1].from, 'support@wallburners.art');
+    assert.strictEqual(mail.history[1].from, 'dev-support@wallburners.art');
     assert.strictEqual(mail.history[1].to, 'support@wallburners.art');
     assert.match(mail.history[1].html, /Cadre en alu, svp/);
     const scAfter = await rowCount('signed_copy');
@@ -113,7 +113,7 @@ describe('Signed copy', () => {
     mail.history = [];
     await signedCopySvc.startProduction(txHash);
     assert.strictEqual(mail.history.length, 1);
-    assert.strictEqual(mail.history[0].from, 'support@wallburners.art');
+    assert.strictEqual(mail.history[0].from, 'dev-support@wallburners.art');
     assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
     assert.strictEqual(
       mail.history[0].subject,
@@ -147,7 +147,7 @@ describe('Signed copy', () => {
     mail.history = [];
     await signedCopySvc.ship(txHash);
     assert.strictEqual(mail.history.length, 1);
-    assert.strictEqual(mail.history[0].from, 'support@wallburners.art');
+    assert.strictEqual(mail.history[0].from, 'dev-support@wallburners.art');
     assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
     assert.strictEqual(mail.history[0].subject, 'Your order has been shipped.');
     params = { address: { fullname: 'Antoine Bonavita' } };
