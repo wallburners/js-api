@@ -470,4 +470,25 @@ describe('Collector', () => {
       assert.match(message, /already set/);
     });
   });
+
+  describe('Email validation', () => {
+    it('logs in, request validation email and click on link', async () => {
+      const { id, authHeader } = await login((await web3.eth.getAccounts())[0]);
+      await sql.query('UPDATE collector SET email_valid=0 WHERE id=?', [id]);
+      let res = await fetch(
+        `${testConf.server}/collector/sendvalidationemail`,
+        { headers: { Authorization: authHeader } },
+      );
+      assert.strictEqual(res.status, 200);
+      const [link] = /http[^ "]*checkmail[^ "]*/.exec(mail.savedEmail());
+      res = await fetch(link, { redirect: 'manual' });
+      assert.strictEqual(res.status, 302);
+      const [rows] = await sql.query(
+        'SELECT email_valid FROM collector WHERE id=?',
+        [id],
+      );
+      assert.strictEqual(rows.length, 1);
+      assert.strictEqual(rows[0].email_valid, 1);
+    });
+  });
 });

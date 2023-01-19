@@ -319,3 +319,9 @@ async function mint(req, res, next) {
   esm.default(req, res, next);
 }
 module.exports.mint = mint;
+
+async function sendValidationEmail(req, res, next) {
+  const esm = await import('../collectorsendvalidationemailController.js');
+  esm.default(req, res, next);
+}
+module.exports.sendValidationEmail = sendValidationEmail;

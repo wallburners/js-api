@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.11.0
+  version: 2.12.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -222,6 +222,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/collector/sendvalidationemail':
+    get:
+      summary: Sends a validation email to the collector
+      description: |
+        Sends an email to the email of the current collector containing
+        a link that will validate the email when processed.
+      operationId: sendValidationEmail
+      security:
+        - wbrAuth: [weak]
+      responses:
+        '200':
+          description: successful operation.
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/collector/attachwallet':

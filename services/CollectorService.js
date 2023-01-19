@@ -1,4 +1,3 @@
-import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 
 import sql from '../utils/db.js';
@@ -18,7 +17,6 @@ import socialJsonSvc from './SocialJsonService.js';
 import burnSvc from './BurnService.js';
 import sqlSnippet from './SQLSnippet.js';
 
-const ALGORITHM = 'aes-256-ctr';
 const CHECKMAIL_SECRET = Buffer.from(config.checkmail.secret_b64, 'base64');
 const LINK_VALIDITY_MS = 15 * 60 * 1000; // 15 minutes
 const ATTACH_WALLET_SECRET = Buffer.from(
@@ -99,14 +97,7 @@ async function getCollectorByWalletAndDomain(ethAddr, dns) {
 }
 
 async function validateEmail(token) {
-  const [b64iv, b64encrypted] = token.split('.');
-  const iv = Buffer.from(b64iv, 'base64url');
-  const encrypted = Buffer.from(b64encrypted, 'base64url');
-  const decipher = crypto.createDecipheriv(ALGORITHM, CHECKMAIL_SECRET, iv);
-  const decrypted = Buffer.concat([
-    decipher.update(encrypted),
-    decipher.final(),
-  ]).toString('utf8');
+  const decrypted = cipher.decrypt(token, CHECKMAIL_SECRET);
   const [genTimeStr, collId, ...emailArr] = decrypted.split('-');
   const genTime = parseInt(genTimeStr, 10);
   const email = emailArr.join('');
@@ -127,14 +118,11 @@ async function validateEmail(token) {
   sql.checkUpdateResult(res, `set email valid for ${collId}/${email}`);
 }
 
-async function validationEmail(collInfo) {
-  const iv = crypto.randomBytes(16);
-  const ciph = crypto.createCipheriv(ALGORITHM, CHECKMAIL_SECRET, iv);
-  const message = `${Date.now()}-${collInfo.id}-${collInfo.email}`;
-  const encrypted = Buffer.concat(
-    [ciph.update(message, 'utf8'), ciph.final()],
+async function sendValidationEmail(collInfo) {
+  const tkn = cipher.crypt(
+    [Date.now(), collInfo.id, collInfo.email].join('-'),
+    CHECKMAIL_SECRET,
   );
-  const tkn = `${iv.toString('base64url')}.${encrypted.toString('base64url')}`;
   const link = `${config.rootURL}/checkmail/${tkn}`;
   const mailCustomer = new LN(
     collInfo.language,
@@ -191,7 +179,7 @@ async function createCollector(createParam) {
   );
   const pendingOwnershipP = burnSvc.applyPendingOwnership(newId);
   const newCollectorInfo = await getCollectorById(newId);
-  await validationEmail(newCollectorInfo);
+  await sendValidationEmail(newCollectorInfo);
   await pendingOwnershipP;
   return newCollectorInfo;
 }
@@ -232,6 +220,8 @@ async function updateCollector(id, param) {
   if (param.email) {
     querySet.push(' email=?');
     queryParam.push(param.email);
+    querySet.push(' email_valid=?');
+    queryParam.push(0);
   }
   if (param.password) {
     querySet.push(' password=?');
@@ -253,6 +243,9 @@ async function updateCollector(id, param) {
     throw err;
   }
   const collectorInfo = await getCollectorById(id);
+  if (param.email) {
+    sendValidationEmail(collectorInfo);
+  }
   return collectorInfo;
 }
 
@@ -363,6 +356,7 @@ export default {
   updateCollector,
   setLanguage,
   validateEmail,
+  sendValidationEmail,
   setSocialMedia,
   removeSocialMedia,
   checkPasswordAndGetId,
