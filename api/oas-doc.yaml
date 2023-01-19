@@ -240,6 +240,64 @@ paths:
           $ref: '#/components/responses/InvalidAuthentication'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/collector/lostpassword':
+    post:
+      summary: Sends a lost password email.
+      description: |
+        Sends an email to the email specified in the body if this email
+        corresponds to a valid collector for this brand (dns) and the
+        email has been validated.
+      operationId: sendLostPasswordEmail
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required: [email]
+      responses:
+        '200':
+          description: successful operation.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/collector/resetpassword':
+    post:
+      summary: Resets the password to a new value based on token from email.
+      description: |
+        Lets a user who lost his/her password reset it with a token he
+        received through an email (that was sent by calling lostpassword).
+      operationId: resetPassword
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                token:
+                  type: string
+              required: [password]
+      responses:
+        '200':
+          description: collector which password has been updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
   '/collector/attachwallet':
     get:
       summary: Gets a challenge to attach a wallet.

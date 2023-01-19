@@ -17,7 +17,7 @@ export default {
       subject: 'Email verification',
       html: (collInfo, link) => `<p>Hello ${collInfo.name},</p>
             <p>We need you to click on this <a href="${link}">link</a> to
-            validate the email ${collInfo.email} on your wallburners
+            validate the email ${collInfo.email} on your
             account. This link expires in 15 minutes.</p>
             <p>Best regards,</p>`,
     },
@@ -25,8 +25,31 @@ export default {
       subject: 'Validation de votre email',
       html: (collInfo, link) => `<p>Bonjour ${collInfo.name},</p>
             <p>Pour valider votre email ${collInfo.email} pour votre
-            compte wallburners, merci de cliquer <a href="${link}">ici</a>.
+            compte, merci de cliquer <a href="${link}">ici</a>.
             Ce lien expire dans 15 minutes.</p>
+            <p>Cordialement,</p>`,
+    },
+  },
+  lostpassword: {
+    en: {
+      subject: 'Lost password',
+      html: (name, email, dns, token) => `<p>Hello ${name},</p>
+            <p>A reset of the password associated to ${email} was requested.
+            If you want to proceed, click on this
+            <a href="https://${dns}/lostpassword/${token}">link</a>.
+            This link expires in 15 minutes.</p>
+            <p>If you did not request this, ignore this message.</p>
+            <p>Best regards,</p>`,
+    },
+    fr: {
+      subject: 'Ré-initialisation de votre mot de passe',
+      html: (name, email, dns, token) => `<p>Bonjour ${name},</p>
+            <p>Une ré-initialisation de votre mot de passe a été demandée.
+            Pour changer votre mot de passe, merci de cliquer
+            <a href="https://${dns}/lostpassword/${token}">ici</a>.
+            Ce lien expire dans 15 minutes.</p>
+            <p>Si vous n'êtes pas à l'origine de cette demande, vous pouvez
+            ignorer ce message.</p>
             <p>Cordialement,</p>`,
     },
   },

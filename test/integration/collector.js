@@ -491,4 +491,74 @@ describe('Collector', () => {
       assert.strictEqual(rows[0].email_valid, 1);
     });
   });
+
+  describe('Lost password', () => {
+    it('Request reset link and use its token to reset password', async () => {
+      const { id } = await newLoggedInPwdAccount();
+      await sql.query('UPDATE collector SET email_valid=1 WHERE id=?', [id]);
+      const [[{ email }]] = await sql.query(
+        'SELECT email FROM collector WHERE id=?',
+        [id],
+      );
+      let res = await fetch(`${testConf.server}/collector/lostpassword`, {
+        method: 'post',
+        body: JSON.stringify({ email }),
+        headers: {
+          Host: 'wallburners.art',
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      const [, token] = /htt[^ "]*lostpassword\/([^ "\\]*)/.exec(
+        mail.savedEmail(),
+      );
+      const password = `Pass${Date.now()}`;
+      res = await fetch(`${testConf.server}/collector/resetpassword`, {
+        method: 'post',
+        body: JSON.stringify({ token, password }),
+        headers: {
+          Host: 'wallburners.art',
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      const coll = await res.json();
+      assert.strictEqual(coll.email, email);
+      assert.strictEqual(coll.id, id);
+      res = await fetch(`${testConf.server}/login`, {
+        method: 'post',
+        body: JSON.stringify({ email, password }),
+        headers: {
+          Host: 'wallburners.art',
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+    }).timeout(4000); // Logins are intentionnaly slow and we do 2 of them
+
+    it('Do not send email if email is not valid', async () => {
+      const { id } = await newLoggedInPwdAccount();
+      mail.cleanupEmail();
+      const [[{ email }]] = await sql.query(
+        'SELECT email FROM collector WHERE id=?',
+        [id],
+      );
+      const res = await fetch(`${testConf.server}/collector/lostpassword`, {
+        method: 'post',
+        body: JSON.stringify({ email }),
+        headers: {
+          Host: 'wallburners.art',
+          'Content-Type': 'application/json',
+        },
+      });
+      // On creation email is not valid
+      assert.strictEqual(res.status, 404);
+      try {
+        mail.savedEmail();
+        assert.fail('Should not send email for lost password if email invalid');
+      } catch (err) {
+        assert.match(err.message, /^ENOENT/);
+      }
+    });
+  });
 });

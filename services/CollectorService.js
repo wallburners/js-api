@@ -17,13 +17,20 @@ import socialJsonSvc from './SocialJsonService.js';
 import burnSvc from './BurnService.js';
 import sqlSnippet from './SQLSnippet.js';
 
-const CHECKMAIL_SECRET = Buffer.from(config.checkmail.secret_b64, 'base64');
-const LINK_VALIDITY_MS = 15 * 60 * 1000; // 15 minutes
-const ATTACH_WALLET_SECRET = Buffer.from(
-  config.attach_wallet.secret_b64,
-  'base64',
-);
-const ATTACH_WALLET_VALIDITY_MS = 5 * 60 * 1000; // 5 minutes
+const CHECKMAIL = {
+  secret: Buffer.from(config.checkmail.secret_b64, 'base64'),
+  validityMS: 15 * 60 * 1000, // 15 minutes
+};
+const ATTACH_WALLET = {
+  secret: Buffer.from(config.attach_wallet.secret_b64, 'base64'),
+  validityMS: 5 * 60 * 1000, // 5 minutes
+};
+const LOST_PASSWORD = {
+  secret: Buffer.from(config.lost_password.secret_b64, 'base64'),
+  validityMS: 15 * 60 * 1000, // 15 minutes
+};
+
+class InvalidTokenError extends Error {}
 
 class InvalidAttachSignatureError extends Error {}
 
@@ -97,7 +104,7 @@ async function getCollectorByWalletAndDomain(ethAddr, dns) {
 }
 
 async function validateEmail(token) {
-  const decrypted = cipher.decrypt(token, CHECKMAIL_SECRET);
+  const decrypted = cipher.decrypt(token, CHECKMAIL.secret);
   const [genTimeStr, collId, ...emailArr] = decrypted.split('-');
   const genTime = parseInt(genTimeStr, 10);
   const email = emailArr.join('');
@@ -105,11 +112,11 @@ async function validateEmail(token) {
     return;
   }
   const now = Date.now();
-  if (now - genTime > LINK_VALIDITY_MS) {
+  if (now - genTime > CHECKMAIL.validityMS) {
     return;
   }
   //  Same email for other account or different email on account
-  // would not update anyuthing
+  // would not update anything
   logger.debug(`Validating email for ${collId}/${email}`);
   const [res] = await sql.query(
     'UPDATE collector SET email_valid=1 WHERE id=? AND email=?',
@@ -121,7 +128,7 @@ async function validateEmail(token) {
 async function sendValidationEmail(collInfo) {
   const tkn = cipher.crypt(
     [Date.now(), collInfo.id, collInfo.email].join('-'),
-    CHECKMAIL_SECRET,
+    CHECKMAIL.secret,
   );
   const link = `${config.rootURL}/checkmail/${tkn}`;
   const mailCustomer = new LN(
@@ -283,7 +290,7 @@ async function createAttachWalletChallenge(collectorId, ln) {
   const genTime = Date.now();
   const encrypted = cipher.crypt(
     [genTime, collectorId].join('-'),
-    ATTACH_WALLET_SECRET,
+    ATTACH_WALLET.secret,
   );
   const pleaseAttach = ln.bestForKey('attachwallet');
   const challenge = `${pleaseAttach} ${encrypted}`;
@@ -299,7 +306,7 @@ async function attachWallet(collectorId, challenge, signature) {
   try {
     const clear = cipher.decrypt(
       challenge.slice(startEncrypted + 1),
-      ATTACH_WALLET_SECRET,
+      ATTACH_WALLET.secret,
     );
     [genTime, signedCollectorId] = clear.split('-');
   } catch (err) {
@@ -307,7 +314,7 @@ async function attachWallet(collectorId, challenge, signature) {
     throw new InvalidAttachSignatureError(err.message);
   }
   const now = Date.now();
-  if (now - genTime > ATTACH_WALLET_VALIDITY_MS) {
+  if (now - genTime > ATTACH_WALLET.validityMS) {
     logger.error(`Attach wallet challenge at ${genTime} expired.`);
     throw new InvalidAttachSignatureError('Attach wallet challenge expired');
   }
@@ -347,7 +354,56 @@ async function attachWallet(collectorId, challenge, signature) {
   return newCollectorInfo;
 }
 
+async function sendLostPasswordEmail(email, dns) {
+  const [rows] = await sql.query(
+    `SELECT id, name, email, language
+     FROM collector
+     WHERE email=? AND dns=? AND email_valid=1`,
+    [email, dns],
+  );
+  if (rows.length === 0) {
+    throw new NotFoundError(
+      `No collector for ${dns} with valid email ${email}`,
+    );
+  }
+  const genTime = Date.now();
+  const token = cipher.crypt(
+    [genTime, rows[0].id].join('-'),
+    LOST_PASSWORD.secret,
+  );
+  logger.debug(`Lost password token: ${token}`);
+  const message = new LN(rows[0].language, dns).bestForKey('lostpassword');
+  mail.send({
+    from: mail.SUPPORT_EMAIL,
+    to: email,
+    subject: message.subject,
+    html: message.html(rows[0].name, email, dns, token),
+  });
+}
+
+async function resetPassword(token, password) {
+  let decrypted;
+  try {
+    decrypted = cipher.decrypt(token, LOST_PASSWORD.secret);
+  } catch (err) {
+    logger.error(err);
+    throw new InvalidTokenError(err.message);
+  }
+  const [genTimeStr, collId] = decrypted.split('-');
+  const genTime = parseInt(genTimeStr, 10);
+  if (Number.isNaN(genTime)) {
+    throw new InvalidTokenError('Reset password token was tampered with');
+  }
+  const now = Date.now();
+  if (now - genTime > LOST_PASSWORD.validityMS) {
+    throw new InvalidTokenError('Reset password token expired');
+  }
+  const collInfo = await updateCollector(collId, { password });
+  return collInfo;
+}
+
 export default {
+  InvalidTokenError,
   InvalidAttachSignatureError,
   WalletAttachedError,
   getCollectorById,
@@ -362,4 +418,6 @@ export default {
   checkPasswordAndGetId,
   createAttachWalletChallenge,
   attachWallet,
+  sendLostPasswordEmail,
+  resetPassword,
 };

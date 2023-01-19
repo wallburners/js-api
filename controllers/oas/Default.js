@@ -325,3 +325,14 @@ async function sendValidationEmail(req, res, next) {
   esm.default(req, res, next);
 }
 module.exports.sendValidationEmail = sendValidationEmail;
+
+async function sendLostPasswordEmail(req, res, next) {
+  const esm = await import('../collectorlostpasswordController.js');
+  esm.sendLostPasswordEmail(req, res, next);
+}
+async function resetPassword(req, res, next) {
+  const esm = await import('../collectorlostpasswordController.js');
+  esm.resetPassword(req, res, next);
+}
+module.exports.sendLostPasswordEmail = sendLostPasswordEmail;
+module.exports.resetPassword = resetPassword;

@@ -34,6 +34,10 @@ class Mail {
     return fs.readFileSync(this.TEST_FILE);
   }
 
+  cleanupEmail() {
+    return fs.unlinkSync(this.TEST_FILE);
+  }
+
   send(data) {
     this.history.push(data);
     logger.info(`Sending email to ${data.to}`);
