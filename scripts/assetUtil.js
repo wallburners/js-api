@@ -177,6 +177,7 @@ async function setEditionAsset(editionId, dir, price) {
       await uploadCertificate(editionId, rank, path.join(dir, f));
     } else if (
       !f.startsWith('description') && !f.startsWith('price')
+      && !f.startsWith('profile')
       && f.indexOf('thumbnail') === -1
     ) {
       logger.info(`Uploading image ${f}`);
