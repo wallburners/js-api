@@ -516,6 +516,9 @@ async function generateInvoice(
   const year = date.getFullYear().toString().slice(2, 4);
   const publicInvoiceId = `MP${year}${invoiceFileName(invoiceId)}`;
   const dateStr = date.toISOString(date).slice(0, 10);
+  const dueDate = new Date(date);
+  dueDate.setDate(dueDate.getDate() + 30);
+  const dueDateStr = dueDate.toISOString(dueDate).slice(0, 10);
   const templateFile = path.join(
     'resources',
     cleanPlatform(dns),
@@ -530,6 +533,7 @@ async function generateInvoice(
   let source = await fs.promises.readFile(templateFile, { encoding: 'utf8' });
   source = source.replaceAll('__INVOICE__', publicInvoiceId);
   source = source.replaceAll('__DATE__', dateStr);
+  source = source.replaceAll('__DUE_DATE__', dueDateStr);
   source = source.replaceAll('__TRANSACTION__', transactionHash);
   source = source.replaceAll('__WORKNAME__', work);
   source = source.replaceAll('__EDITION__', rareness);
@@ -543,6 +547,8 @@ async function generateInvoice(
   source = source.replaceAll('__TVA__', vat);
   source = source.replaceAll('__PRIXHT__', untaxedPrice);
   source = source.replaceAll('__CLIENT__', clientName);
+  source = source.replaceAll('__CLIENT_ADDRESS__', '');
+  source = source.replaceAll('__CLIENT_COUNTRY__', '');
   child.stdin.write(source);
   child.stdin.end();
   await new Promise((res, rej) => {
