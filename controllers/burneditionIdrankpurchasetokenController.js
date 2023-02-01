@@ -14,6 +14,7 @@ async function purchaseToken(req, res) {
         edId,
         rank,
         req.authInfo.address,
+        req.authInfo.id,
       );
       [token.tokenId] = token.params;
       res.send(token);

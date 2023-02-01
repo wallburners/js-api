@@ -11,29 +11,18 @@ import ensureWalletCollector from '../helpers/setupAccount.js';
 
 const artworkId = 3;
 const editionId = '5';
-let enddate;
+const enddate = new Date('2222-02-22');
 
 describe('getWLInfo', () => {
-  before(async () => {
-    const [rows] = await sql.query(
-      'SELECT end_date FROM whitelist WHERE artwork_id=?',
-      [artworkId],
-    );
-    enddate = rows[0].end_date;
-  });
-
   it('gets info applicable whitelist', async () => {
-    const wlInfo = await whitelistSvc.getWhitelist(
-      artworkId,
-      data.founderAccount,
-    );
+    const wlInfo = await whitelistSvc.getWhitelist(artworkId, data.founderId);
     assert.strictEqual(wlInfo.length, 1);
     assert.strictEqual(wlInfo[0].whitelistid, 1);
     assert.strictEqual(wlInfo[0].editionid, '5');
     assert.strictEqual(wlInfo[0].price, '1500000000000');
     const wlEdInfo = await whitelistSvc.getWhitelistEdition(
       editionId,
-      data.founderAccount,
+      data.founderId,
     );
     assert.strictEqual(wlEdInfo.length, 1);
     assert.strictEqual(wlEdInfo[0].whitelistid, 1);
@@ -47,14 +36,11 @@ describe('getWLInfo', () => {
        WHERE artwork_id=?`,
       [artworkId],
     );
-    const wlInfo = await whitelistSvc.getWhitelist(
-      artworkId,
-      data.founderAccount,
-    );
+    const wlInfo = await whitelistSvc.getWhitelist(artworkId, data.founderId);
     assert.strictEqual(wlInfo.length, 0);
     const wlEdInfo = await whitelistSvc.getWhitelistEdition(
       editionId,
-      data.founderAccount,
+      data.founderId,
     );
     assert.strictEqual(wlEdInfo.length, 0);
     const artworkArray = await artworkSvc.getArtworkShortByTag(
@@ -73,15 +59,9 @@ describe('getWLInfo', () => {
     await sql.query(`UPDATE whitelist_member
                      SET ban_date = NOW() + INTERVAL 10 SECOND
                      WHERE eth_addr=${data.founderAccount}`);
-    let wlInfo = await whitelistSvc.getWhitelist(
-      artworkId,
-      data.founderAccount,
-    );
+    let wlInfo = await whitelistSvc.getWhitelist(artworkId, data.founderId);
     assert.strictEqual(wlInfo.length, 0);
-    wlInfo = await whitelistSvc.getWhitelistEdition(
-      editionId,
-      data.founderAccount,
-    );
+    wlInfo = await whitelistSvc.getWhitelistEdition(editionId, data.founderId);
     assert.strictEqual(wlInfo.length, 0);
     let artworkArray = await artworkSvc.getArtworkShortByTag(
       'wl',
@@ -93,13 +73,10 @@ describe('getWLInfo', () => {
       `UPDATE whitelist_member SET ban_date = NOW() - INTERVAL 10 SECOND
        WHERE eth_addr=${data.founderAccount}`,
     );
-    wlInfo = await whitelistSvc.getWhitelist(artworkId, data.founderAccount);
+    wlInfo = await whitelistSvc.getWhitelist(artworkId, data.founderId);
     assert.strictEqual(wlInfo.length, 1);
     assert.strictEqual(wlInfo[0].whitelistid, 1);
-    wlInfo = await whitelistSvc.getWhitelistEdition(
-      editionId,
-      data.founderAccount,
-    );
+    wlInfo = await whitelistSvc.getWhitelistEdition(editionId, data.founderId);
     assert.strictEqual(wlInfo.length, 1);
     assert.strictEqual(wlInfo[0].whitelistid, 1);
     artworkArray = await artworkSvc.getArtworkShortByTag(
@@ -116,23 +93,23 @@ describe('getWLInfo', () => {
 
   it('If you bought a token, your WL is not valid anymore', async () => {
     const account = `0x${crypto.randomBytes(20).toString('hex')}`;
-    await ensureWalletCollector(account);
+    const accountId = await ensureWalletCollector(account);
     await sql.query(
       `INSERT INTO whitelist_member (whitelist_id, eth_addr)
        VALUES (1, ${account})`,
     );
-    let wlInfo = await whitelistSvc.getWhitelist(artworkId, account);
+    let wlInfo = await whitelistSvc.getWhitelist(artworkId, accountId);
     assert.strictEqual(wlInfo.length, 1);
-    wlInfo = await whitelistSvc.getWhitelistEdition(editionId, account);
+    wlInfo = await whitelistSvc.getWhitelistEdition(editionId, accountId);
     assert.strictEqual(wlInfo.length, 1);
     assert.strictEqual(wlInfo[0].whitelistid, 1);
     await sql.query(
       `UPDATE whitelist_member SET ban_date="9999-12-31"
        WHERE eth_addr=${account} AND whitelist_id=1`,
     );
-    wlInfo = await whitelistSvc.getWhitelist(artworkId, account);
+    wlInfo = await whitelistSvc.getWhitelist(artworkId, accountId);
     assert.strictEqual(wlInfo.length, 0);
-    wlInfo = await whitelistSvc.getWhitelistEdition(editionId, account);
+    wlInfo = await whitelistSvc.getWhitelistEdition(editionId, accountId);
     assert.strictEqual(wlInfo.length, 0);
     await sql.query(
       `DELETE FROM whitelist_member
@@ -140,6 +117,12 @@ describe('getWLInfo', () => {
     );
     await sql.query(
       'DELETE from burn WHERE edition_id=5 AND rank=2',
+    );
+  });
+
+  after(async () => {
+    await sql.query(
+      'UPDATE whitelist_member SET ban_date=NULL WHERE whitelist_id=1',
     );
   });
 });

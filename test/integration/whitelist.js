@@ -19,7 +19,7 @@ import data from '../helpers/data.js';
 import testConfig from '../config.js';
 
 const [, , , , , wlAccount, notWLAccount] = await web3.eth.getAccounts();
-const { authHeader: authHeaderWL } = await login(wlAccount);
+const { authHeader: authHeaderWL, id: wlAccountId } = await login(wlAccount);
 const { authHeader: authHeaderNotWL } = await login(notWLAccount);
 
 describe('Purchase a burn', () => {
@@ -183,7 +183,11 @@ describe('Purchase a burn', () => {
     assert.strictEqual(artworkRes.works[0].id, artworkId);
     assert.strictEqual(artworkRes.works[0].droptimestamp, 7956835200);
     assert.strictEqual(artworkRes.works[0].whitelisted, false);
-    await whitelistSvc.banMember(wlId, wlAccount, new Date(Date.now() - 1000));
+    await whitelistSvc.banMember(
+      wlId,
+      wlAccountId,
+      new Date(Date.now() - 1000),
+    );
     res = await fetch(
       `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
       { headers: { Authorization: authHeaderWL } },
@@ -395,7 +399,11 @@ describe('Unrevealed burns', () => {
     assert.strictEqual(workRes.works[0].id, workId);
     assert.strictEqual(workRes.works[0].droptimestamp, 2903299200);
     assert.strictEqual(workRes.works[0].whitelisted, false);
-    await whitelistSvc.banMember(wlId, wlAccount, new Date(Date.now() - 1000));
+    await whitelistSvc.banMember(
+      wlId,
+      wlAccountId,
+      new Date(Date.now() - 1000),
+    );
     res = await fetch(
       `${testConfig.server}/burnpurchasetoken/${workId}`,
       { headers: { Authorization: authHeaderWL } },

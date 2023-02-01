@@ -95,7 +95,7 @@ async function createArtwork(adminWork) {
   return newId;
 }
 
-async function getArtworkById(artworkId, collectorId, collectorEth) {
+async function getArtworkById(artworkId, collectorId) {
   //  The a.* allows us to get user_liked if present (collector set)
   // and nothing (undefined) if not.
   const queryArtwork = `SELECT ${sqlSnippet.workEditionBurnFields('a')}
@@ -122,7 +122,7 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
       AND a.id=?
       ORDER BY edition_id`;
   logger.debug(`Getting artwork info with ${queryArtwork}`);
-  const wlP = whitelistSvc.getWhitelist(artworkId, collectorEth);
+  const wlP = whitelistSvc.getWhitelist(artworkId, collectorId);
   const [artworkRows] = await sql.query(queryArtwork, [artworkId]);
   if (artworkRows.length === 0) {
     throw new NotFoundError(`Artwork ${artworkId} not found`);
@@ -131,7 +131,7 @@ async function getArtworkById(artworkId, collectorId, collectorEth) {
   return new ArtworkInfo(artworkRows, wlEditionArray);
 }
 
-async function getArtworkByEditionId(editionId, collectorId, collectorEth) {
+async function getArtworkByEditionId(editionId, collectorId) {
   //  The other implementation option was to change the query to support
   // a different where clause (eg. a.id = (SELECT id FROM artwork WHERE ..)
   //  But the consequence was to wait for its execution before we could get
@@ -145,7 +145,7 @@ async function getArtworkByEditionId(editionId, collectorId, collectorEth) {
   if (rows.length === 0) {
     throw new NotFoundError(`Edition ${editionId} not found, no work either.`);
   }
-  return getArtworkById(rows[0].artwork_id, collectorId, collectorEth);
+  return getArtworkById(rows[0].artwork_id, collectorId, collectorId);
 }
 
 async function getArtworkShortByCollector(collectorId, userId) {

@@ -12,6 +12,7 @@ async function purchaseUnrevealedToken(req, res) {
       const token = await buySvc.unrevealedPurchaseToken(
         workId,
         req.authInfo.address,
+        req.authInfo.id,
       );
       res.send(token);
       return;

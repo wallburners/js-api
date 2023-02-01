@@ -6,46 +6,46 @@ import Burn from '../models/Burn.js';
 
 import idSvc from './IDService.js';
 
-function getWL(ethAddr) {
-  return `SELECT whitelist_member.whitelist_id, edition_id, wei_price,
-                 prereveal_wei_price
-          FROM whitelist_member, whitelist
-          LEFT JOIN whitelist_edition wle ON wle.whitelist_id=whitelist.id
-          WHERE eth_addr = ${ethAddr}
-          AND whitelist_member.whitelist_id=whitelist.id
-          AND (ban_date IS NULL OR ban_date < NOW())
-          AND NOW() BETWEEN start_date AND end_date`;
-}
+const GET_WL = `SELECT whitelist_member.whitelist_id, edition_id, wei_price,
+                       prereveal_wei_price
+                FROM whitelist_member, collector, whitelist
+                LEFT JOIN whitelist_edition wle ON wle.whitelist_id=whitelist.id
+                WHERE collector.id = ?
+                AND whitelist_member.eth_addr = collector.eth_addr
+                AND whitelist_member.whitelist_id=whitelist.id
+                AND (ban_date IS NULL OR ban_date < NOW())
+                AND NOW() BETWEEN start_date AND end_date`;
 
-async function getWhitelist(artworkId, ethAddr) {
-  if (ethAddr === undefined) {
+async function getWhitelist(artworkId, buyerId) {
+  if (buyerId === undefined) {
     return [];
   }
-  const query = `${getWL(ethAddr)} AND artwork_id = ?`;
-  logger.debug(`Getting whitelist for ${ethAddr}/a=${artworkId} with ${query}`);
-  const [rows] = await sql.query(query, [artworkId]);
+  const query = `${GET_WL} AND artwork_id = ?`;
+  logger.debug(`Getting whitelist for ${buyerId}/a=${artworkId} with ${query}`);
+  const [rows] = await sql.query(query, [buyerId, artworkId]);
   return rows.map((row) => new WhitelistEdition(row));
 }
 
-async function getWhitelistEdition(editionId, ethAddr) {
-  if (ethAddr === undefined) {
+async function getWhitelistEdition(editionId, buyerId) {
+  if (buyerId === undefined) {
     return [];
   }
-  const query = `${getWL(ethAddr)} AND edition_id = ?`;
-  logger.debug(`Getting whitelist for ${ethAddr}/e=${editionId} with ${query}`);
-  const [rows] = await sql.query(query, [editionId]);
+  const query = `${GET_WL} AND edition_id = ?`;
+  logger.debug(`Getting whitelist for ${buyerId}/e=${editionId} with ${query}`);
+  const [rows] = await sql.query(query, [buyerId, editionId]);
   return rows.map((row) => new WhitelistEdition(row));
 }
 
-async function banMember(whitelistId, ethAddr, banDate) {
+async function banMember(whitelistId, buyerId, banDate) {
   const [res] = await sql.query(
     `UPDATE whitelist_member SET ban_date=?
-     WHERE whitelist_id=? AND eth_addr=${ethAddr}`,
-    [banDate, whitelistId],
+     WHERE whitelist_id=?
+     AND eth_addr=(SELECT eth_addr FROM collector WHERE id = ?)`,
+    [banDate, whitelistId, buyerId],
   );
   sql.checkUpdateResult(
     res,
-    `Whitelist ${whitelistId} : banning ${ethAddr} till ${banDate}`,
+    `Whitelist ${whitelistId} : banning ${buyerId} till ${banDate}`,
   );
 }
 
@@ -82,32 +82,32 @@ async function createWhitelist(createParam) {
   return newId;
 }
 
-async function invalidateOnPurchase(burnId, buyerEth, price) {
-  logger.debug(`Look for whitelist ${burnId}/${buyerEth}/${price}`);
+async function invalidateOnPurchase(burnId, buyerId, price) {
+  logger.debug(`Look for whitelist ${burnId}/${buyerId}/${price}`);
   const { editionId } = Burn.fromBurnId(burnId);
   // Do not apply ban date
   const [rows] = await sql.query(
     `SELECT whitelist.id, wei_price, ban_date, prereveal_wei_price
      FROM whitelist_edition, whitelist_member, whitelist
-     WHERE eth_addr = ${buyerEth}
+     WHERE eth_addr = (SELECT eth_addr FROM collector WHERE id=?)
      AND whitelist_member.whitelist_id=whitelist.id
      AND NOW() BETWEEN start_date AND end_date
      AND whitelist_edition.whitelist_id=whitelist.id
      AND whitelist_edition.edition_id=?`,
-    [editionId],
+    [buyerId, editionId],
   );
   if (rows.length === 0) {
-    logger.debug(`No whitelist found for ${editionId}/${buyerEth}.`);
+    logger.debug(`No whitelist found for ${editionId}/${buyerId}.`);
     return;
   }
   const wlPrice = rows[0].wei_price;
   if (wlPrice !== price) {
-    logger.debug(`WL for ${editionId}/${buyerEth} but ${price}!=${wlPrice}`);
+    logger.debug(`WL for ${editionId}/${buyerId} but ${price}!=${wlPrice}`);
     return;
   }
   const wlId = rows[0].id;
-  logger.debug(`Banning ${buyerEth} forever from ${wlId}/${editionId}.`);
-  await banMember(wlId, buyerEth, '9999-12-31');
+  logger.debug(`Banning ${buyerId} forever from ${wlId}/${editionId}.`);
+  await banMember(wlId, buyerId, '9999-12-31');
 }
 
 export default {

@@ -46,7 +46,7 @@ async function getContractIdForEdition(editionId) {
   return rows[0].contract_id;
 }
 
-async function getEditionInfo(editionId, collectorId, collectorEth) {
+async function getEditionInfo(editionId, collectorId) {
   const query = `SELECT ${sqlSnippet.workEditionBurnFields('artwork')}
         ${sqlSnippet.likeCount(collectorId)},
         ( ${sqlSnippet.artistsForArtwork} ) artists,
@@ -71,7 +71,7 @@ async function getEditionInfo(editionId, collectorId, collectorEth) {
   }
   const wlEditionArray = await whitelistSvc.getWhitelist(
     rows[0].artwork_id,
-    collectorEth,
+    collectorId,
   );
   return new EditionInfo(rows, wlEditionArray);
 }
