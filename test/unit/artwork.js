@@ -314,6 +314,28 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.artists.length, 0);
   });
 
+  it('no lat/long', () => {
+    const artwork = new Artwork({
+      artwork_id: 1,
+      dns: 'wallburners.art',
+      name: 'artwork1',
+      latitude: null,
+      longitude: null,
+      birth: new Date(),
+      like_count: 3,
+      artists: null,
+      curators: null,
+      tags: null,
+      artwork_description: '{"en": "description in english"}',
+      stats: null,
+      drop_date: null,
+      reveal_date: null,
+      prereveal_wei_price: null,
+    });
+    assert.strictEqual(artwork.lat, undefined);
+    assert.strictEqual(artwork.long, undefined);
+  });
+
   it('artist with tags', () => {
     const artwork = new Artwork({
       artwork_id: 1,

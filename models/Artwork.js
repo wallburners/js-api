@@ -41,8 +41,10 @@ class ArtworkCommon {
       this.revealtimestamp === undefined || row.prereveal_show_base_info === 1
     ) {
       this.name = row.artwork_name;
-      this.lat = row.latitude / 10000000;
-      this.long = row.longitude / 10000000;
+      if (row.latitude || row.longitude) {
+        this.lat = row.latitude / 10000000;
+        this.long = row.longitude / 10000000;
+      }
       this.timestamp = row.birth.getTime() / 1000;
     }
     if (row.drop_date !== null) {
