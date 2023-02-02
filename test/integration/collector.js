@@ -128,7 +128,10 @@ describe('Collector', () => {
       );
       assert.strictEqual(body.rawdescription, `${description}`);
       const [link] = /http[^ "]*checkmail[^ "]*/.exec(mail.savedEmail());
-      res = await fetch(link, { redirect: 'manual' });
+      res = await fetch(
+        link.replace('https://wallburners.art', config.rootURL),
+        { redirect: 'manual' },
+      );
       assert.strictEqual(res.status, 302);
       const [rows] = await sql.query(
         'SELECT email_valid FROM collector WHERE id=?',
@@ -481,7 +484,10 @@ describe('Collector', () => {
       );
       assert.strictEqual(res.status, 200);
       const [link] = /http[^ "]*checkmail[^ "]*/.exec(mail.savedEmail());
-      res = await fetch(link, { redirect: 'manual' });
+      res = await fetch(
+        link.replace('https://wallburners.art', config.rootURL),
+        { redirect: 'manual' },
+      );
       assert.strictEqual(res.status, 302);
       const [rows] = await sql.query(
         'SELECT email_valid FROM collector WHERE id=?',
