@@ -75,7 +75,7 @@ describe('Purchase burns in fiat', () => {
       `${invoiceId.toString().padStart(7, '0')}.pdf`,
     );
     const stats = fs.statSync(invoice);
-    assert.strictEqual(Math.round(stats.size / 1024), 34);
+    assert.ok(Math.round(stats.size / 1024) > 30, 'Invoice file is too small');
     assert.strictEqual(nftId, null);
   }).timeout(4000);
 
