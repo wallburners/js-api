@@ -1,14 +1,12 @@
 import logger from '../utils/logger.js';
 
-import config from '../config.js';
-
 import collectorSvc from '../services/CollectorService.js';
 
 async function checkMail(req, res) {
   const { token } = req.params;
   try {
     await collectorSvc.validateEmail(token);
-    res.redirect(302, config.rootURL);
+    res.redirect(302, '/me');
   } catch (err) {
     logger.error(err);
     logger.error(`Error stack: ${err.stack}`);
