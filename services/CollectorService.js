@@ -42,7 +42,7 @@ class CollectorInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
     this.dns = oneRow.dns;
-    this.img = imgSvc.collectorImg(oneRow.id);
+    this.img = imgSvc.collectorImg(oneRow.id, oneRow.dns);
     if (oneRow.eth_addr) {
       this.ethAddr = `0x${oneRow.eth_addr.toString('hex')}`;
     }
@@ -132,7 +132,7 @@ async function sendValidationEmail(collInfo) {
     [Date.now(), collInfo.id, collInfo.email].join('-'),
     CHECKMAIL.secret,
   );
-  const link = `${config.rootURL}/checkmail/${tkn}`;
+  const link = `https://${collInfo.dns}/checkmail/${tkn}`;
   const mailCustomer = new LN(
     collInfo.language,
     collInfo.dns,

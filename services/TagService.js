@@ -9,7 +9,7 @@ class TagInfo {
     this.tag = row.tag;
     this.dns = row.dns;
     this.name = row.name;
-    this.img = imgSvc.tagImg(row.tag);
+    this.img = imgSvc.tagImg(row.tag, row.dns);
     if (row.url !== null) {
       this.url = row.url;
     }

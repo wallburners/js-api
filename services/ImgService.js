@@ -220,20 +220,20 @@ function unrevealedWorkImg(workId, dns) {
   return `https://${dns}/img/unrevealed/${workId}.webp`;
 }
 
-function curatorImg(curatorId) {
-  return `${config.rootURL}/img/curator/${curatorId}.jpg`;
+function curatorImg(curatorId, dns) {
+  return `https://${dns}/img/curator/${curatorId}.jpg`;
 }
 
-function artistImg(artistId) {
-  return `${config.rootURL}/img/artist/${artistId}.jpg`;
+function artistImg(artistId, dns) {
+  return `https://${dns}/img/artist/${artistId}.jpg`;
 }
 
-function collectorImg(collectorId) {
-  return `${config.rootURL}/img/collector/${collectorId}.jpg`;
+function collectorImg(collectorId, dns) {
+  return `https://${dns}/img/collector/${collectorId}.jpg`;
 }
 
-function tagImg(tag) {
-  return `${config.rootURL}/img/tag/${encodeURIComponent(tag)}.jpg`;
+function tagImg(tag, dns) {
+  return `https://${dns}/img/tag/${encodeURIComponent(tag)}.jpg`;
 }
 
 function invoice(transactionHash, dns) {

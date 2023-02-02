@@ -11,7 +11,7 @@ class ArtistShort {
   constructor(oneRow) {
     this.id = oneRow.id;
     this.dns = oneRow.dns;
-    this.img = imgSvc.artistImg(oneRow.id);
+    this.img = imgSvc.artistImg(oneRow.id, oneRow.dns);
     this.name = oneRow.name;
     if (oneRow.tags === null || oneRow.tags === undefined) {
       this.tags = [];

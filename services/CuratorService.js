@@ -11,7 +11,7 @@ class CuratorInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
     this.dns = oneRow.dns;
-    this.img = imgSvc.curatorImg(oneRow.id);
+    this.img = imgSvc.curatorImg(oneRow.id, oneRow.dns);
     this.name = oneRow.name;
     this.description = JSON.parse(oneRow.description);
     this.social = oneRow.social_json ? JSON.parse(oneRow.social_json) : {};
