@@ -1,2 +1,0 @@
-* Add to secrets LOST_PASSWORD_SECRET_B64 (create with openssl rand -base64 32)
-* Remove MAIL_SUPPORT

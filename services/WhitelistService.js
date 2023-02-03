@@ -11,8 +11,10 @@ const GET_WL = `SELECT whitelist_member.whitelist_id, edition_id, wei_price,
                 FROM whitelist_member, collector, whitelist
                 LEFT JOIN whitelist_edition wle ON wle.whitelist_id=whitelist.id
                 WHERE collector.id = ?
-                AND whitelist_member.eth_addr = collector.eth_addr
-                AND whitelist_member.whitelist_id=whitelist.id
+                AND (
+                  whitelist_member.eth_addr = collector.eth_addr
+                  OR whitelist_member.email = collector.email
+                ) AND whitelist_member.whitelist_id=whitelist.id
                 AND (ban_date IS NULL OR ban_date < NOW())
                 AND NOW() BETWEEN start_date AND end_date`;
 
@@ -37,16 +39,26 @@ async function getWhitelistEdition(editionId, buyerId) {
 }
 
 async function banMember(whitelistId, buyerId, banDate) {
+  logger.debug(`Whitelist ${whitelistId}: banning ${buyerId} till ${banDate}`);
   const [res] = await sql.query(
     `UPDATE whitelist_member SET ban_date=?
      WHERE whitelist_id=?
-     AND eth_addr=(SELECT eth_addr FROM collector WHERE id = ?)`,
-    [banDate, whitelistId, buyerId],
+     AND (
+       eth_addr=(SELECT eth_addr FROM collector WHERE id = ?)
+       OR email=(SELECT email FROM collector WHERE id = ?)
+     )`,
+    [banDate, whitelistId, buyerId, buyerId],
   );
-  sql.checkUpdateResult(
-    res,
-    `Whitelist ${whitelistId} : banning ${buyerId} till ${banDate}`,
-  );
+  // Up to 2 updates (email and wallet)
+  if (res.affectedRows === 0 || res.affectedRows > 2) {
+    logger.error(
+      `Whitelist ${whitelistId} : banning ${buyerId} till ${banDate} - BAD update result : ${JSON.stringify(res)}`,
+    );
+  } else if (res.changedRows === 0 || res.changedRows > 2) {
+    logger.warn(
+      `Whitelist ${whitelistId} : banning ${buyerId} till ${banDate} - unexpected update result : ${JSON.stringify(res)}`,
+    );
+  }
 }
 
 async function createWhitelist(createParam) {

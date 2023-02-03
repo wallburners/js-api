@@ -266,6 +266,14 @@ const PAYMENT_SECRET = Buffer.from(config.payment.secret_b64, 'base64');
 
 async function fiatPurchaseToken(editionId, rank, buyerId) {
   const saleInfo = await burnSaleInfo(editionId, rank, buyerId);
+  let banP = null;
+  if (saleInfo.whitelistId) {
+    banP = whitelistSvc.banMember(
+      saleInfo.whitelistId,
+      buyerId,
+      new Date(saleInfo.deadline + 300 * 1000),
+    );
+  }
   if (saleInfo.nftMinted) {
     throw new NotForSaleError(
       `${editionId}/${rank} not for sale in fiat: it exists on the blockchain`,
@@ -276,6 +284,7 @@ async function fiatPurchaseToken(editionId, rank, buyerId) {
   const euro = [s.slice(0, -2), s.slice(-2)].join('.');
   const toSign = [Date.now(), eurocentprice, saleInfo.ownerId, buyerId,
     'B', editionId, rank].join('-');
+  await banP;
   return {
     eurocentprice,
     pricetag: `${priceTag(saleInfo.weiPrice)}/${euro} €`,

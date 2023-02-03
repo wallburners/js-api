@@ -431,7 +431,7 @@ describe('Unrevealed burns', () => {
     while (rows.length === 0 || rows[0].dbOwner === null) {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
-        `SELECT owner_eth_addr dbOwner FROM pending_burn
+        `SELECT owner_eth_addr dbOwner, artwork_rank FROM pending_burn
          WHERE nft_id=${params[0]}
          AND contract_id=?`,
         [data.wbCId],
@@ -439,6 +439,8 @@ describe('Unrevealed burns', () => {
     }
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, wlAccount.toLowerCase());
+    // Because sale_in_progress blocked the firt one.
+    assert.strictEqual(rows[0].artwork_rank, 2);
     await sql.query(
       `UPDATE pending_burn
        SET sale_in_progress_since="2020-02-02"
