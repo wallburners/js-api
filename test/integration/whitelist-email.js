@@ -19,7 +19,10 @@ const {
   authHeader: authHeaderWL,
   id: wlAccountId,
 } = await newLoggedInPwdAccount();
-const { authHeader: authHeaderNotWL } = await newLoggedInPwdAccount();
+const {
+  authHeader: authHeaderNotWL,
+  id: notWLAccountId,
+} = await newLoggedInPwdAccount();
 const publicPrice = '2000000000000000';
 const wlPrice = '1000000000000000';
 const publicEuroCentPrice = await fiatPriceSvc.getEuroCentPrice(publicPrice);
@@ -47,6 +50,10 @@ describe('Purchase a burn', () => {
     const query = `INSERT INTO whitelist_member (whitelist_id, email)
                    VALUES (?, (SELECT email FROM collector WHERE id = ?))`;
     await sql.query(query, [wlId, wlAccountId]);
+    await sql.query(
+      'UPDATE collector SET email_valid=1 WHERE id IN (?, ?)',
+      [wlAccountId, notWLAccountId],
+    );
   });
 
   it('Try to buy from account not in WL', async () => {
@@ -84,6 +91,43 @@ describe('Purchase a burn', () => {
     artwork = await res.json();
     assert.strictEqual(artwork.id, artworkId);
     assert.strictEqual(artwork.droptimestamp, 7956835200);
+  });
+
+  it('Emails not verified do not allow WL', async () => {
+    await sql.query(
+      'UPDATE collector SET email_valid=0 WHERE id=?',
+      [wlAccountId],
+    );
+    let res = await fetch(
+      `${testConfig.server}/tags/${tag}/works`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const artworkRes = await res.json();
+    assert.strictEqual(artworkRes.works.length, 1);
+    assert.strictEqual(artworkRes.works[0].id, artworkId);
+    assert.strictEqual(artworkRes.works[0].droptimestamp, 7956835200);
+    assert.strictEqual(artworkRes.works[0].whitelisted, false);
+    res = await fetch(
+      `${testConfig.server}/work/${artworkId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    let artwork = await res.json();
+    assert.strictEqual(artwork.id, artworkId);
+    assert.strictEqual(artwork.droptimestamp, 7956835200);
+    res = await fetch(
+      `${testConfig.server}/edition/${editionId}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    artwork = await res.json();
+    assert.strictEqual(artwork.id, artworkId);
+    assert.strictEqual(artwork.droptimestamp, 7956835200);
+    await sql.query(
+      'UPDATE collector SET email_valid=1 WHERE id=?',
+      [wlAccountId],
+    );
   });
 
   it('Account in WL => drop dates on lists but whitelisted', async () => {

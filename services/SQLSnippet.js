@@ -49,7 +49,8 @@ function inWhitelist(userId) {
                        WHERE collector.id=${userId}
                        AND (
                          whitelist_member.eth_addr=collector.eth_addr
-                         OR whitelist_member.email=collector.email
+                         OR ( whitelist_member.email=collector.email
+                              AND collector.email_valid=1 )
                        ) AND whitelist.id=whitelist_member.whitelist_id
                        AND NOW() BETWEEN start_date AND end_date
                        AND (ban_date IS NULL OR ban_date < NOW())

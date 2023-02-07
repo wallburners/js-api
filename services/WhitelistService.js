@@ -10,10 +10,11 @@ const GET_WL = `SELECT whitelist_member.whitelist_id, edition_id, wei_price,
                        prereveal_wei_price
                 FROM whitelist_member, collector, whitelist
                 LEFT JOIN whitelist_edition wle ON wle.whitelist_id=whitelist.id
-                WHERE collector.id = ?
+                WHERE collector.id=?
                 AND (
-                  whitelist_member.eth_addr = collector.eth_addr
-                  OR whitelist_member.email = collector.email
+                  whitelist_member.eth_addr=collector.eth_addr
+                  OR ( whitelist_member.email=collector.email
+                       AND collector.email_valid=1 )
                 ) AND whitelist_member.whitelist_id=whitelist.id
                 AND (ban_date IS NULL OR ban_date < NOW())
                 AND NOW() BETWEEN start_date AND end_date`;
@@ -101,12 +102,14 @@ async function invalidateOnPurchase(burnId, buyerId, price) {
   const [rows] = await sql.query(
     `SELECT whitelist.id, wei_price, ban_date, prereveal_wei_price
      FROM whitelist_edition, whitelist_member, whitelist
-     WHERE eth_addr = (SELECT eth_addr FROM collector WHERE id=?)
-     AND whitelist_member.whitelist_id=whitelist.id
+     WHERE (
+       eth_addr=(SELECT eth_addr FROM collector WHERE id=?)
+       OR email=(SELECT email FROM collector WHERE id=? AND email_valid=1)
+     ) AND whitelist_member.whitelist_id=whitelist.id
      AND NOW() BETWEEN start_date AND end_date
      AND whitelist_edition.whitelist_id=whitelist.id
      AND whitelist_edition.edition_id=?`,
-    [buyerId, editionId],
+    [buyerId, buyerId, editionId],
   );
   if (rows.length === 0) {
     logger.debug(`No whitelist found for ${editionId}/${buyerId}.`);
