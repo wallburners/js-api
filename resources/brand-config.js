@@ -1,3 +1,5 @@
+import cleanPlatform from '../utils/cleanPlatform.js';
+
 const values = {
   mailfrom: {
     'wallburners.art': 'support@wallburners.art',
@@ -6,7 +8,7 @@ const values = {
 };
 
 function getConfig(dns, key) {
-  return values[key][dns] ?? values[key];
+  return values[key][cleanPlatform(dns)] ?? values[key];
 }
 
 export default getConfig;
