@@ -27,4 +27,9 @@ describe('Currency', () => {
     const readable = toReadable('1700000000000000', 18);
     assert.strictEqual(readable, '0.0017');
   });
+
+  it('0015000000000000000000 wei', () => {
+    const readable = toReadable('0015000000000000000000');
+    assert.strictEqual(readable, '15');
+  });
 });
