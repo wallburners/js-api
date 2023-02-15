@@ -14,6 +14,7 @@ import tagSvc from '../../services/TagService.js';
 
 import { login } from '../helpers/login.js';
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
+import createBurn from '../helpers/createBurn.js';
 import data from '../helpers/data.js';
 
 import testConfig from '../config.js';
@@ -453,5 +454,28 @@ describe('Unrevealed burns', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 409);
+  });
+});
+
+describe('For sale only in WL', () => {
+  it('Burn on sale only through WL', async () => {
+    const { workId, editionId, ranks: [rank] } = await createBurn(1, {
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
+    });
+    const wlId = await whitelistSvc.createWhitelist({
+      artworkId: workId,
+      editions: [{ id: editionId, price: '1000000000000' }],
+      startdate: '2021-01-01',
+      enddate: '2222-02-22',
+    });
+    const query = `INSERT INTO whitelist_member (whitelist_id, eth_addr)
+                   VALUES (?, ${wlAccount})`;
+    await sql.query(query, [wlId]);
+    const res = await fetch(
+      `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
   });
 });

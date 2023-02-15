@@ -117,7 +117,7 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   ) {
     //  Get cheapest price from whitelists.
     whitelistArray.forEach((wl) => {
-      if (price > wl.price) {
+      if (price === null || price > wl.price) {
         price = wl.price;
         whitelistId = wl.whitelistid;
       }

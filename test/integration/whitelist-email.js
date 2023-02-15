@@ -480,3 +480,54 @@ describe('Account in WL by email AND wallet', () => {
     assert.ok(rows[0].ban_date.getTime() < Date.now() + 420 * 1000);
   });
 });
+
+describe('For sale only in WL', () => {
+  it('Burn on sale only through WL', async () => {
+    const { workId, editionId, ranks: [rank] } = await createBurn(1, {
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
+    });
+    const wlId = await whitelistSvc.createWhitelist({
+      artworkId: workId,
+      editions: [{ id: editionId, price: wlPrice }],
+      startdate: '2021-01-01',
+      enddate: '2222-02-22',
+    });
+    const query = `INSERT INTO whitelist_member (whitelist_id, email)
+                   VALUES (?, (SELECT email FROM collector WHERE id = ?))`;
+    await sql.query(query, [wlId, wlAccountId]);
+    await sql.query(
+      'UPDATE collector SET email_valid=1 WHERE id IN (?, ?)',
+      [wlAccountId, notWLAccountId],
+    );
+    let res = await fetch(
+      `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const {
+      eurocentprice,
+      pricetag,
+      purchasetoken,
+    } = await res.json();
+    assert.match(pricetag, /^0\.001 ETH.*€$/);
+    res = await fetch(`${testConfig.server}/purchase/square/payment`, {
+      method: 'POST',
+      body: JSON.stringify({
+        eurocentprice,
+        sourceid: 'cnon:card-nonce-ok',
+        purchasetoken,
+      }),
+      headers: {
+        Authorization: authHeaderWL,
+        'Content-type': 'application/json',
+      },
+    });
+    assert.strictEqual(res.status, 200);
+    const [[{ owner_id: newOwner }]] = await sql.query(
+      'SELECT owner_id FROM burn WHERE edition_id=? AND rank=?',
+      [editionId, rank],
+    );
+    assert.strictEqual(newOwner, wlAccountId);
+  });
+});
