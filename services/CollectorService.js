@@ -204,7 +204,7 @@ async function checkPasswordAndGetId(dns, email, password) {
   //  Timing attacks should have a hard time with this.
   const [id, ok] = await Promise.all([
     rows[0].id,
-    bcrypt.compare(password, rows[0].password),
+    rows[0].password && bcrypt.compare(password, rows[0].password),
     new Promise((res) => { setTimeout(res, 1000); }),
   ]);
   if (!ok) {

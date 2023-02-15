@@ -2,6 +2,7 @@ import assert from 'assert';
 import fetch from 'node-fetch';
 
 import web3 from '../../utils/web3.js';
+import sql from '../../utils/db.js';
 
 import testConf from '../config.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
@@ -27,5 +28,23 @@ describe('login and authorization headers', () => {
     const body = await res.json();
     assert.equal(body.level, 'strong');
     assert.equal(body.collectorId, collectorId);
+  });
+
+  it('login attempts with password', async () => {
+    const account = (await web3.eth.getAccounts())[0];
+    const collectorId = await ensureWalletCollector(account);
+    const [[{ email }]] = await sql.query(
+      'SELECT email FROM collector WHERE id=?',
+      [collectorId],
+    );
+    const res = await fetch(`${testConf.server}/login`, {
+      method: 'post',
+      body: JSON.stringify({ email, password: 'thereisnorightpassword' }),
+      headers: {
+        Host: 'int.wallburners.art',
+        'Content-Type': 'application/json',
+      },
+    });
+    assert.strictEqual(res.status, 401);
   });
 });
