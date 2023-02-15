@@ -2,19 +2,27 @@ import toReadable from '../utils/currency.js';
 
 import imgSvc from '../services/ImgService.js';
 
-function priceTag(price1, price2) {
+function pT(price1, price2, multiplier, symbol) {
   const p1BI = BigInt(price1);
   if (price2) {
     const p2BI = BigInt(price2);
     if (p1BI < p2BI) {
-      return `${toReadable(price1)} - ${toReadable(price2)} ETH`;
+      return `${toReadable(price1, multiplier)} - ${toReadable(price2, multiplier)} ${symbol}`;
     }
     if (p1BI > p2BI) {
-      return `${toReadable(price2)} - ${toReadable(price1)} ETH`;
+      return `${toReadable(price2, multiplier)} - ${toReadable(price1, multiplier)} ${symbol}`;
     }
     // Both are equal
   }
-  return `${toReadable(price1)} ETH`;
+  return `${toReadable(price1, multiplier)} ${symbol}`;
+}
+
+function priceTag(price1, price2) {
+  return pT(price1, price2, 18, 'ETH');
+}
+
+function priceTagEuro(price1, price2) {
+  return pT(price1, price2, 2, '€');
 }
 
 // For BigInt
@@ -332,4 +340,9 @@ class Artwork extends ArtworkCommon {
   }
 }
 
-export { Artwork, ArtworkShort, priceTag };
+export {
+  Artwork,
+  ArtworkShort,
+  priceTag,
+  priceTagEuro,
+};

@@ -25,9 +25,11 @@ describe('Purchase unrevealed burn in fiat then release', () => {
     const {
       eurocentprice,
       pricetag,
+      pricetageuro,
       purchasetoken,
     } = await res.json();
-    assert.match(pricetag, /^0\.01 ETH.*€$/);
+    assert.match(pricetag, /^0\.01 ETH$/);
+    assert.match(pricetageuro, /^[0-9]{1,2}\.[0-9]{2} €$/);
     res = await fetch(`${testConfig.server}/purchase/square/payment`, {
       method: 'POST',
       body: JSON.stringify({

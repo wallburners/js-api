@@ -10,7 +10,7 @@ import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
 
 import Burn from '../models/Burn.js';
-import { priceTag } from '../models/Artwork.js';
+import { priceTag, priceTagEuro } from '../models/Artwork.js';
 
 import assetSvc from './AssetService.js';
 import burnSvc from './BurnService.js';
@@ -280,14 +280,13 @@ async function fiatPurchaseToken(editionId, rank, buyerId) {
     );
   }
   const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
-  const s = eurocentprice.toString();
-  const euro = [s.slice(0, -2), s.slice(-2)].join('.');
   const toSign = [Date.now(), eurocentprice, saleInfo.ownerId, buyerId,
     'B', editionId, rank].join('-');
   await banP;
   return {
     eurocentprice,
-    pricetag: `${priceTag(saleInfo.weiPrice)}/${euro} €`,
+    pricetag: `${priceTag(saleInfo.weiPrice)}`,
+    pricetageuro: `${priceTagEuro(eurocentprice)}`,
     purchasetoken: cipher.crypt(toSign, PAYMENT_SECRET),
   };
 }
@@ -411,13 +410,12 @@ async function unrevealedPurchaseToken(workId, buyerAddr, buyerId) {
 async function unrevealedFiatPurchaseToken(workId, buyerId) {
   const saleInfo = await unrevealedSaleInfo(workId, buyerId);
   const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
-  const s = eurocentprice.toString();
-  const euro = [s.slice(0, -2), s.slice(-2)].join('.');
   const toSign = [Date.now(), eurocentprice, saleInfo.ownerId, buyerId, 'U',
     workId, saleInfo.workRank, saleInfo.contractId, saleInfo.nftId].join('-');
   return {
     eurocentprice,
-    pricetag: `${priceTag(saleInfo.weiPrice)}/${euro} €`,
+    pricetag: `${priceTag(saleInfo.weiPrice)}`,
+    pricetageuro: `${priceTagEuro(eurocentprice)}`,
     purchasetoken: cipher.crypt(toSign, PAYMENT_SECRET),
   };
 }

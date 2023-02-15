@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.12.0
+  version: 2.12.1
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -1833,6 +1833,7 @@ paths:
                 required:
                   - eurocentprice
                   - pricetag
+                  - pricetageuro
                   - applicationid
                   - locationid
                   - purchasetoken
@@ -1845,6 +1846,9 @@ paths:
                   pricetag:
                     type: string
                     description: Real price suitable to show user
+                  pricetageuro:
+                    type: string
+                    description: Real euro price suitable to show user
                   applicationid:
                     type: string
                   locationid:
@@ -1904,6 +1908,7 @@ paths:
                 required:
                   - eurocentprice
                   - pricetag
+                  - pricetageuro
                   - applicationid
                   - locationid
                   - purchasetoken
@@ -1916,6 +1921,9 @@ paths:
                   pricetag:
                     type: string
                     description: Real price suitable to show user
+                  pricetageuro:
+                    type: string
+                    description: Real euro price suitable to show user
                   applicationid:
                     type: string
                   locationid:

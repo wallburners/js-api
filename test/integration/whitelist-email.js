@@ -234,11 +234,13 @@ describe('Purchase a burn', () => {
     const {
       eurocentprice,
       pricetag,
+      pricetageuro,
       purchasetoken,
     } = await res.json();
     assert.ok(eurocentprice > 0.45 * publicEuroCentPrice);
     assert.ok(eurocentprice < 0.55 * publicEuroCentPrice);
-    assert.match(pricetag, /^0\.001 ETH.*€$/);
+    assert.match(pricetag, /^0\.001 ETH$/);
+    assert.match(pricetageuro, /^[0-9]\.[0-9]{2} €$/);
     res = await fetch(`${testConfig.server}/purchase/square/payment`, {
       method: 'POST',
       body: JSON.stringify({
@@ -403,10 +405,16 @@ describe('Unrevealed burns', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 200);
-    const { pricetag, eurocentprice, purchasetoken } = await res.json();
+    const {
+      pricetag,
+      pricetageuro,
+      eurocentprice,
+      purchasetoken,
+    } = await res.json();
     assert.ok(eurocentprice > 0.49 * publicEuroCentPrice);
     assert.ok(eurocentprice < 0.51 * publicEuroCentPrice);
-    assert.match(pricetag, /^0\.001 ETH.*€$/);
+    assert.match(pricetag, /^0\.001 ETH$/);
+    assert.match(pricetageuro, /^[0-9]\.[0-9]{2} €$/);
     res = await fetch(`${testConfig.server}/purchase/square/payment`, {
       method: 'POST',
       body: JSON.stringify({
@@ -508,9 +516,11 @@ describe('For sale only in WL', () => {
     const {
       eurocentprice,
       pricetag,
+      pricetageuro,
       purchasetoken,
     } = await res.json();
-    assert.match(pricetag, /^0\.001 ETH.*€$/);
+    assert.match(pricetag, /^0\.001 ETH$/);
+    assert.match(pricetageuro, /^[0-9]\.[0-9]{2} €$/);
     res = await fetch(`${testConfig.server}/purchase/square/payment`, {
       method: 'POST',
       body: JSON.stringify({
