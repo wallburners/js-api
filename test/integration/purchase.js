@@ -33,13 +33,19 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 200);
-    const { tokenId: burnId, price, params } = await res.json();
+    const {
+      tokenId: burnId,
+      price,
+      whitelisted,
+      params,
+    } = await res.json();
     assert.strictEqual(tokenId, burnId);
     assert.strictEqual(params[0], burnId);
     assert.strictEqual(params[1], '2000000000000');
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[2], seller);
     assert.strictEqual(params[4], '0');
+    assert.strictEqual(whitelisted, false);
     const buyCall = contractMethods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
@@ -322,8 +328,9 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeaderBuyer } },
     );
     assert.strictEqual(res.status, 200);
-    const { params, pricetag } = await res.json();
+    const { params, pricetag, whitelisted } = await res.json();
     assert.strictEqual(pricetag, '0.000004 ETH');
+    assert.strictEqual(whitelisted, false);
     const [tokenId, , , deadline, cutAmount, , signature] = params;
     assert.match(signature, /0x[0-9a-fA-F]*/);
     assert.ok(deadline > (new Date()).getTime());
@@ -391,12 +398,13 @@ describe('Purchase unrevealed burn', () => {
       { headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 200);
-    const { price, params } = await res.json();
+    const { price, params, whitelisted } = await res.json();
     assert.strictEqual(params[0], nftIds[0]);
     assert.strictEqual(params[1], '3000000000000');
     assert.strictEqual(params[1], price);
     assert.ok(params[3] - Date.now() > 115000, 'Deadline in 2 mins at least');
     assert.strictEqual(params[4], '0');
+    assert.strictEqual(whitelisted, false);
     const buyCall = contractMethods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
@@ -486,17 +494,19 @@ describe('Purchase unrevealed burn', () => {
       { headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 200);
-    let { price, params } = await res.json();
+    let { price, whitelisted, params } = await res.json();
     assert.strictEqual(params[0], nftIds[0]);
     assert.strictEqual(params[1], price);
+    assert.strictEqual(whitelisted, false);
     res = await fetch(
       `${testConfig.server}/burnpurchasetoken/${workId}`,
       { headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 200);
-    ({ price, params } = await res.json());
+    ({ price, whitelisted, params } = await res.json());
     assert.strictEqual(params[0], nftIds[1]);
     assert.strictEqual(params[1], price);
+    assert.strictEqual(whitelisted, false);
     res = await fetch(
       `${testConfig.server}/burnpurchasetoken/${workId}`,
       { headers: { Authorization: authHeader } },

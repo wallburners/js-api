@@ -169,6 +169,8 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 200);
+    const { whitelisted } = await res.json();
+    assert.strictEqual(whitelisted, true);
     res = await fetch(
       `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,
       { headers: { Authorization: authHeaderWL } },
@@ -410,11 +412,12 @@ describe('Unrevealed burns', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 200);
-    const { price, params } = await res.json();
+    const { price, whitelisted, params } = await res.json();
     assert.strictEqual(params[0], nftIds[1]);
     assert.strictEqual(params[1], '1000000000000');
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[4], '0');
+    assert.strictEqual(whitelisted, true);
     const buyCall = web3.PNFT[data.wbCId].methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: wlAccount,
@@ -477,5 +480,7 @@ describe('For sale only in WL', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 200);
+    const { whitelisted } = await res.json();
+    assert.strictEqual(whitelisted, true);
   });
 });

@@ -33,10 +33,12 @@ describe('Purchase burns in fiat', () => {
       eurocentprice,
       pricetag,
       pricetageuro,
+      whitelisted,
       purchasetoken,
     } = await res.json();
     assert.strictEqual(locationid, config.payment.square.locationId);
     assert.strictEqual(applicationid, config.payment.square.applicationId);
+    assert.strictEqual(whitelisted, false);
     //  ETH between 400 and 8000 €.
     assert.ok(eurocentprice > 400);
     assert.ok(eurocentprice < 8000);
@@ -124,10 +126,12 @@ describe('Purchase burns in fiat', () => {
       eurocentprice,
       pricetag,
       pricetageuro,
+      whitelisted,
       purchasetoken,
     } = await res.json();
     assert.strictEqual(locationid, config.payment.square.locationId);
     assert.strictEqual(applicationid, config.payment.square.applicationId);
+    assert.strictEqual(whitelisted, false);
     assert.match(pricetag, /^0\.01 ETH$/);
     assert.match(pricetageuro, /^[0-9]{1,2}\.[0-9]{2} €$/);
     //  ETH between 400 and 8000 €.

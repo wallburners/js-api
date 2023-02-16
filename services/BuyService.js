@@ -161,7 +161,8 @@ async function burnSaleInfo(editionId, rank, buyerId) {
 async function purchaseToken(editionId, rank, buyerAddr, buyerId) {
   const saleInfo = await burnSaleInfo(editionId, rank, buyerId);
   let banP = null;
-  if (saleInfo.whitelistId) {
+  const whitelisted = saleInfo.whitelistId > 0;
+  if (whitelisted) {
     banP = whitelistSvc.banMember(
       saleInfo.whitelistId,
       buyerId,
@@ -184,6 +185,7 @@ async function purchaseToken(editionId, rank, buyerAddr, buyerId) {
     contractaddr: `0x${saleInfo.contractAddr}`,
     price: saleInfo.weiPrice,
     pricetag: priceTag(saleInfo.weiPrice),
+    whitelisted,
     params: [
       saleInfo.tokenId,
       saleInfo.weiPrice,
@@ -267,7 +269,8 @@ const PAYMENT_SECRET = Buffer.from(config.payment.secret_b64, 'base64');
 async function fiatPurchaseToken(editionId, rank, buyerId) {
   const saleInfo = await burnSaleInfo(editionId, rank, buyerId);
   let banP = null;
-  if (saleInfo.whitelistId) {
+  const whitelisted = saleInfo.whitelistId > 0;
+  if (whitelisted) {
     banP = whitelistSvc.banMember(
       saleInfo.whitelistId,
       buyerId,
@@ -287,6 +290,7 @@ async function fiatPurchaseToken(editionId, rank, buyerId) {
     eurocentprice,
     pricetag: `${priceTag(saleInfo.weiPrice)}`,
     pricetageuro: `${priceTagEuro(eurocentprice)}`,
+    whitelisted,
     purchasetoken: cipher.crypt(toSign, PAYMENT_SECRET),
   };
 }
@@ -348,7 +352,8 @@ async function unrevealedSaleInfo(workId, buyerId) {
   const owner = `0x${contractAddr}`;
   const deadline = now + 120 * 1000;
   const banTasks = [];
-  if (wlId !== undefined) {
+  const whitelisted = wlId !== undefined;
+  if (whitelisted) {
     banTasks.push(whitelistSvc.banMember(
       wlId,
       buyerId,
@@ -375,6 +380,7 @@ async function unrevealedSaleInfo(workId, buyerId) {
     contractId,
     workRank: onSale.artwork_rank,
     ownerId: onSale.owner_id,
+    whitelisted,
   };
 }
 
@@ -395,6 +401,7 @@ async function unrevealedPurchaseToken(workId, buyerAddr, buyerId) {
     contractaddr: `0x${saleInfo.contractAddr}`,
     price: saleInfo.weiPrice,
     pricetag: priceTag(saleInfo.weiPrice),
+    whitelisted: saleInfo.whitelisted,
     params: [
       saleInfo.nftId,
       saleInfo.weiPrice,
@@ -416,6 +423,7 @@ async function unrevealedFiatPurchaseToken(workId, buyerId) {
     eurocentprice,
     pricetag: `${priceTag(saleInfo.weiPrice)}`,
     pricetageuro: `${priceTagEuro(eurocentprice)}`,
+    whitelisted: saleInfo.whitelisted,
     purchasetoken: cipher.crypt(toSign, PAYMENT_SECRET),
   };
 }
