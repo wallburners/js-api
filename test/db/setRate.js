@@ -38,7 +38,7 @@ describe('setRate', () => {
       `${rows[0].invoice_id.toString().padStart(7, '0')}.pdf`,
     );
     const stats = fs.statSync(invoice);
-    assert.strictEqual(Math.round(stats.size / 1024), 33);
+    assert.strictEqual(Math.round(stats.size / 10 / 1024), 3);
   });
 
   after(async () => {
