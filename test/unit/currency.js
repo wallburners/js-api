@@ -1,8 +1,8 @@
 import assert from 'assert';
 
-import toReadable from '../../utils/currency.js';
+import { toReadable, toEuroCent } from '../../utils/currency.js';
 
-describe('Currency', () => {
+describe('Currency presentation', () => {
   it('1.01 EUR', () => {
     const readable = toReadable(101, 2);
     assert.strictEqual(readable, '1.01');
@@ -31,5 +31,16 @@ describe('Currency', () => {
   it('0015000000000000000000 wei', () => {
     const readable = toReadable('0015000000000000000000');
     assert.strictEqual(readable, '15');
+  });
+});
+
+describe('Currency conversion', () => {
+  it('simple converrsion', () => {
+    const euroCent = toEuroCent('10000000000000000', 1789.34);
+    assert.strictEqual(euroCent, 1789);
+  });
+  it('eurocent cannot be 0', () => {
+    const euroCent = toEuroCent(100, 1789.34);
+    assert.strictEqual(euroCent, 1);
   });
 });

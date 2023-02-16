@@ -9,10 +9,11 @@ import Burn from '../models/Burn.js';
 import sqlSnippet from './SQLSnippet.js';
 import idSvc from './IDService.js';
 import whitelistSvc from './WhitelistService.js';
+import fiatPriceSvc from './FiatPriceService.js';
 
 class ArtworkInfo extends Artwork {
-  constructor(artworkToBurnRows, wlEditionArray) {
-    super(artworkToBurnRows[0]);
+  constructor(artworkToBurnRows, wlEditionArray, rate) {
+    super(artworkToBurnRows[0], rate);
     let edition = null;
     this.editions = [];
     for (let i = 0; i < artworkToBurnRows.length; i++) {
@@ -96,6 +97,7 @@ async function createArtwork(adminWork) {
 }
 
 async function getArtworkById(artworkId, collectorId) {
+  const rateP = fiatPriceSvc.getRate();
   //  The a.* allows us to get user_liked if present (collector set)
   // and nothing (undefined) if not.
   const queryArtwork = `SELECT ${sqlSnippet.workEditionBurnFields('a')}
@@ -127,8 +129,8 @@ async function getArtworkById(artworkId, collectorId) {
   if (artworkRows.length === 0) {
     throw new NotFoundError(`Artwork ${artworkId} not found`);
   }
-  const wlEditionArray = await wlP;
-  return new ArtworkInfo(artworkRows, wlEditionArray);
+  const [wlEditionArray, rate] = await Promise.all([wlP, rateP]);
+  return new ArtworkInfo(artworkRows, wlEditionArray, rate);
 }
 
 async function getArtworkByEditionId(editionId, collectorId) {
@@ -145,10 +147,11 @@ async function getArtworkByEditionId(editionId, collectorId) {
   if (rows.length === 0) {
     throw new NotFoundError(`Edition ${editionId} not found, no work either.`);
   }
-  return getArtworkById(rows[0].artwork_id, collectorId, collectorId);
+  return getArtworkById(rows[0].artwork_id, collectorId);
 }
 
 async function getArtworkShortByCollector(collectorId, userId) {
+  const ratePromise = fiatPriceSvc.getRate();
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         showOwnerCount,
         ${sqlSnippet.likeCount(userId)},
@@ -167,10 +170,12 @@ async function getArtworkShortByCollector(collectorId, userId) {
       WHERE owned_work.artwork_id=artwork.id`;
   logger.debug(`Get list of artworks owned by ${collectorId} with ${query}`);
   const [rows] = await sql.query(query, [collectorId]);
-  return rows.map((oneRow) => new ArtworkShort(oneRow));
+  const rate = await ratePromise;
+  return rows.map((oneRow) => new ArtworkShort(oneRow, rate));
 }
 
 async function getArtworkShortByCurator(curatorId, userId) {
+  const ratePromise = fiatPriceSvc.getRate();
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         ${sqlSnippet.likeCount(userId)},
         ${sqlSnippet.inWhitelist(userId)},
@@ -183,10 +188,12 @@ async function getArtworkShortByCurator(curatorId, userId) {
       WHERE curator_id=?`;
   logger.debug(`Get list of artworks curated by ${curatorId} with ${query}`);
   const [rows] = await sql.query(query, [curatorId]);
-  return rows.map((oneRow) => new ArtworkShort(oneRow));
+  const rate = await ratePromise;
+  return rows.map((oneRow) => new ArtworkShort(oneRow, rate));
 }
 
 async function getArtworkShortByTag(tag, dns, userId) {
+  const ratePromise = fiatPriceSvc.getRate();
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         ${sqlSnippet.likeCount(userId)},
         ${sqlSnippet.inWhitelist(userId)},
@@ -202,10 +209,12 @@ async function getArtworkShortByTag(tag, dns, userId) {
       AND contract.dns=?`;
   logger.debug(`Get list of artworks with tag ${tag}@${dns} with ${query}`);
   const [rows] = await sql.query(query, [tag, dns]);
-  return rows.map((oneRow) => new ArtworkShort(oneRow));
+  const rate = await ratePromise;
+  return rows.map((oneRow) => new ArtworkShort(oneRow, rate));
 }
 
 async function getArtworkShortByArtist(artistId, userId) {
+  const ratePromise = fiatPriceSvc.getRate();
   const query = `SELECT ${sqlSnippet.shortArtworkFields}
         ${sqlSnippet.likeCount(userId)},
         ${sqlSnippet.inWhitelist(userId)},
@@ -219,10 +228,12 @@ async function getArtworkShortByArtist(artistId, userId) {
       AND creator.artist_id=?`;
   logger.debug(`Get list of artworks for artist ${artistId} with ${query}`);
   const [rows] = await sql.query(query, [artistId]);
-  return rows.map((oneRow) => new ArtworkShort(oneRow));
+  const rate = await ratePromise;
+  return rows.map((oneRow) => new ArtworkShort(oneRow, rate));
 }
 
 async function getArtworkShortByTerm(term, dns, limit, offset) {
+  const ratePromise = fiatPriceSvc.getRate();
   const params = [`%${term}%`];
   const dnsIN = dns.map(() => '?').join(',');
   params.push(dns);
@@ -241,7 +252,8 @@ async function getArtworkShortByTerm(term, dns, limit, offset) {
       LIMIT ? OFFSET ?`;
   logger.debug(`Get list of artworks by term with ${query} and ${params}`);
   const [rows] = await sql.query(query, params);
-  return rows.map((oneRow) => new ArtworkShort(oneRow));
+  const rate = await ratePromise;
+  return rows.map((oneRow) => new ArtworkShort(oneRow, rate));
 }
 
 class UndeletableArtworkHasNFTError extends Error {

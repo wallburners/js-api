@@ -1,6 +1,5 @@
-import BN from 'bn.js';
-
 import logger from '../utils/logger.js';
+import { toEuroCent } from '../utils/currency.js';
 
 let latest = 0;
 let rate = 1500;
@@ -9,13 +8,6 @@ const options = {
     authorization: 'ApiKey ac411832a6f3146a0f023809b39b347b00216c42ce2b890d80bcd38758e76077',
   },
 };
-
-function toEuroCent(weiPrice, myRate) {
-  return new BN(weiPrice)
-    .imuln(myRate)
-    .divRound(new BN('10000000000000000'))
-    .toNumber();
-}
 
 async function getRate() {
   const now = Date.now();

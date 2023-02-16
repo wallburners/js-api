@@ -39,6 +39,7 @@ describe('Edition tests', async () => {
     assert.strictEqual(artwork.long, 0.1169);
     assert.strictEqual(artwork.timestamp, 1034208000);
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.match(artwork.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.likecount, 1);
     assert.strictEqual(artwork.userliked, undefined);
@@ -69,6 +70,7 @@ describe('Edition tests', async () => {
     assert.strictEqual(edition.total, 1);
     assert.strictEqual(edition.left, 1);
     assert.strictEqual(edition.pricetag, '0.000002 ETH');
+    assert.match(edition.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);
     assert.match(edition.img, /^.*img\/edition\/1.webp/);
@@ -84,6 +86,7 @@ describe('Edition tests', async () => {
     assert.strictEqual(burn.rank, 1);
     assert.strictEqual(burn.status, 'for-sale');
     assert.strictEqual(burn.pricetag, '0.000002 ETH');
+    assert.match(burn.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(burn.price, '2000000000000');
     assert.strictEqual(burn.collector.id, 1);
     assert.strictEqual(burn.collector.name, 'Antoine');

@@ -12,7 +12,7 @@ import TechnicalError from '../utils/TechnicalError.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import cleanPlatform from '../utils/cleanPlatform.js';
 import UnsupportedFormatError from '../utils/UnsupportedFormatError.js';
-import toReadable from '../utils/currency.js';
+import { toReadable } from '../utils/currency.js';
 
 import contractSvc from './ContractService.js';
 import imgSvc from './ImgService.js';

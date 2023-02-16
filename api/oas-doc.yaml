@@ -3097,6 +3097,8 @@ components:
           pattern: '^\d{1,78}$'
         prerevealpricetag:
           type: string
+        prerevealpricetageuro:
+          type: string
     WorkOfArtShort:
       description: |
         A summary of a work of art. This is suitable for showing in lists
@@ -3111,10 +3113,13 @@ components:
             pricetag:
               type: string
               description: >
-                Price string (shows ETH). If empty, this means no burn
+                Price string in ETH. If empty, this means no burn
                 is "for sale"
               example:
-                - 0.0023 ETH ($6.90)
+                - 0.0023 - 0.1 ETH
+            pricetageuro:
+              type: string
+              description: same as pricetag but in EUR
             minprice:
               type: string
               pattern: '^\d{1,78}$'
@@ -3187,8 +3192,7 @@ components:
           type: integer
           minimum: 0
           description: >
-            How many burns are still on sale. If 0, pricetag is empty. If not,
-            it represents the price of one of them (the cheapest usually).
+            How many burns are still on sale. If 0, pricetag is empty.
         rarenesscode:
           type: string
           description: Unique/Ultra-rare/Rare depending on number of burns
@@ -3199,11 +3203,12 @@ components:
         pricetag:
           type: string
           description: >
-            Price string (shows ETH and USD/EUR equivalent). If empty, this
-            means no burn is "for sale", but you can still contact current
-            owners via the app.
+            Price string (shows ETH). If empty, no burn is "for sale".
           example:
-            - 0.0023 ETH ($6.90)
+            - 0.0023 - 1 ETH
+        pricetageuro:
+          type: string
+          description: same as pricetag but in EUR
         techdetails:
           type: string
           description: |
@@ -3253,7 +3258,10 @@ components:
                 description: |
                   Price string. If empty, this burn is not "for sale".
                 example:
-                  - 0.0023 ETH ($6.90)
+                  - 0.0023 ETH
+              pricetageuro:
+                type: string
+                description: same as pricetag but for EUR
               price:
                 type: string
                 description: Real price in wei
@@ -3396,6 +3404,8 @@ components:
                 type: string
                 description: Real price in wei
                 pattern: '^\d{1,78}$'
+              pricetag:
+                type: string
               purchaseprice:
                 type: string
                 description: Price of latest purchase in wei

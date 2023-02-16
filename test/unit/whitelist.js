@@ -30,7 +30,7 @@ function getArtwork() {
     drop_date: new Date('2222-02-02'),
     reveal_date: null,
     prereveal_wei_price: null,
-  });
+  }, 1683.60);
   const edition1 = new Edition({
     edition_id: 1,
     dns: 'wallburners.art',
@@ -78,6 +78,7 @@ describe('Whitelist', () => {
     artwork.applyWhitelist([wl]);
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.000005 - 0.00001 ETH');
+    assert.match(artwork.pricetageuro, /0\.01 - 0\.[0-9]{2} €/);
     assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
     assert.strictEqual(artwork.editions[1].burns[0].status, 'not-for-sale-yet');
     assert.strictEqual(artwork.droptimestamp, undefined);
@@ -103,6 +104,7 @@ describe('Whitelist', () => {
     artwork.applyWhitelist([wl]);
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.0002 ETH');
+    assert.match(artwork.pricetageuro, /0\.[0-9]{2} €/);
     assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
     assert.strictEqual(artwork.droptimestamp, undefined);
   });
@@ -126,6 +128,7 @@ describe('Whitelist', () => {
     artwork.applyWhitelist([wl]);
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.000005 ETH');
+    assert.match(artwork.pricetageuro, /0\.[0-9]{2} €/);
     assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
     assert.strictEqual(artwork.droptimestamp, undefined);
   });
@@ -150,6 +153,7 @@ describe('Whitelist', () => {
     artwork.applyWhitelist([wl]);
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.000005 ETH');
+    assert.match(artwork.pricetageuro, /0\.[0-9]{2} €/);
     assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
     assert.strictEqual(artwork.editions[0].total, 1);
     assert.strictEqual(artwork.editions[0].left, 1);
@@ -173,7 +177,7 @@ describe('Whitelist', () => {
       drop_date: new Date('2021-02-02'),
       reveal_date: null,
       prereveal_wei_price: null,
-    });
+    }, 1683.60);
     const edition1 = new Edition({
       edition_id: 1,
       dns: 'wallburners.art',
@@ -198,6 +202,7 @@ describe('Whitelist', () => {
     artwork.applyWhitelist([wl]);
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.000005 ETH');
+    assert.match(artwork.pricetageuro, /0\.[0-9]{2} €/);
     assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
     assert.strictEqual(artwork.droptimestamp, undefined);
   });

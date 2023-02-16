@@ -18,6 +18,7 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(artwork.long, 0.1169);
     assert.strictEqual(artwork.timestamp, 1034208000);
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.match(artwork.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(artwork.userliked, undefined);
     assert.strictEqual(artwork.likeCount, undefined);
     assert.strictEqual(artwork.revealtimestamp, undefined);
@@ -51,6 +52,7 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(edition.total, 1);
     assert.strictEqual(edition.left, 1);
     assert.strictEqual(edition.pricetag, '0.000002 ETH');
+    assert.match(edition.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);
     assert.match(edition.img, /^.*img\/edition\/1.webp/);
@@ -65,6 +67,7 @@ describe('getArtworkInfo', () => {
     assert.strictEqual(burn.rank, 1);
     assert.strictEqual(burn.status, 'for-sale');
     assert.strictEqual(burn.pricetag, '0.000002 ETH');
+    assert.match(burn.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(burn.price, '2000000000000');
   });
 
@@ -159,6 +162,7 @@ describe('findArtworkByCollector', () => {
     assert.strictEqual(artwork.long, 0.1169);
     assert.strictEqual(artwork.timestamp, 1034208000);
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.match(artwork.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(artwork.minprice, '2000000000000');
     assert.strictEqual(artwork.maxprice, '2000000000000');
     assert.strictEqual(artwork.userliked, undefined);
@@ -198,6 +202,7 @@ describe('findArtworkByCurator', () => {
     assert.strictEqual(artwork.long, 0.1169);
     assert.strictEqual(artwork.timestamp, 1034208000);
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.match(artwork.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(artwork.minprice, '2000000000000');
     assert.strictEqual(artwork.maxprice, '2000000000000');
     assert.strictEqual(artwork.userliked, undefined);
@@ -235,6 +240,7 @@ describe('findWorkByTag', () => {
     assert.strictEqual(work.long, 0.1169);
     assert.strictEqual(work.timestamp, 1034208000);
     assert.strictEqual(work.pricetag, '0.000002 ETH');
+    assert.match(work.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(work.minprice, '2000000000000');
     assert.strictEqual(work.maxprice, '2000000000000');
     assert.strictEqual(work.userliked, undefined);
@@ -272,6 +278,7 @@ describe('findArtworkByArtist', () => {
     assert.strictEqual(artwork.long, 0.1169);
     assert.strictEqual(artwork.timestamp, 1034208000);
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.match(artwork.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(artwork.minprice, '2000000000000');
     assert.strictEqual(artwork.maxprice, '2000000000000');
     assert.strictEqual(artwork.userliked, undefined);
@@ -314,6 +321,7 @@ describe('findArtworkByTerm', () => {
     assert.strictEqual(artwork.long, 0.1169);
     assert.strictEqual(artwork.timestamp, 1034208000);
     assert.strictEqual(artwork.pricetag, '0.000002 ETH');
+    assert.match(artwork.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(artwork.minprice, '2000000000000');
     assert.strictEqual(artwork.maxprice, '2000000000000');
     assert.strictEqual(artwork.userliked, undefined);

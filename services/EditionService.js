@@ -8,11 +8,12 @@ import Burn from '../models/Burn.js';
 
 import idSvc from './IDService.js';
 import whitelistSvc from './WhitelistService.js';
+import fiatPriceSvc from './FiatPriceService.js';
 import sqlSnippet from './SQLSnippet.js';
 
 class EditionInfo extends Artwork {
-  constructor(rows, wlEditionArray) {
-    super(rows[0]);
+  constructor(rows, wlEditionArray, rate) {
+    super(rows[0], rate);
     const edition = new Edition(rows[0]);
     this.editions = [edition];
     edition.burns = [];
@@ -64,6 +65,7 @@ async function getEditionInfo(editionId, collectorId) {
       AND contract.id = artwork.contract_id
       AND edition.id=?
       ORDER BY rank`;
+  const ratePromise = fiatPriceSvc.getRate();
   logger.debug(`Getting edition info with ${query}`);
   const [rows] = await sql.query(query, [editionId]);
   if (rows.length === 0) {
@@ -73,7 +75,8 @@ async function getEditionInfo(editionId, collectorId) {
     rows[0].artwork_id,
     collectorId,
   );
-  return new EditionInfo(rows, wlEditionArray);
+  const rate = await ratePromise;
+  return new EditionInfo(rows, wlEditionArray, rate);
 }
 
 async function createEdition(createParam) {

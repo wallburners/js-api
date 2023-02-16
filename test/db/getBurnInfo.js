@@ -23,6 +23,7 @@ describe('getBurnInfo', () => {
     assert.strictEqual(burnBalloon.long, 0.1169);
     assert.strictEqual(burnBalloon.timestamp, 1034208000);
     assert.strictEqual(burnBalloon.pricetag, '0.000002 ETH');
+    assert.match(burnBalloon.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(burnBalloon.likeCount, undefined);
     assert.strictEqual(burnBalloon.likecount, 1);
     assert.strictEqual(burnBalloon.userliked, undefined);
@@ -55,6 +56,7 @@ describe('getBurnInfo', () => {
     assert.strictEqual(edition.total, 1);
     assert.strictEqual(edition.left, 1);
     assert.strictEqual(edition.pricetag, '0.000002 ETH');
+    assert.match(edition.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);
     assert.match(edition.img, /^.*img\/edition\/1.webp/);
@@ -69,6 +71,7 @@ describe('getBurnInfo', () => {
     assert.strictEqual(burn.rank, 1);
     assert.strictEqual(burn.status, 'for-sale');
     assert.strictEqual(burn.pricetag, '0.000002 ETH');
+    assert.match(burn.pricetageuro, /^0\.[0-9]{2} €$/);
     assert.strictEqual(burn.price, '2000000000000');
   });
 
@@ -138,7 +141,9 @@ describe('getMyBurns', () => {
     assert.strictEqual(burnBalloon.lat, 51.5086);
     assert.strictEqual(burnBalloon.long, 0.1169);
     assert.strictEqual(burnBalloon.timestamp, 1034208000);
-    assert.strictEqual(burnBalloon.pricetag, undefined);
+    assert.strictEqual(burnBalloon.price, '2000000000000');
+    assert.strictEqual(burnBalloon.pricetag, '0.000002 ETH');
+    assert.strictEqual(burnBalloon.pricetageuro, undefined);
     assert.strictEqual(burnBalloon.likeCount, undefined);
     assert.strictEqual(burnBalloon.likecount, undefined);
     assert.strictEqual(burnBalloon.userliked, undefined);
@@ -159,6 +164,7 @@ describe('getMyBurns', () => {
     assert.strictEqual(edition.total, undefined);
     assert.strictEqual(edition.left, undefined);
     assert.strictEqual(edition.pricetag, undefined);
+    assert.strictEqual(edition.pricetageuro, undefined);
     assert.strictEqual(edition.id, '1');
     assert.match(edition.img, /^http.*/);
     assert.match(edition.img, /^.*img\/edition\/1.webp/);
@@ -169,6 +175,8 @@ describe('getMyBurns', () => {
     assert.strictEqual(burn.rank, 1);
     assert.strictEqual(burn.status, 'for-sale');
     assert.strictEqual(burn.price, '2000000000000');
+    assert.strictEqual(burn.pricetag, undefined);
+    assert.strictEqual(burn.pricetageuro, undefined);
     assert.strictEqual(burn.putonsaletimestamp, 12355200);
     assert.strictEqual(burn.purchaseprice, '1000000000000');
     assert.strictEqual(burn.devicename, 'Nokia 9110');

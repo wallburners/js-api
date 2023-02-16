@@ -55,7 +55,7 @@ describe('ETH purchase invoices', () => {
     );
     const newStats = fs.statSync(invoice);
     assert.strictEqual(newStats.size, stats.size);
-  }).timeout(3000);
+  }).timeout(4000);
 
   after(async () => {
     await sql.query(

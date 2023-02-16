@@ -1,4 +1,4 @@
-import toReadable from '../utils/currency.js';
+import { toReadable, toEuroCent } from '../utils/currency.js';
 
 import imgSvc from '../services/ImgService.js';
 
@@ -123,7 +123,7 @@ function removeZeroPadding(str) {
 }
 
 class ArtworkShort extends ArtworkCommon {
-  constructor(row) {
+  constructor(row, rate) {
     super(row);
     if (this.revealtimestamp) {
       this.img = imgSvc.unrevealedWorkListImg(row.artwork_id, row.dns);
@@ -156,6 +156,10 @@ class ArtworkShort extends ArtworkCommon {
       if (salesInfo.min_price) {
         // If there is a min, there is a max.
         this.pricetag = priceTag(salesInfo.min_price, salesInfo.max_price);
+        this.pricetageuro = priceTagEuro(
+          toEuroCent(salesInfo.min_price, rate),
+          toEuroCent(salesInfo.max_price, rate),
+        );
         this.minprice = removeZeroPadding(salesInfo.min_price);
         this.maxprice = removeZeroPadding(salesInfo.max_price);
       }
@@ -165,6 +169,7 @@ class ArtworkShort extends ArtworkCommon {
         this.minprice = this.prerevealprice;
         this.maxprice = this.prerevealprice;
         this.pricetag = priceTag(this.prerevealprice);
+        this.pricetageuro = priceTagEuro(toEuroCent(this.prerevealprice, rate));
       } else {
         // Returns SUM(IF()) returns null when no burn but COUNT(*) returns 0
         this.left = parseInt(salesInfo.left ?? '0', 10);
@@ -196,8 +201,9 @@ class ArtworkShort extends ArtworkCommon {
 }
 
 class Artwork extends ArtworkCommon {
-  constructor(row) {
+  constructor(row, rate) {
     super(row);
+    this.rate = rate;
     this.whitelisted = false;
     if (this.revealtimestamp) {
       this.img = imgSvc.unrevealedWorkImg(row.artwork_id, row.dns);
@@ -300,7 +306,12 @@ class Artwork extends ArtworkCommon {
     if (this.prerevealprice) {
       const pTag = priceTag(this.prerevealprice);
       this.pricetag = pTag;
-      this.editions.forEach((e) => { e.pricetag = pTag; });
+      const pTagEuro = priceTagEuro(toEuroCent(this.prerevealprice, this.rate));
+      this.pricetageuro = pTagEuro;
+      this.editions.forEach((e) => {
+        e.pricetag = pTag;
+        e.pricetageuro = pTagEuro;
+      });
       return;
     }
     let artworkMinPrice;
@@ -313,7 +324,9 @@ class Artwork extends ArtworkCommon {
         const burn = edition.burns[j];
         if (burn.price) {
           const price = BigInt(burn.price);
-          burn.pricetag = priceTag(burn.price, burn.price);
+          burn.pricetag = priceTag(burn.price);
+          const euroCentPrice = toEuroCent(burn.price, this.rate);
+          burn.pricetageuro = priceTagEuro(euroCentPrice);
           if (editionMinPrice) {
             editionMinPrice = min(editionMinPrice, price);
             editionMaxPrice = max(editionMaxPrice, price);
@@ -332,10 +345,18 @@ class Artwork extends ArtworkCommon {
       }
       if (editionMinPrice) {
         edition.pricetag = priceTag(editionMinPrice, editionMaxPrice);
+        edition.pricetageuro = priceTagEuro(
+          toEuroCent(editionMinPrice, this.rate),
+          toEuroCent(editionMaxPrice, this.rate),
+        );
       }
     }
     if (artworkMinPrice) {
       this.pricetag = priceTag(artworkMinPrice, artworkMaxPrice);
+      this.pricetageuro = priceTagEuro(
+        toEuroCent(artworkMinPrice, this.rate),
+        toEuroCent(artworkMaxPrice, this.rate),
+      );
     }
   }
 }

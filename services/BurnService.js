@@ -5,7 +5,7 @@ import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
 
-import { Artwork, ArtworkShort } from '../models/Artwork.js';
+import { Artwork, ArtworkShort, priceTag } from '../models/Artwork.js';
 import Edition from '../models/Edition.js';
 import Burn from '../models/Burn.js';
 import Rareness from '../models/Rareness.js';
@@ -14,10 +14,11 @@ import sqlSnippet from './SQLSnippet.js';
 import assetSvc from './AssetService.js';
 import imgSvc from './ImgService.js';
 import contractSvc from './ContractService.js';
+import fiatPriceSvc from './FiatPriceService.js';
 
 class BurnInfo extends Artwork {
-  constructor(burnRow) {
-    super(burnRow);
+  constructor(burnRow, rate) {
+    super(burnRow, rate);
     const edition = new Edition(burnRow);
     const burn = new Burn(burnRow);
     edition.burns = [burn];
@@ -55,19 +56,21 @@ function queryBurn(collectorId) {
 }
 
 async function getBurnInfo(editionId, rank, collectorId) {
+  const ratePromise = fiatPriceSvc.getRate();
   const query = `${queryBurn(collectorId)}
       AND burn.edition_id=?
       AND burn.rank=?`;
   logger.debug(`Getting burn info with ${query}`);
   const [burnRows] = await sql.query(query, [editionId, rank]);
   if (burnRows.length === 1) {
-    const b = new BurnInfo(burnRows[0]);
-    return b;
+    const rate = await ratePromise;
+    return new BurnInfo(burnRows[0], rate);
   }
   throw new NotFoundError(`Burn ${editionId}/${rank} not found`);
 }
 
 async function getBurnInfoByContractAndNFT(contractAddr, nftId, collectorId) {
+  const ratePromise = fiatPriceSvc.getRate();
   const query = `${queryBurn(collectorId)}
       AND burn.contract_id=( SELECT id FROM contract
                              WHERE contract_addr=${contractAddr} )
@@ -75,8 +78,8 @@ async function getBurnInfoByContractAndNFT(contractAddr, nftId, collectorId) {
   logger.debug(`Getting burn info with ${query}`);
   const [burnRows] = await sql.query(query);
   if (burnRows.length === 1) {
-    const b = new BurnInfo(burnRows[0]);
-    return b;
+    const rate = await ratePromise;
+    return new BurnInfo(burnRows[0], rate);
   }
   throw new NotFoundError(`Burn ${contractAddr}/${nftId} not found`);
 }
@@ -408,6 +411,7 @@ async function setShowOwner(editionId, rank, userId, showOwner) {
 
 class MyBurnInfo extends ArtworkShort {
   constructor(row) {
+    //  No rate provided because pricetag is not needed here.
     super(row);
     //  DEPRECATED - kill @ 3.0.0
     const edition = {};
@@ -422,6 +426,7 @@ class MyBurnInfo extends ArtworkShort {
     if (row.wei_price) {
       this.status = 'for-sale';
       this.price = row.wei_price;
+      this.pricetag = priceTag(this.price);
       burn.price = this.price;
     } else {
       this.status = 'not-for-sale';

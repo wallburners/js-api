@@ -36,7 +36,7 @@ function getBaseArtwork(rowDataOverride) {
     prereveal_description: {},
     prereveal_show_base_info: 0,
     ...rowDataOverride,
-  });
+  }, 1687.16);
   const edition = new Edition({
     edition_id: 1,
     dns: 'wallburners.art',
@@ -99,6 +99,7 @@ describe('Artwork', () => {
     artwork.editions[0].burns = [burn1, burn2];
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.00001 - 0.0002 ETH');
+    assert.match(artwork.pricetageuro, /0\.02 - 0\.[0-9]{2} €/);
   });
 
   it('price on unrevealed work', () => {
@@ -119,6 +120,7 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.prerevealprice, '700000000000000000');
     assert.strictEqual(artwork.description.fr, 'prereveal desc');
     assert.strictEqual(artwork.pricetag, '0.7 ETH');
+    assert.match(artwork.pricetageuro, /^[0-9]{3,4}\.[0-9]{2} €$/);
   });
 
   it('description, location, img and title on unrevealed work', () => {
@@ -136,6 +138,7 @@ describe('Artwork', () => {
     assert.strictEqual(work.name, undefined);
     assert.strictEqual(work.timestamp, undefined);
     assert.strictEqual(work.pricetag, '0.7 ETH');
+    assert.match(work.pricetageuro, /^[0-9]{3,4}\.[0-9]{2} €$/);
     assert.match(work.img, /img\/unrevealed\/1.webp/);
     assert.match(work.listimg, /img\/unrevealed\/1-list.webp/);
     // present should not exist but if it does, it should not define name.
@@ -159,6 +162,7 @@ describe('Artwork', () => {
     assert.strictEqual(work.name, 'artwork1');
     assert.strictEqual(work.timestamp, 86400);
     assert.strictEqual(work.pricetag, '0.7 ETH');
+    assert.match(work.pricetageuro, /^[0-9]{3,4}\.[0-9]{2} €$/);
     assert.match(work.img, /img\/unrevealed\/1.webp/);
     assert.match(work.listimg, /img\/unrevealed\/1-list.webp/);
   });
@@ -167,7 +171,7 @@ describe('Artwork', () => {
     const work = new ArtworkShort(getShortArtworkRow({
       reveal_date: new Date('2222-12-12'),
       prereveal_wei_price: '700000000000000000',
-    }));
+    }), 1686.54);
     assert.strictEqual(work.revealtimestamp, 7982150400);
     assert.strictEqual(work.prerevealprice, '700000000000000000');
     assert.strictEqual(work.description, undefined);
@@ -175,6 +179,7 @@ describe('Artwork', () => {
     assert.strictEqual(work.long, undefined);
     assert.strictEqual(work.name, undefined);
     assert.strictEqual(work.pricetag, '0.7 ETH');
+    assert.match(work.pricetageuro, /^[0-9]{3,4}\.[0-9]{2} €$/);
     assert.match(work.img, /img\/unrevealed\/1-list.webp/);
     work.present(mockLN);
     assert.strictEqual(work.name, '???');
@@ -242,13 +247,14 @@ describe('Artwork', () => {
   it('owner appears in collectors in short artworks', () => {
     const row = getShortArtworkRow();
     row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
-    const artwork = new ArtworkShort(row);
+    const artwork = new ArtworkShort(row, 1686.54);
     artwork.hideInvisibleCollectors(1, mockLN);
     assert.strictEqual(artwork.collectors[0].name, 'Mr foo');
     assert.strictEqual(artwork.collectors[0].showowner, undefined);
     assert.strictEqual(artwork.minprice, '20000000000000');
     assert.strictEqual(artwork.maxprice, '100000000000000');
     assert.strictEqual(artwork.pricetag, '0.00002 - 0.0001 ETH');
+    assert.match(artwork.pricetageuro, /0\.03 - 0\.[0-9]{2} €/);
     assert.strictEqual(artwork.left, 3);
     assert.strictEqual(artwork.total, 7);
     assert.strictEqual(artwork.whitelisted, false);
@@ -258,7 +264,7 @@ describe('Artwork', () => {
   it('non-owner does not appear in short artworks', () => {
     const row = getShortArtworkRow();
     row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
-    const artwork = new ArtworkShort(row);
+    const artwork = new ArtworkShort(row, 1686.54);
     artwork.hideInvisibleCollectors(2, mockLN);
     assert.strictEqual(artwork.collectors.length, 0);
   });
@@ -266,7 +272,7 @@ describe('Artwork', () => {
   it('public does not appear in short artworks', () => {
     const row = getShortArtworkRow();
     row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
-    const artwork = new ArtworkShort(row);
+    const artwork = new ArtworkShort(row, 1686.54);
     artwork.hideInvisibleCollectors(null, mockLN);
     assert.strictEqual(artwork.collectors.length, 0);
   });
@@ -310,7 +316,7 @@ describe('Artwork', () => {
       drop_date: null,
       reveal_date: null,
       prereveal_wei_price: null,
-    });
+    }, 1686.54);
     assert.strictEqual(artwork.artists.length, 0);
   });
 
@@ -331,7 +337,7 @@ describe('Artwork', () => {
       drop_date: null,
       reveal_date: null,
       prereveal_wei_price: null,
-    });
+    }, 1686.54);
     assert.strictEqual(artwork.lat, undefined);
     assert.strictEqual(artwork.long, undefined);
   });
@@ -353,7 +359,7 @@ describe('Artwork', () => {
       drop_date: null,
       reveal_date: null,
       prereveal_wei_price: null,
-    });
+    }, 1686.54);
     assert.strictEqual(artwork.artists.length, 1);
     assert.strictEqual(artwork.artists[0].tags.length, 3);
   });
@@ -366,7 +372,7 @@ describe('Artwork', () => {
       "total": "0",
       "left": null
     }`;
-    const artwork = new ArtworkShort(row);
+    const artwork = new ArtworkShort(row, 1686.54);
     assert.strictEqual(artwork.total, 0);
     assert.strictEqual(artwork.left, 0);
     assert.strictEqual(artwork.minprice, undefined);
