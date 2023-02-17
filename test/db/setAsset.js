@@ -58,6 +58,7 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].mime, 'image/jpeg');
     assert.strictEqual(row[0].size_bytes, 1112745);
     assert.strictEqual(row[0].rank, 0);
+    assert.strictEqual(row[0].specific_preview, 0);
   });
 
   it('set non-default image', async () => {
@@ -97,6 +98,7 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].name, 'another-balloon.jpg');
     assert.strictEqual(row[0].size_bytes, 1112745);
     assert.strictEqual(row[0].rank, 0);
+    assert.strictEqual(row[0].specific_preview, 0);
   });
 
   it('set video', async () => {
@@ -143,6 +145,7 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].type, 'video');
     assert.strictEqual(row[0].mime, 'video/mp4');
     assert.strictEqual(row[0].size_bytes, 19498192);
+    assert.strictEqual(row[0].specific_preview, 0);
   }).timeout(3000);
 
   it('set certificate', async () => {
@@ -175,6 +178,7 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].name, 'certificat-auth.pdf');
     assert.strictEqual(row[0].mime, 'application/pdf');
     assert.strictEqual(row[0].size_bytes, 98808);
+    assert.strictEqual(row[0].specific_preview, 0);
   });
 
   it('Default must be image', async () => {
@@ -193,6 +197,42 @@ describe('AssetService', () => {
     } catch (err) {
       assert.ok(err instanceof UnsupportedFormatError);
     }
+  });
+
+  it('Image with a specific preview', async () => {
+    const src = path.join(config.asset.folder, 'red-tfm.png');
+    const prv = path.join(config.asset.folder, 'blue-tfm.jpg');
+    await assetSvc.setAsset(
+      4,
+      'specific-prv',
+      fs.createReadStream(src),
+      false,
+      null,
+      undefined,
+      fs.createReadStream(prv),
+    );
+    const thumbnailFile = path.join(
+      config.asset.folder,
+      'img',
+      'edition',
+      '4-specific-prv.jpg',
+    );
+    const thumbnailHash = await hashfile(thumbnailFile);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      thumbnailHash,
+      '8fc147fa3319a1fb53a3f4873d0fd419c6620a2709ded00b7a991da21f29d0b8',
+    );
+    const [row] = await sql.query(
+      'SELECT * FROM asset WHERE edition_id=4 AND name="specific-prv.png"',
+    );
+    assert.strictEqual(row.length, 1);
+    assert.strictEqual(row[0].edition_id, 4);
+    assert.strictEqual(row[0].type, 'img');
+    assert.strictEqual(row[0].name, 'specific-prv.png');
+    assert.strictEqual(row[0].size_bytes, 225594);
+    assert.strictEqual(row[0].rank, 0);
+    assert.strictEqual(row[0].specific_preview, 1);
   });
 
   after(async () => {

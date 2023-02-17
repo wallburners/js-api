@@ -181,8 +181,18 @@ async function setEditionAsset(editionId, dir, price) {
       && f.indexOf('thumbnail') === -1
     ) {
       logger.info(`Uploading image ${f}`);
+      let thumbnail = f.replace(/\.([a-zA-Z0-9]*)/, '_thumbnail.$1');
+      if (!fs.existsSync(path.join(dir, thumbnail))) {
+        thumbnail = null;
+      }
       // eslint-disable-next-line no-await-in-loop
-      await uploadFile(editionId, path.join(dir, f), false);
+      await uploadFile(
+        editionId,
+        path.join(dir, f),
+        false,
+        null,
+        thumbnail ? path.join(dir, thumbnail) : null,
+      );
     }
   }
 }

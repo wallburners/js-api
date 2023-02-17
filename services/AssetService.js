@@ -27,6 +27,7 @@ const ASSET_TYPE = {
   VIDEO: 'video',
   CERTIFICATE: 'certificate',
 };
+const ASSET_PREVIEW_WIDTH = 600;
 
 const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
 const VIDEO_FORMATS = ['mp4'];
@@ -99,6 +100,22 @@ function invoice(invoiceId, dns) {
   return `https://${dns}/invoices/${invoiceFileName(invoiceId)}.pdf`;
 }
 
+function resizePreviewTask(stream, noExtFileName) {
+  const fileName = path.join(
+    config.asset.folder,
+    'img',
+    'edition',
+    `${noExtFileName}.jpg`,
+  );
+  logger.debug(`Resizing and converting to jpg ${fileName}`);
+  const resizer = sharp().resize({ width: ASSET_PREVIEW_WIDTH }).jpeg();
+  return new Promise((resolve) => {
+    const writeStream = fs.createWriteStream(fileName);
+    writeStream.on('finish', () => { resolve(); });
+    stream.pipe(resizer).pipe(writeStream);
+  });
+}
+
 function assetPreviewTask(stream, noExtFileName, dns) {
   const fileName = path.join(
     config.asset.folder,
@@ -107,7 +124,7 @@ function assetPreviewTask(stream, noExtFileName, dns) {
     `${noExtFileName}.jpg`,
   );
   logger.debug(`Resizing, marking (${dns}) and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width: 600 }).composite([{
+  const resizer = sharp().resize({ width: ASSET_PREVIEW_WIDTH }).composite([{
     input: `resources/${cleanPlatform(dns)}/low-res-extract.png`,
     gravity: 'south',
   }]).jpeg();
@@ -273,12 +290,24 @@ async function setAsset(
   const nameWithExt = `${name}.${format}`;
   let fileName = nameWithExt;
   const isImage = IMG_FORMATS.includes(format);
+  let specificThumbnail = false;
   if (defaultAsset && !isImage) {
     throw new UnsupportedFormatError('Only images for default asset.');
   } else if (isImage) {
     type = defaultAsset ? ASSET_TYPE.DEFAULT_IMG : ASSET_TYPE.IMG;
     //  Prepares thumbnail
-    tasks.push(assetPreviewTask(mainStream, `${editionId}-${name}`, dns));
+    if (thumbnailFileStream === null) {
+      tasks.push(assetPreviewTask(mainStream, `${editionId}-${name}`, dns));
+    } else {
+      specificThumbnail = true;
+      const { ext: thumbnailFormat } = thumbnailStream.fileType;
+      if (!IMG_FORMATS.includes(thumbnailFormat)) {
+        throw new UnsupportedFormatError(
+          `${thumbnailFormat} is not a valid Image thumbnail`,
+        );
+      }
+      tasks.push(resizePreviewTask(thumbnailStream, `${editionId}-${name}`));
+    }
   } else if (VIDEO_FORMATS.includes(format)) {
     type = ASSET_TYPE.VIDEO;
     if (trailerFileStream === null) {
@@ -333,12 +362,13 @@ async function setAsset(
   const assetSize = (await Promise.all(tasks)).pop();
   // await allowed only beyond this point
   const [res] = await sql.query(
-    `INSERT INTO asset (edition_id, type, rank, name, mime, size_bytes)
-     VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO asset (edition_id, type, rank, name, mime, size_bytes,
+                        specific_preview)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE type=VALUES(type), mime=VALUES(mime),
                              size_bytes=VALUES(size_bytes)`,
     [editionId, type, rank === undefined ? 0 : rank, nameWithExt, mime,
-      assetSize],
+      assetSize, specificThumbnail ? 1 : 0],
   );
   logger.debug(`Added asset: ${type}/${name} to ${editionId}/${rank}`);
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);

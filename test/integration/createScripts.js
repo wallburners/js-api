@@ -36,6 +36,7 @@ describe('Running createAEB script', () => {
       hash,
       '57a4ed77787603338d7bb9194f5da96937d88177cf445ca8287973a4bdb34de8',
     );
+    assert.strictEqual(work.editions[0].exclusivepreviews.length, 4);
   }).timeout(10000);
 
   it('creates AEB on contract 2', async () => {
