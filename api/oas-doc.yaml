@@ -3268,6 +3268,7 @@ components:
                 pattern: '^\d{1,78}$'
               whitelisted:
                 type: boolean
+                description: only set on the appropriate burns if work in WL
               rank:
                 type: integer
                 minimum: 1

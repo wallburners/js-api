@@ -80,7 +80,9 @@ describe('Whitelist', () => {
     assert.strictEqual(artwork.pricetag, '0.000005 - 0.00001 ETH');
     assert.match(artwork.pricetageuro, /0\.01 - 0\.[0-9]{2} €/);
     assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
+    assert.strictEqual(artwork.editions[0].burns[0].whitelisted, true);
     assert.strictEqual(artwork.editions[1].burns[0].status, 'not-for-sale-yet');
+    assert.strictEqual(artwork.editions[1].burns[0].whitelisted, false);
     assert.strictEqual(artwork.droptimestamp, undefined);
   });
 

@@ -276,12 +276,17 @@ class Artwork extends ArtworkCommon {
                 edition.left += 1;
               }
               burn.price = wlByEdition[edition.id].price;
+              burn.whitelisted = true;
             } else if (burn.price) {
               // Current owner is reselling, do not change price
               burn.status = 'for-sale';
             }
             //  But it still takes you to be part of WL to see it
             // before drop date.
+          }
+        } else {
+          for (let j = 0; j < edition.burns.length; j++) {
+            edition.burns[j].whitelisted = false;
           }
         }
       }
