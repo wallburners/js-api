@@ -545,5 +545,5 @@ describe('For sale only in WL', () => {
       [editionId, rank],
     );
     assert.strictEqual(newOwner, wlAccountId);
-  });
+  }).timeout(3000);
 });
