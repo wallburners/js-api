@@ -70,6 +70,28 @@ async function createEdition(artworkId, dir) {
   logger.info('Edition created.');
 }
 
+async function setUnrevealedBurnImg(workId, maxRank, unrevealedDir) {
+  const dirList = fs.readdirSync(unrevealedDir, { withFileTypes: true });
+  for (let i = 0; i < dirList.length; i++) {
+    const f = dirList[i].name;
+    const filenameRank = parseInt(f, 10);
+    if (!Number.isNaN(filenameRank)) {
+      if (filenameRank > maxRank) {
+        logger.info(`Ignoring ${f} because max rank is ${maxRank}`);
+      } else {
+        // eslint-disable-next-line no-await-in-loop
+        await imgSvc.setUnrevealedBurnImg(
+          workId,
+          filenameRank,
+          fs.createReadStream(path.join(unrevealedDir, f)),
+        );
+      }
+    } else {
+      logger.info(`Ignoring ${f} because it does not contain a rank`);
+    }
+  }
+}
+
 async function setArtist(artworkId, artistName, contractId) {
   const [rows] = await sql.query(
     `SELECT id FROM artist, contract
@@ -175,7 +197,7 @@ async function setArtist(artworkId, artistName, contractId) {
         artworkId,
         fs.createReadStream(path.join(dir, f.name)),
       );
-    } else if (f.isDirectory()) {
+    } else if (f.isDirectory() && f.name !== 'unrevealed') {
       editionList.push(f.name);
     }
   }
@@ -204,6 +226,11 @@ async function setArtist(artworkId, artistName, contractId) {
       // eslint-disable-next-line no-await-in-loop
       await burnSvc.createUnrevealedBurn(adminWork.contractid, artworkId);
     }
+    await setUnrevealedBurnImg(
+      artworkId,
+      burnCount,
+      path.join(dir, 'unrevealed'),
+    );
   }
   sql.end();
   web3.end();

@@ -104,8 +104,20 @@ function renameFile(dir, fileName) {
   return newName;
 }
 
+function burnImgStream(folder, rank) {
+  if (fs.existsSync(folder)) {
+    const f = fs.readdirSync(folder).find(
+      (fileName) => rank === parseInt(fileName, 10),
+    );
+    return f ? fs.createReadStream(path.join(folder, f)) : undefined;
+  }
+  return undefined;
+}
+
 async function setEditionAsset(editionId, dir, price) {
-  const dirList = fs.readdirSync(dir).sort();
+  const dirList = fs.readdirSync(dir, { withFileTypes: true }).filter(
+    (e) => e.isFile(),
+  ).map((e) => e.name).sort();
   for (let i = 0; i < dirList.length; i++) {
     const f = renameFile(dir, dirList[i]);
     if (f.startsWith('main')) {
@@ -160,8 +172,9 @@ async function setEditionAsset(editionId, dir, price) {
       }
       if (rank === undefined) {
         logger.info(`Creating burn for ${editionId}`);
+        const fileStream = burnImgStream(path.join(dir, 'burns'), filenameRank);
         // eslint-disable-next-line no-await-in-loop
-        rank = await burnSvc.createBurn(editionId);
+        rank = await burnSvc.createBurn(editionId, fileStream);
         logger.info(`Successfully created burn ${editionId}/${rank}`);
         if (rank !== filenameRank) {
           logger.warn(`Burn created for ${f} has rank ${rank} !!!`);

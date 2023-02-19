@@ -93,6 +93,23 @@ async function burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode) {
   await proc.toFile(burnFile);
 }
 
+async function resizeAndSetImg(type, fileStream, width, fileName) {
+  const mainStream = await fileType.stream(fileStream);
+  const { ext: format } = mainStream.fileType;
+  if (!IMG_FORMATS.includes(format)) {
+    throw new UnsupportedFormatError(`Only images for ${type}.`);
+  }
+  logger.debug(`Resizing and converting to ${fileName}`);
+  const resizer = fileName.slice(-3) === 'jpg'
+    ? sharp().resize({ width }).jpeg()
+    : sharp({ pages: -1 }).resize({ width }).webp();
+  await new Promise((resolve) => {
+    const writeStream = fs.createWriteStream(fileName);
+    writeStream.on('finish', () => { resolve(); });
+    mainStream.pipe(resizer).pipe(writeStream);
+  });
+}
+
 async function buildBurnImg(editionId, rank, rarenessCode, dns) {
   const baseBurnFile = path.join(IMG_FOLDER, 'edition', `${editionId}.webp`);
   if (!fs.existsSync(baseBurnFile)) {
@@ -105,6 +122,14 @@ async function buildBurnImg(editionId, rank, rarenessCode, dns) {
   const burnFile = path.join(burnFolder, `${rank}.webp`);
   await burnOverlay(baseBurnFile, burnFile, dns, rank, rarenessCode);
   logger.debug(`Image for burn ${editionId}/${rank} generated. \\o/`);
+}
+
+async function setBurnImg(editionId, rank, fileStream) {
+  const burnFolder = path.join(IMG_FOLDER, 'burn', `${editionId}`);
+  await fs.promises.mkdir(burnFolder, { recursive: true });
+  const burnFile = path.join(burnFolder, `${rank}.webp`);
+  await resizeAndSetImg('burn', fileStream, 600, burnFile);
+  logger.debug(`Image set for burn ${editionId}/${rank}.`);
 }
 
 async function buildUnrevealedBurnImg(workId, workRank, dns) {
@@ -135,8 +160,27 @@ async function buildUnrevealedBurnImg(workId, workRank, dns) {
   );
 }
 
+async function setUnrevealedBurnImg(workId, rank, fileStream) {
+  const unrevealedFolder = path.join(IMG_FOLDER, 'unrevealed', `${workId}`);
+  await fs.promises.mkdir(unrevealedFolder, { recursive: true });
+  const unrevealedBurnFile = path.join(unrevealedFolder, `${rank}.webp`);
+  await resizeAndSetImg('unrevealed burn', fileStream, 600, unrevealedBurnFile);
+  const [res] = await sql.query(
+    `UPDATE pending_burn SET specific_img=1
+     WHERE artwork_id=? AND artwork_rank=?`,
+    [workId, rank],
+  );
+  sql.checkUpdateResult(res, `Specific img for unrevealed ${workId}/${rank}`);
+  logger.debug(`Image set for unrevealed burn ${workId}/${rank}.`);
+}
+
 async function deleteBurnImg(editionId, rank) {
-  const burnFile = path.join(IMG_FOLDER, 'burn', `${editionId}`, `${rank}.jpg`);
+  const burnFile = path.join(
+    IMG_FOLDER,
+    'burn',
+    `${editionId}`,
+    `${rank}.webp`,
+  );
   logger.debug(`Deleting ${burnFile}`);
   await fs.promises.rm(burnFile, { force: true });
 }
@@ -240,23 +284,6 @@ function invoice(transactionHash, dns) {
   return `https://${dns}/invoices/${transactionHash}.pdf`;
 }
 
-async function resizeAndSetImg(type, fileStream, width, fileName) {
-  const mainStream = await fileType.stream(fileStream);
-  const { ext: format } = mainStream.fileType;
-  if (!IMG_FORMATS.includes(format)) {
-    throw new UnsupportedFormatError(`Only images for ${type}.`);
-  }
-  logger.debug(`Resizing and converting to ${fileName}`);
-  const resizer = fileName.slice(-3) === 'jpg'
-    ? sharp().resize({ width }).jpeg()
-    : sharp({ pages: -1 }).resize({ width }).webp();
-  await new Promise((resolve) => {
-    const writeStream = fs.createWriteStream(fileName);
-    writeStream.on('finish', () => { resolve(); });
-    mainStream.pipe(resizer).pipe(writeStream);
-  });
-}
-
 async function getDNSByEdition(editionId) {
   const { dns } = await contractSvc.getContractByEdition(editionId);
   return dns;
@@ -264,27 +291,37 @@ async function getDNSByEdition(editionId) {
 
 async function buildAllBurnImg(editionId, dns) {
   const [rows] = await sql.query(
-    'SELECT rank FROM burn WHERE edition_id=?',
+    'SELECT rank, specific_img FROM burn WHERE edition_id=?',
     [editionId],
   );
   const rarenessCode = (new Rareness(rows.length)).rarenesscode;
-  const tasks = rows.map(
-    (row) => buildBurnImg(editionId, row.rank, rarenessCode, dns),
-  );
+  const tasks = rows.map((row) => {
+    if (row.specific_img === 0) {
+      return buildBurnImg(editionId, row.rank, rarenessCode, dns);
+    }
+    logger.debug(`Burn ${editionId}/${row.rank}: do not overwrite.`);
+    return undefined;
+  });
   await Promise.all(tasks);
 }
 
 async function buildAllUnrevealedBurnImg(workId) {
   const [rows] = await sql.query(
-    `SELECT artwork_rank, dns
+    `SELECT artwork_rank, specific_img, dns
      FROM pending_burn, contract
      WHERE contract.id = contract_id
      AND artwork_id=?  `,
     [workId],
   );
-  const tasks = rows.map(
-    (row) => buildUnrevealedBurnImg(workId, row.artwork_rank, row.dns),
-  );
+  const tasks = rows.map((row) => {
+    if (row.specific_img === 0) {
+      return buildUnrevealedBurnImg(workId, row.artwork_rank, row.dns);
+    }
+    logger.debug(
+      `Unrevealed burn ${workId}/${row.artwork_rank}: do not overwrite.`,
+    );
+    return undefined;
+  });
   await Promise.all(tasks);
 }
 
@@ -390,12 +427,14 @@ export default {
   buildAllBurnImg,
   deleteBurnImg,
   buildImgForNewBurn,
+  setBurnImg,
   burnImg,
   NoImgForEditionError,
   unrevealedWorkImg,
   setUnrevealedWorkImg,
   buildUnrevealedBurnImg,
   buildImgForNewUnrevealedBurn,
+  setUnrevealedBurnImg,
   unrevealedBurnImg,
   NoImgForUnrevealedWorkError,
   invoice,

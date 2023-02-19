@@ -20,9 +20,11 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.name, 'Lady K - demo');
     assert.strictEqual(work.lat, 48.9492670);
     assert.strictEqual(work.editions.length, 1);
-    assert.strictEqual(work.editions[0].burns.length, 1);
+    assert.strictEqual(work.editions[0].burns.length, 2);
+    assert.strictEqual(work.editions[0].exclusivepreviews.length, 4);
+    const editionId = work.editions[0].id;
     const editionFolder = path.join(config.asset.folder, 'img', 'edition');
-    const editionImg = path.join(editionFolder, `${work.editions[0].id}.jpg`);
+    const editionImg = path.join(editionFolder, `${editionId}.jpg`);
     let hash = await hashfile(editionImg);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
@@ -36,7 +38,28 @@ describe('Running createAEB script', () => {
       hash,
       '57a4ed77787603338d7bb9194f5da96937d88177cf445ca8287973a4bdb34de8',
     );
-    assert.strictEqual(work.editions[0].exclusivepreviews.length, 4);
+    const burnFolder = path.join(config.asset.folder, 'img', 'burn', editionId);
+    const burnOneImg = path.join(burnFolder, '1.webp');
+    hash = await hashfile(burnOneImg);
+    assert.strictEqual(
+      hash,
+      'b115202a7beaa26fa5ca669d708692733a321921137ec93bfe9f6a4fd6477b44',
+    );
+    const burnTwoImg = path.join(burnFolder, '2.webp');
+    hash = await hashfile(burnTwoImg);
+    assert.strictEqual(
+      hash,
+      '7f641f944bb871412298bb0bb6f846aa46c69178c0dcd5af09f89eccedd8f150',
+    );
+    const [rows] = await sql.query(
+      'SELECT rank, specific_img FROM burn WHERE edition_id=? ORDER BY RANK',
+      [editionId],
+    );
+    assert.strictEqual(rows.length, 2);
+    assert.strictEqual(rows[0].rank, 1);
+    assert.strictEqual(rows[0].specific_img, 1);
+    assert.strictEqual(rows[1].rank, 2);
+    assert.strictEqual(rows[1].specific_img, 0);
   }).timeout(10000);
 
   it('creates AEB on contract 2', async () => {
@@ -75,10 +98,13 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.editions[1].total, 8);
     assert.strictEqual(work.editions[1].profileimg, undefined);
     const [rowsPB] = await sql.query(
-      'SELECT * FROM pending_burn WHERE artwork_id=?',
+      'SELECT * FROM pending_burn WHERE artwork_id=? ORDER BY artwork_rank',
       [id + 1],
     );
     assert.strictEqual(rowsPB.length, 9);
+    assert.strictEqual(rowsPB[0].specific_img, 0);
+    assert.strictEqual(rowsPB[4].artwork_rank, 5);
+    assert.strictEqual(rowsPB[4].specific_img, 1);
     const prerevealList = path.join(
       config.asset.folder,
       'img',
@@ -102,6 +128,32 @@ describe('Running createAEB script', () => {
     assert.strictEqual(
       hash,
       '75c10c37f5938d907a0facbd7622e61d50512cb3b7d49834bcb4ce043aa53eaf',
+    );
+    const burnOneFile = path.join(
+      config.asset.folder,
+      'img',
+      'unrevealed',
+      `${id + 1}`,
+      '1.webp',
+    );
+    hash = await hashfile(burnOneFile);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      'b039532bef9bb81545f6af28360b7f5b1b2a9012a188bab9801db3193a3f2c50',
+    );
+    const burnFiveFile = path.join(
+      config.asset.folder,
+      'img',
+      'unrevealed',
+      `${id + 1}`,
+      '5.webp',
+    );
+    hash = await hashfile(burnFiveFile);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      '2ed9f4e9ee95de2635f4536fad09ac102ea3ef72c0e172eed9f5821cf8aec702',
     );
   }).timeout(14000);
 });

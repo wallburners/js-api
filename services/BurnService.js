@@ -268,7 +268,7 @@ async function createOrUpdateBurn(contractId, burnId, editionId, rank) {
   await setBurnImageIfNeeded(res.affectedRows, editionId, rank);
 }
 
-async function createBurn(editionId) {
+async function createBurn(editionId, fileStream = null) {
   const [rows] = await sql.query(
     'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=?',
     [editionId],
@@ -279,12 +279,19 @@ async function createBurn(editionId) {
     logger.error(`Too many ranks : ${JSON.stringify(rows)}. Use first.`);
   }
   const newRank = parseInt(rows[0].rank, 10);
-  const query = `INSERT INTO burn (edition_id, rank)
-                 VALUES (?, ?)`;
+  const query = `INSERT INTO burn (edition_id, rank, specific_img)
+                 VALUES (?, ?, ?)`;
   logger.debug(`Creating burn with ${query}, ${editionId}/${newRank}`);
-  const [res] = await sql.query(query, [editionId, newRank]);
+  const [res] = await sql.query(
+    query,
+    [editionId, newRank, fileStream !== null],
+  );
   sql.checkInsertNoDupResult(res, `create burn ${editionId}/${newRank}`);
   await setBurnImageIfNeeded(res.affectedRows, editionId, newRank);
+  if (fileStream !== null) {
+    //  Overwrite what we just built with the image provided
+    await imgSvc.setBurnImg(editionId, newRank, fileStream);
+  }
   return newRank;
 }
 
