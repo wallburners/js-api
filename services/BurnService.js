@@ -295,6 +295,15 @@ async function createBurn(editionId, fileStream = null) {
   return newRank;
 }
 
+async function setBurnImg(editionId, rank, fileStream) {
+  await imgSvc.setBurnImg(editionId, rank, fileStream);
+  const [res] = await sql.query(
+    'UPDATE burn SET specific_img=1 WHERE edition_id=? AND rank=?',
+    [editionId, rank],
+  );
+  sql.checkUpdateResult(res, `set specific img for ${editionId}/${rank}`);
+}
+
 async function getOwnerByContractAndNFT(contractAddr, nftId) {
   const query = `SELECT owner_id FROM burn, contract
                  WHERE nft_id=${nftId}
@@ -786,6 +795,7 @@ export default {
   createBurnOnMint,
   createUnrevealedBurn,
   createBurn,
+  setBurnImg,
   stopSale,
   onSale,
   setShowOwner,
