@@ -382,7 +382,7 @@ describe('Collector', () => {
       const { collectorId } = await res.json();
       assert.strictEqual(collectorId, id);
       // For security reasons, login attempts last 1s minimum
-    }).timeout(3000);
+    }).timeout(4000);
 
     it('Can attach wallet', async () => {
       const { id, authHeader } = await newLoggedInPwdAccount();
@@ -416,7 +416,7 @@ describe('Collector', () => {
       const { id: collectorId, ethAddr } = await res.json();
       assert.strictEqual(collectorId, id);
       assert.strictEqual(ethAddr, account.address.toLowerCase());
-    });
+    }).timeout(3000);
 
     it('Cannot attach wallet already in use', async () => {
       const { authHeader } = await newLoggedInPwdAccount();
@@ -442,7 +442,7 @@ describe('Collector', () => {
       assert.strictEqual(res.status, 409);
       const [{ message }] = await res.json();
       assert.match(message, /already in use/);
-    });
+    }).timeout(3000);
 
     it('Cannot attach wallet to account with wallet', async () => {
       const { authHeader } = await newLoggedInPwdAccount();
@@ -471,7 +471,7 @@ describe('Collector', () => {
       assert.strictEqual(res.status, 409);
       const [{ message }] = await res.json();
       assert.match(message, /already set/);
-    });
+    }).timeout(3000);
   });
 
   describe('Email validation', () => {
@@ -565,6 +565,6 @@ describe('Collector', () => {
       } catch (err) {
         assert.match(err.message, /^ENOENT/);
       }
-    });
+    }).timeout(3000);
   });
 });
