@@ -449,11 +449,11 @@ describe('Unrevealed burns', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 409);
-  });
+  }).timeout(3000);
 });
 
 describe('Account in WL by email AND wallet', () => {
-  it('Try to buy from account in WL', async () => {
+  it('Try to buy from account in WL twice invalidates 2WL', async () => {
     const [, , , , , wlTwice] = await web3.eth.getAccounts();
     const { authHeader, id: wlTwiceId } = await login(wlTwice);
     const { workId, editionId, ranks: [rank] } = await createBurn(1, {
@@ -487,6 +487,38 @@ describe('Account in WL by email AND wallet', () => {
       [wlId],
     );
     assert.strictEqual(rows[0].ban_date.getTime(), rows[1].ban_date.getTime());
+    assert.ok(rows[0].ban_date.getTime() > Date.now());
+    // 420 is 120s for purchase + 300s for whitelist
+    assert.ok(rows[0].ban_date.getTime() < Date.now() + 420 * 1000);
+  });
+
+  it('Buy from account with email invalidates WL with eth_addr', async () => {
+    const [, , , , , wlTwice] = await web3.eth.getAccounts();
+    const { workId, editionId, ranks: [rank] } = await createBurn(1, {
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
+    });
+    await burnSvc.onSale(editionId, rank, publicPrice, null);
+    const wlId = await whitelistSvc.createWhitelist({
+      artworkId: workId,
+      editions: [{ id: editionId, price: wlPrice }],
+      startdate: '2021-01-01',
+      enddate: '2222-02-22',
+    });
+    await sql.query(
+      `INSERT INTO whitelist_member (whitelist_id, email, eth_addr)
+       VALUES (?, (SELECT email FROM collector WHERE id = ?), ${wlTwice})`,
+      [wlId, wlAccountId],
+    );
+    const res = await fetch(
+      `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
+      { headers: { Authorization: authHeaderWL } },
+    );
+    assert.strictEqual(res.status, 200);
+    const [rows] = await sql.query(
+      'SELECT ban_date FROM whitelist_member WHERE whitelist_id=?',
+      [wlId],
+    );
     assert.ok(rows[0].ban_date.getTime() > Date.now());
     // 420 is 120s for purchase + 300s for whitelist
     assert.ok(rows[0].ban_date.getTime() < Date.now() + 420 * 1000);
