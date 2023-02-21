@@ -267,6 +267,15 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 409);
+    const [[{ ban_date: banDate }]] = await sql.query(
+      `SELECT ban_date FROM whitelist_member WHERE whitelist_id=?
+       AND email = (SELECT email FROM collector WHERE id=?)`,
+      [wlId, wlAccountId],
+    );
+    assert.ok(
+      banDate.getTime() > (new Date('3333-01-01')).getTime(),
+      'Ban date too close',
+    );
   }).timeout(3000);
 });
 

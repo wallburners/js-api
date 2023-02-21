@@ -283,8 +283,8 @@ async function fiatPurchaseToken(editionId, rank, buyerId) {
     );
   }
   const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
-  const toSign = [Date.now(), eurocentprice, saleInfo.ownerId, buyerId,
-    'B', editionId, rank].join('-');
+  const toSign = [Date.now(), eurocentprice, saleInfo.weiPrice,
+    saleInfo.ownerId, buyerId, 'B', editionId, rank].join('-');
   await banP;
   return {
     eurocentprice,
@@ -417,8 +417,9 @@ async function unrevealedPurchaseToken(workId, buyerAddr, buyerId) {
 async function unrevealedFiatPurchaseToken(workId, buyerId) {
   const saleInfo = await unrevealedSaleInfo(workId, buyerId);
   const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
-  const toSign = [Date.now(), eurocentprice, saleInfo.ownerId, buyerId, 'U',
-    workId, saleInfo.workRank, saleInfo.contractId, saleInfo.nftId].join('-');
+  const toSign = [Date.now(), eurocentprice, saleInfo.weiPrice,
+    saleInfo.ownerId, buyerId, 'U', workId, saleInfo.workRank,
+    saleInfo.contractId, saleInfo.nftId].join('-');
   return {
     eurocentprice,
     pricetag: `${priceTag(saleInfo.weiPrice)}`,
@@ -430,10 +431,15 @@ async function unrevealedFiatPurchaseToken(workId, buyerId) {
 
 function validateFiatPurchaseToken(token, eurocentprice) {
   try {
-    const [ts, originalPrice, sellerId, buyerId, type, ...ids] = cipher.decrypt(
-      token,
-      PAYMENT_SECRET,
-    ).split('-');
+    const [
+      ts,
+      originalPrice,
+      weiPrice,
+      sellerId,
+      buyerId,
+      type,
+      ...ids
+    ] = cipher.decrypt(token, PAYMENT_SECRET).split('-');
     const now = Date.now();
     if (ts > now) {
       throw new InvalidTokenError(`Purchase token in the future: ${ts}`);
@@ -451,6 +457,7 @@ function validateFiatPurchaseToken(token, eurocentprice) {
         sellerId: sellerId === '' ? null : parseInt(sellerId, 10),
         editionId: ids[0],
         rank: parseInt(ids[1], 10),
+        weiPrice,
       };
     }
     if (type !== 'U') {
@@ -459,6 +466,7 @@ function validateFiatPurchaseToken(token, eurocentprice) {
     return {
       sellerId: sellerId === '' ? null : sellerId,
       buyerId: buyerId === '' ? null : buyerId,
+      weiPrice,
       workId: parseInt(ids[0], 10),
       workRank: parseInt(ids[1], 10),
       contractId: parseInt(ids[2], 10),
@@ -522,6 +530,7 @@ async function recordETHPurchase(
     : await collectorSvc.getCollectorByWalletAndDomain(sellerAddr, dns);
   let editionId = null;
   let rank = null;
+  let workId = null;
   try {
     const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
       cAddr,
@@ -530,12 +539,23 @@ async function recordETHPurchase(
     );
     editionId = burnInfo.editions[0].id;
     rank = burnInfo.editions[0].burns[0].rank;
+    workId = burnInfo.id;
   } catch (err) {
     if (!(err instanceof NotFoundError)) {
       throw err;
     }
     logger.debug(
       `No burn ${cAddr}/${tokenId} on ETH purchase. It is pending.`,
+    );
+    const [pB] = await sql.query(
+      `SELECT artwork_id FROM pending_burn, contract
+       WHERE pending_burn.nft_id=${tokenId}
+       AND pending_burn.contract_id=contract.id
+       AND contract.contract_addr=${cAddr}`,
+    );
+    workId = pB[0].artwork_id;
+    logger.debug(
+      `Burn ${cAddr}/${tokenId} is pending for w=${workId}.`,
     );
   }
   await recordPurchase(
@@ -553,6 +573,12 @@ async function recordETHPurchase(
     null,
     null,
   );
+  return {
+    buyerId,
+    workId,
+    editionId,
+    rank,
+  };
 }
 
 async function recordEURPurchase(

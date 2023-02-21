@@ -2,7 +2,6 @@ import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 
 import WhitelistEdition from '../models/WhitelistEdition.js';
-import Burn from '../models/Burn.js';
 
 import idSvc from './IDService.js';
 
@@ -95,33 +94,82 @@ async function createWhitelist(createParam) {
   return newId;
 }
 
-async function invalidateOnPurchase(burnId, buyerId, price) {
-  logger.debug(`Look for whitelist ${burnId}/${buyerId}/${price}`);
-  const { editionId } = Burn.fromBurnId(burnId);
-  // Do not apply ban date
-  const [rows] = await sql.query(
-    `SELECT whitelist.id, wei_price, ban_date, prereveal_wei_price
-     FROM whitelist_edition, whitelist_member, whitelist
-     WHERE (
-       eth_addr=(SELECT eth_addr FROM collector WHERE id=?)
-       OR email=(SELECT email FROM collector WHERE id=? AND email_valid=1)
-     ) AND whitelist_member.whitelist_id=whitelist.id
-     AND NOW() BETWEEN start_date AND end_date
-     AND whitelist_edition.whitelist_id=whitelist.id
-     AND whitelist_edition.edition_id=?`,
-    [buyerId, buyerId, editionId],
+async function invalidateOnPurchase(editionId, buyerId, price) {
+  logger.debug(
+    `Look for whitelist ${editionId}/${buyerId}/${price}`,
   );
+  //  Do not apply ban date because members get locked out temporarily during
+  // purchase to avoid double uses of WL.
+  const query = `SELECT whitelist.id, wei_price wlPrice, ban_date
+                 FROM whitelist_edition, whitelist_member, whitelist, collector
+                 WHERE (
+                   whitelist_member.eth_addr=collector.eth_addr
+                   OR whitelist_member.email=collector.email
+                 ) AND whitelist_member.whitelist_id=whitelist.id
+                 AND collector.id=?
+                 AND NOW() BETWEEN start_date AND end_date
+                 AND whitelist_edition.whitelist_id=whitelist.id
+                 AND whitelist_edition.edition_id=?`;
+  const params = [buyerId, editionId];
+  const [rows] = await sql.query(query, params);
   if (rows.length === 0) {
-    logger.debug(`No whitelist found for ${editionId}/${buyerId}.`);
+    logger.debug(
+      `No WL found for burn ${editionId}/${buyerId}`,
+    );
     return;
   }
-  const wlPrice = rows[0].wei_price;
-  if (wlPrice !== price) {
-    logger.debug(`WL for ${editionId}/${buyerId} but ${price}!=${wlPrice}`);
+  const wlAtPrice = rows.filter((r) => r.wlPrice === price);
+  if (wlAtPrice.length === 0) {
+    logger.debug(
+      `WL found for burn ${editionId}/${buyerId} but not for price ${price}`,
+    );
     return;
   }
-  const wlId = rows[0].id;
-  logger.debug(`Banning ${buyerId} forever from ${wlId}/${editionId}.`);
+  if (wlAtPrice.length > 1) {
+    logger.info(
+      `Too many WL at price ${price} : ${JSON.stringify(wlAtPrice)}`,
+    );
+  }
+  const [{ id: wlId }] = wlAtPrice;
+  logger.debug(`Banning ${buyerId} forever from ${wlId} after buy.`);
+  await banMember(wlId, buyerId, '9999-12-31');
+}
+
+async function invalidateOnUnrevealedPurchase(workId, buyerId, price) {
+  logger.debug(
+    `Look for unrevealed whitelist ${workId}/${buyerId}/${price}`,
+  );
+  //  Do not apply ban date because members get locked out temporarily during
+  // purchase to avoid double uses of WL.
+  const query = `SELECT whitelist.id, prereveal_wei_price wlPrice, ban_date
+                 FROM whitelist_member, whitelist, collector
+                 WHERE (
+                   whitelist_member.eth_addr=collector.eth_addr
+                   OR whitelist_member.email=collector.email
+                 ) AND whitelist_member.whitelist_id=whitelist.id
+                 AND collector.id=?
+                 AND NOW() BETWEEN start_date AND end_date
+                 AND whitelist.artwork_id=?`;
+  const params = [buyerId, workId];
+  const [rows] = await sql.query(query, params);
+  if (rows.length === 0) {
+    logger.debug(`No unreveald WL found for ${workId}/${buyerId}`);
+    return;
+  }
+  const wlAtPrice = rows.filter((r) => r.wlPrice === price);
+  if (wlAtPrice.length === 0) {
+    logger.debug(
+      `WL found for unrevealed ${workId}/${buyerId} but not for price ${price}`,
+    );
+    return;
+  }
+  if (wlAtPrice.length > 1) {
+    logger.info(
+      `Too many unrevealed WL at price ${price} : ${JSON.stringify(wlAtPrice)}`,
+    );
+  }
+  const [{ id: wlId }] = wlAtPrice;
+  logger.debug(`Banning ${buyerId} forever from ${wlId} after unrevealed buy.`);
   await banMember(wlId, buyerId, '9999-12-31');
 }
 
@@ -131,4 +179,5 @@ export default {
   banMember,
   createWhitelist,
   invalidateOnPurchase,
+  invalidateOnUnrevealedPurchase,
 };

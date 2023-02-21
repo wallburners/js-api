@@ -55,7 +55,7 @@ async function handleTransfer(evt, txHash) {
     if (value !== price) {
       logger.warn(`Different Value/Price (${value}/${price}) for ${txHash}.`);
     }
-    await buySvc.recordETHPurchase(
+    const { buyerId, workId, editionId } = await buySvc.recordETHPurchase(
       txHash,
       contract.id,
       nftId,
@@ -63,7 +63,11 @@ async function handleTransfer(evt, txHash) {
       evt.to,
       price,
     );
-    await whitelistSvc.invalidateOnPurchase(nftId, evt.to, price);
+    if (editionId) {
+      await whitelistSvc.invalidateOnPurchase(editionId, buyerId, price);
+    } else {
+      await whitelistSvc.invalidateOnUnrevealedPurchase(workId, buyerId, price);
+    }
   }
 }
 

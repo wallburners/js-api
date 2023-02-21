@@ -7,6 +7,7 @@ import TechnicalError from '../utils/TechnicalError.js';
 
 import buySvc from './BuyService.js';
 import burnSvc from './BurnService.js';
+import whitelistSvc from './WhitelistService.js';
 
 async function redeemPurchaseToken(
   purchaseToken,
@@ -67,6 +68,11 @@ async function redeemPurchaseToken(
         buyerId,
         euroCentPrice,
       );
+      await whitelistSvc.invalidateOnPurchase(
+        buying.editionId,
+        buyerId,
+        buying.weiPrice,
+      );
     } else {
       await burnSvc.setUnrevealedBurnFiatOwner(
         buying.workId,
@@ -80,6 +86,11 @@ async function redeemPurchaseToken(
         buying.sellerId,
         buyerId,
         euroCentPrice,
+      );
+      await whitelistSvc.invalidateOnUnrevealedPurchase(
+        buying.workId,
+        buyerId,
+        buying.weiPrice,
       );
     }
   } catch (err) {

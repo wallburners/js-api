@@ -231,6 +231,15 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 409);
+    const [[{ ban_date: banDate }]] = await sql.query(
+      `SELECT ban_date FROM whitelist_member WHERE whitelist_id=?
+       AND eth_addr=${wlAccount}`,
+      [wlId],
+    );
+    assert.ok(
+      banDate.getTime() > (new Date('3000-01-01')).getTime(),
+      'Ban date too early',
+    );
   });
 
   it('After buying, transfer and try to buy again', async () => {
@@ -457,6 +466,15 @@ describe('Unrevealed burns', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 409);
+    const [[{ ban_date: banDate }]] = await sql.query(
+      `SELECT ban_date FROM whitelist_member WHERE whitelist_id=?
+       AND eth_addr=${wlAccount}`,
+      [wlId],
+    );
+    assert.ok(
+      banDate.getTime() > (new Date('3000-01-01')).getTime(),
+      'Ban date too early',
+    );
   });
 });
 
