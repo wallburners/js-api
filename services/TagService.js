@@ -40,7 +40,8 @@ async function getTagInfo(tag, dns) {
   return new TagInfo(rows[0]);
 }
 
-async function addTag(entity, id, tag) {
+async function addTag(entity, id, untrimmedTag) {
+  const tag = untrimmedTag.trim();
   if (!['artwork', 'collector', 'curator', 'artist'].includes(entity)) {
     throw new NotFoundError(`Unknon entity for adding tag: ${entity}`);
   }

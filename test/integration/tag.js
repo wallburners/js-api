@@ -103,6 +103,26 @@ describe('Update work tags', () => {
     assert.ok(!rows.map((r) => r.tag).includes('testtag'));
   });
 
+  it('spaces are trimmed from tags', async () => {
+    let [rows] = await sql.query(
+      'SELECT tag FROM artwork_tag WHERE artwork_id=1',
+    );
+    const tagCount = rows.length;
+    let res = await fetch(`${testConf.server}/work/admin/1/tags/%20testtag%20`, {
+      method: 'put',
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(res.status, 200);
+    [rows] = await sql.query('SELECT tag FROM artwork_tag WHERE artwork_id=1');
+    assert.strictEqual(rows.length, tagCount + 1);
+    assert.ok(rows.map((r) => r.tag).includes('testtag'));
+    res = await fetch(`${testConf.server}/work/admin/1/tags/testtag`, {
+      method: 'delete',
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(res.status, 200);
+  });
+
   it('double set/unset', async () => {
     let [rows] = await sql.query(
       'SELECT tag FROM artwork_tag WHERE artwork_id=1',
