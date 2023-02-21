@@ -16,7 +16,7 @@ export default {
     en: {
       subject: 'Email verification',
       html: (collInfo, link) => `<p>Hello ${collInfo.name},</p>
-            <p>We need you to click on this <a href="${link}">link</a> to
+            <p>We need you to <a href="${link}">click here</a> to
             validate the email ${collInfo.email} on your
             account. This link expires in 15 minutes.</p>
             <p>Best regards,</p>`,
@@ -25,7 +25,7 @@ export default {
       subject: 'Validation de votre email',
       html: (collInfo, link) => `<p>Bonjour ${collInfo.name},</p>
             <p>Pour valider votre email ${collInfo.email} pour votre
-            compte, merci de cliquer <a href="${link}">ici</a>.
+            compte, merci de <a href="${link}">cliquer ici</a>.
             Ce lien expire dans 15 minutes.</p>
             <p>Cordialement,</p>`,
     },
