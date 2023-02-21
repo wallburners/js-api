@@ -384,6 +384,39 @@ describe('Collector', () => {
       // For security reasons, login attempts last 1s minimum
     }).timeout(4000);
 
+    it('Updating with same email should not trigger mail verif', async () => {
+      const { id, authHeader } = await newLoggedInPwdAccount();
+      let res = await fetch(`${testConf.server}/collector/${id}`, {
+        headers: { Authorization: authHeader },
+      });
+      assert.strictEqual(res.status, 200);
+      const original = await res.json();
+      assert.strictEqual(original.id, id);
+      mail.cleanupEmail();
+      res = await fetch(`${testConf.server}/collector/${id}`, {
+        method: 'patch',
+        body: JSON.stringify({
+          rawdescription: 'newdescription',
+          email: original.email,
+        }),
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
+      assert.strictEqual(res.status, 200);
+      const collector = await res.json();
+      assert.strictEqual(collector.id, original.id);
+      assert.strictEqual(collector.email, original.email);
+      assert.strictEqual(collector.description, '<p>newdescription</p>\n');
+      try {
+        mail.savedEmail();
+        assert.fail('Updating description should not set email.');
+      } catch (err) {
+        assert.match(err.message, /ENOENT: no such file or directory/);
+      }
+    });
+
     it('Can attach wallet', async () => {
       const { id, authHeader } = await newLoggedInPwdAccount();
       let res = await fetch(`${testConf.server}/collector/${id}`, {

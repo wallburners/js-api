@@ -226,11 +226,19 @@ async function updateCollector(id, param) {
     Object.assign(oldDescription, param.description);
     queryParam.push(JSON.stringify(oldDescription));
   }
+  let emailChanged = false;
   if (param.email) {
-    querySet.push(' email=?');
-    queryParam.push(param.email);
-    querySet.push(' email_valid=?');
-    queryParam.push(0);
+    const [[{ email: currentEmail }]] = await sql.query(
+      'SELECT email FROM collector WHERE id=?',
+      [id],
+    );
+    if (param.email !== currentEmail) {
+      querySet.push(' email=?');
+      queryParam.push(param.email);
+      querySet.push(' email_valid=?');
+      queryParam.push(0);
+      emailChanged = true;
+    }
   }
   if (param.password) {
     querySet.push(' password=?');
@@ -252,7 +260,7 @@ async function updateCollector(id, param) {
     throw err;
   }
   const collectorInfo = await getCollectorById(id);
-  if (param.email) {
+  if (emailChanged) {
     sendValidationEmail(collectorInfo);
   }
   return collectorInfo;
