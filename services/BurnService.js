@@ -238,34 +238,46 @@ async function applyPendingOwnership(collectorId) {
   await sql.query(queryCleanPO);
 }
 
-async function setBurnImageIfNeeded(affectedRows, editionId, rank) {
-  if (affectedRows !== 1) {
-    logger.debug(`No burn INSERTED, no image to set for ${editionId}/${rank}`);
-  } else {
-    const { dns } = await contractSvc.getContractByEdition(editionId);
-    try {
-      await imgSvc.buildImgForNewBurn(editionId, rank, dns);
-    } catch (err) {
-      if (err instanceof imgSvc.NoImgForEditionError) {
-        logger.error(err.message);
-      } else {
-        throw err;
-      }
+async function setBurnImage(editionId, rank) {
+  const { dns } = await contractSvc.getContractByEdition(editionId);
+  try {
+    await imgSvc.buildImgForNewBurn(editionId, rank, dns);
+  } catch (err) {
+    if (err instanceof imgSvc.NoImgForEditionError) {
+      logger.error(err.message);
+    } else {
+      throw err;
     }
   }
 }
 
 async function createOrUpdateBurn(contractId, burnId, editionId, rank) {
-  const query = `INSERT INTO burn (contract_id, nft_id, edition_id, rank)
-                 VALUES (?, ${burnId}, ?, ?)
-                 ON DUPLICATE KEY UPDATE nft_id=${burnId}, contract_id=?`;
-  logger.debug(`Creating burn with ${query}`);
-  const [res] = await sql.query(
-    query,
-    [contractId, editionId, rank, contractId],
+  const [rows] = await sql.query(
+    'SELECT * FROM burn WHERE edition_id=? AND rank=?',
+    [editionId, rank],
   );
-  sql.checkInsertDupResult(res, `create burn ${burnId}`);
-  await setBurnImageIfNeeded(res.affectedRows, editionId, rank);
+  if (rows.length === 0) {
+    const query = `INSERT INTO burn (contract_id, nft_id, edition_id, rank)
+                   VALUES (?, ${burnId}, ?, ?)`;
+    logger.debug(`Creating burn with ${query}`);
+    const [res] = await sql.query(
+      query,
+      [contractId, editionId, rank],
+    );
+    sql.checkInsertNoDupResult(res, `create burn ${burnId}`);
+  } else {
+    const query = `UPDATE burn SET nft_id=${burnId}, contract_id=?
+                   WHERE edition_id=? AND rank=?`;
+    logger.debug(`Updating burn with ${query}`);
+    const [res] = await sql.query(
+      query,
+      [contractId, editionId, rank],
+    );
+    sql.checkUpdateResult(res, `update new burn ${burnId}`);
+  }
+  if (rows.length === 0 || rows[0].specific_img !== 1) {
+    await setBurnImage(editionId, rank);
+  }
 }
 
 async function createBurn(editionId, fileStream = null) {
@@ -287,10 +299,11 @@ async function createBurn(editionId, fileStream = null) {
     [editionId, newRank, fileStream !== null],
   );
   sql.checkInsertNoDupResult(res, `create burn ${editionId}/${newRank}`);
-  await setBurnImageIfNeeded(res.affectedRows, editionId, newRank);
   if (fileStream !== null) {
     //  Overwrite what we just built with the image provided
     await imgSvc.setBurnImg(editionId, newRank, fileStream);
+  } else {
+    await setBurnImage(editionId, newRank);
   }
   return newRank;
 }
