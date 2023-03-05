@@ -242,6 +242,7 @@ describe('Artwork', () => {
     artwork.editions[0].burns = [burn];
     artwork.hideInvisibleCollectors(null, mockLN);
     assert.strictEqual(burn.collector.name, 'Anonymous');
+    assert.strictEqual(burn.collector.img, 'https://wallburners.art/img/collector/0.jpg');
   });
 
   it('owner appears in collectors in short artworks', () => {

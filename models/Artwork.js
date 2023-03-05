@@ -235,7 +235,7 @@ class Artwork extends ArtworkCommon {
             // eslint-disable-next-line no-param-reassign
             burn.collector = {
               name: ln.bestForKey('anonymous'),
-              img: imgSvc.collectorImg(0),
+              img: imgSvc.collectorImg(0, this.dns),
             };
           } else {
             // eslint-disable-next-line no-param-reassign
