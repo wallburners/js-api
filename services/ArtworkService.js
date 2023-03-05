@@ -104,7 +104,8 @@ async function getArtworkById(artworkId, collectorId) {
         a.*,
         ( ${sqlSnippet.collectorForBurn} ) collector,
         ( ${sqlSnippet.exclPreviewForEdition} ) previews,
-        ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr
+        ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr,
+        ( ${sqlSnippet.hasWhitelistForEdition} ) has_whitelist
       FROM ( SELECT artwork.id, description, prereveal_description,
                artwork.name, latitude, longitude, birth, drop_date, contract_id,
                reveal_date, prereveal_wei_price, prereveal_show_base_info,

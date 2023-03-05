@@ -59,6 +59,7 @@ class Edition {
         this.exclusivepreviews = res;
       }
     }
+    this.haswhitelist = row.has_whitelist === 1;
   }
 
   setRareness() {

@@ -57,7 +57,8 @@ async function getEditionInfo(editionId, collectorId) {
         ( ${sqlSnippet.exclPreviewForEdition} ) previews,
         ( ${sqlSnippet.collectorForBurn} ) collector,
         ( ${sqlSnippet.pendingOwnerForBurn} ) pending_owner_addr,
-        ( ${sqlSnippet.pendingBurnLeftForArtwork} ) pending_burn_left
+        ( ${sqlSnippet.pendingBurnLeftForArtwork} ) pending_burn_left,
+        ( ${sqlSnippet.hasWhitelistForEdition} ) has_whitelist
       FROM contract, artwork, edition
       LEFT JOIN charity ON edition.charity_id = charity.id
       LEFT JOIN burn ON burn.edition_id = edition.id

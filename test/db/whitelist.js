@@ -5,9 +5,11 @@ import sql from '../../utils/db.js';
 
 import whitelistSvc from '../../services/WhitelistService.js';
 import artworkSvc from '../../services/ArtworkService.js';
+import editionSvc from '../../services/EditionService.js';
 
 import data from '../helpers/data.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
+import createBurn from '../helpers/createBurn.js';
 
 const artworkId = 3;
 const editionId = '5';
@@ -179,5 +181,72 @@ describe('User in many WL not banned bug', () => {
     await sql.query('DELETE FROM artwork_tag WHERE tag="wl222"');
     await sql.query('DELETE FROM whitelist WHERE id IN (2222, 2223)');
     await sql.query('DELETE FROM artwork WHERE id IN (2222, 2223)');
+  });
+});
+
+describe('Existence of WL info for public', () => {
+  let edId;
+  let workId;
+  let wlId;
+
+  before(async () => {
+    ({ workId, editionId: edId } = await createBurn(1, {
+      timestamp: new Date('2021-01-01').getTime() / 1000,
+      droptimestamp: new Date('2222-02-22').getTime() / 1000,
+    }));
+    wlId = await whitelistSvc.createWhitelist({
+      artworkId: workId,
+      editions: [{ id: edId, price: '1000000000000' }],
+      startdate: '2021-01-01',
+      enddate: '2222-02-22',
+    });
+    const query = `INSERT INTO whitelist_member (whitelist_id, email)
+                   VALUES (?, 'anyemail@anydomain.com')`;
+    await sql.query(query, [wlId]);
+  });
+
+  it('WL for edition', async () => {
+    let work = await editionSvc.getEditionInfo(edId);
+    assert.strictEqual(work.editions[0].haswhitelist, true);
+    work = await artworkSvc.getArtworkById(workId);
+    assert.strictEqual(work.editions[0].haswhitelist, true);
+  });
+
+  it('WL validity dates', async () => {
+    await sql.query(
+      'UPDATE whitelist SET start_date=\'2222-01-01\' WHERE id=?',
+      [wlId],
+    );
+    const work = await editionSvc.getEditionInfo(edId, null);
+    assert.strictEqual(work.editions[0].haswhitelist, false);
+    await sql.query(
+      'UPDATE whitelist SET start_date=\'2021-01-01\' WHERE id=?',
+      [wlId],
+    );
+  });
+
+  it('WL only if at least one burn not owned', async () => {
+    await sql.query(
+      'UPDATE burn SET owner_id=1 WHERE edition_id=? AND rank=1',
+      [edId],
+    );
+    const work = await editionSvc.getEditionInfo(edId, null);
+    assert.strictEqual(work.editions[0].haswhitelist, false);
+    await sql.query(
+      'UPDATE burn SET owner_id=NULL WHERE edition_id=? AND rank=1',
+      [edId],
+    );
+  });
+
+  it('WL only if at least one member', async () => {
+    await sql.query(
+      'DELETE FROM whitelist_member WHERE whitelist_id=?',
+      [wlId],
+    );
+    const work = await editionSvc.getEditionInfo(edId, null);
+    assert.strictEqual(work.editions[0].haswhitelist, false);
+    const query = `INSERT INTO whitelist_member (whitelist_id, email)
+                   VALUES (?, 'anyemail@anydomain.com')`;
+    await sql.query(query, [wlId]);
   });
 });

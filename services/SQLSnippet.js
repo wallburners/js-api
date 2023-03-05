@@ -119,6 +119,16 @@ const shortArtworkFields = `artwork.id artwork_id, artwork.name artwork_name,
           WHERE contract.id=artwork.contract_id ) dns,
         ( SELECT COUNT(*) FROM edition
           WHERE edition.artwork_id=artwork.id ) edition_count,`;
+const hasWhitelistForEdition = `( SELECT COUNT(*)
+  FROM whitelist_edition, whitelist
+  WHERE whitelist_edition.edition_id=edition.id
+  AND whitelist.id=whitelist_edition.whitelist_id
+  AND NOW() BETWEEN start_date AND end_date
+  AND EXISTS ( SELECT whitelist_id FROM whitelist_member
+               WHERE whitelist_member.whitelist_id=whitelist.id )
+  AND EXISTS ( SELECT rank FROM burn
+               WHERE burn.edition_id = whitelist_edition.edition_id
+               AND burn.owner_id IS NULL ) ) > 0`;
 
 function workEditionBurnFields(artworkTableName) {
   return `artwork_id, ${artworkTableName}.name artwork_name,
@@ -150,4 +160,5 @@ export default {
   shortArtworkFields,
   workEditionBurnFields,
   pendingBurnLeftForArtwork,
+  hasWhitelistForEdition,
 };
