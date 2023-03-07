@@ -2,8 +2,6 @@ import logger from '../utils/logger.js';
 import web3 from '../utils/web3.js';
 import LN from '../utils/LanguageNegotiator.js';
 
-import Burn from '../models/Burn.js';
-
 import transferSvc from '../services/BurnTransferService.js';
 import burnSvc from '../services/BurnService.js';
 
@@ -21,7 +19,6 @@ async function demoQRCode(req, res) {
   try {
     const editionId = demoEdition[req.query?.id ?? 'ladyk'] ?? 1;
     const rank = 1;
-    const burnId = Burn.toBurnId(editionId, rank);
     const userId = await burnSvc.getOwnerByEditionAndRank(editionId, rank);
     const { hostnonce: nonce } = await transferSvc.initTransfer(
       editionId,
@@ -35,7 +32,7 @@ async function demoQRCode(req, res) {
       nonce,
       config.eth.burn_op_private_key_hex,
     );
-    const qrCode = encodeURIComponent(`${nonce}-${signed.signature}-${burnId}`);
+    const qrCode = encodeURIComponent(`${nonce}-${signed.signature}`);
     res.redirect(302, `/api/v2/qr?d=${qrCode}`);
   } catch (err) {
     logger.error(err);
