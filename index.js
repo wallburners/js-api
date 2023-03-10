@@ -19,6 +19,8 @@ import sendBurn from './controllers/CheatController.js';
 import checkMail from './controllers/CheckMailController.js';
 import healthCheck from './controllers/HealthCheckController.js';
 import demoQRCode from './controllers/DemoQRCodeController.js';
+import appleAppSiteAssociation
+  from './controllers/AppleAppSiteAssociationController.js';
 import partnerMW from './controllers/PartnerMiddleware.js';
 
 const app = express();
@@ -41,6 +43,7 @@ if (config.env !== 'prod') {
 app.get('/checkmail/:token', checkMail);
 app.get('/demoQRCode', demoQRCode);
 app.get('/', healthCheck);
+app.get('/.well-known/apple-app-site-association', appleAppSiteAssociation);
 
 const imgPath = path.join(config.asset.folder, 'img');
 app.use('/img', express.static(imgPath));

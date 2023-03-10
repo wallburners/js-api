@@ -54,6 +54,11 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
     `INSERT INTO contract (id, contract_addr, name, dns)
      VALUES (3, ${ExtERC721address}, 'CryptoSinges', 'cryptosinges.io')`,
   );
+  await sql.query(
+    `INSERT INTO contract (id, contract_addr, name, dns)
+     VALUES (4, 0x7a8040d44a827aF4D70b6dC51aFb6e8F004b08C1, '99CamerasClub',
+             'mp.99cameras.club')`,
+  );
   const wsP = new Web3.providers.WebsocketProvider(config.eth.provider);
   const web3 = new Web3(wsP);
   const [cOwner] = await web3.eth.getAccounts();
