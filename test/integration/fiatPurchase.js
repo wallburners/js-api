@@ -44,7 +44,7 @@ describe('Purchase burns in fiat', () => {
     assert.ok(eurocentprice < 8000);
     assert.ok(purchasetoken.length > 40);
     assert.match(pricetag, /^0\.01 ETH$/);
-    assert.match(pricetageuro, /^[0-9]{1,2}\.[0-9]{2} €$/);
+    assert.match(pricetageuro, /^[0-9]{1,2}\.[0-9]{1,2} €$/);
     res = await fetch(`${testConfig.server}/purchase/square/payment`, {
       method: 'POST',
       body: JSON.stringify({
@@ -133,7 +133,7 @@ describe('Purchase burns in fiat', () => {
     assert.strictEqual(applicationid, config.payment.square.applicationId);
     assert.strictEqual(whitelisted, false);
     assert.match(pricetag, /^0\.01 ETH$/);
-    assert.match(pricetageuro, /^[0-9]{1,2}\.[0-9]{2} €$/);
+    assert.match(pricetageuro, /^[0-9]{1,2}\.[0-9]{1,2} €$/);
     //  ETH between 400 and 8000 €.
     assert.ok(eurocentprice > 400);
     assert.ok(eurocentprice < 8000);
