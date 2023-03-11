@@ -36,7 +36,11 @@ class InvalidTokenError extends Error {}
 
 class InvalidAttachSignatureError extends Error {}
 
-class WalletAttachedError extends Error {}
+class WalletAttachedError extends Error {
+  constructor(collectorId, ethAddr) {
+    super(`Collector ${collectorId} has address ${ethAddr} already set.`);
+  }
+}
 
 class CollectorInfo {
   constructor(oneRow) {
@@ -293,9 +297,7 @@ async function removeSocialMedia(collectorId, media) {
 async function createAttachWalletChallenge(collectorId, ln) {
   const { ethAddr } = await getCollectorById(collectorId);
   if (ethAddr) {
-    throw new WalletAttachedError(
-      `Collector ${collectorId} has address ${ethAddr} already set.`,
-    );
+    throw new WalletAttachedError(collectorId, ethAddr);
   }
   const genTime = Date.now();
   const encrypted = cipher.crypt(
@@ -364,6 +366,29 @@ async function attachWallet(collectorId, challenge, signature) {
   return newCollectorInfo;
 }
 
+async function attachWalletWithLogin(ethAddr, dns, email, password) {
+  const collectorId = await checkPasswordAndGetId(dns, email, password);
+  const collInfo = await getCollectorById(collectorId);
+  if (collInfo.ethAddr) {
+    throw new WalletAttachedError(collectorId, collInfo.ethAddr);
+  }
+  try {
+    const [res] = await sql.query(
+      `UPDATE collector SET eth_addr=${ethAddr} WHERE id=?`,
+      [collectorId],
+    );
+    sql.checkUpdateResult(res, `set eth_addr ${ethAddr} for ${collectorId}`);
+  } catch (err) {
+    if (err.message.match(/^Duplicate entry.*'collector_eth_addr_dns'/)) {
+      throw new DuplicateError(`Address ${ethAddr} already in use.`);
+    }
+    throw err;
+  }
+  collInfo.ethAddr = ethAddr;
+  await burnSvc.applyPendingOwnership(collectorId);
+  return collInfo;
+}
+
 async function sendLostPasswordEmail(email, dns) {
   const [rows] = await sql.query(
     `SELECT id, name, email, language
@@ -428,6 +453,7 @@ export default {
   checkPasswordAndGetId,
   createAttachWalletChallenge,
   attachWallet,
+  attachWalletWithLogin,
   sendLostPasswordEmail,
   resetPassword,
 };

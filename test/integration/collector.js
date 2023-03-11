@@ -9,7 +9,7 @@ import mail from '../../utils/mail.js';
 
 import config from '../../config.js';
 
-import { login, newLoggedInPwdAccount } from '../helpers/login.js';
+import { login, halfLogin, newLoggedInPwdAccount } from '../helpers/login.js';
 import rowCount from '../helpers/rowCount.js';
 import hashfile from '../helpers/hashfile.js';
 
@@ -505,6 +505,95 @@ describe('Collector', () => {
       const [{ message }] = await res.json();
       assert.match(message, /already set/);
     }).timeout(3000);
+
+    it('Attach wallet with login/pwd', async () => {
+      // Create an account
+      const { id, email, password } = await newLoggedInPwdAccount();
+      // Half log with a wallet
+      const { authHeader, ethAddr } = await halfLogin();
+      const before = (new Date()).getTime();
+      const res = await fetch(
+        `${testConf.server}/collector/attachwalletwithlogin`,
+        {
+          method: 'patch',
+          headers: {
+            Authorization: authHeader,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email, password }),
+        },
+      );
+      assert.ok(
+        (new Date()).getTime() - before > 700,
+        'Attach wallet with login allows to check login => time attacks.',
+      );
+      assert.strictEqual(res.status, 200);
+      const [[{ dbAddr }]] = await sql.query(
+        'SELECT HEX(eth_addr) dbAddr FROM collector WHERE id = ?',
+        [id],
+      );
+      assert.strictEqual(dbAddr, ethAddr.slice(2).toUpperCase());
+    }).timeout(3000);
+
+    it('One account - one wallet forever.', async () => {
+      // Create an account
+      const collA = await newLoggedInPwdAccount();
+      // Half log with a wallet
+      const walletA = await halfLogin();
+      let res = await fetch(
+        `${testConf.server}/collector/attachwalletwithlogin`,
+        {
+          method: 'patch',
+          headers: {
+            Authorization: walletA.authHeader,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: collA.email,
+            password: collA.password,
+          }),
+        },
+      );
+      assert.strictEqual(res.status, 200);
+      // Same wallet, different collector
+      const collB = await newLoggedInPwdAccount();
+      res = await fetch(
+        `${testConf.server}/collector/attachwalletwithlogin`,
+        {
+          method: 'patch',
+          headers: {
+            Authorization: walletA.authHeader,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: collB.email,
+            password: collB.password,
+          }),
+        },
+      );
+      assert.strictEqual(res.status, 409);
+      let [{ message }] = await res.json();
+      assert.match(message, /already in use/);
+      // Cannot override wallet either
+      const walletB = await halfLogin();
+      res = await fetch(
+        `${testConf.server}/collector/attachwalletwithlogin`,
+        {
+          method: 'patch',
+          headers: {
+            Authorization: walletB.authHeader,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: collA.email,
+            password: collA.password,
+          }),
+        },
+      );
+      assert.strictEqual(res.status, 409);
+      [{ message }] = await res.json();
+      assert.match(message, /already set/);
+    }).timeout(7000);
   });
 
   describe('Email validation', () => {

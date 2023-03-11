@@ -29,7 +29,10 @@ async function halfLogin() {
   const bearerStart = 'Bearer realm="wbr", challenge="';
   const challenge = authenticateHdr.slice(bearerStart.length, -1);
   const signed = await web3.eth.accounts.sign(challenge, account.privateKey);
-  return { authHeader: `Bearer wbr.${challenge}.${signed.signature}` };
+  return {
+    authHeader: `Bearer wbr.${challenge}.${signed.signature}`,
+    ethAddr: account.address,
+  };
 }
 
 async function newLoggedInPwdAccount(dns = 'wallburners.art') {
@@ -57,7 +60,12 @@ async function newLoggedInPwdAccount(dns = 'wallburners.art') {
     },
   });
   const { collectorId, header } = await res.json();
-  return { id: collectorId, authHeader: header };
+  return {
+    id: collectorId,
+    authHeader: header,
+    email,
+    password,
+  };
 }
 
 export { login, halfLogin, newLoggedInPwdAccount };

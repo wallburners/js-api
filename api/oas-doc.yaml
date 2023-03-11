@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.12.2
+  version: 2.13.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -364,6 +364,55 @@ paths:
           $ref: '#/components/responses/NotAuthorized'
         '409':
           description: There is already a collector for this wallet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/collector/attachwalletwithlogin':
+    patch:
+      summary: Attaches wallet to an existing account
+      description: |
+        A wallet has signed a login challenge (and is therefore authentified)
+        but it does not have an account asssociated yet. By providing an
+        email and password, the caller attaches the wallet to the account
+        corresponding to this email/password
+      operationId: attachWalletWithLogin
+      requestBody:
+        x-name: body
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+              required: [email, password]
+      security:
+        - wbrAuth: [strong]
+      responses:
+        '200':
+          description: collector associated with ETH account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+        '409':
+          description: |
+            The authentified wallet is already used by another collector
+            (unlikely because you would already be logged in as him/her) or
+            the collector alrady has a wallet associated (and we won't let
+            you override it because it changes ownerships).
           content:
             application/json:
               schema:
