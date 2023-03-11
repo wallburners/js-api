@@ -803,6 +803,7 @@ export default {
   setUnrevealedBurnFiatOwner,
   getOwnerByEditionAndRank,
   getOwnerByContractAndNFT,
+  getOwnerPriceAndNftId,
   getContractAndNFT,
   createOrUpdateBurn,
   createBurnOnMint,
