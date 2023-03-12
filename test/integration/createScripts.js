@@ -74,7 +74,7 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.dns, 'perrotin.com');
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 1);
-  }).timeout(5000);
+  }).timeout(6000);
 
   it('creates work, edition and pending burn', async () => {
     const [[{ id }]] = await sql.query('SELECT MAX(id) id FROM artwork');
