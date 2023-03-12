@@ -44,7 +44,7 @@ async function wbrAuth(req, secDef, token, next) {
     const challenge = authSvc.createChallenge(ln);
     req.res.setHeader(
       'WWW-Authenticate',
-      `Bearer realm="wbr", challenge="$${challenge}"`,
+      `Bearer realm="wbr", challenge="${challenge}"`,
     );
     next(req.res.status(401).send([{
       error: 'strong authentication required',
