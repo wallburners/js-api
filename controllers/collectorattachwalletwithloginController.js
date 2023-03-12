@@ -1,4 +1,5 @@
 import DuplicateError from '../utils/DuplicateError.js';
+import NotFoundError from '../utils/NotFoundError.js';
 
 import logger from '../utils/logger.js';
 import present from '../utils/present.js';
@@ -26,6 +27,9 @@ async function attachWalletWithLogin(req, res) {
     } else if (err instanceof collectorSvc.WalletAttachedError) {
       logger.warn(err.message);
       res.status(409).send([{ message: err.message }]);
+    } else if (err instanceof NotFoundError) {
+      logger.warn(err.message);
+      res.status(403).send([{ message: err.message }]);
     } else {
       logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);

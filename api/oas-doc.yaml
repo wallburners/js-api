@@ -404,8 +404,12 @@ paths:
         '400':
           $ref: '#/components/responses/InvalidParameter'
         '401':
+          description: Wallet authentication is too old
           $ref: '#/components/responses/InvalidAuthentication'
         '403':
+          description: |
+            In case of invalid authentication by wallet (you shouldn't even
+            try to call this) or incorrect email/password (tell the user).
           $ref: '#/components/responses/NotAuthorized'
         '409':
           description: |

@@ -594,6 +594,25 @@ describe('Collector', () => {
       [{ message }] = await res.json();
       assert.match(message, /already set/);
     }).timeout(7000);
+
+    it('Cannot attach wallet with bad password', async () => {
+      // Create an account
+      const { email } = await newLoggedInPwdAccount();
+      // Half log with a wallet
+      const { authHeader } = await halfLogin();
+      const res = await fetch(
+        `${testConf.server}/collector/attachwalletwithlogin`,
+        {
+          method: 'patch',
+          headers: {
+            Authorization: authHeader,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email, password: 'Idontknowmypassword' }),
+        },
+      );
+      assert.strictEqual(res.status, 403);
+    }).timeout(3000);
   });
 
   describe('Email validation', () => {
