@@ -11,7 +11,7 @@ describe('Android assetlinks.json', () => {
     );
     assert.strictEqual(res.status, 200);
     assert.match(res.headers.get('Content-Type'), /^application\/json/);
-    const data = await res.json();
+    const [data] = await res.json();
     assert.strictEqual(data.target.package_name, 'art.wallburners.view');
     assert.strictEqual(data.target.namespace, 'android_app');
     assert.match(
@@ -26,7 +26,7 @@ describe('Android assetlinks.json', () => {
       { headers: { host: 'xfer.mp.99cameras.club' } },
     );
     assert.strictEqual(res.status, 200);
-    const data = await res.json();
+    const [data] = await res.json();
     assert.strictEqual(data.target.package_name, 'club.ninetyninecameras.view');
   });
 });
