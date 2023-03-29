@@ -46,10 +46,12 @@ describe('burnID conversions', () => {
     );
   });
 
-  it('converts from number', () => {
-    const { editionId, rank } = Burn.fromBurnId(4294967297);
-    assert.strictEqual(editionId, '1');
-    assert.strictEqual(rank, 1);
+  it('converts from bigint', () => {
+    const burnId = Burn.toBurnId(18446744073709551617n);
+    assert.strictEqual(
+      burnId,
+      '0x0000000000000000000000000000000000000000000000010000000000000001',
+    );
   });
 
   it('converts from tokenId', () => {

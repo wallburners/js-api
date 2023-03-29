@@ -1,11 +1,13 @@
-import BN from 'bn.js';
+function divRound(p, q) {
+  return (p + q / 2n) / q;
+}
 
 function toEuroCent(weiPrice, myRate) {
-  const eurocent = new BN(weiPrice)
-    .imuln(myRate)
-    .divRound(new BN('10000000000000000'))
-    .toNumber();
-  return eurocent === 0 ? 1 : eurocent;
+  const eurocent = divRound(
+    BigInt(weiPrice) * BigInt(myRate * 100),
+    1000000000000000000n,
+  );
+  return eurocent === 0n ? 1 : Number(eurocent);
 }
 
 function toReadable(amount, currencyMultiplier = 18) {

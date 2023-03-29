@@ -1,5 +1,4 @@
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
 import logger from '../utils/logger.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
@@ -756,11 +755,10 @@ async function createUnrevealedBurn(contractId, workId) {
   const [[{ maxNFTId }]] = await maxNFTPromise;
   let nftId;
   if (maxNFTId === null) {
-    nftId = web3.utils.padLeft('0x1', 64);
+    nftId = Burn.toBurnId(0, 1);
   } else {
-    const newId = web3.utils.toBN(`0x${maxNFTId.toString('hex')}`);
-    newId.iaddn(1);
-    nftId = web3.utils.padLeft(web3.utils.toHex(newId), 64);
+    const newId = BigInt(`0x${maxNFTId.toString('hex')}`) + 1n;
+    nftId = Burn.toBurnId(newId);
   }
   const workRank = (maxWorkRank ?? 0) + 1;
   const query = `INSERT INTO pending_burn

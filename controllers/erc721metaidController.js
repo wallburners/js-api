@@ -1,16 +1,14 @@
 import logger from '../utils/logger.js';
-import web3 from '../utils/web3.js';
 import present from '../utils/present.js';
 import NotFoundError from '../utils/NotFoundError.js';
+
+import Burn from '../models/Burn.js';
 
 import burnSvc from '../services/BurnService.js';
 
 async function getERC721Meta(req, res) {
   try {
-    const burnId = web3.utils.padLeft(
-      web3.utils.numberToHex(req.swagger.params.id.value),
-      64,
-    );
+    const burnId = Burn.toBurnId(req.swagger.params.id.value);
     const contractName = req.swagger.params.contract?.value;
     const meta = await burnSvc.getERC721Meta(contractName, burnId);
     present(meta, req);

@@ -1,7 +1,4 @@
-import BN from 'bn.js';
-
 import TechnicalError from '../utils/TechnicalError.js';
-import web3 from '../utils/web3.js';
 
 import imgSvc from '../services/ImgService.js';
 
@@ -46,23 +43,27 @@ class Burn {
     if (o2 !== undefined) {
       //  Two numbers : editionId and rank.
       const rank = parseInt(o2, 10);
-      const editionId = new BN(o1);
-      const tokenId = editionId.iushln(32).addn(rank);
-      return web3.utils.padLeft(web3.utils.numberToHex(tokenId), 64);
+      const editionId = BigInt(o1);
+      // eslint-disable-next-line no-bitwise
+      const tokenId = (editionId << 32n) + BigInt(rank);
+      return `0x${tokenId.toString(16).padStart(64, '0')}`;
     }
     if (typeof o1 === 'number') {
-      return web3.utils.padLeft(web3.utils.numberToHex(o1), 64);
+      return `0x${BigInt(o1).toString(16).padStart(64, '0')}`;
     }
     if (o1 instanceof Buffer) {
-      return web3.utils.padLeft(web3.utils.toHex(o1), 64);
+      return `0x${o1.toString('hex').padStart(64, '0')}`;
     }
     if (typeof o1 === 'string') {
       if (o1.match(/^0x[0-9a-fA-F]*$/)) {
-        return web3.utils.padLeft(o1, 64);
+        return `0x${o1.slice(2).padStart(64, '0')}`;
       }
       if (o1.match(/^[0-9]*$/)) {
-        return web3.utils.padLeft(web3.utils.numberToHex(o1), 64);
+        return `0x${BigInt(o1).toString(16).padStart(64, '0')}`;
       }
+    }
+    if (typeof o1 === 'bigint') {
+      return `0x${o1.toString(16).padStart(64, '0')}`;
     }
     throw new TechnicalError(
       `Cannot convert ${o1}/${o2} (${typeof o1}/${typeof o2}) to BurnId`,
@@ -70,14 +71,10 @@ class Burn {
   }
 
   static fromBurnId(o) {
-    if (typeof o === 'number') {
-      // eslint-disable-next-line no-bitwise
-      return { editionId: (o << 32).toString(), rank: o & 0xffffffff };
-    }
     if (typeof o === 'string') {
       if (o.match(/^0x[0-9a-fA-F]*$/)) {
         return {
-          editionId: web3.utils.hexToNumberString(o.slice(0, -8)),
+          editionId: BigInt(o.slice(0, -8)).toString(),
           rank: parseInt(o.slice(-8), 16),
         };
       }

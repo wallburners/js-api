@@ -1,10 +1,9 @@
-import BN from 'bn.js';
-
 import config from '../config.js';
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 import cipher from '../utils/cipher.js';
+import { toEuroCent } from '../utils/currency.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
@@ -141,7 +140,7 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   let royalty = '0';
   if (rows[0].previous_sales > 0) {
     // 5%
-    royalty = web3.utils.toBN(price).divn(20).toString();
+    royalty = (BigInt(price) / 20n).toString();
   }
   return {
     tokenId,
@@ -682,8 +681,7 @@ async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
       rows[0].transaction_date,
     );
   } else {
-    eurCentPrice = new BN(rows[0].price).imuln(ethToEurRate)
-      .divRound(new BN('10000000000000000')).toNumber();
+    eurCentPrice = toEuroCent(rows[0].price, ethToEurRate);
   }
   const invoiceId = await idSvc.getInvoiceId();
   const [res] = await sql.query(
