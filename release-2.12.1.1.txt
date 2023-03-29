@@ -1,1 +1,0 @@
-Run sql/018-specific-img.sql
