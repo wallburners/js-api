@@ -65,7 +65,6 @@ describe('Ordering a signed copy', () => {
     );
     assert.strictEqual(res.status, 200);
     const { works } = await res.json();
-    console.log(works);
     const [work] = works.filter((w) => w.editions[0].burns[0].id === burnId);
     assert.strictEqual(work.editions[0].burns[0].signedcopytxhash, txHash);
   });

@@ -54,7 +54,6 @@ async function getSignedCopyOffers(editionId, rank, userId) {
     throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
   }
   const { signedcopyaddr } = await contractSvc.getContractByEdition(editionId);
-  console.log(signedcopyaddr);
   return {
     addresstopay: signedcopyaddr,
     formats: [
