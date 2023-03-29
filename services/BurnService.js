@@ -15,6 +15,8 @@ import imgSvc from './ImgService.js';
 import contractSvc from './ContractService.js';
 import fiatPriceSvc from './FiatPriceService.js';
 
+import getConfig from '../resources/brand-config.js';
+
 class BurnInfo extends Artwork {
   constructor(burnRow, rate) {
     super(burnRow, rate);
@@ -661,9 +663,10 @@ async function getERC721Meta(contractName, nftId) {
     image: editionId ? imgSvc.burnImg(editionId, rank, dns)
       : imgSvc.unrevealedBurnImg(workId, workRank, dns),
     external_url: extURL,
-    attributes: [
-      { trait_type: 'Artists', value: artists },
-    ],
+    attributes: [{
+      trait_type: getConfig(dns, 'artistLabelForERC721meta'),
+      value: artists,
+    }],
   };
 }
 

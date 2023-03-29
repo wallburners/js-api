@@ -12,4 +12,11 @@ describe('Brand config retrieval', () => {
     const fromWB = getConfig('pp.wallburners.art', 'mailfrom');
     assert.strictEqual(fromWB, 'support@wallburners.art');
   });
+
+  it('Default value', () => {
+    const artist = getConfig('pp.citron.xyz', 'artistLabelForERC721meta');
+    assert.strictEqual(artist, 'Artists');
+    const brand = getConfig('pp.99cameras.club', 'artistLabelForERC721meta');
+    assert.strictEqual(brand, 'Brand');
+  });
 });

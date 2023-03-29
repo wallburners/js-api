@@ -33,6 +33,8 @@ describe('ERC721Meta', () => {
     assert.match(body.description, /<strong>Fede<\/strong>/);
     assert.match(body.external_url, /http.*edition\/2$/);
     assert.match(body.image, /http.*burn\/2\/[0-9]+.webp$/);
+    assert.strictEqual(body.attributes[0].trait_type, 'Artists');
+    assert.strictEqual(body.attributes[0].value, 'Lady K.');
   });
 
   it('gets contract metadata', async () => {
@@ -72,6 +74,7 @@ describe('Meta for non-WB contract', () => {
       body.external_url,
       `https://perrotin.com/edition/${editionId}`,
     );
+    assert.strictEqual(body.attributes[0].trait_type, 'Artist');
     assert.match(
       body.image,
       /https:\/\/perrotin.com\/img.burn\/[0-9]+\/[0-9]+.webp$/,

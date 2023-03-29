@@ -1,6 +1,11 @@
 import cleanPlatform from '../utils/cleanPlatform.js';
 
 const values = {
+  artistLabelForERC721meta: {
+    '*': 'Artists',
+    'perrotin.com': 'Artist',
+    '99cameras.club': 'Brand',
+  },
   mailfrom: {
     'wallburners.art': 'support@wallburners.art',
     '99cameras.club': 'support@99cameras.club',
@@ -26,7 +31,7 @@ const values = {
 };
 
 function getConfig(dns, key) {
-  return values[key][cleanPlatform(dns)] ?? values[key];
+  return values[key][cleanPlatform(dns)] ?? values[key]['*'];
 }
 
 export default getConfig;
