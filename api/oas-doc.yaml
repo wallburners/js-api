@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.13.0
+  version: 2.13.1
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -1356,24 +1356,33 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    width:
-                      type: integer
-                      minimum: 20
-                      maximum: 2000
-                      description: width in centimeters
-                    height:
-                      type: integer
-                      minimum: 20
-                      maximum: 2000
-                      description: height in centimeters
-                    price:
-                      type: string
-                      description: price in wei
-                      pattern: '^\d{1,78}$'
+                type: object
+                required: [addresstopay, formats]
+                properties:
+                  addresstopay:
+                    type: string
+                    description: eth address to which the price should be paid
+                    pattern: '^0x[A-Fa-f0-9]{40}$'
+                  formats:
+                    type: array
+                    items:
+                      type: object
+                      required: [width, height, price]
+                      properties:
+                        width:
+                          type: integer
+                          minimum: 20
+                          maximum: 2000
+                          description: width in centimeters
+                        height:
+                          type: integer
+                          minimum: 20
+                          maximum: 2000
+                          description: height in centimeters
+                        price:
+                          type: string
+                          description: price in wei
+                          pattern: '^\d{1,78}$'
         '400':
           $ref: '#/components/responses/InvalidParameter'
         '401':
@@ -1535,24 +1544,33 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    width:
-                      type: integer
-                      minimum: 20
-                      maximum: 2000
-                      description: width in centimeters
-                    height:
-                      type: integer
-                      minimum: 20
-                      maximum: 2000
-                      description: height in centimeters
-                    price:
-                      type: string
-                      description: price in wei
-                      pattern: '^\d{1,78}$'
+                type: object
+                required: [addresstopay, formats]
+                properties:
+                  addresstopay:
+                    type: string
+                    description: eth address to which the price should be paid
+                    pattern: '^0x[A-Fa-f0-9]{40}$'
+                  formats:
+                    type: array
+                    items:
+                      type: object
+                      required: [width, height, price]
+                      properties:
+                        width:
+                          type: integer
+                          minimum: 20
+                          maximum: 2000
+                          description: width in centimeters
+                        height:
+                          type: integer
+                          minimum: 20
+                          maximum: 2000
+                          description: height in centimeters
+                        price:
+                          type: string
+                          description: price in wei
+                          pattern: '^\d{1,78}$'
         '400':
           $ref: '#/components/responses/InvalidParameter'
         '401':

@@ -8,6 +8,7 @@ import getConfig from '../resources/brand-config.js';
 
 import burnSvc from './BurnService.js';
 import collectorSvc from './CollectorService.js';
+import contractSvc from './ContractService.js';
 
 const ACCEPTED = 'accepted';
 const IN_PROGRESS = 'in-progress';
@@ -52,11 +53,16 @@ async function getSignedCopyOffers(editionId, rank, userId) {
   if (ownerId !== userId) {
     throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
   }
-  return [
-    { width: 120, height: 160, price: '50000000000000000' },
-    { width: 160, height: 120, price: '50000000000000000' },
-    { width: 240, height: 320, price: '100000000000000000' },
-  ];
+  const { signedcopyaddr } = await contractSvc.getContractByEdition(editionId);
+  console.log(signedcopyaddr);
+  return {
+    addresstopay: signedcopyaddr,
+    formats: [
+      { width: 120, height: 160, price: '50000000000000000' },
+      { width: 160, height: 120, price: '50000000000000000' },
+      { width: 240, height: 320, price: '100000000000000000' },
+    ],
+  };
 }
 
 async function getSignedCopyByTxHash(txHash) {

@@ -12,6 +12,9 @@ class ContractInfo {
     if (oneRow.secondary_sales_addr) {
       this.secondarysales = `0x${oneRow.secondary_sales_addr.toString('hex')}`;
     }
+    if (oneRow.signed_copy_addr) {
+      this.signedcopyaddr = `0x${oneRow.signed_copy_addr.toString('hex')}`;
+    }
   }
 }
 

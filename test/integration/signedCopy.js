@@ -41,8 +41,8 @@ describe('Ordering a signed copy', () => {
     );
     assert.strictEqual(res.status, 200);
     let body = await res.json();
-    assert.strictEqual(body.length, 3);
-    assert.strictEqual(body[0].width, 120);
+    assert.strictEqual(body.formats.length, 3);
+    assert.strictEqual(body.formats[0].width, 120);
     res = await fetch(
       `${testConfig.server}/signedcopy/order/${txHash}`,
       {
@@ -65,6 +65,7 @@ describe('Ordering a signed copy', () => {
     );
     assert.strictEqual(res.status, 200);
     const { works } = await res.json();
+    console.log(works);
     const [work] = works.filter((w) => w.editions[0].burns[0].id === burnId);
     assert.strictEqual(work.editions[0].burns[0].signedcopytxhash, txHash);
   });
@@ -98,8 +99,9 @@ describe('Ordering a signed copy', () => {
     );
     assert.strictEqual(res.status, 200);
     let body = await res.json();
-    assert.strictEqual(body.length, 3);
-    assert.strictEqual(body[0].width, 120);
+    assert.match(body.addresstopay, /^0x/);
+    assert.strictEqual(body.formats.length, 3);
+    assert.strictEqual(body.formats[0].width, 120);
     res = await fetch(
       `${testConfig.server}/signedcopy/order/${txHash}`,
       {

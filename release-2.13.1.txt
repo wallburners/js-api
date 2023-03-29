@@ -1,0 +1,1 @@
+Run sql/019-signed-copy-wallet.sql
