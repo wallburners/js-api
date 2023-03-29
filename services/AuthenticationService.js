@@ -1,5 +1,3 @@
-import crypto from 'crypto';
-
 import config from '../config.js';
 
 import logger from '../utils/logger.js';
@@ -10,7 +8,6 @@ import NotFoundError from '../utils/NotFoundError.js';
 
 import collectorSvc from './CollectorService.js';
 
-const ALGORITHM = 'aes-256-ctr';
 const AUTH_SECRET = Buffer.from(config.auth.secret_b64, 'base64');
 const WEAK_DELAY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const STRONG_DELAY_MS = 20 * 60 * 1000; // 20 Minutes
@@ -38,21 +35,13 @@ function getLevel(genTime) {
 async function getWalletAuthentication(authHeader, lang, dns, realm) {
   const startSignature = authHeader.lastIndexOf('.');
   const sign = authHeader.slice(startSignature + 1);
-  const startB64encrypted = authHeader.lastIndexOf('.', startSignature - 1);
-  const b64encrypted = authHeader.slice(startB64encrypted + 1, startSignature);
-  const startB64iv = authHeader.lastIndexOf(' ', startB64encrypted);
-  const b64iv = authHeader.slice(startB64iv + 1, startB64encrypted);
+  const startEncrypted = authHeader.lastIndexOf(' ', startSignature);
   const challenge = authHeader.slice(11, startSignature);
+  const encrypted = authHeader.slice(startEncrypted, startSignature);
   logger.debug(
-    `Parsed auth hdr: ${realm}/${b64iv}/${b64encrypted}/${challenge}/${sign}`,
+    `Parsed auth hdr: ${realm}/${challenge}/${encrypted}/${sign}`,
   );
-  const iv = Buffer.from(b64iv, 'base64');
-  const encrypted = Buffer.from(b64encrypted, 'base64');
-  const decipher = crypto.createDecipheriv(ALGORITHM, AUTH_SECRET, iv);
-  const decrypted = Buffer.concat([
-    decipher.update(encrypted),
-    decipher.final(),
-  ]).toString('utf8');
+  const decrypted = cipher.decrypt(encrypted, AUTH_SECRET);
   const genTime = parseInt(decrypted, 10);
   if (Number.isNaN(genTime)) {
     throw new InvalidHeaderError();
@@ -131,15 +120,10 @@ async function getAuthentication(authHeader, lang, dns) {
  *           as challenge.
  */
 function createChallenge(ln) {
-  const iv = crypto.randomBytes(16);
-  const ciph = crypto.createCipheriv(ALGORITHM, AUTH_SECRET, iv);
   const message = Date.now().toString();
-  const encrypted = Buffer.concat(
-    [ciph.update(message, 'utf8'), ciph.final()],
-  );
-  const unique = `${iv.toString('base64')}.${encrypted.toString('base64')}`;
+  const encrypted = cipher.crypt(message, AUTH_SECRET);
   const pleaseConnect = ln.bestForKey('connect');
-  const res = `${pleaseConnect} ${unique}`;
+  const res = `${pleaseConnect} ${encrypted}`;
   logger.debug(`created challenge: ${res}`);
   return res;
 }
