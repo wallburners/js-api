@@ -170,8 +170,8 @@ describe('Purchase a burn in fiat and host it on the app', () => {
       { method: 'PUT', headers: { Authorization: header } },
     );
     assert.strictEqual(res.status, 401);
-    const [{ message }] = await res.json();
-    assert.match(message, /strong auth/);
+    const [{ error }] = await res.json();
+    assert.match(error, /strong authentication/);
   });
 
   it('Transfer, sell, host => host fails', async () => {

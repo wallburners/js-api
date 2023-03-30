@@ -2297,9 +2297,8 @@ paths:
             minimum: 1
           required: true
       security:
-        # Weak when NFT associated (signature by wallet will be required),
-        # strong otherwise.
-        - wbrAuth: [weak, strong]
+        # Strong authentication but wallet signature is not mandatory anymore.
+        - wbrAuth: [strong]
       responses:
         '200':
           description: transaction submitted

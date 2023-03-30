@@ -59,13 +59,6 @@ async function initTransfer(req, res) {
     } else {
       editionId = req.swagger.params.editionId.value;
       rank = req.swagger.params.rank.value;
-      const { tokenid } = await burnSvc.getContractAndNFT(editionId, rank);
-      if (!tokenid && req.authInfo.level !== 'strong') {
-        res.status(401).send([{
-          message: 'Non minted burns require strong authentication.',
-        }]);
-        return;
-      }
     }
     const nonce = await transferSvc.initTransfer(
       editionId,
