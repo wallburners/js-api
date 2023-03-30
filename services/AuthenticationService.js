@@ -119,10 +119,9 @@ async function getAuthentication(authHeader, lang, dns) {
  * @returns {string} base64 encoded string of the form iv.challenge to send
  *           as challenge.
  */
-function createChallenge(ln) {
+function createChallenge(pleaseConnect) {
   const message = Date.now().toString();
   const encrypted = cipher.crypt(message, AUTH_SECRET);
-  const pleaseConnect = ln.bestForKey('connect');
   const res = `${pleaseConnect} ${encrypted}`;
   logger.debug(`created challenge: ${res}`);
   return res;

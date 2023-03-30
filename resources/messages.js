@@ -12,6 +12,10 @@ export default {
       en: 'Please sign this unique string to connect to 99cameras.club',
     },
   },
+  strongauthentication: {
+    en: 'For additional security, please sign this unique string',
+    fr: 'Pour plus de sécurité, merci de signer cette chaine unique',
+  },
   verifemail: {
     en: {
       subject: 'Email verification',

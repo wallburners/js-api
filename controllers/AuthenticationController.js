@@ -27,7 +27,8 @@ async function wbrAuth(req, secDef, token, next) {
     logger.info(`not authentified ${err.constructor.name}`);
     if (err instanceof authSvc.InvalidHeaderError
         || err instanceof authSvc.ExpiredHeaderError) {
-      const challenge = authSvc.createChallenge(ln);
+      const connectMsg = ln.bestForKey('connect');
+      const challenge = authSvc.createChallenge(connectMsg);
       req.res.setHeader(
         'WWW-Authenticate',
         `Bearer realm="wbr", challenge="${challenge}"`,
@@ -41,7 +42,8 @@ async function wbrAuth(req, secDef, token, next) {
   const strongOnly = secDef.rolesArr.length === 1
     && secDef.rolesArr[0] === 'strong';
   if (strongOnly && authInfo.level === 'weak') {
-    const challenge = authSvc.createChallenge(ln);
+    const extraSecurityMsg = ln.bestForKey('strongauthentication');
+    const challenge = authSvc.createChallenge(extraSecurityMsg);
     req.res.setHeader(
       'WWW-Authenticate',
       `Bearer realm="wbr", challenge="${challenge}"`,
