@@ -1916,7 +1916,7 @@ paths:
                     type: integer
                     description: Price in cents of EURo
                     example: 100
-                    minimum: 1
+                    minimum: 0
                   pricetag:
                     type: string
                     description: Real price suitable to show user
@@ -1994,7 +1994,7 @@ paths:
                     type: integer
                     description: Price in cents of EURo
                     example: 100
-                    minimum: 1
+                    minimum: 0
                   pricetag:
                     type: string
                     description: Real price suitable to show user
@@ -2043,12 +2043,12 @@ paths:
             schema:
               type: object
               required:
-                - sourceid
                 - purchasetoken
                 - eurocentprice
               properties:
                 sourceid:
                   type: string
+                  description: can be empty if the purchase price was 0
                 verificationtoken:
                   type: string
                 purchasetoken:

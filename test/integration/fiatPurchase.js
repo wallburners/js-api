@@ -217,4 +217,54 @@ describe('Purchase burns in fiat', () => {
     const [{ message }] = await res.json();
     assert.match(message, /not minted/);
   }).timeout(4000);
+
+  it('can give a burn in fiat (sell at 0)', async () => {
+    const { editionId, ranks: [rank] } = await createBurn();
+    // .01 ETH
+    await burnSvc.onSale(editionId, 1, '0', null);
+    let res = await fetch(
+      `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+    const {
+      locationid,
+      applicationid,
+      eurocentprice,
+      pricetag,
+      pricetageuro,
+      purchasetoken,
+    } = await res.json();
+    assert.strictEqual(locationid, config.payment.square.locationId);
+    assert.strictEqual(applicationid, config.payment.square.applicationId);
+    assert.strictEqual(eurocentprice, 0);
+    assert.ok(purchasetoken.length > 40);
+    assert.strictEqual(pricetag, '0 ETH');
+    assert.strictEqual(pricetageuro, '0 €');
+    res = await fetch(`${testConfig.server}/purchase/square/payment`, {
+      method: 'POST',
+      body: JSON.stringify({
+        eurocentprice,
+        purchasetoken,
+      }),
+      headers: {
+        Authorization: authHeader,
+        'Content-type': 'application/json',
+      },
+    });
+    assert.strictEqual(res.status, 200);
+    const [[{ owner_id: ownerId, nft_id: nftId }]] = await sql.query(
+      'SELECT owner_id, nft_id FROM burn WHERE edition_id=? AND rank=?',
+      [editionId, rank],
+    );
+    assert.strictEqual(ownerId, id);
+    assert.strictEqual(nftId, null);
+    // Do not record a purchase when it's given away.
+    const [rows] = await sql.query(
+      `SELECT eur_cent_price, invoice_id
+       FROM burn_purchase WHERE edition_id=? AND rank=?`,
+      [editionId, rank],
+    );
+    assert.strictEqual(rows.length, 0);
+  }).timeout(4000);
 });
