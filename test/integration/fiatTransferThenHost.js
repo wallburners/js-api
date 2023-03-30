@@ -243,6 +243,6 @@ describe('Purchase a burn in fiat and host it on the app', () => {
         devicename: 'iPhone de Gerard',
       }),
     });
-    assert.strictEqual(res.status, 409);
+    assert.strictEqual(res.status, 403);
   }).timeout(4500);
 });

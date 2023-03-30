@@ -390,9 +390,14 @@ describe('Call Transfer then host', () => {
     assert.strictEqual(rows[0].device_name, 'Inconnu');
   });
 
-  it('Owner signature mandatory for NFT burns', async () => {
+  it('Not signed by owner should work', async () => {
+    // Need a new one because the firt one is being encrypted.
+    const {
+      newRank: newRank2,
+      editionId: editionId2,
+    } = await createBurnForAccount(owner);
     let res = await fetch(
-      `${testConfig.server}/burntransfer/${editionId}/${newRank}`,
+      `${testConfig.server}/burntransfer/${editionId2}/${newRank2}`,
       { method: 'put', headers: { Authorization: ownerLogin.authHeader } },
     );
     assert.strictEqual(res.status, 200);
@@ -419,6 +424,6 @@ describe('Call Transfer then host', () => {
         publickey: `0x${pubKey}`,
       }),
     });
-    assert.strictEqual(res.status, 403);
+    assert.strictEqual(res.status, 200);
   });
 });

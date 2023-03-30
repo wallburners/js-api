@@ -12,6 +12,7 @@ import NotFoundError from '../utils/NotFoundError.js';
 import assetSvc from './AssetService.js';
 import imgSvc from './ImgService.js';
 import burnSvc from './BurnService.js';
+import collectorSvc from './CollectorService.js';
 
 const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
 // 10 minutes default
@@ -161,30 +162,27 @@ async function host(
     xferEditionId,
     xferRank,
   );
-  if (contractid) {
-    const ethOwnr = await web3.PNFT[contractid].methods.ownerOf(tokenid).call();
-    logger.debug(`owner from blockchain : ${ethOwnr}`);
-    let nonceAccount;
-    try {
-      nonceAccount = web3.eth.accounts.recover(hostnonce, signature);
-    } catch (err) {
-      logger.error(err.stack);
-      throw new NotOwnerError(err.message);
-    }
-    logger.debug(`account from nonce : ${nonceAccount}`);
-    if (ethOwnr.toUpperCase() !== nonceAccount.toUpperCase()) {
-      throw new NotOwnerError('Transfer nonce not from NFT owner');
-    }
-  } else {
-    logger.info(`Transfer burn ${xferEditionId}/${xferRank} not on chain !`);
-  }
   const ownerId = await burnSvc.getOwnerByEditionAndRank(
     xferEditionId,
     xferRank,
   );
   if (ownerId !== xferBuyerId) {
     logger.info(`Owner changed: xfer=${xferBuyerId}, db=${ownerId}`);
-    throw new WrongNonceError('Transfer nonce not from burn owner');
+    throw new NotOwnerError('Transfer nonce not from burn owner');
+  }
+  if (contractid) {
+    const [ethOwner, { ethAddr }] = await Promise.all([
+      web3.PNFT[contractid].methods.ownerOf(tokenid).call(),
+      collectorSvc.getCollectorById(ownerId),
+    ]);
+    logger.debug(`owner from blockchain : ${ethOwner}`);
+    logger.debug(`account from collector : ${ethAddr}`);
+    if (ethOwner.toUpperCase() !== ethAddr.toUpperCase()) {
+      logger.error(`Different chain and DB owners: ${ethOwner}/${ethAddr}`);
+      throw new NotOwnerError('Transfer nonce not from NFT owner');
+    }
+  } else {
+    logger.info(`Transfer burn ${xferEditionId}/${xferRank} not on chain !`);
   }
   await assetSvc.changeBurnDevice(
     xferEditionId,
