@@ -68,7 +68,7 @@ async function getWalletAuthentication(authHeader, lang, dns, realm) {
   }
 }
 
-async function getLoginPwdAuthentication(authHeader) {
+async function getLoginPwdAuthentication(authHeader, lang) {
   const encrypted = authHeader.slice(11);
   let clear;
   try {
@@ -83,6 +83,10 @@ async function getLoginPwdAuthentication(authHeader) {
   const coll = await collectorSvc.getCollectorById(id);
   if (coll.ethAddr) {
     res.address = res.ethAddr;
+  }
+  if (lang !== coll.language) {
+    logger.debug(`Updating language for collector ${coll.id} to ${lang}`);
+    await collectorSvc.setLanguage(coll.id, lang);
   }
   return res;
 }

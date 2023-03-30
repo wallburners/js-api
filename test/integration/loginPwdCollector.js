@@ -90,4 +90,26 @@ describe('Collector with login/pwd (no wallet)', () => {
     assert.strictEqual(collector.ethAddr, undefined);
     assert.strictEqual(collector.id, collId);
   });
+
+  it('Language set automatically when logging with email/pwd', async () => {
+    const [rows] = await sql.query(
+      'SELECT language FROM collector WHERE id=?',
+      [collId],
+    );
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(rows[0].language, 'en');
+    const res = await fetch(`${testConf.server}/collector/${collId}`, {
+      headers: {
+        Authorization: authHeader,
+        'Accept-Language': 'fr-FR,fr;q=0.9',
+      },
+    });
+    assert.strictEqual(res.status, 200);
+    const body = await res.json();
+    assert.strictEqual(body.language, 'fr');
+    await sql.query(
+      'UPDATE collector SET language=? WHERE id=?',
+      ['en', collId],
+    );
+  });
 });
