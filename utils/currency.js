@@ -3,6 +3,9 @@ function divRound(p, q) {
 }
 
 function toEuroCent(weiPrice, myRate) {
+  if (BigInt(weiPrice) === 0n) {
+    return 0;
+  }
   const eurocent = divRound(
     BigInt(weiPrice) * BigInt(myRate * 100),
     1000000000000000000n,

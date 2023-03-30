@@ -39,8 +39,12 @@ describe('Currency conversion', () => {
     const euroCent = toEuroCent('10000000000000000', 1789.34);
     assert.strictEqual(euroCent, 1789);
   });
-  it('eurocent cannot be 0', () => {
+  it('eurocent cannot be 0 even if very few wei', () => {
     const euroCent = toEuroCent(100, 1789.34);
     assert.strictEqual(euroCent, 1);
+  });
+  it('0 wei remains 0 eurocent', () => {
+    const euroCent = toEuroCent(0, 1789.34);
+    assert.strictEqual(euroCent, 0);
   });
 });
