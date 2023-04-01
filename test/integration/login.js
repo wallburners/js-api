@@ -30,6 +30,14 @@ describe('login and authorization headers', () => {
     assert.equal(body.collectorId, collectorId);
   });
 
+  it('Send old header', async () => {
+    // This kind of string was raising an uncaught exception... :(
+    const res = await fetch(`${testConf.server}/login`, {
+      headers: { Authorization: 'Bearer wbr.Please sign this unique string to connect to 99cameras.club Tm2ODt/CNDWZLp3cnBWg+w==.U8box8CgizgkRT/SzA==.0xc9ff413dbd1f9fcb7406458cde770553cb4ded57c0277164c501100abaebf54f15288c95e7e3e17369e63f187be6961cbb7062582ed6a661073b54b83d9fb5a51b' },
+    });
+    assert.equal(res.status, 401);
+  });
+
   it('login attempts with password', async () => {
     const account = (await web3.eth.getAccounts())[0];
     const collectorId = await ensureWalletCollector(account);

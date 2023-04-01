@@ -41,7 +41,13 @@ async function getWalletAuthentication(authHeader, lang, dns, realm) {
   logger.debug(
     `Parsed auth hdr: ${realm}/${challenge}/${encrypted}/${sign}`,
   );
-  const decrypted = cipher.decrypt(encrypted, AUTH_SECRET);
+  let decrypted;
+  try {
+    decrypted = cipher.decrypt(encrypted, AUTH_SECRET);
+  } catch (err) {
+    logger.error(`Problem decrypting header ${authHeader}: ${err.stack}`);
+    throw new InvalidHeaderError();
+  }
   const genTime = parseInt(decrypted, 10);
   if (Number.isNaN(genTime)) {
     throw new InvalidHeaderError();

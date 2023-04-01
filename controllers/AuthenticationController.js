@@ -36,7 +36,8 @@ async function wbrAuth(req, secDef, token, next) {
       next(req.res.status(401).send([{ error: err }]));
       return;
     }
-    throw err;
+    next(req.res.status(500).send([{ error: err }]));
+    return;
   }
   req.authInfo = authInfo;
   const strongOnly = secDef.rolesArr.length === 1
