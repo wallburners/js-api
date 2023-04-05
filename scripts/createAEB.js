@@ -94,9 +94,9 @@ async function setUnrevealedBurnImg(workId, maxRank, unrevealedDir) {
 
 async function setArtist(artworkId, artistName, contractId) {
   const [rows] = await sql.query(
-    `SELECT id FROM artist, contract
+    `SELECT artist.id FROM artist, contract
      WHERE artist.name=? AND contract.dns = artist.dns
-     AND contract.id = artist.contract_id`,
+     AND contract.id=?`,
     [artistName, contractId],
   );
   if (rows.length === 0) {
