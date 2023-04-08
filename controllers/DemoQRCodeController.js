@@ -15,6 +15,7 @@ const demo = {
   fizz: 41,
   tonic: 42,
   cameras: { editionId: 47, rank: 69 },
+  uaf: 48,
 };
 
 async function demoQRCode(req, res) {
