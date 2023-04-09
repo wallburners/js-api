@@ -5,6 +5,9 @@ module.exports = {
     node: true,
     mocha: true,
   },
+  globals: {
+    FormData: 'readonly',
+  },
   extends: [
     'eslint:recommended',
     'airbnb',

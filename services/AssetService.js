@@ -60,11 +60,12 @@ function exclusiveContentSorter(a, b) {
 
 async function deleteAssetAndFile(editionId, rank, name) {
   logger.debug(`Deleting asset ${editionId}/${rank}/${name}`);
+  const fileName = rank > 0 ? `${rank}-${name}` : name;
   const file = path.join(
     config.asset.folder,
     'private',
     editionId,
-    `${rank}-${name}`,
+    fileName,
   );
   await fs.promises.rm(file, { force: true });
   const [res] = await sql.query(
@@ -72,6 +73,17 @@ async function deleteAssetAndFile(editionId, rank, name) {
     [editionId, rank, name],
   );
   sql.checkDelete(res, `Delete asset ${editionId}/${rank}/${name}`);
+}
+
+async function deleteAsset(editionId, name, rank = 0) {
+  const [rows] = await sql.query(
+    'SELECT name FROM asset WHERE edition_id=? AND rank=?',
+    [editionId, rank],
+  );
+  await Promise.all(rows.filter((r) => {
+    const { name: nameNoExt } = path.parse(r.name);
+    return nameNoExt === name;
+  }).map((r) => deleteAssetAndFile(editionId, rank, r.name)));
 }
 
 async function deleteBurnImgAndAsset(editionId, rank) {
@@ -258,6 +270,26 @@ async function encryptAlreadyHosted(editionId, rank, fileName) {
   await Promise.all(tasks);
 }
 
+class TooManyMainAssetError extends Error {}
+
+async function getCurrentMainName(editionId) {
+  const [rows] = await sql.query(
+    `SELECT name FROM asset
+     WHERE edition_id=? AND type="default-img" AND rank=0`,
+    [editionId],
+  );
+  if (rows.length === 0) {
+    return undefined;
+  }
+  if (rows.length > 1) {
+    throw new TooManyMainAssetError(
+      `Main assets for ${editionId}: ${rows.map((r) => r.name).join(',')}`,
+    );
+  }
+  const { name } = path.parse(rows[0].name);
+  return name;
+}
+
 async function setAsset(
   editionId,
   name,
@@ -267,8 +299,14 @@ async function setAsset(
   rank = undefined,
   thumbnailFileStream = null,
 ) {
-  const dns = await getDNSByEdition(editionId);
-  const mainStream = await fileType.stream(fileStream);
+  const [dns, currentMainName, mainStream] = await Promise.all([
+    getDNSByEdition(editionId),
+    getCurrentMainName(editionId),
+    fileType.stream(fileStream),
+  ]);
+  if (currentMainName && defaultAsset && currentMainName !== name) {
+    throw new TooManyMainAssetError(`Current main asset: ${currentMainName}`);
+  }
   const { ext: format, mime } = mainStream.fileType;
   let trailerStream = null;
   if (trailerFileStream !== null) {
@@ -374,6 +412,17 @@ async function setAsset(
   sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
   const wrapupTasks = [encryptAlreadyHosted(editionId, rank, fileName)];
   await Promise.all(wrapupTasks);
+  return {
+    name,
+    thumburl: type !== 'certificate' ? thumbnail(editionId, name, dns)
+      : undefined,
+    rank,
+    type,
+    mimetype: mime,
+    size: assetSize,
+    trailerurl: trailerFileStream !== null ? trailer(editionId, name, dns)
+      : undefined,
+  };
 }
 
 class EncryptionInProgressError extends Error {}
@@ -480,8 +529,8 @@ EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
 
 async function getExclusiveContent(editionId, rank, pubKey) {
   const [rows] = await sql.query(
-    `SELECT type, asset.name name, asset.rank, iv, burn.edition_id ed_id, mime,
-            encryption_status, dns, size_bytes
+    `SELECT type, asset.name name, asset.rank, iv,
+         burn.edition_id ed_id, mime, encryption_status, dns, size_bytes
      FROM asset, burn, edition, artwork, contract
      WHERE asset.edition_id=burn.edition_id
      AND burn.edition_id=edition.id
@@ -593,16 +642,48 @@ async function generateInvoice(
   });
 }
 
+async function getAdminAsset(editionId) {
+  const [rows] = await sql.query(
+    `SELECT type, asset.name name, asset.rank,
+         edition_id, mime, size_bytes
+     FROM asset
+     WHERE asset.edition_id=?`,
+    [editionId],
+  );
+  const assets = rows.map((r) => {
+    const { name } = path.parse(r.name);
+    const res = {
+      name,
+      mimetype: r.mime,
+      type: r.type,
+      size: r.size_bytes,
+    };
+    if (r.rank === 0) {
+      res.thumburl = thumbnail(editionId, name, r.dns);
+    } else {
+      res.rank = r.rank;
+    }
+    if (r.type === ASSET_TYPE.VIDEO) {
+      res.trailerurl = trailer(editionId, name, r.dns);
+    }
+    return res;
+  });
+  return assets;
+}
+
 export default {
   ASSET_TYPE,
   thumbnail,
   trailer,
   invoice,
   setAsset,
+  deleteAsset,
   getExclusiveContent,
   exclusiveContentSorter,
   changeBurnDevice,
   generateInvoice,
   deleteBurnImgAndAsset,
+  getAdminAsset,
   EncryptionInProgressError,
+  TooManyMainAssetError,
 };

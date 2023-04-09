@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.13.1
+  version: 2.14.0
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -2907,6 +2907,235 @@ paths:
                 $ref: '#/components/schemas/ListOfAuthorities'
         '500':
           $ref: '#/components/responses/UncaughtException'
+  '/edition/admin/{id}/asset':
+    get:
+      summary: |
+        Lists assets for this edition. Includes assets specific to certain
+        ranks.
+      operationId: getAssetList
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListOfAssets'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/edition/admin/{id}/asset/{name}':
+    put:
+      summary: upserts an asset for an edition
+      operationId: upsertAsset
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: name
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9_-]+$'
+            description: |
+              The name of the asset (extension is not expected, so main, NOT
+              main.jpg). Watch out, the name is mostly used for ordering
+              how assets are presented (also uniquely identifies them in an
+              edition).
+          required: true
+      requestBody:
+        x-name: body
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [asset]
+              properties:
+                main:
+                  # Boolean does not seem to be supported in form-data
+                  type: string
+                  enum:
+                    - "true"
+                    - "false"
+                  description: |
+                    Is this the main asset ? There can be only one main asset.
+                    Tyring to break this will result in a 409. Can be used
+                    to reset the mainness of an asset.
+                asset:
+                  type: string
+                  format: binary
+                thumbnail:
+                  type: string
+                  format: binary
+                trailer:
+                  type: string
+                  format: binary
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successful upload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+          description: this includes files with invalid/unsupported formats
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: creating a second main asset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+    delete:
+      summary: deletes the asset
+      operationId: deleteAsset
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: name
+          schema:
+            type: string
+          required: true
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successfully removed asset
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+  '/edition/admin/{id}/{rank}/asset/{name}':
+    put:
+      summary: upserts an asset for an edition
+      operationId: upsertAsset
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: name
+          schema:
+            type: string
+          required: true
+      requestBody:
+        x-name: body
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [asset]
+              properties:
+                certificate:
+                  # Boolean does not seem to be supported in form-data
+                  type: string
+                  enum:
+                    - "true"
+                    - "false"
+                  description: Valid only if asset is a PDF.
+                asset:
+                  type: string
+                  format: binary
+                thumbnail:
+                  type: string
+                  format: binary
+                trailer:
+                  type: string
+                  format: binary
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successful upload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+          description: this includes files with invalid/unsupported formats
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: trying to set as certificate something that is not a PDF.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/UncaughtException'
+    delete:
+      summary: deletes the asset
+      operationId: deleteAsset
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: rank
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: path
+          name: name
+          schema:
+            type: string
+          required: true
+      security:
+        - googleAuth: []
+      responses:
+        '200':
+          description: successfully removed asset
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '403':
+          $ref: '#/components/responses/NotAuthorized'
+          description: Not authorized. Must be admin
+        '500':
+          $ref: '#/components/responses/UncaughtException'
 components:
   responses:
     InvalidParameter:
@@ -3422,6 +3651,44 @@ components:
           version for each available language). Useful when editing
           artwork/edition/artist/collection description in the backoffice.
           Keys are the ISO 2-letter codes.
+    Asset:
+      type: object
+      required: [mimetype, type, size]
+      properties:
+        name:
+          type: string
+          description: |
+            this is unique per edition and gives the order in which
+            assets are shown. So, be careful...
+        thumburl:
+          type: string
+          description: Present for edition level items.
+        rank:
+          type: integer
+          minimum: 1
+          description: if set, the rank of the NFT it is associated with.
+        mimetype:
+          type: string
+        type:
+          type: string
+          enum:
+            - default-img
+            - img
+            - video
+            - certificate
+          description: |
+            default-img is the main one (shown in the cover in the app). Others
+            are the usual ones. Certificate has a specific display in the app.
+        trailerurl:
+          type: string
+        size:
+          type: integer
+          minimum: 1
+          description: size of file in bytes
+    ListOfAssets:
+      type: array
+      items:
+        $ref: '#/components/schemas/Asset'
     MyBurns:
       type: object
       properties:

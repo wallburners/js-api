@@ -342,3 +342,19 @@ async function resetPassword(req, res, next) {
 }
 module.exports.sendLostPasswordEmail = sendLostPasswordEmail;
 module.exports.resetPassword = resetPassword;
+
+async function getAssetList(req, res, next) {
+  const esm = await import('../EditionAdminAsset.js');
+  esm.getAssetList(req, res, next);
+}
+async function upsertAsset(req, res, next) {
+  const esm = await import('../EditionAdminAsset.js');
+  esm.upsertAsset(req, res, next);
+}
+async function deleteAsset(req, res, next) {
+  const esm = await import('../EditionAdminAsset.js');
+  esm.deleteAsset(req, res, next);
+}
+module.exports.getAssetList = getAssetList;
+module.exports.upsertAsset = upsertAsset;
+module.exports.deleteAsset = deleteAsset;

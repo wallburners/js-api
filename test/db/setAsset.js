@@ -21,6 +21,24 @@ describe('AssetService', () => {
     );
   });
 
+  it('Default must be image', async () => {
+    const src = path.join(
+      config.asset.folder,
+      'private/2/1-certificat-authent.pdf',
+    );
+    try {
+      await assetSvc.setAsset(
+        4,
+        'main',
+        fs.createReadStream(src),
+        true,
+      );
+      assert.fail('Main asset must be an image.');
+    } catch (err) {
+      assert.ok(err instanceof UnsupportedFormatError);
+    }
+  });
+
   it('set default image', async () => {
     const src = path.join(config.asset.folder, 'private/1', 'balloon.jpg');
     await assetSvc.setAsset(
@@ -179,24 +197,6 @@ describe('AssetService', () => {
     assert.strictEqual(row[0].mime, 'application/pdf');
     assert.strictEqual(row[0].size_bytes, 98808);
     assert.strictEqual(row[0].specific_preview, 0);
-  });
-
-  it('Default must be image', async () => {
-    const src = path.join(
-      config.asset.folder,
-      'private/2/1-certificat-authent.pdf',
-    );
-    try {
-      await assetSvc.setAsset(
-        4,
-        'main',
-        fs.createReadStream(src),
-        true,
-      );
-      assert.fail('Main asset must be an image.');
-    } catch (err) {
-      assert.ok(err instanceof UnsupportedFormatError);
-    }
   });
 
   it('Image with a specific preview', async () => {
