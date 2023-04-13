@@ -37,7 +37,7 @@ function help() {
     '013-reveal.sql', 'test-data/003.sql', '014-more-reveal.sql',
     '015-credit-card.sql', '016-credit-card-step2.sql',
     '017-email-whitelist.sql', '018-specific-img.sql',
-    '019-signedcopy-wallet.sql',
+    '019-signedcopy-wallet.sql', '020-model3d.sql',
   ];
   for (let i = 0; i < fileList.length; i++) {
     const f = fileList[i];

@@ -68,13 +68,26 @@ function getOrBuildTrailer(dir, video) {
   return new Promise((resolve) => { resolve(trailer); });
 }
 
-function getOrBuildThumb(dir, video) {
-  const existingThumbArray = ['jpg', 'png'].map((ext) => video.replace(
-    '.mp4',
+function getThumb(dir, fName) {
+  const existingThumbArray = ['jpg', 'png', 'webp'].map((ext) => fName.replace(
+    /\.[A-Za-z0-9]+$/,
     `_thumbnail.${ext}`,
   )).filter((f) => fs.existsSync(path.join(dir, f)));
   if (existingThumbArray.length === 0) {
-    const thumbnail = video.replace('.mp4', '_thumbnail.jpg');
+    return undefined;
+  }
+  if (existingThumbArray.length > 1) {
+    logger.warn(
+      `Too many thumbnails for ${fName}. Using first of ${existingThumbArray}`,
+    );
+  }
+  return existingThumbArray[0];
+}
+
+function getOrBuildThumb(dir, video) {
+  let thumbnail = getThumb(dir, video);
+  if (thumbnail === undefined) {
+    thumbnail = video.replace('.mp4', '_thumbnail.jpg');
     logger.debug(`Must build thumbnail ${dir}/${thumbnail}`);
     const videoFileName = path.join(dir, video);
     const thumbnailFileName = path.join(dir, thumbnail);
@@ -87,7 +100,6 @@ function getOrBuildThumb(dir, video) {
         .on('end', () => { resolve(thumbnail); });
     });
   }
-  const thumbnail = existingThumbArray[0];
   const thumbnailFileName = path.join(dir, thumbnail);
   logger.debug(`Thumbnail ${thumbnailFileName} provided`);
   return new Promise((resolve) => { resolve(thumbnail); });
@@ -96,7 +108,10 @@ function getOrBuildThumb(dir, video) {
 function renameFile(dir, fileName) {
   const newName = fileName.replace(/\.mp4$/i, '.mp4')
     .replace(/\.JPE?G$/i, '.jpg')
-    .replace(/\.PNG/i, '.png').replace(/\.GIF/i, '.gif');
+    .replace(/\.PNG/i, '.png')
+    .replace(/\.GIF/i, '.gif')
+    .replace(/\.WEBP/i, '.webp')
+    .replace(/\.GLB/i, '.glb');
   if (fileName !== newName) {
     logger.debug(`Renaming ${fileName} to ${newName}`);
     fs.renameSync(path.join(dir, fileName), path.join(dir, newName));
@@ -194,10 +209,7 @@ async function setEditionAsset(editionId, dir, price) {
       && f.indexOf('thumbnail') === -1
     ) {
       logger.info(`Uploading image ${f}`);
-      let thumbnail = f.replace(/\.([a-zA-Z0-9]*)/, '_thumbnail.$1');
-      if (!fs.existsSync(path.join(dir, thumbnail))) {
-        thumbnail = null;
-      }
+      const thumbnail = getThumb(dir, f);
       // eslint-disable-next-line no-await-in-loop
       await uploadFile(
         editionId,

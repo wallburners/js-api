@@ -1,6 +1,8 @@
 import { Readable } from 'stream';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
+import TechnicalError from '../utils/TechnicalError.js';
+import UnsupportedFormatError from '../utils/UnsupportedFormatError.js';
 
 import assetSvc from '../services/AssetService.js';
 import contractSvc from '../services/ContractService.js';
@@ -56,6 +58,10 @@ async function upsertAsset(req, res) {
   } catch (err) {
     if (err instanceof assetSvc.TooManyMainAssetError) {
       res.status(409).send([{ message: err.message }]);
+    } else if (err instanceof UnsupportedFormatError
+      || err instanceof TechnicalError
+    ) {
+      res.status(400).send([{ message: err.message }]);
     } else {
       logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);

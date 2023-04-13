@@ -1,4 +1,5 @@
 * Applications MUST support webp and glb/gltf before this goes live.
+* Run sql/020-model3d.sql
 * Add to WB ingress :
       # Uploads from BO should go to master
       - pathType: Prefix

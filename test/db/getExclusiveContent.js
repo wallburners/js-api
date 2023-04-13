@@ -30,7 +30,7 @@ describe('getExclusiveContent', () => {
       exclusivecontents[0].status,
       'encryption-in-progress',
     );
-    assert.strictEqual(exclusivecontents[0].type, 'image');
+    assert.strictEqual(exclusivecontents[0].type, 'default-img');
     assert.strictEqual(exclusivecontents[0].thumburl, undefined);
     assert.strictEqual(exclusivecontents[0].mime, 'image/jpeg');
     assert.match(

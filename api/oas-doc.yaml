@@ -2505,17 +2505,7 @@ paths:
                             url:
                               type: string
                             type:
-                              type: string
-                              enum:
-                                - image
-                                - video
-                                - certificate
-                              description: >
-                                Certificate is just a pdf but it is not visible
-                                by default in the carousel (special button to
-                                access it).  All these files are encrypted by
-                                the public key provided by the owner when
-                                he/she decided to host the burn on this device.
+                              $ref: '#/components/schemas/AssetType'
                             size:
                               type: integer
                               minimum: 1
@@ -2577,17 +2567,7 @@ paths:
                             url:
                               type: string
                             type:
-                              type: string
-                              enum:
-                                - image
-                                - video
-                                - certificate
-                              description: >
-                                Certificate is just a pdf but it is not visible
-                                by default in the carousel (special button to
-                                access it).  All these files are encrypted by
-                                the public key provided by the owner when
-                                he/she decided to host the burn on this device.
+                              $ref: '#/components/schemas/AssetType'
                             size:
                               type: integer
                               minimum: 1
@@ -3651,6 +3631,20 @@ components:
           version for each available language). Useful when editing
           artwork/edition/artist/collection description in the backoffice.
           Keys are the ISO 2-letter codes.
+    AssetType:
+      type: string
+      enum:
+        - default-img
+        - img
+        - model3d
+        - video
+        - certificate
+      description: >
+        Certificate is just a pdf but it is not visible
+        by default in the carousel (special button to
+        access it).  All these files are encrypted by
+        the public key provided by the owner when
+        he/she decided to host the burn on this device.
     Asset:
       type: object
       required: [mimetype, type, size]
@@ -3670,15 +3664,7 @@ components:
         mimetype:
           type: string
         type:
-          type: string
-          enum:
-            - default-img
-            - img
-            - video
-            - certificate
-          description: |
-            default-img is the main one (shown in the cover in the app). Others
-            are the usual ones. Certificate has a specific display in the app.
+          $ref: "#/components/schemas/AssetType"
         trailerurl:
           type: string
         size:

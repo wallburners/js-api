@@ -26,12 +26,14 @@ const ASSET_TYPE = {
   IMG: 'img',
   VIDEO: 'video',
   CERTIFICATE: 'certificate',
+  MODEL3D: 'model3d',
 };
 const ASSET_PREVIEW_WIDTH = 600;
 
 const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg', 'webp'];
 const VIDEO_FORMATS = ['mp4'];
 const CERTIFICATE_FORMATS = ['pdf'];
+const MODEL3D_FORMATS = ['glb'];
 
 const ELLIPTIC_CURVE = 'prime256v1';
 const ALGORITHM = 'aes-256-cbc';
@@ -390,6 +392,19 @@ async function setAsset(
     if (rows.length !== 1) {
       throw new TechnicalError(`No burn for ${editionId}/${rank} => no cert`);
     }
+  } else if (MODEL3D_FORMATS.includes(format)) {
+    type = ASSET_TYPE.MODEL3D;
+    if (thumbnailFileStream === undefined) {
+      throw new UnsupportedFormatError('Thumbnail needed for 3D model');
+    }
+    const { ext: thumbnailFormat } = thumbnailStream.fileType;
+    if (!IMG_FORMATS.includes(thumbnailFormat)) {
+      throw new UnsupportedFormatError(
+        `${thumbnailFormat} is not a valid 3D model thumbnail`,
+      );
+    }
+    // Resize preview
+    tasks.push(resizePreviewTask(thumbnailStream, `${editionId}-${name}`));
   } else {
     throw new UnsupportedFormatError(`${format} not supported for asset.`);
   }
@@ -522,12 +537,6 @@ async function changeBurnDevice(editionId, rank, newPubKey, deviceName) {
   });
 }
 
-const EXTERNAL_TYPE = {};
-EXTERNAL_TYPE[ASSET_TYPE.DEFAULT_IMG] = 'image';
-EXTERNAL_TYPE[ASSET_TYPE.IMG] = 'image';
-EXTERNAL_TYPE[ASSET_TYPE.VIDEO] = 'video';
-EXTERNAL_TYPE[ASSET_TYPE.CERTIFICATE] = 'certificate';
-
 async function getExclusiveContent(editionId, rank, pubKey) {
   const [rows] = await sql.query(
     `SELECT type, asset.name name, asset.rank, iv,
@@ -551,7 +560,7 @@ async function getExclusiveContent(editionId, rank, pubKey) {
       const name = row.rank === 0 ? row.name : `${row.rank}-${row.name}`;
       const res = {
         url: `https://${row.dns}/exclusive/${editionId}/${rank}/${pubKey}/${name}`,
-        type: `${EXTERNAL_TYPE[row.type]}`,
+        type: row.type,
         mime: `${row.mime}`,
         status: row.encryption_status === null
           ? 'accessible' : 'encryption-in-progress',

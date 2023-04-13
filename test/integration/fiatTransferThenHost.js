@@ -110,7 +110,7 @@ describe('Purchase a burn in fiat and host it on the app', () => {
     const { exclusivecontents, wbpubkey, iv } = await res.json();
     assert.strictEqual(exclusivecontents.length, 1);
     const [{ type }] = exclusivecontents;
-    assert.strictEqual(type, 'image');
+    assert.strictEqual(type, 'default-img');
     const wbPubKey = Buffer.from(wbpubkey.slice(2), 'hex');
     const secret = ecdh.computeSecret(wbPubKey);
     const ivB = Buffer.from(iv.slice(2), 'hex');
