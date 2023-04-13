@@ -16,7 +16,15 @@ describe('Edition img change', () => {
   it('Change image used to build burns', async () => {
     const { editionId } = await createBurn();
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
-    await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src), true);
+    await assetSvc.setAsset(
+      editionId,
+      'ball',
+      fs.createReadStream(src),
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
     await imgSvc.setEditionImg(editionId, fs.createReadStream(src));
     const img = path.join(
       config.asset.folder,
@@ -36,7 +44,15 @@ describe('Edition img change', () => {
   it('Changing main asset does not trigger rebuild', async () => {
     const { editionId } = await createBurn();
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
-    await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src), true);
+    await assetSvc.setAsset(
+      editionId,
+      'ball',
+      fs.createReadStream(src),
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
     await imgSvc.setEditionImg(editionId, fs.createReadStream(src));
     const img = path.join(
       config.asset.folder,
@@ -47,7 +63,15 @@ describe('Edition img change', () => {
     );
     const imgHash = await hashfile(img);
     const src2 = path.join(config.asset.folder, 'private', '2', 'main.png');
-    await assetSvc.setAsset(editionId, 'ball', fs.createReadStream(src2), true);
+    await assetSvc.setAsset(
+      editionId,
+      'ball',
+      fs.createReadStream(src2),
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
     const imgHash2 = await hashfile(img);
     // Should not impact the burn image
     assert.strictEqual(imgHash, imgHash2);

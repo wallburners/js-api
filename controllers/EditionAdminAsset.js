@@ -47,10 +47,10 @@ async function upsertAsset(req, res) {
       editionId,
       name,
       Readable.from(buff.asset),
-      main,
+      buff.thumbnail ? Readable.from(buff.thumbnail) : undefined,
       buff.trailer ? Readable.from(buff.trailer) : undefined,
       rank,
-      buff.thumbnail ? Readable.from(buff.thumbnail) : undefined,
+      main,
     );
     res.send(asset);
   } catch (err) {

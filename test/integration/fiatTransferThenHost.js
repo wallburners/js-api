@@ -29,6 +29,9 @@ describe('Purchase a burn in fiat and host it on the app', () => {
       editionId,
       'balloon',
       fs.createReadStream(src),
+      undefined,
+      undefined,
+      undefined,
       true,
     );
     // .01 ETH
@@ -144,6 +147,9 @@ describe('Purchase a burn in fiat and host it on the app', () => {
       editionId,
       'balloon',
       fs.createReadStream(src),
+      undefined,
+      undefined,
+      undefined,
       true,
     );
     let res = await fetch(
@@ -181,6 +187,9 @@ describe('Purchase a burn in fiat and host it on the app', () => {
       editionId,
       'balloon',
       fs.createReadStream(src),
+      undefined,
+      undefined,
+      undefined,
       true,
     );
     // .01 ETH

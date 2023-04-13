@@ -31,6 +31,9 @@ describe('AssetService', () => {
         4,
         'main',
         fs.createReadStream(src),
+        undefined,
+        undefined,
+        undefined,
         true,
       );
       assert.fail('Main asset must be an image.');
@@ -45,6 +48,9 @@ describe('AssetService', () => {
       4,
       'balloon',
       fs.createReadStream(src),
+      undefined,
+      undefined,
+      undefined,
       true,
     );
     const sourceFileHash = await hashfile(src);
@@ -126,10 +132,8 @@ describe('AssetService', () => {
       4,
       'shred-balloon',
       fs.createReadStream(src),
-      false,
-      fs.createReadStream(src),
-      undefined,
       fs.createReadStream(thumbnail),
+      fs.createReadStream(src),
     );
     const sourceFileHash = await hashfile(src);
     const clearAsset = path.join(
@@ -175,7 +179,7 @@ describe('AssetService', () => {
       4,
       'certificat-auth',
       fs.createReadStream(src),
-      false,
+      undefined,
       undefined,
       1,
     );
@@ -206,9 +210,6 @@ describe('AssetService', () => {
       4,
       'specific-prv',
       fs.createReadStream(src),
-      false,
-      null,
-      undefined,
       fs.createReadStream(prv),
     );
     const thumbnailFile = path.join(

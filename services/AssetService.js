@@ -294,10 +294,10 @@ async function setAsset(
   editionId,
   name,
   fileStream,
+  thumbnailFileStream,
+  trailerFileStream,
+  rank,
   defaultAsset = false,
-  trailerFileStream = null,
-  rank = undefined,
-  thumbnailFileStream = null,
 ) {
   const [dns, currentMainName, mainStream] = await Promise.all([
     getDNSByEdition(editionId),
@@ -308,12 +308,12 @@ async function setAsset(
     throw new TooManyMainAssetError(`Current main asset: ${currentMainName}`);
   }
   const { ext: format, mime } = mainStream.fileType;
-  let trailerStream = null;
-  if (trailerFileStream !== null) {
+  let trailerStream;
+  if (trailerFileStream) {
     trailerStream = await fileType.stream(trailerFileStream);
   }
-  let thumbnailStream = null;
-  if (thumbnailFileStream !== null) {
+  let thumbnailStream;
+  if (thumbnailFileStream) {
     thumbnailStream = await fileType.stream(thumbnailFileStream);
   }
   const privateDir = path.join(
@@ -334,7 +334,7 @@ async function setAsset(
   } else if (isImage) {
     type = defaultAsset ? ASSET_TYPE.DEFAULT_IMG : ASSET_TYPE.IMG;
     //  Prepares thumbnail
-    if (thumbnailFileStream === null) {
+    if (thumbnailFileStream === undefined) {
       tasks.push(assetPreviewTask(mainStream, `${editionId}-${name}`, dns));
     } else {
       specificThumbnail = true;
@@ -348,7 +348,7 @@ async function setAsset(
     }
   } else if (VIDEO_FORMATS.includes(format)) {
     type = ASSET_TYPE.VIDEO;
-    if (trailerFileStream === null) {
+    if (trailerFileStream === undefined) {
       throw new UnsupportedFormatError('Video trailer must be provided');
     }
     const { ext: trailerFormat } = trailerStream.fileType;
@@ -357,7 +357,7 @@ async function setAsset(
         `${trailerFormat} is not a valid Video trailer`,
       );
     }
-    if (thumbnailFileStream === null) {
+    if (thumbnailFileStream === undefined) {
       throw new UnsupportedFormatError('Video thumbnail must be provided');
     }
     const { ext: thumbnailFormat } = thumbnailStream.fileType;
@@ -420,8 +420,7 @@ async function setAsset(
     type,
     mimetype: mime,
     size: assetSize,
-    trailerurl: trailerFileStream !== null ? trailer(editionId, name, dns)
-      : undefined,
+    trailerurl: trailerFileStream ? trailer(editionId, name, dns) : undefined,
   };
 }
 

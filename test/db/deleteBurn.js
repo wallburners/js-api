@@ -88,7 +88,7 @@ describe('Burn deletion', () => {
       editionId,
       'certificat-auth',
       fs.createReadStream(src),
-      false,
+      undefined,
       undefined,
       rank,
     );

@@ -40,6 +40,9 @@ describe('Exported assets in multi-contract', () => {
         '2',
         'main.png',
       )),
+      undefined,
+      undefined,
+      undefined,
       true,
     );
     const markedImg = path.join(editionFolder, `${editionId}-main.jpg`);

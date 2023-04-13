@@ -208,7 +208,7 @@ describe('Encryption when changing burn device', () => {
       data.banksyEdition.toString(),
       'certificat-auth-forgot',
       fs.createReadStream(src),
-      false,
+      undefined,
       undefined,
       1,
     );

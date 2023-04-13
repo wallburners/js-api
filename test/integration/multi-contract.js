@@ -60,6 +60,9 @@ describe('Purchase a personal NFT and transfer it', () => {
         '2',
         'main.png',
       )),
+      undefined,
+      undefined,
+      undefined,
       true,
     );
     await sql.query(
