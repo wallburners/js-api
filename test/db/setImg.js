@@ -34,21 +34,13 @@ describe('ImgService', () => {
   it('edition pic is converted to JPEG and WEBP', async () => {
     const animatedGif = path.join('sample-assets', 'it-crowd.gif');
     const { editionId } = await createBurn();
-    const imgJPEG = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
     const imgWEBP = path.join(IMG_FOLDER, 'edition', `${editionId}.webp`);
-    [imgJPEG, imgWEBP].forEach((img) => {
-      if (fs.existsSync(img)) {
-        fs.unlinkSync(img);
-      }
-    });
+    if (fs.existsSync(imgWEBP)) {
+      fs.unlinkSync(imgWEBP);
+    }
     await imgSvc.setEditionImg(editionId, fs.createReadStream(animatedGif));
     // See above.
-    let hash = await hashfile(imgJPEG);
-    assert.strictEqual(
-      hash,
-      'bf41e18e0826d1961d039912273eb8aadb607d511d108c98d5721ae671f5d69b',
-    );
-    hash = await hashfile(imgWEBP);
+    const hash = await hashfile(imgWEBP);
     assert.strictEqual(
       hash,
       '08a2daff6f62c24f5de35b4fdd6cdd71a41bfe555b467d35816e61275bbd0c9e',

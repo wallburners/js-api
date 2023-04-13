@@ -240,12 +240,8 @@ function editionImg(editionId, dns) {
 }
 
 function profileImgForApp(editionId, dns, imgIsProfilePic = false) {
-  return imgIsProfilePic ? `https://${dns}/img/edition/${editionId}.jpg`
+  return imgIsProfilePic ? `https://${dns}/img/edition/${editionId}.webp`
     : undefined;
-}
-
-function editionImgForApp(editionId, dns) {
-  return `https://${dns}/img/edition/${editionId}-app.jpg`;
 }
 
 function burnImg(editionId, rank, dns) {
@@ -344,24 +340,9 @@ async function setEditionImg(editionId, fileStream) {
   const dnsPromise = getDNSByEdition(editionId);
   const fileNameWEBP = path.join(IMG_FOLDER, 'edition', `${editionId}.webp`);
   await resizeAndSetImg('edition', fileStream, 600, fileNameWEBP);
-  const fileNameJPG = path.join(IMG_FOLDER, 'edition', `${editionId}.jpg`);
-  await resizeAndSetImg(
-    'edition',
-    fs.createReadStream(fileNameWEBP),
-    600,
-    fileNameJPG,
-  );
-  logger.debug(
-    `Added ${fileNameJPG} and ${fileNameWEBP} for edition ${editionId}`,
-  );
+  logger.debug(`Added ${fileNameWEBP} for edition ${editionId}`);
   const dns = await dnsPromise;
   await buildAllBurnImg(editionId, dns);
-}
-
-async function setEditionImgForApp(editionId, fileStream) {
-  const fileName = path.join(IMG_FOLDER, 'edition', `${editionId}-app.jpg`);
-  await resizeAndSetImg('edition for app', fileStream, 150, fileName);
-  logger.debug(`Added ${fileName} for edition ${editionId} in app`);
 }
 
 async function buildImgForNewBurn(editionId, rank, dns) {
@@ -420,8 +401,6 @@ export default {
   workImg,
   editionImg,
   setEditionImg,
-  editionImgForApp,
-  setEditionImgForApp,
   profileImgForApp,
   buildBurnImg,
   buildAllBurnImg,

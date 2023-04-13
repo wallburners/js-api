@@ -147,11 +147,6 @@ async function setEditionAsset(editionId, dir, price) {
       );
       // eslint-disable-next-line no-await-in-loop
       await imgSvc.setEditionImg(editionId, fs.createReadStream(markedImg));
-      // eslint-disable-next-line no-await-in-loop
-      await imgSvc.setEditionImgForApp(
-        editionId,
-        fs.createReadStream(path.join(dir, f)),
-      );
     } else if (f.endsWith('mp4')) {
       if (f.indexOf('trailer') === -1) {
         logger.info(`Uploading video ${f}`);

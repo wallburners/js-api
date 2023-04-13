@@ -33,13 +33,6 @@ describe('Running createAEB script', () => {
       hash,
       '35f80118043ae64ee32856d5b22aa02ec0d4c50944fa478b80ad2e4e7a3ebbfe',
     );
-    const appImg = path.join(editionFolder, `${work.editions[0].id}-app.jpg`);
-    hash = await hashfile(appImg);
-    // Expected value was calculated after visualizing image once.
-    assert.strictEqual(
-      hash,
-      '57a4ed77787603338d7bb9194f5da96937d88177cf445ca8287973a4bdb34de8',
-    );
     const burnFolder = path.join(config.asset.folder, 'img', 'burn', editionId);
     const burnOneImg = path.join(burnFolder, '1.webp');
     hash = await hashfile(burnOneImg);
@@ -96,7 +89,7 @@ describe('Running createAEB script', () => {
     assert.match(work.description.fr, /Des photos du making of/);
     assert.strictEqual(work.editions.length, 2);
     assert.strictEqual(work.editions[0].total, 1);
-    assert.match(work.editions[0].profileimg, /https:.*img\/edition\/.*\.jpg/);
+    assert.match(work.editions[0].profileimg, /https:.*img\/edition\/.*\.webp/);
     assert.strictEqual(work.editions[1].total, 8);
     assert.strictEqual(work.editions[1].profileimg, undefined);
     const [rowsPB] = await sql.query(
