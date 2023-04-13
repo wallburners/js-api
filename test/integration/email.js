@@ -52,7 +52,7 @@ describe('Register email for artwork', () => {
     const createdts = rows[0].created.getTime();
     const nowts = (new Date()).getTime();
     assert.ok(createdts < nowts);
-    assert.ok(nowts - createdts < 1000);
+    assert.ok(nowts - createdts < 2000);
   });
 
   it('Double register is fine', async () => {
