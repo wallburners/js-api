@@ -94,10 +94,10 @@ describe('Edition tests', async () => {
     assert.strictEqual(edition.exclusivepreviews.length, 2);
     const [excl1, excl2] = edition.exclusivepreviews;
     assert.strictEqual(excl1.type, 'image');
-    assert.match(excl1.thumburl, /^.*img\/edition\/1-balloon.jpg/);
+    assert.match(excl1.thumburl, /^.*img\/edition\/1-balloon.webp/);
     assert.strictEqual(excl2.type, 'video');
     assert.match(excl2.thumburl, /^http.*/);
-    assert.match(excl2.thumburl, /^.*img\/edition\/1-shred-balloon.jpg/);
+    assert.match(excl2.thumburl, /^.*img\/edition\/1-shred-balloon.webp/);
     assert.match(excl2.trailerurl, /^http.*/);
     assert.match(
       excl2.trailerurl,

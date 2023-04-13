@@ -44,13 +44,13 @@ describe('Admin assets', () => {
       config.asset.folder,
       'img',
       'edition',
-      `${editionId}-main.jpg`,
+      `${editionId}-main.webp`,
     );
     const mainImageHash = await hashfile(mainImageFile);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       mainImageHash,
-      '9ad3367334db8015e69118f426c0c8138c8920fcf0d64e8882f9ee93fef05f6a',
+      '17fbd71e8e693c2a88a5ebbbcc9515b103ac2b2ea6d7f9c5db49fd32bb5c0f77',
     );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=? AND name="main.jpg"',
@@ -105,10 +105,22 @@ describe('Admin assets', () => {
     assert.strictEqual(asset.mimetype, 'image/gif');
     assert.strictEqual(asset.type, 'img');
     assert.strictEqual(asset.name, '01');
-    assert.match(asset.thumburl, RegExp(`^https:.*${editionId}-01.jpg`));
+    assert.match(asset.thumburl, RegExp(`^https:.*${editionId}-01.webp`));
     assert.strictEqual(asset.rank, undefined);
     assert.strictEqual(asset.trailerurl, undefined);
     assert.strictEqual(asset.size, 4657107);
+    const previewFile = path.join(
+      config.asset.folder,
+      'img',
+      'edition',
+      `${editionId}-01.webp`,
+    );
+    const hash = await hashfile(previewFile);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      '75c10c37f5938d907a0facbd7622e61d50512cb3b7d49834bcb4ce043aa53eaf',
+    );
     // Video
     form = new FormData();
     form.append('main', false);
@@ -149,7 +161,7 @@ describe('Admin assets', () => {
     assert.strictEqual(asset.mimetype, 'video/mp4');
     assert.strictEqual(asset.type, 'video');
     assert.strictEqual(asset.name, '02');
-    assert.match(asset.thumburl, RegExp(`tion/${editionId}-02.jpg`));
+    assert.match(asset.thumburl, RegExp(`tion/${editionId}-02.webp`));
     assert.strictEqual(asset.rank, undefined);
     assert.match(asset.trailerurl, RegExp(`tion/${editionId}-02-trailer.mp4`));
     // Certificate

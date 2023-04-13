@@ -29,7 +29,7 @@ const ASSET_TYPE = {
 };
 const ASSET_PREVIEW_WIDTH = 600;
 
-const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg'];
+const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg', 'webp'];
 const VIDEO_FORMATS = ['mp4'];
 const CERTIFICATE_FORMATS = ['pdf'];
 
@@ -97,7 +97,7 @@ async function deleteBurnImgAndAsset(editionId, rank) {
 }
 
 function thumbnail(editionId, nameNoExt, dns) {
-  return `https://${dns}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}.jpg`;
+  return `https://${dns}/img/edition/${editionId}-${encodeURIComponent(nameNoExt)}.webp`;
 }
 
 function trailer(editionId, nameNoExt, dns) {
@@ -117,10 +117,11 @@ function resizePreviewTask(stream, noExtFileName) {
     config.asset.folder,
     'img',
     'edition',
-    `${noExtFileName}.jpg`,
+    `${noExtFileName}.webp`,
   );
-  logger.debug(`Resizing and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width: ASSET_PREVIEW_WIDTH }).jpeg();
+  logger.debug(`Resizing and converting to webp ${fileName}`);
+  const resizer = sharp({ pages: -1 }).resize({ width: ASSET_PREVIEW_WIDTH })
+    .webp();
   return new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => { resolve(); });
@@ -133,13 +134,14 @@ function assetPreviewTask(stream, noExtFileName, dns) {
     config.asset.folder,
     'img',
     'edition',
-    `${noExtFileName}.jpg`,
+    `${noExtFileName}.webp`,
   );
-  logger.debug(`Resizing, marking (${dns}) and converting to jpg ${fileName}`);
-  const resizer = sharp().resize({ width: ASSET_PREVIEW_WIDTH }).composite([{
-    input: `resources/${cleanPlatform(dns)}/low-res-extract.png`,
-    gravity: 'south',
-  }]).jpeg();
+  logger.debug(`Resizing, marking (${dns}) and converting to webp ${fileName}`);
+  const resizer = sharp({ pages: -1 }).resize({ width: ASSET_PREVIEW_WIDTH })
+    .composite([{
+      input: `resources/${cleanPlatform(dns)}/low-res-extract.png`,
+      gravity: 'south',
+    }]).webp();
   return new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => { resolve(); });
@@ -163,13 +165,13 @@ function thumbnailTask(stream, editionId, name) {
   const folder = path.join(config.asset.folder, 'img', 'edition');
   const fileName = path.join(
     folder,
-    `${editionId}-${name}.jpg`,
+    `${editionId}-${name}.webp`,
   );
-  logger.debug(`Marking and converting to jpg ${fileName}`);
+  logger.debug(`Marking and converting to webp ${fileName}`);
   const marker = sharp().composite([{
     input: 'resources/play.png',
     gravity: 'center',
-  }]).jpeg();
+  }]).webp();
   return new Promise((resolve) => {
     const writeStream = fs.createWriteStream(fileName);
     writeStream.on('finish', () => { resolve(); });

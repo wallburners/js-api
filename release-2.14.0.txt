@@ -1,0 +1,18 @@
+* Applications MUST support webp and glb/gltf before this goes live.
+* Add to WB ingress :
+      # Uploads from BO should go to master
+      - pathType: Prefix
+        path: "/api/v2/work/admin"
+        backend:
+          service:
+            name: js-api-master
+            port:
+              number: 8080
+      - pathType: Prefix
+        path: "/api/v2/edition/admin"
+        backend:
+          service:
+            name: js-api-master
+            port:
+              number: 8080
+* node scripts/migratePreviews2Webp.js

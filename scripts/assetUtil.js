@@ -18,8 +18,8 @@ async function uploadFile(
   editionId,
   fileName,
   defaultAsset,
-  trailerFileName = null,
-  thumbFileName = null,
+  trailerFileName,
+  thumbFileName,
 ) {
   const nameWithExt = path.basename(fileName);
   const ext = path.extname(nameWithExt);
@@ -29,10 +29,10 @@ async function uploadFile(
     editionId,
     name,
     fs.createReadStream(fileName),
-    defaultAsset,
-    trailerFileName !== null ? fs.createReadStream(trailerFileName) : undefined,
+    thumbFileName ? fs.createReadStream(thumbFileName) : undefined,
+    trailerFileName ? fs.createReadStream(trailerFileName) : undefined,
     undefined,
-    thumbFileName !== null ? fs.createReadStream(thumbFileName) : undefined,
+    defaultAsset,
   );
 }
 
@@ -45,7 +45,7 @@ async function uploadCertificate(editionId, rank, fileName) {
     editionId,
     name,
     fs.createReadStream(fileName),
-    false,
+    undefined,
     undefined,
     rank,
   );
@@ -128,7 +128,7 @@ async function setEditionAsset(editionId, dir, price) {
         config.asset.folder,
         'img',
         'edition',
-        `${editionId}-main.jpg`,
+        `${editionId}-main.webp`,
       );
       // eslint-disable-next-line no-await-in-loop
       await imgSvc.setEditionImg(editionId, fs.createReadStream(markedImg));

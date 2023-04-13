@@ -26,12 +26,12 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.editions[0].exclusivepreviews.length, 4);
     const editionId = work.editions[0].id;
     const editionFolder = path.join(config.asset.folder, 'img', 'edition');
-    const editionImg = path.join(editionFolder, `${editionId}.jpg`);
+    const editionImg = path.join(editionFolder, `${editionId}.webp`);
     let hash = await hashfile(editionImg);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       hash,
-      'a58ebc07c1ae2cefcce2de2b76e13c82e7adb586eee4e6142be7b1046249a355',
+      '35f80118043ae64ee32856d5b22aa02ec0d4c50944fa478b80ad2e4e7a3ebbfe',
     );
     const appImg = path.join(editionFolder, `${work.editions[0].id}-app.jpg`);
     hash = await hashfile(appImg);
@@ -51,7 +51,7 @@ describe('Running createAEB script', () => {
     hash = await hashfile(burnTwoImg);
     assert.strictEqual(
       hash,
-      '7f641f944bb871412298bb0bb6f846aa46c69178c0dcd5af09f89eccedd8f150',
+      '0ab196db9db5a5ac2e91320ad74f7e1af3d435c02a16793c097dfef001cff1b1',
     );
     const [rows] = await sql.query(
       'SELECT rank, specific_img FROM burn WHERE edition_id=? ORDER BY RANK',

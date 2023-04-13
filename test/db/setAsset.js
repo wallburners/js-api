@@ -59,13 +59,13 @@ describe('AssetService', () => {
     assert.strictEqual(sourceFileHash, copiedFileHash);
     const mainImageFile = path.join(
       config.asset.folder,
-      'img/edition/4-balloon.jpg',
+      'img/edition/4-balloon.webp',
     );
     const mainImageHash = await hashfile(mainImageFile);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       mainImageHash,
-      '9ad3367334db8015e69118f426c0c8138c8920fcf0d64e8882f9ee93fef05f6a',
+      '17fbd71e8e693c2a88a5ebbbcc9515b103ac2b2ea6d7f9c5db49fd32bb5c0f77',
     );
     const editionFolder = path.join(config.asset.folder, 'img', 'edition');
     const editionFile = path.join(editionFolder, '4.jpg');
@@ -105,13 +105,13 @@ describe('AssetService', () => {
       config.asset.folder,
       'img',
       'edition',
-      '4-another-balloon.jpg',
+      '4-another-balloon.webp',
     );
     const thumbnailHash = await hashfile(thumbnailFile);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       thumbnailHash,
-      '9ad3367334db8015e69118f426c0c8138c8920fcf0d64e8882f9ee93fef05f6a',
+      '17fbd71e8e693c2a88a5ebbbcc9515b103ac2b2ea6d7f9c5db49fd32bb5c0f77',
     );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="another-balloon.jpg"',
@@ -151,13 +151,13 @@ describe('AssetService', () => {
     assert.strictEqual(sourceFileHash, copiedTrailerHash);
     const thumbnailFile = path.join(
       config.asset.folder,
-      'img/edition/4-shred-balloon.jpg',
+      'img/edition/4-shred-balloon.webp',
     );
     const thumbnailHash = await hashfile(thumbnailFile);
     // Expected value was calculated after visualizing thumbnail once.
     assert.strictEqual(
       thumbnailHash,
-      '4bfa07cb518a83c4c7d0c405b01153ead8e0f1acc9fdd24f739afd8e031ed855',
+      '5ac53d1a9f3ba236428b68037b4972e64ce805453a979bd87b9aac9a4a02cdf2',
     );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="shred-balloon.mp4"',
@@ -216,13 +216,13 @@ describe('AssetService', () => {
       config.asset.folder,
       'img',
       'edition',
-      '4-specific-prv.jpg',
+      '4-specific-prv.webp',
     );
     const thumbnailHash = await hashfile(thumbnailFile);
     // Expected value was calculated after visualizing image once.
     assert.strictEqual(
       thumbnailHash,
-      '8fc147fa3319a1fb53a3f4873d0fd419c6620a2709ded00b7a991da21f29d0b8',
+      'b115202a7beaa26fa5ca669d708692733a321921137ec93bfe9f6a4fd6477b44',
     );
     const [row] = await sql.query(
       'SELECT * FROM asset WHERE edition_id=4 AND name="specific-prv.png"',

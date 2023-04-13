@@ -24,8 +24,8 @@ describe('Edition previews', () => {
       previews: JSON.stringify(previews),
     }));
     const ep = edition.exclusivepreviews;
-    assert.match(ep[0].thumburl, /main.jpg$/);
-    assert.match(ep[1].thumburl, /01_writing.jpg$/);
-    assert.match(ep[2].thumburl, /02_painting.jpg$/);
+    assert.match(ep[0].thumburl, /main.webp$/);
+    assert.match(ep[1].thumburl, /01_writing.webp$/);
+    assert.match(ep[2].thumburl, /02_painting.webp$/);
   });
 });

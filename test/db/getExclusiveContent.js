@@ -43,7 +43,7 @@ describe('getExclusiveContent', () => {
     assert.strictEqual(exclusivecontents[2].type, 'video');
     assert.match(
       exclusivecontents[2].thumburl,
-      /^http.*\/img\/edition\/1-shred-balloon.jpg/,
+      /^http.*\/img\/edition\/1-shred-balloon.webp/,
     );
     assert.match(
       exclusivecontents[2].url,

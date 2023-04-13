@@ -17,7 +17,7 @@ async function uploadFile(
   editionId,
   fileName,
   defaultAsset,
-  trailerFileName = null,
+  trailerFileName,
 ) {
   const nameWithExt = path.basename(fileName);
   const ext = path.extname(nameWithExt);
@@ -27,8 +27,10 @@ async function uploadFile(
     editionId,
     name,
     fs.createReadStream(fileName),
+    undefined,
+    trailerFileName ? fs.createReadStream(trailerFileName) : undefined,
+    undefined,
     defaultAsset,
-    trailerFileName !== null ? fs.createReadStream(trailerFileName) : undefined,
   );
 }
 

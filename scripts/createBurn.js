@@ -22,7 +22,7 @@ async function uploadCertificate(editionId, rank, fileName) {
     editionId,
     name,
     fs.createReadStream(fileName),
-    false,
+    undefined,
     undefined,
     rank,
   );
