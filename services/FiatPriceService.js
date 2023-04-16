@@ -13,20 +13,20 @@ async function getRate() {
   const now = Date.now();
   if ((now - latest) > 300 * 1000) {
     logger.info(`Refreshing eth/eur rate (${latest} vs. ${now}) was ${rate}`);
-    const res = await fetch(
-      'https://min-api.cryptocompare.com/data/price?fsym=ETH&tsyms=EUR',
-      options,
-    );
-    if (res.status !== 200) {
-      logger.warn(`Refresh failed (${res.status}). Using old rate (${rate})`);
-    } else {
-      try {
+    try {
+      const res = await fetch(
+        'https://min-api.cryptocompare.com/data/price?fsym=ETH&tsyms=EUR',
+        options,
+      );
+      if (res.status !== 200) {
+        logger.warn(`Refresh failed (${res.status}). Using old rate (${rate})`);
+      } else {
         ({ EUR: rate } = await res.json());
         logger.info(`New eth/eur rate is ${rate}`);
         latest = now;
-      } catch (err) {
-        logger.warn(`Refresh pb: ${err.message}. Using old rate (${rate})`);
       }
+    } catch (err) {
+      logger.warn(`Refresh pb: ${err.message}. Using old rate (${rate})`);
     }
   }
   return rate;
