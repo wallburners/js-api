@@ -10,6 +10,7 @@ import cipher from '../utils/cipher.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
 import assetSvc from './AssetService.js';
+import imgSvc from './ImgService.js';
 import burnSvc from './BurnService.js';
 import collectorSvc from './CollectorService.js';
 
@@ -190,6 +191,7 @@ async function host(
     deviceName,
   );
   const burn = await burnSvc.getBurnInfo(xferEditionId, xferRank);
+  burn.editions[0].img = imgSvc.editionImgForApp(xferEditionId, burn.dns);
   return burn;
 }
 

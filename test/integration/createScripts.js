@@ -33,6 +33,13 @@ describe('Running createAEB script', () => {
       hash,
       '35f80118043ae64ee32856d5b22aa02ec0d4c50944fa478b80ad2e4e7a3ebbfe',
     );
+    const appImg = path.join(editionFolder, `${work.editions[0].id}-app.webp`);
+    hash = await hashfile(appImg);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      '01bce1bb23ad7560bf245d41ec39a1d4169074ba71900df396a88d734079d8dd',
+    );
     const burnFolder = path.join(config.asset.folder, 'img', 'burn', editionId);
     const burnOneImg = path.join(burnFolder, '1.webp');
     hash = await hashfile(burnOneImg);

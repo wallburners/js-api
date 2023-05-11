@@ -244,6 +244,10 @@ function profileImgForApp(editionId, dns, imgIsProfilePic = false) {
     : undefined;
 }
 
+function editionImgForApp(editionId, dns) {
+  return `https://${dns}/img/edition/${editionId}-app.webp`;
+}
+
 function burnImg(editionId, rank, dns) {
   return `https://${dns}/img/burn/${editionId}/${rank}.webp`;
 }
@@ -340,9 +344,17 @@ async function setEditionImg(editionId, fileStream) {
   const dnsPromise = getDNSByEdition(editionId);
   const fileNameWEBP = path.join(IMG_FOLDER, 'edition', `${editionId}.webp`);
   await resizeAndSetImg('edition', fileStream, 600, fileNameWEBP);
-  logger.debug(`Added ${fileNameWEBP} for edition ${editionId}`);
+  logger.debug(
+    `Added ${fileNameWEBP} for edition ${editionId}`,
+  );
   const dns = await dnsPromise;
   await buildAllBurnImg(editionId, dns);
+}
+
+async function setEditionImgForApp(editionId, fileStream) {
+  const fileName = path.join(IMG_FOLDER, 'edition', `${editionId}-app.webp`);
+  await resizeAndSetImg('edition for app', fileStream, 150, fileName);
+  logger.debug(`Added ${fileName} for edition ${editionId} in app`);
 }
 
 async function buildImgForNewBurn(editionId, rank, dns) {
@@ -401,6 +413,8 @@ export default {
   workImg,
   editionImg,
   setEditionImg,
+  editionImgForApp,
+  setEditionImgForApp,
   profileImgForApp,
   buildBurnImg,
   buildAllBurnImg,

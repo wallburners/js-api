@@ -199,7 +199,7 @@ describe('Call Transfer then host', () => {
     const burnInfo = await res.json();
     assert.strictEqual(burnInfo.editions[0].id, editionId);
     assert.strictEqual(burnInfo.editions[0].burns[0].rank, newRank);
-    const imgRE = new RegExp(`http.*/img/edition/${editionId}.webp`);
+    const imgRE = new RegExp(`http.*/img/edition/${editionId}-app.webp`);
     assert.match(burnInfo.editions[0].img, imgRE);
     res = await fetch(
       `${testConfig.server}/burncontent/${editionId}/${newRank}/0x${pubKey}`,
