@@ -11,6 +11,10 @@ export default {
     '99cameras.club': {
       en: 'Please sign this unique string to connect to 99cameras.club',
     },
+    'moonspace.io': {
+      en: 'Please sign this unique string to connect to moonspace.io',
+      fr: 'Merci de signer cette chaine unique pour vous connecter à moonspace.io',
+    },
   },
   strongauthentication: {
     en: 'For additional security, please sign this unique string',
@@ -58,64 +62,58 @@ export default {
     },
   },
   orderemail: {
-    'wallburners.art': {
-      en: {
-        subject: 'Thank you for your order.',
-        html: (collInfo, burnInfo) => `<p>Hello ${collInfo.name},</p>
-               <p>Your order for a signed copy of ${burnInfo.name} is confirmed.
-               We will keep you updated when we start making it and when we ship
-               it.</p>
-               <p>Best regards,</p>`,
-      },
-      fr: {
-        subject: 'Merci pour votre commande.',
-        html: (collInfo, burnInfo) => `<p>Bonjour ${collInfo.name},</p>
-               <p>Votre commande pour une &eacute;preuve sign&eacute;e
-               de ${burnInfo.name} est confirm&eacute;e. Nous vous tiendrons
-               inform&eacute; lors de sa mise en pr&eacute;paration et de son
-               exp&eacute;dition.</p>
-               <p>Cordialement,</p>`,
-      },
+    en: {
+      subject: 'Thank you for your order.',
+      html: (collInfo, burnInfo) => `<p>Hello ${collInfo.name},</p>
+             <p>Your order for a signed copy of ${burnInfo.name} is confirmed.
+             We will keep you updated when we start making it and when we ship
+             it.</p>
+             <p>Best regards,</p>`,
+    },
+    fr: {
+      subject: 'Merci pour votre commande.',
+      html: (collInfo, burnInfo) => `<p>Bonjour ${collInfo.name},</p>
+             <p>Votre commande pour une &eacute;preuve sign&eacute;e
+             de ${burnInfo.name} est confirm&eacute;e. Nous vous tiendrons
+             inform&eacute; lors de sa mise en pr&eacute;paration et de son
+             exp&eacute;dition.</p>
+             <p>Cordialement,</p>`,
     },
   },
   startprodemail: {
-    'wallburners.art': {
-      en: {
-        subject: 'Your order is in preparation.',
-        html: (collInfo, burnInfo) => `<p>Hello ${collInfo.name},</p>
-               <p>We started working on your signed copy of ${burnInfo.name}.
-               We will let you know when we ship it.</p>
-               <p>Best regards,</p>`,
-      },
-      fr: {
-        subject: 'Votre commande est en pr&eacute;paration.',
-        html: (collInfo, burnInfo) => `<p>Bonjour ${collInfo.name},</p>
-               <p>Votre commande pout une &eacute;preuve sign&eacute;e
-               de ${burnInfo.name} est en cours de r&eacute;alisation.
-               Nous vous tiendrons inform&eacute; de son exp&eacute;dition.</p>
-               <p>Cordialement,</p>`,
-      },
+    en: {
+      subject: 'Your order is in preparation.',
+      html: (collInfo, burnInfo) => `<p>Hello ${collInfo.name},</p>
+             <p>We started working on your signed copy of ${burnInfo.name}.
+             We will let you know when we ship it.</p>
+             <p>Best regards,</p>`,
+    },
+    fr: {
+      subject: 'Votre commande est en pr&eacute;paration.',
+      html: (collInfo, burnInfo) => `<p>Bonjour ${collInfo.name},</p>
+             <p>Votre commande pout une &eacute;preuve sign&eacute;e
+             de ${burnInfo.name} est en cours de r&eacute;alisation.
+             Nous vous tiendrons inform&eacute; de son exp&eacute;dition.</p>
+             <p>Cordialement,</p>`,
     },
   },
   shippedemail: {
-    'wallburners.art': {
-      en: {
-        subject: 'Your order has been shipped.',
-        html: (collInfo, burnInfo, htmlAddr) => `<p>Hello ${collInfo.name},</p>
-               <p>We just shipped your signed copy of ${burnInfo.name} to:<br />
-               ${htmlAddr}<br />
-               </p>
-               <p>Best regards,</p>`,
-      },
-      fr: {
-        subject: 'Votre commande est en pr&eacute;paration.',
-        html: (collInfo, burnInfo, htmlAddr) => `<p>Bonjour ${collInfo.name},</p>
-               <p>Nous venons d'exp&eacute;dier votre &eacute;preuve
-               sign&eacute;e de ${burnInfo.name} &agrave;:<br />
-               ${htmlAddr}<br />
-               </p>
-               <p>Cordialement,</p>`,
-      },
+    en: {
+      subject: 'Your order has been shipped.',
+      html: (collInfo, burnInfo, htmlAddr) => `<p>Hello ${collInfo.name},</p>
+             <p>We just shipped your signed copy of ${burnInfo.name} to:<br />
+             ${htmlAddr}<br />
+             </p>
+             <p>Best regards,</p>`,
+    },
+    fr: {
+      subject: 'Votre commande est en pr&eacute;paration.',
+      html: (collInfo, burnInfo, htmlAddr) => `<p>Bonjour ${collInfo.name},</p>
+             <p>Nous venons d'exp&eacute;dier votre &eacute;preuve
+             sign&eacute;e de ${burnInfo.name} &agrave;:<br />
+             ${htmlAddr}<br />
+             </p>
+             <p>Cordialement,</p>`,
     },
   },
   rarenesslabel: {
@@ -135,8 +133,8 @@ export default {
       en: 'Please sign this unique string to prove you own this burn and validate its transfer',
       fr: 'Merci de signer cette chaine unique pour prouver que vous êtes bien le propriétaire de ce burn et valider le transfert',
     },
-    en: 'Please sign this unique string to validate this NFT transfer',
-    fr: 'Merci de signer cette chaine unique pour prouver que vous êtes bien le propriétaire de ce NFT et en valider le transfert',
+    en: 'Please sign this unique string to validate this collectible transfer',
+    fr: 'Merci de signer cette chaine unique pour prouver que vous êtes bien le propriétaire de ce collectible et en valider le transfert',
   },
   anonymous: {
     en: 'Anonymous',
