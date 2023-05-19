@@ -431,8 +431,7 @@ async function setAsset(
   await Promise.all(wrapupTasks);
   return {
     name,
-    thumburl: type !== 'certificate' ? thumbnail(editionId, name, dns)
-      : undefined,
+    thumburl: rank === undefined ? thumbnail(editionId, name, dns) : undefined,
     rank,
     type,
     mimetype: mime,
