@@ -24,6 +24,8 @@ import appleAppSiteAssociation
 import androidAssetLinks from './controllers/AndroidAssetLinksController.js';
 import partnerMW from './controllers/PartnerMiddleware.js';
 
+import buySvc from './services/BuyService.js';
+
 const app = express();
 const upload = multer();
 // Increase default limit to accept images for collectors avatars.
@@ -40,6 +42,14 @@ if (config.cors) {
 }
 if (config.env !== 'prod') {
   app.get('/cheat/sendburn/:wallet', sendBurn);
+}
+if (config.genInvoice === 'true') {
+  // Automate generation of invoicesi every hour
+  setInterval(async () => {
+    logger.info('Starting invoice generation');
+    await buySvc.pendingInvoices();
+    logger.info('Invoice generation complete');
+  }, 3600 * 1000);
 }
 app.get('/checkmail/:token', checkMail);
 app.get('/demoQRCode', demoQRCode);

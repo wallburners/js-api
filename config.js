@@ -56,6 +56,7 @@ const dev = {
 const int = {
   rootURL: 'https://int.wallburners.art',
   cors: process.env.CORS ?? true,
+  genInvoice: 'true',
   db: {
     host: 'mysql',
     user: 'wb',
@@ -105,6 +106,7 @@ const int = {
 };
 
 const prod = {
+  genInvoice: process.env.GEN_INVOICE ?? 'false',
   rootURL: process.env.ROOT_URL ?? 'https://wallburners.art',
   db: {
     host: process.env.DB_HOST ?? 'mysql',
