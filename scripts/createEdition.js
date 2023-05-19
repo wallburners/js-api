@@ -5,60 +5,74 @@ import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 import editionSvc from '../services/EditionService.js';
-import assetSvc from '../services/AssetService.js';
+import imgSvc from '../services/ImgService.js';
+import setEditionAsset from './assetUtil.js';
 
 function help() {
-  process.stdout.write('node scripts/createEdition.js artworkId desc_fr desc_en defaultImgFile [imgFile|videoFile,trailerFile]*');
+  process.stdout.write('node scripts/createEdition.js artworkId folder');
   sql.end();
   web3.end();
 }
 
-async function uploadFile(
-  editionId,
-  fileName,
-  defaultAsset,
-  trailerFileName,
-) {
-  const nameWithExt = path.basename(fileName);
-  const ext = path.extname(nameWithExt);
-  const name = nameWithExt.slice(0, -ext.length);
-  logger.debug(`${nameWithExt} = ${name} + ${ext}`);
-  await assetSvc.setAsset(
-    editionId,
-    name,
-    fs.createReadStream(fileName),
-    undefined,
-    trailerFileName ? fs.createReadStream(trailerFileName) : undefined,
-    undefined,
-    defaultAsset,
-  );
+function descriptionFromFiles(dir, prefix = '') {
+  const description = {};
+  let found = false;
+  const re = new RegExp(`${prefix}description\\.([a-z]*)\\.md`);
+  fs.readdirSync(dir, { withFileTypes: true })
+    .forEach((f) => {
+      if (f.isFile()) {
+        const match = re.exec(f.name);
+        if (match) {
+          found = true;
+          const [, ln] = match;
+          description[ln] = fs.readFileSync(path.join(dir, f.name), 'utf8');
+        }
+      }
+    });
+  if (found) {
+    return description;
+  }
+  return null;
+}
+
+async function createEdition(artworkId, dir) {
+  const description = descriptionFromFiles(dir);
+  const editionId = await editionSvc.createEdition({ artworkId, description });
+  logger.info(`Successfully created edition ${editionId}`);
+  const priceFile = path.join(dir, 'price');
+  let price;
+  if (fs.existsSync(priceFile)) {
+    price = web3.utils.toWei(fs.readFileSync(priceFile, 'utf8').trim());
+    if (price.length < 16 || price.length > 22) {
+      throw new Error(`Invalid price in ${dir} : ${price}`);
+    }
+  }
+  await setEditionAsset(editionId, dir, price);
+  let profileFile;
+  fs.readdirSync(dir, { withFileTypes: true }).every((f) => {
+    if (f.name.startsWith('profile')) {
+      profileFile = f.name;
+      return false;
+    }
+    return true;
+  });
+  if (profileFile) {
+    await imgSvc.setEditionImg(
+      editionId,
+      fs.createReadStream(path.join(dir, profileFile)),
+    );
+    await editionSvc.setImgIsProfilePic(editionId, true);
+  }
+  logger.info('Edition created.');
 }
 
 (async (argv) => {
-  if (argv.length < 6) {
+  if (argv.length !== 4) {
     help();
     return;
   }
 
-  const editionId = await editionSvc.createEdition({
-    artworkId: parseInt(argv[2], 10),
-    description: { fr: argv[3], en: argv[4] },
-  });
-  logger.info(`Successfully created edition ${editionId}`);
-  logger.info('Setting images.');
-  await uploadFile(editionId, argv[5], true);
-  await Promise.all(argv.slice(6).map((file) => {
-    const oneOrTwoFiles = file.split(',');
-    if (oneOrTwoFiles.length === 1) {
-      return uploadFile(editionId, file, false);
-    }
-    if (oneOrTwoFiles.length !== 2) {
-      logger.error(`Not 2 files in ${oneOrTwoFiles}. Using first 2.`);
-    }
-    return uploadFile(editionId, oneOrTwoFiles[0], false, oneOrTwoFiles[1]);
-  }));
-
-  logger.info('Edition created.');
+  await createEdition(parseInt(argv[2], 10), argv[3]);
   sql.end();
   web3.end();
 })(process.argv);

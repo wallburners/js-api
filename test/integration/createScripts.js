@@ -173,9 +173,8 @@ describe('Running createArtwork/Edition/Burn script', () => {
     );
     spawnSync(
       'node',
-      ['scripts/createEdition.js', (wid + 1).toString(), 'edition fr',
-        'edition en', 'sample-metadata/artworks/ladyk-demo/1/main.png',
-        'sample-metadata/artworks/ladyk-demo/1/01_detail.png'],
+      ['scripts/createEdition.js', (wid + 1).toString(),
+        'sample-metadata/artworks/ladyk-demo/1'],
       { stdio: 'inherit' },
     );
     spawnSync(
@@ -188,7 +187,8 @@ describe('Running createArtwork/Edition/Burn script', () => {
     assert.strictEqual(work.name, 'petite robe verte');
     assert.strictEqual(work.lat, 42.6297920);
     assert.strictEqual(work.editions.length, 1);
-    assert.strictEqual(work.editions[0].burns.length, 1);
+    //  Two from the folder and one from the script.
+    assert.strictEqual(work.editions[0].burns.length, 3);
   }).timeout(10000);
 });
 
