@@ -483,7 +483,11 @@ class MyBurnInfo extends ArtworkShort {
       this.purchasecurrency = purchaseInfo.currency;
       this.purchasecurrencymultiplier = purchaseInfo.currency_multiplier;
       if (purchaseInfo.invoice_id) {
-        this.invoiceurl = assetSvc.invoice(purchaseInfo.invoice_id, row.dns);
+        this.invoiceurl = assetSvc.invoice(
+          purchaseInfo.invoice_id,
+          row.dns,
+          row.res_folder,
+        );
         burn.invoiceurl = this.invoiceurl;
       }
     }
@@ -508,7 +512,7 @@ class MyBurnInfo extends ArtworkShort {
 async function getMyBurns(collectorId) {
   // As long as I am the owner, the last purchase is mine.
   const queryB = `SELECT artwork_id, artwork.name artwork_name,
-        latitude, longitude, birth, edition_id, drop_date, dns,
+        latitude, longitude, birth, edition_id, drop_date, dns, res_folder,
         contract_addr, nft_id, rank, wei_price, show_owner,
         ( SELECT JSON_OBJECT("price", price,
                              "currency", currency,
@@ -527,14 +531,15 @@ async function getMyBurns(collectorId) {
           ORDER BY created DESC LIMIT 1) signed_copy_tx_hash,
          putonsale_date, device_name,
         ( ${sqlSnippet.artistsForArtwork} ) artists
-      FROM contract, artwork, burn, edition
+      FROM contract, artwork, burn, edition, invoicer
       WHERE burn.edition_id=edition.id
       AND edition.artwork_id = artwork.id
       AND artwork.contract_id = contract.id
+      AND invoicer.id = contract.invoicer_id
       AND burn.owner_id=?`;
   const queryPB = `SELECT artwork_id, artwork.name artwork_name,
         latitude, longitude, birth, drop_date, reveal_date,
-        prereveal_wei_price, dns,
+        prereveal_wei_price, dns, res_folder,
         contract_addr, nft_id, show_owner,
         ( SELECT JSON_OBJECT("price", price,
                              "currency", currency,
@@ -546,9 +551,10 @@ async function getMyBurns(collectorId) {
           AND burn_purchase.contract_id=pending_burn.contract_id
           ORDER BY transaction_date DESC LIMIT 1) last_purchase_info,
         ( ${sqlSnippet.artistsForArtwork} ) artists
-      FROM contract, artwork, pending_burn
+      FROM contract, artwork, pending_burn, invoicer
       WHERE pending_burn.artwork_id = artwork.id
       AND artwork.contract_id = contract.id
+      AND invoicer.id = contract.invoicer_id
       AND pending_burn.owner_id=?`;
   logger.debug(
     `Get list of burns owned by ${collectorId} with:

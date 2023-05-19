@@ -38,6 +38,7 @@ function help() {
     '015-credit-card.sql', '016-credit-card-step2.sql',
     '017-email-whitelist.sql', '018-specific-img.sql',
     '019-signedcopy-wallet.sql', '020-model3d.sql',
+    '021-invoice-per-brand.sql',
   ];
   for (let i = 0; i < fileList.length; i++) {
     const f = fileList[i];

@@ -27,6 +27,7 @@ describe('Invoice', () => {
     const pdfFile = path.join(
       config.asset.folder,
       'invoices',
+      'wallburners.art',
       '0000001.pdf',
     );
     execFileSync('sed', ['-i', '/CreationDate/s/[0-9]\\+//', pdfFile]);

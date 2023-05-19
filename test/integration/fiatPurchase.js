@@ -1,7 +1,5 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
-import fs from 'fs';
-import path from 'path';
 
 import sql from '../../utils/db.js';
 
@@ -73,14 +71,7 @@ describe('Purchase burns in fiat', () => {
       [editionId, rank],
     );
     assert.strictEqual(dbEuroCentPrice, eurocentprice);
-    const invoice = path.join(
-      config.asset.folder,
-      'invoices',
-      `${invoiceId.toString().padStart(7, '0')}.pdf`,
-    );
-    const stats = fs.statSync(invoice);
-    assert.ok(Math.round(stats.size / 1024) > 30, 'Invoice file is too small');
-    assert.strictEqual(nftId, null);
+    assert.strictEqual(invoiceId, null);
   }).timeout(4000);
 
   it('problem with payment', async () => {
@@ -158,7 +149,7 @@ describe('Purchase burns in fiat', () => {
     );
     assert.strictEqual(ownerId, id);
     assert.strictEqual(ethAddr, null);
-  });
+  }).timeout(3000);
 
   it('buy a burn not on sale', async () => {
     const { editionId, ranks: [rank] } = await createBurn();

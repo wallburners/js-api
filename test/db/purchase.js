@@ -32,7 +32,7 @@ describe('Purchase in EUR', () => {
       ownerId,
       '10000', // 10 EUR
     );
-    const [rows] = await sql.query(
+    let [rows] = await sql.query(
       `SELECT eur_cent_price, price, currency, currency_multiplier, invoice_id,
               edition_id, rank, contract_id, nft_id
        FROM burn_purchase
@@ -48,9 +48,18 @@ describe('Purchase in EUR', () => {
     assert.strictEqual(rows[0].rank, data.banksyRank);
     assert.strictEqual(rows[0].contract_id, data.wbCId);
     assert.strictEqual(`0x${rows[0].nft_id.toString('hex')}`, data.banksyBurn);
+    assert.strictEqual(rows[0].invoice_id, null);
+    await buySvc.invoice('square', `0x${txHex}`);
+    [rows] = await sql.query(
+      `SELECT invoice_id
+       FROM burn_purchase
+       WHERE transaction_hash=0x${txHex}
+       AND payment_scope='square'`,
+    );
     invoice = path.join(
       config.asset.folder,
       'invoices',
+      'wallburners.art',
       `${rows[0].invoice_id.toString().padStart(7, '0')}.pdf`,
     );
     const stats = fs.statSync(invoice);
@@ -107,8 +116,23 @@ describe('Purchase in EUR', () => {
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].edition_id.toString(), editionId);
     assert.strictEqual(rows[0].rank, 1);
-    assert.ok(rows[0].invoice_id !== null, 'Reveal must generate invoice');
+    assert.strictEqual(rows[0].invoice_id, null);
     assert.strictEqual(rows[0].nft_id, null);
+    await buySvc.invoice('square', `0x${txH}`);
+    [rows] = await sql.query(
+      `SELECT invoice_id
+       FROM burn_purchase
+       WHERE transaction_hash=0x${txH}
+       AND payment_scope='square'`,
+    );
+    invoice = path.join(
+      config.asset.folder,
+      'invoices',
+      'wallburners.art',
+      `${rows[0].invoice_id.toString().padStart(7, '0')}.pdf`,
+    );
+    const stats = fs.statSync(invoice);
+    assert.strictEqual(Math.round(stats.size / 1024), 34);
   });
 
   after(async () => {

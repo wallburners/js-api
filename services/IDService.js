@@ -14,10 +14,13 @@ async function getId(tableName) {
   return parseInt(rows[0].id, 10);
 }
 
-async function getInvoiceId() {
-  logger.debug('Building invoiceID');
+async function getInvoiceId(invoicerId) {
+  logger.debug(`Building invoiceID for invoicer ${invoicerId}`);
   const [rows] = await sql.query(
-    'SELECT IFNULL(MAX(invoice_id), 0) + 1 id FROM burn_purchase',
+    `SELECT IFNULL(MAX(invoice_id), 0) + 1 id
+     FROM burn_purchase
+     WHERE invoicer_id=?`,
+    [invoicerId],
   );
   return parseInt(rows[0].id, 10);
 }

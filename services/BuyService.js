@@ -3,7 +3,6 @@ import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 import cipher from '../utils/cipher.js';
-import { toEuroCent } from '../utils/currency.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
@@ -490,24 +489,23 @@ async function recordPurchase(
   currencyMultiplier,
   currency,
   eurCentPrice,
-  invoiceId,
 ) {
   const query = `INSERT INTO burn_purchase
                    (payment_scope, transaction_hash, contract_id, nft_id,
                     edition_id, rank,
                     price, currency_multiplier, currency, eur_cent_price,
-                    invoice_id, buyer_id, seller_id)
+                    buyer_id, seller_id)
                  VALUES (?, ${txHash}, ?, ${tokenId ?? 'NULL'},
                          ?, ?,
                          ?, ?, ?, ?,
-                         ?, ?, ?)`;
+                         ?, ?)`;
   logger.debug(`Recording purchase with ${query}`);
   const [res] = await sql.query(
     query,
     [paymentScope, contractId,
       editionId, rank,
       price, currencyMultiplier, currency, eurCentPrice,
-      invoiceId, buyerId, sellerId],
+      buyerId, sellerId],
   );
   sql.checkInsertNoDupResult(res, `record purchase ${txHash}`);
 }
@@ -570,7 +568,6 @@ async function recordETHPurchase(
     18,
     'ETH',
     null,
-    null,
   );
   return {
     buyerId,
@@ -590,13 +587,9 @@ async function recordEURPurchase(
 ) {
   const [
     { contractid: contractId, tokenid: tokenId },
-    invoiceId,
   ] = await Promise.all([
     burnSvc.getContractAndNFT(editionId, rank),
-    idSvc.getInvoiceId(),
   ]);
-  const burnP = burnSvc.getBurnInfo(editionId, rank, null);
-  const collectorP = collectorSvc.getCollectorById(buyerId);
   await recordPurchase(
     'square',
     `0x${Buffer.from(paymentId, 'ascii').toString('hex').padStart(64, '0')}`,
@@ -610,23 +603,6 @@ async function recordEURPurchase(
     2,
     'EUR',
     eurCentPrice,
-    invoiceId,
-  );
-  const [burnInfo, collectorInfo] = await Promise.all([burnP, collectorP]);
-  await assetSvc.generateInvoice(
-    invoiceId,
-    new Date(),
-    Buffer.from(paymentId, 'ascii').toString('hex').padStart(64, '0'),
-    burnInfo.name,
-    burnInfo.editions[0].rarenesscode,
-    burnInfo.editions[0].burns[0].rank,
-    burnInfo.editions[0].total,
-    eurCentPrice,
-    'EUR',
-    2,
-    eurCentPrice,
-    burnInfo.dns,
-    collectorInfo.name,
   );
 }
 
@@ -651,84 +627,72 @@ async function recordUnrevealedEURPurchase(
     2,
     'EUR',
     eurCentPrice,
-    null,
   );
   // Invoices to generate on reveal if purchase was in EUR (cannot do earlier).
 }
 
-async function setETHPurchaseEuroPrice(txHash, ethToEurRate) {
-  const [rows] = await sql.query(
-    `SELECT contract_addr, nft_id, price, currency, currency_multiplier,
-            transaction_date, collector.name collector_name
-     FROM burn_purchase, contract, collector
-     WHERE contract_id=contract.id
-     AND transaction_hash=${txHash}
-     AND payment_scope='ethereum'
-     AND collector.id=buyer_id`,
+async function setEuroPrice(txHash, price, transactionDate) {
+  const eurCentPrice = await fiatPriceSvc.getEuroCentPrice(
+    price,
+    transactionDate,
   );
-  if (rows.length !== 1) {
-    throw new NotFoundError(`No purchase for ethereum/${txHash}`);
-  }
-  const burnP = burnSvc.getBurnInfoByContractAndNFT(
-    `0x${rows[0].contract_addr.toString('hex')}`,
-    `0x${rows[0].nft_id.toString('hex')}`,
-    null,
-  );
-  let eurCentPrice;
-  if (ethToEurRate === undefined) {
-    eurCentPrice = await fiatPriceSvc.getEuroCentPrice(
-      rows[0].price,
-      rows[0].transaction_date,
-    );
-  } else {
-    eurCentPrice = toEuroCent(rows[0].price, ethToEurRate);
-  }
-  const invoiceId = await idSvc.getInvoiceId();
   const [res] = await sql.query(
-    `UPDATE burn_purchase SET eur_cent_price=?, invoice_id=?
+    `UPDATE burn_purchase SET eur_cent_price=?
      WHERE transaction_hash=${txHash} AND payment_scope='ethereum'`,
-    [eurCentPrice, invoiceId],
+    [eurCentPrice],
   );
   sql.checkUpdateResult(
     res,
-    `set EUR=${eurCentPrice}, inv=${invoiceId} for ethereum/${txHash}`,
+    `set EUR=${eurCentPrice} for ethereum/${txHash}`,
   );
-  const burnInfo = await burnP;
-  await assetSvc.generateInvoice(
-    invoiceId,
-    rows[0].transaction_date,
-    txHash.slice(2),
-    burnInfo.name,
-    burnInfo.editions[0].rarenesscode,
-    burnInfo.editions[0].burns[0].rank,
-    burnInfo.editions[0].total,
-    rows[0].price,
-    rows[0].currency,
-    rows[0].currency_mulitplier,
-    eurCentPrice,
-    burnInfo.dns,
-    rows[0].collector_name,
-  );
+  return eurCentPrice;
 }
 
-async function regenInvoice(txType, txHash) {
+async function invoice(txType, txHash) {
   const [rows] = await sql.query(
     `SELECT invoice_id, edition_id, rank, price,
             currency, currency_multiplier, eur_cent_price,
-            transaction_date, collector.name collector_name
-     FROM burn_purchase, collector
+            transaction_date, collector.name collector_name, res_folder,
+            contract.invoicer_id
+     FROM collector, burn_purchase, edition, artwork, contract, invoicer
      WHERE transaction_hash=${txHash}
      AND payment_scope=?
-     AND collector.id=buyer_id`,
+     AND collector.id=buyer_id
+     AND edition.id=edition_id
+     AND artwork.id=artwork_id
+     AND contract.id=artwork.contract_id
+     AND invoicer.id=contract.invoicer_id`,
     [txType],
   );
   if (rows.length !== 1) {
+    //  This happens also for unrevealed burns. Invoice generation must
+    // wait after reveal.
     throw new NotFoundError(`No purchase for ${txType}/${txHash}`);
   }
-  const invoiceId = rows[0].invoice_id;
-  if (invoiceId === null) {
-    throw new NotFoundError(
-      `Cannot regenerate non-existent invoice for ${txType}/${txHash}.`,
+  let eurCentPrice = rows[0].eur_cent_price;
+  if (eurCentPrice === null && txType === 'ethereum') {
+    eurCentPrice = await setEuroPrice(
+      txHash,
+      rows[0].price,
+      rows[0].transaction_date,
+    );
+  }
+  let invoiceId = rows[0].invoice_id;
+  if (invoiceId !== null) {
+    logger.debug(
+      `${txType}/${txHash} already has invoice ID ${invoiceId}. Regenerating.`,
+    );
+  } else {
+    const invoicerId = rows[0].invoicer_id;
+    invoiceId = await idSvc.getInvoiceId(invoicerId);
+    const [res] = await sql.query(
+      `UPDATE burn_purchase SET invoice_id=?, invoicer_id=?
+       WHERE transaction_hash=${txHash} AND payment_scope=?`,
+      [invoiceId, invoicerId, txType],
+    );
+    sql.checkUpdateResult(
+      res,
+      `set invoice=${invoicerId}/${invoiceId} for ${txType}/${txHash}`,
     );
   }
   const burnInfo = await burnSvc.getBurnInfo(rows[0].edition_id, rows[0].rank);
@@ -743,10 +707,26 @@ async function regenInvoice(txType, txHash) {
     rows[0].price,
     rows[0].currency,
     rows[0].currency_multiplier,
-    rows[0].eur_cent_price,
-    burnInfo.dns,
+    eurCentPrice,
+    rows[0].res_folder,
     rows[0].collector_name,
   );
+}
+
+async function pendingInvoices() {
+  const [rows] = await sql.query(
+    `SELECT payment_scope, transaction_hash
+     FROM burn_purchase
+     WHERE invoice_id IS NULL
+     AND edition_id IS NOT NULL`,
+  );
+  for (let i = 0; i < rows.length; i++) {
+    // eslint-disable-next-line no-await-in-loop
+    await invoice(
+      rows[i].payment_scope,
+      `0x${rows[i].transaction_hash.toString('hex')}`,
+    );
+  }
 }
 
 async function revealPurchase(contractId, oldNftId, newNftId, editionId, rank) {
@@ -767,43 +747,17 @@ async function revealPurchase(contractId, oldNftId, newNftId, editionId, rank) {
     logger.info(`No purchase when revealing burn ${contractId}/${oldNftId}`);
     return;
   }
-  let invoiceId = null;
-  let burnP = null;
-  if (rows[0].eur_cent_price) {
-    burnP = burnSvc.getBurnInfo(editionId, rank);
-    invoiceId = await idSvc.getInvoiceId();
-  } else {
-    logger.info(`No EUR => no invoice for ${contractId}/${oldNftId}`);
-  }
   const resetContract = (newNftId === null) ? ', contract_id=NULL' : '';
   const [res] = await sql.query(
     `UPDATE burn_purchase
-     SET edition_id=?, rank=?, invoice_id=?, nft_id=${newNftId}${resetContract}
+     SET edition_id=?, rank=?, nft_id=${newNftId}${resetContract}
      WHERE contract_id=? AND nft_id=${oldNftId}`,
-    [editionId, rank, invoiceId, contractId],
+    [editionId, rank, contractId],
   );
   sql.checkUpdateResult(
     res,
-    `reveal purchase (${editionId}/${rank}, inv=${invoiceId}, nft=${newNftId}) for ${contractId}/${oldNftId}`,
+    `reveal purchase (${editionId}/${rank}, nft=${newNftId}) for ${contractId}/${oldNftId}`,
   );
-  if (invoiceId !== null) {
-    const burnInfo = await burnP;
-    await assetSvc.generateInvoice(
-      invoiceId,
-      rows[0].transaction_date,
-      rows[0].transaction_hash.toString('hex'),
-      burnInfo.name,
-      burnInfo.editions[0].rarenesscode,
-      burnInfo.editions[0].burns[0].rank,
-      burnInfo.editions[0].total,
-      rows[0].price,
-      rows[0].currency,
-      rows[0].currency_mulitplier,
-      rows[0].eur_cent_price,
-      burnInfo.dns,
-      rows[0].collector_name,
-    );
-  }
 }
 
 export default {
@@ -818,10 +772,10 @@ export default {
   unrevealedFiatPurchaseToken,
   validateFiatPurchaseToken,
   recordETHPurchase,
-  setETHPurchaseEuroPrice,
   recordEURPurchase,
   recordUnrevealedEURPurchase,
   revealPurchase,
   mintOwned,
-  regenInvoice,
+  invoice,
+  pendingInvoices,
 };

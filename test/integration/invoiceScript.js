@@ -30,7 +30,7 @@ describe('ETH purchase invoices', () => {
     );
     spawnSync(
       'node',
-      ['scripts/setRate.js', txHash.slice(2)],
+      ['scripts/genInvoice.js', `ethereum/${txHash.slice(2)}`],
       { stdio: 'inherit' },
     );
     const [rows] = await sql.query(
@@ -43,6 +43,7 @@ describe('ETH purchase invoices', () => {
     invoice = path.join(
       config.asset.folder,
       'invoices',
+      'wallburners.art',
       `${rows[0].invoice_id.toString().padStart(7, '0')}.pdf`,
     );
     const stats = fs.statSync(invoice);
@@ -50,7 +51,7 @@ describe('ETH purchase invoices', () => {
     fs.unlinkSync(invoice);
     spawnSync(
       'node',
-      ['scripts/regenInvoice.js', `ethereum/${txHash.slice(2)}`],
+      ['scripts/genInvoice.js', `ethereum/${txHash.slice(2)}`],
       { stdio: 'inherit' },
     );
     const newStats = fs.statSync(invoice);
@@ -81,6 +82,11 @@ describe('EUR purchase invoices', () => {
       data.founderId,
       '100000', // 1000 EUR
     );
+    spawnSync(
+      'node',
+      ['scripts/genInvoice.js', 'new'],
+      { stdio: 'inherit' },
+    );
     const [rows] = await sql.query(
       `SELECT invoice_id, eur_cent_price
        FROM burn_purchase
@@ -91,6 +97,7 @@ describe('EUR purchase invoices', () => {
     invoice = path.join(
       config.asset.folder,
       'invoices',
+      'wallburners.art',
       `${rows[0].invoice_id.toString().padStart(7, '0')}.pdf`,
     );
     const stats = fs.statSync(invoice);
@@ -98,12 +105,12 @@ describe('EUR purchase invoices', () => {
     fs.unlinkSync(invoice);
     spawnSync(
       'node',
-      ['scripts/regenInvoice.js', `square/${txHash.slice(2)}`],
+      ['scripts/genInvoice.js', `square/${txHash.slice(2)}`],
       { stdio: 'inherit' },
     );
     const newStats = fs.statSync(invoice);
     assert.strictEqual(newStats.size, stats.size);
-  });
+  }).timeout(6000);
 
   after(async () => {
     await sql.query(

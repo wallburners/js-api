@@ -110,8 +110,8 @@ function invoiceFileName(invoiceId) {
   return invoiceId.toString().padStart(7, '0');
 }
 
-function invoice(invoiceId, dns) {
-  return `https://${dns}/invoices/${invoiceFileName(invoiceId)}.pdf`;
+function invoice(invoiceId, dns, invoicerFolder) {
+  return `https://${dns}/invoices/${invoicerFolder}/${invoiceFileName(invoiceId)}.pdf`;
 }
 
 function resizePreviewTask(stream, noExtFileName) {
@@ -426,7 +426,7 @@ async function setAsset(
       assetSize, specificThumbnail ? 1 : 0],
   );
   logger.debug(`Added asset: ${type}/${name} to ${editionId}/${rank}`);
-  sql.checkInsertNoDupResult(res, `insert ASSET for ${editionId}/${name}`);
+  sql.checkInsertDupResult(res, `insert ASSET for ${editionId}/${name}`);
   const wrapupTasks = [encryptAlreadyHosted(editionId, rank, fileName)];
   await Promise.all(wrapupTasks);
   return {
@@ -588,7 +588,7 @@ async function generateInvoice(
   currency,
   currencyMultiplier,
   eurCentPrice,
-  dns,
+  resFolder,
   clientName,
 ) {
   let rareness;
@@ -608,12 +608,8 @@ async function generateInvoice(
   const dueDate = new Date(date);
   dueDate.setDate(dueDate.getDate() + 30);
   const dueDateStr = dueDate.toISOString(dueDate).slice(0, 10);
-  const templateFile = path.join(
-    'resources',
-    cleanPlatform(dns),
-    'invoice.html',
-  );
-  const outFolder = path.join(config.asset.folder, 'invoices');
+  const templateFile = path.join('resources', resFolder, 'invoice.html');
+  const outFolder = path.join(config.asset.folder, 'invoices', resFolder);
   await fs.promises.mkdir(outFolder, { recursive: true });
   const destFile = path.join(outFolder, `${invoiceFileName(invoiceId)}.pdf`);
   const child = spawn('wkhtmltopdf', ['-', destFile.toString()]);
