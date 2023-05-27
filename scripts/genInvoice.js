@@ -32,9 +32,13 @@ await (async (argv) => {
       if (/^[0-9a-fA-F]{64}$/.test(hash)) {
         const txHash = `0x${hash}`;
         logger.info(`Generate invoice for ${type}/${txHash}.`);
-        // eslint-disable-next-line no-await-in-loop
-        await buySvc.invoice(type, txHash);
-        logger.info(`${type}/${txHash} : done.`);
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await buySvc.invoice(type, txHash);
+          logger.info(`${type}/${txHash} : done.`);
+        } catch (err) {
+          logger.error(err);
+        }
       } else {
         logger.warn(`Ignoring invalid tx: ${type}/${hash}`);
       }

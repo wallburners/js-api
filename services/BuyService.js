@@ -23,6 +23,7 @@ class InvalidTokenError extends Error {}
 class AlreadyMintedError extends Error {}
 class NotOwnerError extends Error {}
 class NoWalletError extends Error {}
+class CannotGenerateInvoiceError extends Error {}
 
 async function signPriceWithAccount(
   domainName,
@@ -653,7 +654,7 @@ async function invoice(txType, txHash) {
     `SELECT invoice_id, edition_id, rank, price,
             currency, currency_multiplier, eur_cent_price,
             transaction_date, collector.name collector_name, res_folder,
-            contract.invoicer_id
+            contract.invoicer_id, seller_id
      FROM collector, burn_purchase, edition, artwork, contract, invoicer
      WHERE transaction_hash=${txHash}
      AND payment_scope=?
@@ -668,6 +669,12 @@ async function invoice(txType, txHash) {
     //  This happens also for unrevealed burns. Invoice generation must
     // wait after reveal.
     throw new NotFoundError(`No purchase for ${txType}/${txHash}`);
+  }
+  if (rows[0].price === '0') {
+    throw new CannotGenerateInvoiceError(`${txType}/${txHash} price is 0`);
+  }
+  if (rows[0].seller_id !== null) {
+    throw new CannotGenerateInvoiceError(`${txType}/${txHash} is 2ndary sale`);
   }
   let eurCentPrice = rows[0].eur_cent_price;
   if (eurCentPrice === null && txType === 'ethereum') {
@@ -722,10 +729,18 @@ async function pendingInvoices() {
   );
   for (let i = 0; i < rows.length; i++) {
     // eslint-disable-next-line no-await-in-loop
-    await invoice(
-      rows[i].payment_scope,
-      `0x${rows[i].transaction_hash.toString('hex')}`,
-    );
+    try {
+      await invoice(
+        rows[i].payment_scope,
+        `0x${rows[i].transaction_hash.toString('hex')}`,
+      );
+    } catch (err) {
+      if (err instanceof CannotGenerateInvoiceError) {
+        logger.warn(`No invoice: ${err.message}`);
+      } else {
+        throw err;
+      }
+    }
   }
 }
 
@@ -766,6 +781,7 @@ export default {
   AlreadyMintedError,
   NotOwnerError,
   NoWalletError,
+  CannotGenerateInvoiceError,
   purchaseToken,
   unrevealedPurchaseToken,
   fiatPurchaseToken,
