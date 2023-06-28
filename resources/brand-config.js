@@ -32,7 +32,7 @@ const values = {
     'moonspace.io': {
       package_name: 'io.moonspace.view',
       sha256_cert_fingerprints: [
-        'C4:07:9C:D9:D0:FA:9B:0B:45:0A:EB:D8:91:AB:A7:55:43:9B:71:6F:02:02:BB:17:A3:B7:14:B0:46:26:C4:AC',
+        '4D:AD:80:C3:CA:E2:5B:E8:F4:BB:8C:97:3B:E9:CF:B7:AD:E7:10:82:8A:23:07:32:68:AF:53:2C:5D:01:E3:8D',
       ],
     },
   },
