@@ -31,7 +31,15 @@ class WrongNonceError extends Error {}
 
 class NotOwnerError extends Error {}
 
-class NotAppHostingError extends Error {}
+class NotAppHostingError extends Error {
+  constructor(...args) {
+    super(...args);
+    this.challenge = cipher.crypt(
+      ['appChallenge', Date.now()].join('-'),
+      XFER_SECRET,
+    );
+  }
+}
 
 async function transferStatus(editionId, rank) {
   const [rows] = await sql.query(
@@ -85,30 +93,28 @@ async function unhost(editionId, rank, userId) {
 }
 
 function checkHeader(authHeader) {
-  if (config.app.secret_b64 === undefined) {
-    logger.warn(`Bypassing auth host header analysis: ${authHeader}`);
-  }
   logger.debug(`Analyzing auth host header: ${authHeader}`);
   if (!(authHeader && authHeader.startsWith('Bearer '))) {
     throw new NotAppHostingError('No header provided for host');
   }
-  if (authHeader.slice(7, 10) !== 'wbr') {
+  if (authHeader.slice(7, 10) === 'wbr') {
+    const secret = Buffer.from(config.app.secret_b64, 'base64');
+    const ciphered = Buffer.from(authHeader.slice(11), 'base64');
+    const iv = ciphered.slice(0, 16);
+    logger.debug('IV:', iv.toString('hex'));
+    const cipheredPayload = ciphered.slice(16);
+    logger.debug('Ciphered:', cipheredPayload.toString('hex'));
+    const decipher = crypto.createDecipheriv('aes-256-cbc', secret, iv);
+    const res = Buffer.concat(
+      [decipher.update(cipheredPayload), decipher.final()],
+    ).toString();
+    const now = Date.now();
+    const appTS = parseInt(res, 10) * 1000;
+    if (Math.abs(appTS - now) > EXPIRE_HOST_TOKEN_DELAY_MS) {
+      throw new NotAppHostingError('Invalid token');
+    }
+  } else {
     throw new NotAppHostingError('Wrong realm for host');
-  }
-  const secret = Buffer.from(config.app.secret_b64, 'base64');
-  const ciphered = Buffer.from(authHeader.slice(11), 'base64');
-  const iv = ciphered.slice(0, 16);
-  logger.debug('IV:', iv.toString('hex'));
-  const cipheredPayload = ciphered.slice(16);
-  logger.debug('Ciphered:', cipheredPayload.toString('hex'));
-  const decipher = crypto.createDecipheriv('aes-256-cbc', secret, iv);
-  const res = Buffer.concat(
-    [decipher.update(cipheredPayload), decipher.final()],
-  ).toString();
-  const now = Date.now();
-  const appTS = parseInt(res, 10) * 1000;
-  if (Math.abs(appTS - now) > EXPIRE_HOST_TOKEN_DELAY_MS) {
-    throw new NotAppHostingError('Invalid token');
   }
 }
 

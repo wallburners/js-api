@@ -107,7 +107,7 @@ describe('Burn host', () => {
         publickey: `0x${pubKey}`,
       }),
     });
-    assert.strictEqual(res.status, 403);
+    assert.strictEqual(res.status, 401);
   });
 
   it('Invalid app header', async () => {
@@ -124,7 +124,9 @@ describe('Burn host', () => {
         publickey: `0x${pubKey}`,
       }),
     });
-    assert.strictEqual(res.status, 403);
+    assert.strictEqual(res.status, 401);
+    const hdr = res.headers.get('WWW-Authenticate');
+    assert.match(hdr, /Bearer realm="app",challenge="[-_a-zA-Z0-9]*"/);
   });
 
   it('Tampered nonce - DEPRECATED death@3.0.0', async () => {

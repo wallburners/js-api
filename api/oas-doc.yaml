@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.14.0
+  version: 2.14.1
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -2448,6 +2448,11 @@ paths:
                 $ref: '#/components/schemas/WorkOfArt'
         '400':
           $ref: '#/components/responses/InvalidParameter'
+        '401':
+          $ref: '#/components/responses/InvalidAuthentication'
+          description: >
+            Request not from app. Challenge provided in WWW-Authenticate header
+            of the form Bearer realm="app",challenge="XXXXX"
         '403':
           $ref: '#/components/responses/NotAuthorized'
           description: Transfer nonce not signed by owner or not from app

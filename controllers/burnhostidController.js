@@ -57,7 +57,10 @@ async function host(req, res) {
     } else if (err instanceof xferSvc.NotOwnerError) {
       res.status(403).send([{ message: 'You don\'t own this burn.' }]);
     } else if (err instanceof xferSvc.NotAppHostingError) {
-      res.status(403).send([{ message: err.message }]);
+      res.set(
+        'WWW-Authenticate',
+        `Bearer realm="app",challenge="${err.challenge}"`,
+      ).status(401).send([{ message: err.message }]);
     } else {
       logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);
