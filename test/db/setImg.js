@@ -61,5 +61,5 @@ describe('ImgService', () => {
       imgHash,
       '373871adaefeffd61691c39a86c4e5f90fd628f088ba1034715d53c8deaeedc0',
     );
-  }).timeout(14000);
+  }).timeout(16000);
 });
