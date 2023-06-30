@@ -1,3 +1,0 @@
-* Run sql/021-invoice-per-brand.sql
-* Run scripts/migrateInvoice.js
-* Configure GEN_INVOICE to 'true' on js-api-master to enable invoices gen.
