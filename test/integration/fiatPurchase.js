@@ -250,12 +250,14 @@ describe('Purchase burns in fiat', () => {
     );
     assert.strictEqual(ownerId, id);
     assert.strictEqual(nftId, null);
-    // Do not record a purchase when it's given away.
     const [rows] = await sql.query(
-      `SELECT eur_cent_price, invoice_id
+      `SELECT eur_cent_price, invoice_id, transaction_hash
        FROM burn_purchase WHERE edition_id=? AND rank=?`,
       [editionId, rank],
     );
-    assert.strictEqual(rows.length, 0);
-  }).timeout(4000);
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(rows[0].eur_cent_price, 0);
+    assert.strictEqual(rows[0].invoice_id, null);
+    assert.match(rows[0].transaction_hash.toString(), /freemint[0-9-]*$/);
+  });
 });

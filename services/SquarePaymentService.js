@@ -54,6 +54,7 @@ async function redeemPurchaseToken(
   try {
     if (sourceId === undefined && euroCentPrice === 0) {
       logger.info('Buying at 0 euros: no call to Square.');
+      result = { payment: { id: `freemint${payment.idempotencyKey}` } };
     } else {
       ({ result } = await square.paymentsApi.createPayment(payment));
     }
@@ -64,16 +65,14 @@ async function redeemPurchaseToken(
   try {
     if (buying.editionId) {
       await burnSvc.setBurnFiatOwner(buying.editionId, buying.rank, buyerId);
-      if (euroCentPrice > 0) {
-        await buySvc.recordEURPurchase(
-          result.payment.id,
-          buying.editionId,
-          buying.rank,
-          buying.sellerId,
-          buyerId,
-          euroCentPrice,
-        );
-      }
+      await buySvc.recordEURPurchase(
+        result.payment.id,
+        buying.editionId,
+        buying.rank,
+        buying.sellerId,
+        buyerId,
+        euroCentPrice,
+      );
       await whitelistSvc.invalidateOnPurchase(
         buying.editionId,
         buyerId,
@@ -85,16 +84,14 @@ async function redeemPurchaseToken(
         buying.workRank,
         buyerId,
       );
-      if (euroCentPrice > 0) {
-        await buySvc.recordUnrevealedEURPurchase(
-          result.payment.id,
-          buying.contractId,
-          buying.nftId,
-          buying.sellerId,
-          buyerId,
-          euroCentPrice,
-        );
-      }
+      await buySvc.recordUnrevealedEURPurchase(
+        result.payment.id,
+        buying.contractId,
+        buying.nftId,
+        buying.sellerId,
+        buyerId,
+        euroCentPrice,
+      );
       await whitelistSvc.invalidateOnUnrevealedPurchase(
         buying.workId,
         buyerId,

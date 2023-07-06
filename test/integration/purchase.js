@@ -304,6 +304,74 @@ describe('Purchase a burn', () => {
     assert.strictEqual(body.price, '4000000000000');
   }).timeout(3000);
 
+  it('free mint (buy at 0)', async () => {
+    const [, buyer] = await web3.eth.getAccounts();
+    const buyerId = await ensureWalletCollector(buyer);
+    let [rows] = await sql.query(
+      'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
+    );
+    assert.strictEqual(rows.length, 1);
+    const newRank = rows[0].rank;
+    let [res] = await sql.query(
+      `INSERT INTO burn (edition_id, rank, wei_price)
+       VALUES (2, ?, 0)`,
+      [newRank],
+    );
+    assert.strictEqual(res.affectedRows, 1);
+
+    const { authHeader } = await login(buyer);
+    res = await fetch(
+      `${testConfig.server}/burn/2/${newRank}/purchasetoken`,
+      { headers: { Authorization: authHeader } },
+    );
+    assert.strictEqual(res.status, 200);
+
+    const { params } = await res.json();
+    const tokenId = params[0];
+    const buyCall = web3.PNFT[1].methods.buyAtPrice(...params);
+    const gasEstimate = await buyCall.estimateGas({ from: buyer, value: 0 });
+    await buyCall.send({ from: buyer, value: 0, gas: gasEstimate });
+    const newOwner = await web3.PNFT[1].methods.ownerOf(tokenId).call();
+    assert.strictEqual(newOwner, buyer);
+    // Wait to let data propagate through blockchain to DB.
+    rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT collector.eth_addr dbOwner, wei_price FROM burn, collector
+         WHERE burn.owner_id=collector.id AND nft_id=${tokenId}
+         AND wei_price IS NULL`,
+      );
+    }
+    [rows] = await sql.query(
+      `SELECT collector.eth_addr dbOwner, wei_price FROM burn, collector
+       WHERE burn.owner_id=collector.id AND edition_id=2 AND rank=?`,
+      [newRank],
+    );
+    const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
+    assert.strictEqual(dbOwner, buyer.toLowerCase());
+    assert.strictEqual(rows[0].wei_price, null);
+    rows = { length: 0 };
+    while (rows.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      [rows] = await sql.query(
+        `SELECT transaction_hash, seller_id, buyer_id, transaction_date,
+                price, currency
+         FROM burn_purchase WHERE nft_id = ${tokenId}
+         ORDER BY transaction_date DESC LIMIT 1`,
+      );
+    }
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(rows[0].seller_id, null);
+    assert.strictEqual(rows[0].buyer_id, buyerId);
+    assert.ok(
+      (rows[0].transaction_date - Date.now()) < 2000,
+      'Tx registered >2s ago',
+    );
+    assert.strictEqual(rows[0].price, '0');
+    assert.strictEqual(rows[0].currency, 'ETH');
+  });
+
   it('Burn owned by someone, put on sale and purchase', async () => {
     const [, , owner, buyer, anotherBuyer] = await web3.eth.getAccounts();
     const { authHeader: authHeaderOwner } = await login(owner);
