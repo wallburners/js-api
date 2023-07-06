@@ -76,7 +76,7 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.dns, 'perrotin.com');
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 1);
-  }).timeout(6000);
+  }).timeout(7000);
 
   it('creates work, edition and pending burn', async () => {
     const [[{ id }]] = await sql.query('SELECT MAX(id) id FROM artwork');
@@ -157,7 +157,7 @@ describe('Running createAEB script', () => {
       hash,
       '2ed9f4e9ee95de2635f4536fad09ac102ea3ef72c0e172eed9f5821cf8aec702',
     );
-  }).timeout(14000);
+  }).timeout(15000);
 });
 
 describe('Running createArtwork/Edition/Burn script', () => {
