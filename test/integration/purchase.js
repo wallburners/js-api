@@ -44,7 +44,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(params[1], '2000000000000');
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[2], seller);
-    assert.strictEqual(params[4], '0');
+    assert.strictEqual(params[4], '100000000000');
     assert.strictEqual(whitelisted, false);
     const buyCall = contractMethods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
@@ -334,7 +334,7 @@ describe('Purchase a burn', () => {
     const [tokenId, , , deadline, cutAmount, , signature] = params;
     assert.match(signature, /0x[0-9a-fA-F]*/);
     assert.ok(deadline > (new Date()).getTime());
-    assert.strictEqual(cutAmount, '0');
+    assert.strictEqual(cutAmount, '200000000000');
     const buyCall = contractMethods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,

@@ -88,10 +88,7 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   const [rows] = await sql.query(`SELECT nft_id, wei_price, drop_date,
       artwork_id, artwork.contract_id, contract.name contract_name,
       contract_addr, secondary_sales_addr, owner_id,
-      pending_owner.eth_addr pending_owner_addr,
-      ( SELECT COUNT(*) FROM burn_purchase
-        WHERE burn_purchase.edition_id=burn.edition_id
-        AND burn_purchase.rank=burn.rank ) previous_sales
+      pending_owner.eth_addr pending_owner_addr
       FROM edition, artwork, contract, burn
       LEFT JOIN pending_owner
       ON pending_owner.edition_id=burn.edition_id
@@ -138,7 +135,7 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   }
   const deadline = now + 120 * 1000;
   let royalty = '0';
-  if (rows[0].previous_sales > 0) {
+  if (rows[0].owner_id !== null) {
     // 5%
     royalty = (BigInt(price) / 20n).toString();
   }
@@ -728,8 +725,8 @@ async function pendingInvoices() {
      AND edition_id IS NOT NULL`,
   );
   for (let i = 0; i < rows.length; i++) {
-    // eslint-disable-next-line no-await-in-loop
     try {
+      // eslint-disable-next-line no-await-in-loop
       await invoice(
         rows[i].payment_scope,
         `0x${rows[i].transaction_hash.toString('hex')}`,
