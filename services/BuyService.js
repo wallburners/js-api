@@ -85,18 +85,31 @@ async function signPriceWithAccount(
 
 async function burnSaleInfo(editionId, rank, buyerId) {
   const wlP = whitelistSvc.getWhitelistEdition(editionId, buyerId);
-  const [rows] = await sql.query(`SELECT nft_id, wei_price, drop_date,
-      artwork_id, artwork.contract_id, contract.name contract_name,
-      contract_addr, secondary_sales_addr, owner_id,
-      pending_owner.eth_addr pending_owner_addr
-      FROM edition, artwork, contract, burn
-      LEFT JOIN pending_owner
-      ON pending_owner.edition_id=burn.edition_id
-      AND pending_owner.rank=burn.rank
-      WHERE burn.edition_id=? AND burn.rank = ?
-      AND edition.id=burn.edition_id
-      AND artwork.id=edition.artwork_id
-      AND artwork.contract_id=contract.id`, [editionId, rank]);
+  const [rows] = await sql.query(
+    `SELECT nft_id, wei_price, drop_date,
+     artwork_id, artwork.contract_id, contract.name contract_name,
+     contract_addr, secondary_sales_addr, owner_id,
+     pending_owner.eth_addr pending_owner_addr,
+     edition.max_mint_per_account edition_max_mint,
+     artwork.max_mint_per_account work_max_mint,
+     ( SELECT COUNT(*) FROM burn_purchase WHERE seller_id IS NULL
+       AND burn_purchase.edition_id=edition.id
+       AND buyer_id=? ) edition_mints,
+     ( SELECT COUNT(*) FROM burn_purchase, edition e
+       WHERE seller_id IS NULL
+       AND burn_purchase.edition_id=e.id
+       AND e.artwork_id=artwork.id
+       AND buyer_id=? ) work_mints
+     FROM edition, artwork, contract, burn
+     LEFT JOIN pending_owner
+     ON pending_owner.edition_id=burn.edition_id
+     AND pending_owner.rank=burn.rank
+     WHERE burn.edition_id=? AND burn.rank = ?
+     AND edition.id=burn.edition_id
+     AND artwork.id=edition.artwork_id
+     AND artwork.contract_id=contract.id`,
+    [buyerId, buyerId, editionId, rank],
+  );
   const whitelistArray = await wlP;
   if (rows.length === 0) {
     throw new NotFoundError(`No burn for ${editionId}/${rank}`);
@@ -106,11 +119,10 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   logger.debug(`Found ${whitelistArray.length} whitelists`);
   const now = Date.now();
   let whitelistId = null;
+  const firstSale = rows[0].owner_id === null
+    && rows[0].pending_owner_addr === null;
   // Whitelists do not apply to secondary sales.
-  if (
-    whitelistArray.length !== 0 && rows[0].owner_id === null
-    && rows[0].pending_owner_addr === null
-  ) {
+  if (whitelistArray.length !== 0 && firstSale) {
     //  Get cheapest price from whitelists.
     whitelistArray.forEach((wl) => {
       if (price === null || price > wl.price) {
@@ -121,6 +133,31 @@ async function burnSaleInfo(editionId, rank, buyerId) {
     logger.info(`Using price ${price} from whitelist ${whitelistId}`);
   } else if (price === null || (dropDate && dropDate.getTime() > now)) {
     throw new NotForSaleError(`Burn ${editionId}/${rank} is not for sale.`);
+  }
+  // Limit on minting applies only to first sales
+  const {
+    edition_max_mint: editionMaxMint,
+    edition_mints: editionMints,
+    work_max_mint: workMaxMint,
+    work_mints: workMints,
+  } = rows[0];
+  if (firstSale) {
+    if (editionMaxMint > 0 && editionMints >= editionMaxMint) {
+      const err = new NotForSaleError(
+        `Cannot buy ${editionId}/${rank}. No more than ${editionMaxMint} mints per edition. You have ${editionMints}.`,
+      );
+      err.max = editionMaxMint;
+      err.maxtype = 'edition';
+      throw err;
+    }
+    if (workMaxMint > 0 && workMints >= workMaxMint) {
+      const err = new NotForSaleError(
+        `Cannot buy ${editionId}/${rank}. No more than ${workMaxMint} mints per work. You have ${workMints}.`,
+      );
+      err.max = workMaxMint;
+      err.maxtype = 'work';
+      throw err;
+    }
   }
   const tokenId = Burn.toBurnId(editionId, rank);
   const contractId = rows[0].contract_id;
@@ -298,11 +335,18 @@ async function unrevealedSaleInfo(workId, buyerId) {
   const [rows] = await sql.query(`SELECT nft_id, prereveal_wei_price,
       reveal_date, drop_date, sale_in_progress_since, artwork_rank,
       artwork_id, artwork.contract_id, contract.name contract_name,
-      contract_addr, secondary_sales_addr, owner_eth_addr, owner_id
+      contract_addr, secondary_sales_addr, owner_eth_addr, owner_id,
+      artwork.max_mint_per_account work_max_mint,
+      ( SELECT COUNT(*) FROM burn_purchase, pending_burn
+        WHERE seller_id IS NULL
+        AND burn_purchase.contract_id=pending_burn.contract_id
+        AND burn_purchase.nft_id=pending_burn.nft_id
+        AND pending_burn.artwork_id=artwork.id
+        AND buyer_id=? ) work_mints
       FROM pending_burn, artwork, contract
       WHERE artwork_id=?
       AND artwork.id=pending_burn.artwork_id
-      AND artwork.contract_id=contract.id`, [workId]);
+      AND artwork.contract_id=contract.id`, [buyerId, workId]);
   const whitelistArray = await wlP;
   if (rows.length === 0) {
     throw new NotFoundError(`No pending burn on sale for ${workId}`);
@@ -340,6 +384,18 @@ async function unrevealedSaleInfo(workId, buyerId) {
     logger.info(`Using price ${price} from whitelist ${wlId}`);
   } else if (price === null || (dropDate && dropDate.getTime() > now)) {
     throw new NotForSaleError(`Unrevealed burn ${workId} is not for sale.`);
+  }
+  const {
+    work_max_mint: workMaxMint,
+    work_mints: workMints,
+  } = rows[0];
+  if (workMaxMint > 0 && workMints >= workMaxMint) {
+    const err = new NotForSaleError(
+      `Cannot buy unrevealed ${workId}. No more than ${workMaxMint} mints per work. You have ${workMints}.`,
+    );
+    err.max = workMaxMint;
+    err.maxtype = 'work';
+    throw err;
   }
   const nftId = `0x${onSale.nft_id.toString('hex')}`;
   const contractId = onSale.contract_id;

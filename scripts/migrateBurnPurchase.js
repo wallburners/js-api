@@ -1,23 +1,15 @@
 import fs from 'fs';
-import path from 'path';
 
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 import logger from '../utils/logger.js';
 
-import editionSvc from '../services/EditionService.js';
 import buySvc from '../services/BuyService.js';
 import Burn from '../models/Burn.js';
-
-import config from '../config.js';
 
 /**
  * Migration 2.15.0.1 => 2.15.0.2 (burn purchases for all mints)
  */
-const [BUY_AT_PRICE] = web3.PNFT[1].options.jsonInterface.filter(
-    (x) => x.name === 'buyAtPrice',
-);
-
 async function getMintInfos() {
   const result = {};
   for (let i = 0; i < web3.PNFT.length; i++) {
@@ -25,9 +17,10 @@ async function getMintInfos() {
       // eslint-disable-next-line no-await-in-loop
       const events = await web3.PNFT[i].getPastEvents(
         'Transfer',
-        { fromBlock: "earliest", toBlock: 'latest' },
+        { fromBlock: 'earliest', toBlock: 'latest' },
       );
-      let previousEditionId, previousRank, totalMint;
+      let previousEditionId;
+      let previousRank;
       for (let j = 0; j < events.length; j++) {
         const {
           transactionHash,
@@ -35,6 +28,7 @@ async function getMintInfos() {
         } = events[j];
         const nftId = Burn.toBurnId(tokenId);
         const { editionId, rank } = Burn.fromBurnId(nftId);
+        // eslint-disable-next-line no-await-in-loop
         const txReceipt = await web3.eth.getTransaction(transactionHash);
         const { value } = txReceipt;
         if (editionId !== previousEditionId || rank !== previousRank) {
@@ -57,7 +51,7 @@ async function getMintInfos() {
       }
       logger.info(`Got all data for contract ${i}`);
     }
-  };
+  }
   Object.keys(result).forEach((edId) => {
     Object.keys(result[edId]).forEach((rank) => {
       const r = result[edId][rank];
@@ -85,7 +79,13 @@ async function recordBPFromBlockchain(
   onChainData,
 ) {
   if (onChainData[nftId]) {
-    const { txHash, contractId, to, value, trx } = onChainData[nftId];
+    const {
+      txHash,
+      contractId,
+      to,
+      value,
+      trx,
+    } = onChainData[nftId];
     if (trx.length === 2 && to.toLowerCase() === ownerAddr && value === 0n) {
       logger.info(`${editionId}/${rank} was airdropped.`);
     } else if (trx.length === 1 && to.toLowerCase() === ownerAddr && value === 0n) {
@@ -100,7 +100,7 @@ async function recordBPFromBlockchain(
   }
 }
 
-async function recordBPFromThinAir(editionId, rank, ownerId, contractId) {
+async function recordBPFromThinAir(editionId, rank, ownerId) {
   const paymentId = `freemint${ownerId}-${editionId}-${rank}-0-${new Date().toISOString().substring(0, 10)}`;
   fs.appendFileSync('rbp.inst', `recordEURPurchase ${paymentId} ${editionId} ${rank} null ${ownerId} 0\n`);
   logger.debug('Recording EUR purchase at 0');
@@ -109,7 +109,7 @@ async function recordBPFromThinAir(editionId, rank, ownerId, contractId) {
 async function execRecordFile() {
   const data = fs.readFileSync('rbp.inst', { encoding: 'utf-8' });
   const lines = data.split('\n');
-  for(let i = 0; i < lines.length; i++) {
+  for (let i = 0; i < lines.length; i++) {
     const [type, ...args] = lines[i].split(' ');
     if (type === 'recordETHPurchase') {
       const [txHash, contractId, nftId, seller, buyerAddr, value] = args;
@@ -119,7 +119,7 @@ async function execRecordFile() {
         txHash,
         contractId,
         nftId,
-        null,
+        sellerAddr,
         buyerAddr,
         value,
       );
@@ -145,7 +145,8 @@ async function execRecordFile() {
     await execRecordFile();
   } else {
     fs.rmSync('rbp.inst', { force: true });
-    BigInt.prototype.toJSON = function() { return this.toString(); };
+    // eslint-disable-next-line no-extend-native
+    BigInt.prototype.toJSON = function tS() { return this.toString(); };
     const [rows] = await sql.query(
       `SELECT edition_id, rank, owner_id, nft_id, collector.eth_addr,
               artwork.contract_id,
@@ -166,13 +167,13 @@ async function execRecordFile() {
       const {
         edition_id: editionId,
         rank,
-        nft_id,
+        nft_id: nft,
         bpCount,
-        eth_addr,
-        contract_id,
-        owner_id,
+        eth_addr: ethAddr,
+        contract_id: contractId,
+        owner_id: ownerId,
       } = rows[i];
-      const nftId = nft_id ? `0x${nft_id.toString('hex')}` : null;
+      const nftId = nft ? `0x${nft.toString('hex')}` : null;
       logger.debug(`Processing ${editionId}/${rank}=${nftId} (${bpCount} bp)`);
       if (nftId) {
         // eslint-disable-next-line no-await-in-loop
@@ -180,21 +181,19 @@ async function execRecordFile() {
           editionId,
           rank,
           nftId,
-          `0x${eth_addr.toString('hex')}`,
+          `0x${ethAddr.toString('hex')}`,
           onChainData,
         );
+      } else if (onChainData[editionId] && onChainData[editionId][rank]) {
+        logger.error(`Chain data but burn.nft_id=null ${editionId}/${rank}`);
       } else {
-        if (onChainData[editionId] && onChainData[editionId][rank]) {
-          logger.error(`Chain data but burn.nft_id=null ${editionId}/${rank}`);
-        } else {
-          // eslint-disable-next-line no-await-in-loop
-          await recordBPFromThinAir(
-            editionId,
-            rank,
-            owner_id,
-            contract_id,
-          );
-        }
+        // eslint-disable-next-line no-await-in-loop
+        await recordBPFromThinAir(
+          editionId,
+          rank,
+          ownerId,
+          contractId,
+        );
       }
     }
   }

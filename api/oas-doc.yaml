@@ -7,7 +7,7 @@ info:
   # - Z changes as soon as something changes (e.g. field added in response)..
   # - Y changes when a new operation is added/modified in a compatible way
   # - X changes on breaking change.
-  version: 2.14.1
+  version: 2.15.1
   title: Wallburners API
   contact:
     email: api@wallburners.art
@@ -1874,7 +1874,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/NotForSaleError'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/purchase/square/unrevealed/token/{workId}':
@@ -1946,7 +1946,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/NotForSaleError'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/purchase/square/token/{editionId}/{rank}':
@@ -2024,7 +2024,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/NotForSaleError'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/purchase/square/payment':
@@ -2144,7 +2144,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/NotForSaleError'
         '500':
           $ref: '#/components/responses/UncaughtException'
   '/burntransfer/{id}':
@@ -3311,6 +3311,9 @@ components:
           type: string
           description: host part of the URL for this artwork (e.g.
             wallburners.art).
+        maxmintperaccount:
+          type: integer
+          description: Maximum number of mints of this work allowed per account.
     WorkOfArtCommon:
       description: Not returned by any API. Modeling only.
       type: object
@@ -3844,6 +3847,21 @@ components:
                             enum:
                               - not-for-sale
                               - for-sale
+    NotForSaleError:
+      type: array
+      items:
+        type: object
+        required:
+        - message
+        properties:
+          message:
+            type: string
+          max:
+            type: integer
+            description: the maximum number of mints allowed for this thing
+          maxtype:
+            type: string
+            enum: [edition, work]
     Error:
       type: array
       items:

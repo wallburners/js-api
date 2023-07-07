@@ -85,6 +85,34 @@ describe('Artwork admin', () => {
     });
     assert.strictEqual(response.status, 404);
   });
+
+  it('Update max mint per account', async () => {
+    let response = await fetch(`${testConf.server}/work/admin/1`, {
+      headers: { Authorization: data.adminAuth },
+    });
+    assert.strictEqual(response.status, 200);
+    await response.json();
+    response = await fetch(`${testConf.server}/work/admin/1`, {
+      method: 'put',
+      body: JSON.stringify({ maxmintperaccount: 2 }),
+      headers: {
+        Authorization: data.adminAuth,
+        'Content-Type': 'application/json',
+      },
+    });
+    let [[row]] = await sql.query('SELECT * FROM artwork WHERE id=1');
+    assert.strictEqual(row.max_mint_per_account, 2);
+    response = await fetch(`${testConf.server}/work/admin/1`, {
+      method: 'put',
+      body: JSON.stringify({ maxmintperaccount: 0 }),
+      headers: {
+        Authorization: data.adminAuth,
+        'Content-Type': 'application/json',
+      },
+    });
+    [[row]] = await sql.query('SELECT * FROM artwork WHERE id=1');
+    assert.strictEqual(row.max_mint_per_account, 0);
+  });
 });
 
 const { buffer } = await fs.promises.readFile(path.join(

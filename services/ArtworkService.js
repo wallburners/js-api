@@ -74,6 +74,10 @@ async function createArtwork(adminWork) {
     insertColumns.push('prereveal_show_base_info');
     insertValues.push(adminWork.prerevealshowbaseinfo === true ? 1 : 0);
   }
+  if (adminWork.maxmintperaccount) {
+    insertColumns.push('max_mint_per_account');
+    insertValues.push(adminWork.maxmintperaccount);
+  }
   if (adminWork.contractid) {
     insertColumns.push('contract_id');
     insertValues.push(adminWork.contractid);
@@ -395,6 +399,10 @@ async function updateAdminWork(workId, adminWork) {
   if (adminWork.prerevealshowbaseinfo !== undefined) {
     setColumns.push('prereveal_show_base_info');
     setValues.push(adminWork.prerevealshowbaseinfo === true ? 1 : 0);
+  }
+  if (adminWork.maxmintperaccount !== undefined) {
+    setColumns.push('max_mint_per_account');
+    setValues.push(adminWork.maxmintperaccount);
   }
   const setClause = setColumns.map((c) => `${c}=?`).join(',');
 
