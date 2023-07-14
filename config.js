@@ -115,7 +115,7 @@ const prod = {
     name: process.env.DB_NAME ?? 'wallburners',
   },
   mail: {
-    host: process.env.MAIL_HOST ?? 'smtp-relay.sendinblue.com',
+    host: process.env.MAIL_HOST ?? 'smtp-relay.brevo.com',
     user: process.env.MAIL_USER ?? 'antoine@wallburners.art',
     password: process.env.MAIL_PWD ?? 'use ENV MAIL_PWD',
   },
