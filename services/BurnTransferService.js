@@ -1,5 +1,7 @@
 import crypto from 'crypto';
 
+import { auth, playintegrity } from '@googleapis/playintegrity';
+
 import config from '../config.js';
 
 import logger from '../utils/logger.js';
@@ -20,6 +22,11 @@ const EXPIRE_TRANSFER_TOKEN_DELAY_MS = config.xfer.validity_ms ?? 600 * 1000;
 // Allow device clock to be off by 1 minute.
 const EXPIRE_HOST_TOKEN_DELAY_MS = 60 * 1000;
 
+const authClient = await new auth.GoogleAuth({
+  scopes: ['https://www.googleapis.com/auth/playintegrity'],
+}).getClient();
+const playIntegrity = playintegrity({ auth: authClient, version: 'v1' }).v1;
+
 /**
  * Transfer was generated more than EXPIRE_TRANSFER_TOKEN_DELAY_MS
  */
@@ -38,6 +45,28 @@ class NotAppHostingError extends Error {
       ['appChallenge', Date.now()].join('-'),
       XFER_SECRET,
     );
+  }
+
+  static checkEncrypted(encrypted) {
+    let s;
+    let timestamp;
+    try {
+      [s, timestamp] = cipher.decrypt(encrypted, XFER_SECRET);
+    } catch (err) {
+      logger.error(`Error decrypting nonce. ${err.message} ${err.stack}`);
+      throw new NotAppHostingError(err.message);
+    }
+    if (s !== 'appChallenge') {
+      throw new NotAppHostingError('Not appChallenge challenge');
+    }
+    const now = Date.now();
+    if (timestamp > now || timestamp + EXPIRE_HOST_TOKEN_DELAY_MS < now) {
+      if (config.env === 'dev') {
+        logger.error('Invalid Integrity token BYPASSED in DEV');
+      } else {
+        throw new NotAppHostingError('Nonce expired');
+      }
+    }
   }
 }
 
@@ -92,7 +121,7 @@ async function unhost(editionId, rank, userId) {
   return 'encryption-in-progress';
 }
 
-function checkHeader(authHeader) {
+async function checkHeader(authHeader) {
   logger.debug(`Analyzing auth host header: ${authHeader}`);
   if (!(authHeader && authHeader.startsWith('Bearer '))) {
     throw new NotAppHostingError('No header provided for host');
@@ -113,6 +142,26 @@ function checkHeader(authHeader) {
     if (Math.abs(appTS - now) > EXPIRE_HOST_TOKEN_DELAY_MS) {
       throw new NotAppHostingError('Invalid token');
     }
+  } else if (authHeader.slice(7, 14) === 'android') {
+    const eqIdx = authHeader.indexOf('=', 15);
+    const packageName = authHeader.slice(15, eqIdx);
+    const integrityToken = authHeader.slice(eqIdx + 1);
+    const { data } = await playIntegrity.decodeIntegrityToken({
+      packageName, requestBody: { integrityToken },
+    });
+    const {
+      requestDetails: { nonce },
+      deviceIntegrity: { deviceRecognitionVerdict },
+      accountDetails: { appLicensingVerdict },
+    } = data.tokenPayloadExternal;
+    logger.info(`Integrity: nonce=${nonce}, dev=${deviceRecognitionVerdict}, app=${appLicensingVerdict}`);
+    checkHeader(nonce);
+    if (appLicensingVerdict !== 'LICENSED') {
+      throw new NotAppHostingError('Application not licensed.');
+    }
+    if (!deviceRecognitionVerdict.includes('MEETS_DEVICE_INTEGRITY')) {
+      throw new NotAppHostingError('Device integrity compromised !');
+    }
   } else {
     throw new NotAppHostingError('Wrong realm for host');
   }
@@ -126,7 +175,7 @@ async function host(
   authHdr,
   deviceName,
 ) {
-  checkHeader(authHdr);
+  await checkHeader(authHdr);
   logger.debug(`signednonce: ${signednonce}`);
   const startSignature = signednonce.lastIndexOf('-');
   const hostnonce = signednonce.slice(0, startSignature);

@@ -6,7 +6,7 @@
   "main": "index.js",
   "scripts": {
     "prestart": "npm install",
-    "start": "node index.js",
+    "start": "GOOGLE_APPLICATION_CREDENTIALS=../play-integrity-test.json node index.js",
     "eslint": "eslint",
     "test": "mocha --require esm"
   },
@@ -16,6 +16,7 @@
   "license": "Unlicense",
   "private": true,
   "dependencies": {
+    "@googleapis/playintegrity": "^4.0.0",
     "@truffle/hdwallet-provider": "^2.0.0",
     "accepts": "^1.3.7",
     "bcrypt": "^5.1.0",
