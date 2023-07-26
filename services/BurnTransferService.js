@@ -51,7 +51,7 @@ class NotAppHostingError extends Error {
     let s;
     let timestamp;
     try {
-      [s, timestamp] = cipher.decrypt(encrypted, XFER_SECRET);
+      [s, timestamp] = cipher.decrypt(encrypted, XFER_SECRET).split('-');
     } catch (err) {
       logger.error(`Error decrypting nonce. ${err.message} ${err.stack}`);
       throw new NotAppHostingError(err.message);
@@ -155,7 +155,7 @@ async function checkHeader(authHeader) {
       accountDetails: { appLicensingVerdict },
     } = data.tokenPayloadExternal;
     logger.info(`Integrity: nonce=${nonce}, dev=${deviceRecognitionVerdict}, app=${appLicensingVerdict}`);
-    checkHeader(nonce);
+    NotAppHostingError.checkEncrypted(nonce);
     if (appLicensingVerdict !== 'LICENSED') {
       throw new NotAppHostingError('Application not licensed.');
     }
