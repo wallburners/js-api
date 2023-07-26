@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "play-integrity-391415",
+  "private_key_id": "9f320928033c360820b8d03a9c26bb301d224822",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC5hTqG45w5yjQv\nwqCTWc2bvGqAqkuYRAJZcgh9S9bq2iJybVcidwP49LfJZOoyqJZNgx24biIe5edS\nqsX6tMqhtNGOjE6nhp3HrGy/UzG8ZD68uiPu11RgrNORD7MDjkcfldiNrUJx0tnt\nGR/Ri+Wa8aj7LjWg9fGQZrKKUOaI/nEkdVmo0h9ts2S1izkoPUXFM0u3kyhhg+et\nxXKysCwH2hZgRFyrMY+9WQVfm49tgYuX6YXFT82AP55SuOF57MPaesJ8H6pvButr\ncDxf6M/Q1uiIBGOlltVpgkUrODHv4sXOZ5fGfgWHLvVEhJUKV/F3TpeBDxRamsYb\n3PKmRJtxAgMBAAECggEAAND0JJY5+h1u7tNrunCjFnxDEqeleTfY+4TDLh6VpAXh\nOmYYJ4IBJIeks+u2j/2TX7buJSop6+hHo7nFTRlWF3QVMAbohmcBCjAePSrGmNK7\n2H0puejJit6gHBFqwSbAHsH+zEFBtlJe3a+QeO8Lsi9m1+gRewPp/3dimsovQDGP\n1IUWoObSyon+CavTUJqA5c23H/rvGSHbr0dJVuOn/DStHw94exh6sMeD4KsqdvWl\n+Be+rpGe2SBNQMHT2HKS5TZ1BbRj1yteK1J7D9ruipu2f2NWW9nQIJwy+cNS2OtS\nXRL+8xs3j30e2X4rVQmEmVwvi7FX6VmICaHOacFvwwKBgQDn8ZJWrqLthkdT6F7j\nuw4Bm2uYSslD9jNh/tJpAxz7FYq6/MPupjfTi0j+jvXWwyAx/9l44UsJL8Zrq4yb\neU9q2NTl4OlCIyNKSvnW60SZRn2+WentKHlL4Lh1tzZKYdfCvUY8sj7aczoJu+EG\nlQKpg+rq1sHgRB0Xx2urcK/ihwKBgQDMww499N1Oj7NKggqOC4YK8cgDURtTkkIt\natMGMQarLsVKnIakvYoubSb4mzI8qjV7ogMKEq5vlzUwpcCBR23vNJ3bnD/QXqIJ\ndPnhwchZ5OnA2Imq72NFFDoQVa3w7YyCi/RkYba8knke+yve/12YNpg6wbJuaEa3\nk/2bDib4RwKBgFpq5a087u7BRdUD5NnJ9a/SsqLvpH4F4An3mHavbADFaQtztb22\ntlSVG6OAf311G3viTRi+Ws39/c/DVFDXfYoddQEYKFZL9Fnl2Hdbx6YowKQP0Q1O\nldpqg/3/qf5dHgsgVd0bbz0hZiKdRx+Vvy/t6QobJgETDHRUnTh7+VTJAoGBALXp\nCEsUslPsKF2mQBhHtpMckBQaR0usoWxV/hn/DiyghZgujRPoa82pHTk6L5xjntYy\nbb7SL/RlglSwvOBdhBZCSYfkPXEx0YTTTng5P3RVgTHZbhzVRf0F5jvC0qA7elw0\nWC+h+8V133Mds7EOb6kdv4pbsNiTfVf0exb4sLhbAoGBAN2xDvZV2qbENTAEx9uG\ncGkAkGl0HrUbTYEtVZ7QRno5NnZ/E9BRdDZFVwwbf6jyCwzFTv5+G3pUoS7c4Cn7\nNLkIVEX7K9dOuenQS1IOHTcYgqfa+ITGHJ4Vgxdw/6HvIU5NBPa+BkpXDILM/zpX\n6af4fa0SH0gMjIktCofuiikQ\n-----END PRIVATE KEY-----\n",
+  "client_email": "play-integrity-test@play-integrity-391415.iam.gserviceaccount.com",
+  "client_id": "117815736249190453041",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/play-integrity-test%40play-integrity-391415.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
