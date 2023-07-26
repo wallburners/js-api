@@ -51,7 +51,9 @@ class NotAppHostingError extends Error {
     let s;
     let timestamp;
     try {
-      [s, timestamp] = cipher.decrypt(encrypted, XFER_SECRET).split('-');
+      let ts;
+      [s, ts] = cipher.decrypt(encrypted, XFER_SECRET).split('-');
+      timestamp = parseInt(ts, 10);
     } catch (err) {
       logger.error(`Error decrypting nonce. ${err.message} ${err.stack}`);
       throw new NotAppHostingError(err.message);
