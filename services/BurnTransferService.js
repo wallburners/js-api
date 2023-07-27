@@ -47,7 +47,7 @@ class NotAppHostingError extends Error {
     );
   }
 
-  static checkEncrypted(encrypted) {
+  static checkChallenge(encrypted) {
     let s;
     let timestamp;
     try {
@@ -148,16 +148,22 @@ async function checkHeader(authHeader) {
     const eqIdx = authHeader.indexOf('=', 15);
     const packageName = authHeader.slice(15, eqIdx);
     const integrityToken = authHeader.slice(eqIdx + 1);
-    const { data } = await playIntegrity.decodeIntegrityToken({
-      packageName, requestBody: { integrityToken },
-    });
+    let data;
+    try {
+      ({ data } = await playIntegrity.decodeIntegrityToken({
+        packageName, requestBody: { integrityToken },
+      }));
+    } catch (err) {
+      logger.error(`Unable to decode integrity token: ${err.stack}`);
+      throw new NotAppHostingError(err.message);
+    }
     const {
       requestDetails: { nonce },
       deviceIntegrity: { deviceRecognitionVerdict },
       accountDetails: { appLicensingVerdict },
     } = data.tokenPayloadExternal;
     logger.info(`Integrity: nonce=${nonce}, dev=${deviceRecognitionVerdict}, app=${appLicensingVerdict}`);
-    NotAppHostingError.checkEncrypted(nonce);
+    NotAppHostingError.checkChallenge(nonce);
     if (appLicensingVerdict !== 'LICENSED') {
       throw new NotAppHostingError('Application not licensed.');
     }

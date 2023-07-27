@@ -28,4 +28,21 @@ describe('Burn host checks play integrity', () => {
     //  The nonce is not valid, so a conflict error is expected
     assert.strictEqual(res.status, 409);
   });
+
+  it('Invalid header', async () => {
+    const ecdh = crypto.createECDH(CURVE);
+    const pubKey = ecdh.generateKeys('hex');
+    const res = await fetch(`${testConfig.server}/burnhost`, {
+      method: 'put',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer android.io.personalnft.view=eyJhbGciOiJBMjU2S1BADHEADERiOiJBMjU2R0NNIn0.SNaD4F3kT3mx2138bbNVP2NIzLpWuf6zMn7RDSuLbyRF5PRIKNLkpA.gu8SeMnwkjai5H84.2N2jwrHZmUs35YZw6F1O6A7WfMq8qF51hI2qZe4Lo0LZ64JCNTcLyMVjhYKJfjfMQRrf7vzw7tL4xlBc40_N2TPr5fnAdSTmbAn4m51XV_ax9z7mi0fYKq6PwA0ga4-9ybbEvekrkSR1p9wGhcyjXO40dJLvDA2njdfeuRl16Qm8AKTlwTYxwWbyhBV8zO637eFp-rnJbtMBz0GuEPmuXMxkeIkitiW26lSon75tfYGHYQZydgbzwb-JsN61Zzro2gS8vK0cNw1dCbggw4zMELlbxfu15CuyInm47aT1ATmAWhbpXc25-9nkqUFRiVvdNYjDRNqsFFjokr6F85MGb02QXfE4ZsWEWwGpV23EdHmisLgZ0H4VBnu1aNbK_WRBDBP5YswThSc5zw1dqXab-hXJ14adZ-WOFQO2xs9gAujm_EcKH_3JfMFKuPUTmR0hIMDVGMjmJvNoiQzMK_bcsksohg7go5GmOVRghO8YxO9Is6VTNK8L9amSligHHZV-KZE6QQFoZfQ6XuzB1yk-JB7NL10j6jWcGK90MFqlc2_P3qj6hXT8MELxqrn6acBBFFSJjEutuxeqN7BYT5zBElYwkQSglk4WhpaGN-YuyOCFXg5rzQAGFB40RvRx6jwVFnD_6MQxNUYUQwbP7PkUDGvXE4RtvxFTdkQHjtEZDwWonm7iBXRiffwnpYGoVUASS0YDn5HB4wPSnKX_zYer7mG4M6wYUrbFbkZpKHV5q5qwrNXQFQLkDJP7cbkoBYQGEGerPP4QhF1GDLxnuNGxaG1Om2nvu4j0zIhbaRyRKAHa1uvMPpHcay_05OCgwwPFx_dthJNqiLRxul8hyorEDfZqTuocnD5qSPh4YJdH5flnRWEAKlY2KPBrD4SYPL9IVQvNZ5Q8eqw9AIsXvQWq7nYO1R6NO0IlNvHyWXI7ErDryINsmk0r0erRgb2lT5HGSdbWMUvmvD85_wPLIa6mNYIEi4aSemFBnJrCO_kbbZJQOpt6OeCWEHQlF5MvdWmWBCmIswzP7nemFnmcu_8VrH6I2RMx8AtCEKLBWuBx7fifv9FGy1UDnDEr0aZm89rl-D8Aj69MobygWU3msDtJ_Js2095TzkwnKve-PgBv67CwyS7wmfwml8ILRZ5oR-1M104ZYJaHM2e_AOiMblXPpOHv118.WoqdwfsRo0KZWQ3jQIyfvA',
+      },
+      body: JSON.stringify({
+        signednonce: 'invalid-invalid-invalid',
+        publickey: `0x${pubKey}`,
+      }),
+    });
+    assert.strictEqual(res.status, 401);
+  });
 });
