@@ -6,7 +6,7 @@
   "main": "index.js",
   "scripts": {
     "prestart": "npm install",
-    "start": "GOOGLE_APPLICATION_CREDENTIALS=sample-config/play-integrity-test.json node index.js",
+    "start": "node index.js",
     "eslint": "eslint",
     "test": "mocha --require esm"
   },

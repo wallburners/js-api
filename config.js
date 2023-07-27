@@ -17,6 +17,7 @@ const dev = {
     password: 'wb',
     name: 'wallburners',
   },
+  play_integrity_account_file: 'sample-config/play-integrity-test.json',
   attach_wallet: {
     secret_b64: 'Fux/oL0CSo1LfWJk+cJ53jcbz7PD0k5PQcnZGhYIFhw=',
   },
@@ -63,6 +64,8 @@ const int = {
     password: 'wb',
     name: 'wallburners',
   },
+  play_integrity_account_file: process.env.GOOGLE_APPLICATION_CREDENTIALS
+    ?? 'use GOOGLE_APPLICATION_CREDENTIALS',
   mail: {
     host: 'smtp.mail.amazon',
     user: 'xyz',
@@ -114,6 +117,8 @@ const prod = {
     password: process.env.DB_PWD ?? 'use ENV DB_PWD!',
     name: process.env.DB_NAME ?? 'wallburners',
   },
+  play_integrity_account_file: process.env.GOOGLE_APPLICATION_CREDENTIALS
+    ?? 'use GOOGLE_APPLICATION_CREDENTIALS',
   mail: {
     host: process.env.MAIL_HOST ?? 'smtp-relay.brevo.com',
     user: process.env.MAIL_USER ?? 'antoine@wallburners.art',

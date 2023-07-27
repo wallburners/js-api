@@ -23,6 +23,7 @@ const EXPIRE_TRANSFER_TOKEN_DELAY_MS = config.xfer.validity_ms ?? 600 * 1000;
 const EXPIRE_HOST_TOKEN_DELAY_MS = 60 * 1000;
 
 const authClient = await new auth.GoogleAuth({
+  keyFile: config.play_integrity_account_file,
   scopes: ['https://www.googleapis.com/auth/playintegrity'],
 }).getClient();
 const playIntegrity = playintegrity({ auth: authClient, version: 'v1' }).v1;
