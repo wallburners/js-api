@@ -15,7 +15,7 @@ import imgSvc from './ImgService.js';
 import contractSvc from './ContractService.js';
 import fiatPriceSvc from './FiatPriceService.js';
 
-import getConfig from '../resources/brand-config.js';
+import { getConfig } from '../resources/brand-config.js';
 
 class BurnInfo extends Artwork {
   constructor(burnRow, rate) {

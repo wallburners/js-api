@@ -1,4 +1,4 @@
-import getConfig from '../resources/brand-config.js';
+import { getConfig } from '../resources/brand-config.js';
 
 const reply = {
   applinks: {

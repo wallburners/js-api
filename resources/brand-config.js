@@ -15,6 +15,9 @@ const values = {
     'wallburners.art': 'WD89548SXV.art.wallburners.view',
     '99cameras.club': 'WD89548SXV.club.ninetyninecameras.view',
     'moonspace.io': 'WD89548SXV.io.moonspace.view',
+    //  Although not deployed, this is needed to have the appID recognized
+    // by the app attest mechanism.
+    'personalnft.io': 'WD89548SXV.io.personalnft.view',
   },
   androidTarget: {
     'wallburners.art': {
@@ -42,4 +45,6 @@ function getConfig(dns, key) {
   return values[key][cleanPlatform(dns)] ?? values[key]['*'];
 }
 
-export default getConfig;
+const appIDs = Object.keys(values.appID).map((k) => values.appID[k]);
+
+export { getConfig, appIDs };

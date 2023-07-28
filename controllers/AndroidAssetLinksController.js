@@ -1,4 +1,4 @@
-import getConfig from '../resources/brand-config.js';
+import { getConfig } from '../resources/brand-config.js';
 
 const reply = {
   relation: ['delegate_permission/common.handle_all_urls'],

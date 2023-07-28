@@ -1,6 +1,6 @@
 import assert from 'assert';
 
-import getConfig from '../../resources/brand-config.js';
+import { getConfig, appIDs } from '../../resources/brand-config.js';
 
 describe('Brand config retrieval', () => {
   it('Simple case', () => {
@@ -18,5 +18,11 @@ describe('Brand config retrieval', () => {
     assert.strictEqual(artist, 'Artists');
     const brand = getConfig('pp.99cameras.club', 'artistLabelForERC721meta');
     assert.strictEqual(brand, 'Brand');
+  });
+});
+
+describe('List of AppIDs', () => {
+  it('Contains personalNFT', () => {
+    assert.ok(appIDs.includes('WD89548SXV.io.personalnft.view'));
   });
 });

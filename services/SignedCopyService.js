@@ -4,7 +4,7 @@ import LN from '../utils/LanguageNegotiator.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
-import getConfig from '../resources/brand-config.js';
+import { getConfig } from '../resources/brand-config.js';
 
 import burnSvc from './BurnService.js';
 import collectorSvc from './CollectorService.js';

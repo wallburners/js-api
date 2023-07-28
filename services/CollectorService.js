@@ -9,7 +9,7 @@ import DuplicateError from '../utils/DuplicateError.js';
 import cipher from '../utils/cipher.js';
 import web3 from '../utils/web3.js';
 
-import getConfig from '../resources/brand-config.js';
+import { getConfig } from '../resources/brand-config.js';
 
 import config from '../config.js';
 
