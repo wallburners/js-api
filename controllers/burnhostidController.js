@@ -60,7 +60,7 @@ async function host(req, res) {
       res.set(
         'WWW-Authenticate',
         `Bearer realm="app",challenge="${err.challenge}"`,
-      ).status(401).send([{ message: err.message }]);
+      ).status(401).send([{ message: err.message, regenKey: err.regenKey }]);
     } else {
       logger.error(err.stack);
       res.status(500).send([{ message: err.message }]);

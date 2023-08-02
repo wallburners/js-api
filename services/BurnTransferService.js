@@ -4,10 +4,19 @@ import { auth, playintegrity } from '@googleapis/playintegrity';
 
 import config from '../config.js';
 
+import { appIDs } from '../resources/brand-config.js';
+
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 import cipher from '../utils/cipher.js';
+import {
+  checkAttestationWithKey,
+  checkSecondaryAttestation,
+  NotAppHostingError,
+  XFER_SECRET,
+  EXPIRE_HOST_TOKEN_DELAY_MS,
+} from '../utils/appAttest.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 
@@ -16,11 +25,8 @@ import imgSvc from './ImgService.js';
 import burnSvc from './BurnService.js';
 import collectorSvc from './CollectorService.js';
 
-const XFER_SECRET = Buffer.from(config.xfer.secret_b64, 'base64');
 // 10 minutes default
 const EXPIRE_TRANSFER_TOKEN_DELAY_MS = config.xfer.validity_ms ?? 600 * 1000;
-// Allow device clock to be off by 1 minute.
-const EXPIRE_HOST_TOKEN_DELAY_MS = 60 * 1000;
 
 const authClient = await new auth.GoogleAuth({
   keyFile: config.play_integrity_account_file,
@@ -38,40 +44,6 @@ class TransferExpiredError extends Error {}
 class WrongNonceError extends Error {}
 
 class NotOwnerError extends Error {}
-
-class NotAppHostingError extends Error {
-  constructor(...args) {
-    super(...args);
-    this.challenge = cipher.crypt(
-      ['appChallenge', Date.now()].join('-'),
-      XFER_SECRET,
-    );
-  }
-
-  static checkChallenge(encrypted) {
-    let s;
-    let timestamp;
-    try {
-      let ts;
-      [s, ts] = cipher.decrypt(encrypted, XFER_SECRET).split('-');
-      timestamp = parseInt(ts, 10);
-    } catch (err) {
-      logger.error(`Error decrypting nonce. ${err.message} ${err.stack}`);
-      throw new NotAppHostingError(err.message);
-    }
-    if (s !== 'appChallenge') {
-      throw new NotAppHostingError('Not appChallenge challenge');
-    }
-    const now = Date.now();
-    if (timestamp > now || timestamp + EXPIRE_HOST_TOKEN_DELAY_MS < now) {
-      if (config.env === 'dev') {
-        logger.error('Invalid Integrity token BYPASSED in DEV');
-      } else {
-        throw new NotAppHostingError('Nonce expired');
-      }
-    }
-  }
-}
 
 async function transferStatus(editionId, rank) {
   const [rows] = await sql.query(
@@ -170,6 +142,84 @@ async function checkHeader(authHeader) {
     }
     if (!deviceRecognitionVerdict.includes('MEETS_DEVICE_INTEGRITY')) {
       throw new NotAppHostingError('Device integrity compromised !');
+    }
+  } else if (authHeader.slice(7, 10) === 'ios') {
+    const eqIdx = authHeader.indexOf('=', 11);
+    const bundleId = authHeader.slice(11, eqIdx);
+    const [challenge, kidB64, attest] = authHeader.slice(eqIdx + 1).split('.');
+    logger.debug(`b=${bundleId}, c=${challenge}, kid=${kidB64}, a=${attest}`);
+    NotAppHostingError.checkChallenge(challenge);
+    if (kidB64 === 'n') {
+      const {
+        appId,
+        keyId,
+        pubKey,
+        receipt,
+      } = await checkAttestationWithKey(
+        challenge,
+        Buffer.from(attest, 'base64'),
+      );
+      if (!appIDs.includes(appId)) {
+        const msg = `App ${appId} is not a valid app for hosting.`;
+        logger.warn(msg);
+        throw new NotAppHostingError(msg);
+      }
+      const [res] = await sql.query(
+        `INSERT INTO app_attest (key_id, pub_key_der, receipt, app_id)
+         VALUES (0x${keyId}, 0x${pubKey.toString('hex')},
+                 0x${receipt.toString('hex')}, ?)`,
+        [appId],
+      );
+      if (res.affectedRows !== 1) {
+        const msg = `Could not insert key ${keyId} for app ${appId}`;
+        logger.warn(`${msg} : ${JSON.stringify(res)}`);
+        throw new NotAppHostingError(msg);
+      }
+    } else {
+      const keyId = Buffer.from(kidB64, 'base64').toString('hex');
+      const [rows] = await sql.query(
+        `SELECT * FROM app_attest WHERE key_id=0x${keyId}`,
+      );
+      if (rows.length !== 1) {
+        const msg = `App attest: no key found for key ${keyId}. Regen key.`;
+        logger.warn(msg);
+        throw new NotAppHostingError(msg, true);
+      }
+      const { signCount } = await checkSecondaryAttestation(
+        challenge,
+        Buffer.from(attest, 'base64'),
+        rows[0].pub_key_der,
+        rows[0].app_id,
+      );
+      const prevSignCount = rows[0].last_sign_count;
+      if (signCount <= prevSignCount) {
+        const msg = `Bad signCount: ${signCount}<=${prevSignCount}. Regen Key.`;
+        logger.warn(msg);
+        throw new NotAppHostingError(msg, true);
+      } else if (signCount > prevSignCount + 1) {
+        logger.warn(
+          `Sign count leap: ${signCount}, expecting ${prevSignCount + 1}`,
+        );
+      }
+      // Force new key every 50 hosts or after 30 days
+      if (signCount > 50) {
+        logger.warn(`Too many uses of key ${keyId}. Regen key`);
+        throw new NotAppHostingError('Too many signs with this key', true);
+      }
+      if (rows[0].created.getTime() < Date.now() - 30 * 24 * 3600) {
+        logger.warn(`Key ${keyId} is too old (${rows[0].created}). Regen key`);
+        throw new NotAppHostingError('Attestation key is too old', true);
+      }
+      const [res] = await sql.query(
+        `UPDATE app_attest SET last_sign_count=?, last_use=CURRENT_TIMESTAMP()
+         WHERE key_id=0x${keyId}`,
+        [signCount],
+      );
+      if (res.affectedRows !== 1) {
+        const msg = `Could not update sign_count for key ${keyId}`;
+        logger.warn(`${msg} : ${JSON.stringify(res)}`);
+        throw new NotAppHostingError(msg);
+      }
     }
   } else {
     throw new NotAppHostingError('Wrong realm for host');
