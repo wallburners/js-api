@@ -38,6 +38,13 @@ const values = {
         '4D:AD:80:C3:CA:E2:5B:E8:F4:BB:8C:97:3B:E9:CF:B7:AD:E7:10:82:8A:23:07:32:68:AF:53:2C:5D:01:E3:8D',
       ],
     },
+    // Needed for Play Integrity checks only
+    'personalnft.io': {
+      package_name: 'io.personalnft.view',
+      sha256_cert_fingerprints: [
+        '93:10:C1:83:8D:FC:84:80:09:74:7A:21:6C:5E:9F:55:2E:CE:85:50:12:89:C2:A1:03:81:2C:D3:E8:00:5F:11',
+      ],
+    },
   },
 };
 
@@ -46,5 +53,8 @@ function getConfig(dns, key) {
 }
 
 const appIDs = Object.keys(values.appID).map((k) => values.appID[k]);
+const packageNames = Object.keys(values.androidTarget).map(
+  (k) => values.androidTarget[k].package_name,
+);
 
-export { getConfig, appIDs };
+export { getConfig, appIDs, packageNames };

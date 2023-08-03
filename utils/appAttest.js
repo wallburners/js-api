@@ -31,7 +31,7 @@ class NotAppHostingError extends Error {
     );
   }
 
-  static checkChallenge(encrypted) {
+  static checkChallenge(encrypted, devBypass = false) {
     let s;
     let timestamp;
     try {
@@ -47,7 +47,7 @@ class NotAppHostingError extends Error {
     }
     const now = Date.now();
     if (timestamp > now || timestamp + EXPIRE_HOST_TOKEN_DELAY_MS < now) {
-      if (config.env === 'dev') {
+      if (devBypass) {
         logger.error('Invalid Integrity token BYPASSED in DEV');
       } else {
         throw new NotAppHostingError('Nonce expired');

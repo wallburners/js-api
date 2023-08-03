@@ -4,6 +4,8 @@ import fetch from 'node-fetch';
 
 import testConfig from '../config.js';
 
+import burnTransferSvc from '../../services/BurnTransferService.js';
+
 const CURVE = 'prime256v1';
 
 describe('Burn host checks play integrity', () => {
@@ -44,5 +46,117 @@ describe('Burn host checks play integrity', () => {
       }),
     });
     assert.strictEqual(res.status, 401);
+  });
+});
+
+describe('Responses from google API', () => {
+  const baseResp = {
+    tokenPayloadExternal: {
+      requestDetails: {
+        requestPackageName: 'io.personalnft.view',
+        timestampMillis: Date.now() - 1000,
+        nonce: 'uRGLDhhy5knMbzc7ov-bbyONB3ll3UDeCcSe_-ZXONmj-zZ09qC-s_-aEOnkgmswOvBFF6OY',
+      },
+      appIntegrity: {
+        appRecognitionVerdict: 'PLAY_RECOGNIZED',
+        packageName: 'io.personalnft.view',
+        certificateSha256Digest: [
+          '-sYXRdwJA3hvue3mKpYrOZ9zSPC7b4mbgzJmdZEDO5w',
+        ],
+        versionCode: '51',
+      },
+      deviceIntegrity: {
+        deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'],
+      },
+      accountDetails: { appLicensingVerdict: 'LICENSED' },
+    },
+  };
+
+  it('Valid response', async () => {
+    burnTransferSvc.forTesting.checkPlayIntegrityResponse(baseResp);
+  });
+
+  it('Bad resquest package', async () => {
+    const resp = structuredClone(baseResp);
+    resp.tokenPayloadExternal.requestDetails.requestPackageName = 'wtf';
+    try {
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      assert.fail('Bad request package name');
+    } catch (e) {
+      assert.ok(
+        e instanceof burnTransferSvc.NotAppHostingError,
+        'NotAppHostingError expected',
+      );
+    }
+  });
+
+  it('Bad timestamp', async () => {
+    const resp = structuredClone(baseResp);
+    resp.tokenPayloadExternal.requestDetails.timestampMillis = Date.now() - 86400 * 1000;
+    try {
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      assert.fail('Bad request timestamp');
+    } catch (e) {
+      assert.ok(
+        e instanceof burnTransferSvc.NotAppHostingError,
+        'NotAppHostingError expected',
+      );
+    }
+  });
+
+  it('Bad app integrity', async () => {
+    const resp = structuredClone(baseResp);
+    resp.tokenPayloadExternal.appIntegrity.appRecognitionVerdict = 'UNEVALUATED';
+    try {
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      assert.fail('Bad app recongition verdict');
+    } catch (e) {
+      assert.ok(
+        e instanceof burnTransferSvc.NotAppHostingError,
+        'NotAppHostingError expected',
+      );
+    }
+  });
+
+  it('Bad package', async () => {
+    const resp = structuredClone(baseResp);
+    resp.tokenPayloadExternal.appIntegrity.packageName = 'wtf';
+    try {
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      assert.fail('Bad real package name');
+    } catch (e) {
+      assert.ok(
+        e instanceof burnTransferSvc.NotAppHostingError,
+        'NotAppHostingError expected',
+      );
+    }
+  });
+
+  it('Bad device integrity', async () => {
+    const resp = structuredClone(baseResp);
+    resp.tokenPayloadExternal.deviceIntegrity.deviceRecognitionVerdict = [];
+    try {
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      assert.fail('Bad device recongition verdict');
+    } catch (e) {
+      assert.ok(
+        e instanceof burnTransferSvc.NotAppHostingError,
+        'NotAppHostingError expected',
+      );
+    }
+  });
+
+  it('Bad account integrity', async () => {
+    const resp = structuredClone(baseResp);
+    resp.tokenPayloadExternal.accountDetails.appLicensingVerdict = 'UNLICENSED';
+    try {
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      assert.fail('Bad app licensing verdict');
+    } catch (e) {
+      assert.ok(
+        e instanceof burnTransferSvc.NotAppHostingError,
+        'NotAppHostingError expected',
+      );
+    }
   });
 });

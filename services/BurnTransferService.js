@@ -4,7 +4,7 @@ import { auth, playintegrity } from '@googleapis/playintegrity';
 
 import config from '../config.js';
 
-import { appIDs } from '../resources/brand-config.js';
+import { appIDs, packageNames } from '../resources/brand-config.js';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
@@ -96,6 +96,42 @@ async function unhost(editionId, rank, userId) {
   return 'encryption-in-progress';
 }
 
+function checkPlayIntegrityResponse(data, devBypass = false) {
+  const {
+    requestDetails: { nonce, requestPackageName, timestampMillis },
+    appIntegrity: { appRecognitionVerdict, packageName },
+    deviceIntegrity: { deviceRecognitionVerdict },
+    accountDetails: { appLicensingVerdict },
+  } = data.tokenPayloadExternal;
+  logger.info(`Integrity: nonce=${nonce}, dev=${deviceRecognitionVerdict}, app=${appLicensingVerdict}`);
+  // Using config.env and not devByPass to be able to test with
+  // an old generated token.
+  NotAppHostingError.checkChallenge(nonce, config.env === 'dev');
+  if (appLicensingVerdict !== 'LICENSED') {
+    throw new NotAppHostingError('Application not licensed.');
+  }
+  if (!deviceRecognitionVerdict.includes('MEETS_DEVICE_INTEGRITY')) {
+    throw new NotAppHostingError('Device integrity compromised !');
+  }
+  if (Date.now() > timestampMillis + EXPIRE_HOST_TOKEN_DELAY_MS) {
+    throw new NotAppHostingError('Integrity token too old');
+  }
+  if (!packageNames.includes(requestPackageName)) {
+    throw new NotAppHostingError(`Token requested for ${requestPackageName}`);
+  }
+  if (appRecognitionVerdict !== 'PLAY_RECOGNIZED') {
+    const msg = `App not from PlayStore ${appRecognitionVerdict}`;
+    if (devBypass) {
+      logger.error(`${msg} BYPASSED in dev`);
+    } else {
+      throw new NotAppHostingError(msg);
+    }
+  }
+  if (!packageNames.includes(packageName)) {
+    throw new NotAppHostingError(`Invalid android app: ${packageName}`);
+  }
+}
+
 async function checkHeader(authHeader) {
   logger.debug(`Analyzing auth host header: ${authHeader}`);
   if (!(authHeader && authHeader.startsWith('Bearer '))) {
@@ -130,25 +166,13 @@ async function checkHeader(authHeader) {
       logger.error(`Unable to decode integrity token: ${err.stack}`);
       throw new NotAppHostingError(err.message);
     }
-    const {
-      requestDetails: { nonce },
-      deviceIntegrity: { deviceRecognitionVerdict },
-      accountDetails: { appLicensingVerdict },
-    } = data.tokenPayloadExternal;
-    logger.info(`Integrity: nonce=${nonce}, dev=${deviceRecognitionVerdict}, app=${appLicensingVerdict}`);
-    NotAppHostingError.checkChallenge(nonce);
-    if (appLicensingVerdict !== 'LICENSED') {
-      throw new NotAppHostingError('Application not licensed.');
-    }
-    if (!deviceRecognitionVerdict.includes('MEETS_DEVICE_INTEGRITY')) {
-      throw new NotAppHostingError('Device integrity compromised !');
-    }
+    checkPlayIntegrityResponse(data, config.env === 'dev');
   } else if (authHeader.slice(7, 10) === 'ios') {
     const eqIdx = authHeader.indexOf('=', 11);
     const bundleId = authHeader.slice(11, eqIdx);
     const [challenge, kidB64, attest] = authHeader.slice(eqIdx + 1).split('.');
     logger.debug(`b=${bundleId}, c=${challenge}, kid=${kidB64}, a=${attest}`);
-    NotAppHostingError.checkChallenge(challenge);
+    NotAppHostingError.checkChallenge(challenge, config.env === 'dev');
     if (kidB64 === 'n') {
       const {
         appId,
@@ -318,4 +342,5 @@ export default {
   WrongNonceError,
   TransferExpiredError,
   NotAppHostingError,
+  forTesting: { checkPlayIntegrityResponse },
 };
