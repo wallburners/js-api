@@ -172,7 +172,7 @@ export default {
   BadWorkError,
   BurnAlreadyRevealedError,
   revealArtwork,
-  testingExport: {
+  forTesting: {
     revealShuffle,
     revealBurn,
   },

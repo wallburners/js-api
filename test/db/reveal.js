@@ -17,7 +17,7 @@ describe('Random algorithm', () => {
   }
 
   it('Reveal attributes unique in priority', async () => {
-    const decision = revealSvc.testingExport.revealShuffle(
+    const decision = revealSvc.forTesting.revealShuffle(
       toReveal,
       revealPool,
     );
@@ -29,7 +29,7 @@ describe('Random algorithm', () => {
   });
 
   it('True random does not attribute unique in priority', async () => {
-    const decision = revealSvc.testingExport.revealShuffle(
+    const decision = revealSvc.forTesting.revealShuffle(
       toReveal,
       revealPool,
       true,

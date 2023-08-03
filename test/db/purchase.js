@@ -100,7 +100,7 @@ describe('Purchase in EUR', () => {
        WHERE artwork_id=?`,
       [ownerId, workId],
     );
-    await revealSvc.testingExport.revealBurn(
+    await revealSvc.forTesting.revealBurn(
       data.wbCId,
       nftId,
       editionId,

@@ -72,7 +72,7 @@ describe('BurnService - create', () => {
     );
     assert.strictEqual(bRows.length, 0);
     await burnSvc.setETHOwner(wbCId, nft1, account);
-    await revealSvc.testingExport.revealBurn(wbCId, nft1, editionId, rank1);
+    await revealSvc.forTesting.revealBurn(wbCId, nft1, editionId, rank1);
     [pbRows] = await sql.query(
       `SELECT * FROM pending_burn WHERE nft_id=${nft1} AND contract_id=?`,
       [wbCId],
@@ -87,7 +87,7 @@ describe('BurnService - create', () => {
     assert.strictEqual(bRows[0].owner_id, null);
     assert.strictEqual(bRows[0].edition_id.toString(), editionId);
     assert.strictEqual(bRows[0].rank, rank1);
-    await revealSvc.testingExport.revealBurn(wbCId, nft2, editionId, rank2);
+    await revealSvc.forTesting.revealBurn(wbCId, nft2, editionId, rank2);
     //  If we create a new pending burn its ID is nft2 because nft1
     // was used (actually owned before reveal) but not nft2, so it
     // is recycled.
@@ -121,7 +121,7 @@ describe('BurnService - create', () => {
       [wbCId],
     );
     assert.strictEqual(bRows.length, 0);
-    await revealSvc.testingExport.revealBurn(wbCId, nft1, editionId, rank1);
+    await revealSvc.forTesting.revealBurn(wbCId, nft1, editionId, rank1);
     [pbRows] = await sql.query(
       `SELECT * FROM pending_burn WHERE nft_id=${nft1} AND contract_id=?`,
       [wbCId],
@@ -137,7 +137,7 @@ describe('BurnService - create', () => {
     assert.strictEqual(bRows[0].nft_id, null);
     assert.strictEqual(bRows[0].edition_id.toString(), editionId);
     assert.strictEqual(bRows[0].rank, rank1);
-    await revealSvc.testingExport.revealBurn(wbCId, nft2, editionId, rank2);
+    await revealSvc.forTesting.revealBurn(wbCId, nft2, editionId, rank2);
     // If we create a new pending burn its ID is the same as nft1
     const nft3 = await burnSvc.createUnrevealedBurn(wbCId, workId);
     assert.strictEqual(nft3, nft1);
@@ -154,7 +154,7 @@ describe('BurnService - create', () => {
        WHERE nft_id=${nftId} AND contract_id=?`,
       [wbCId],
     );
-    await revealSvc.testingExport.revealBurn(wbCId, nftId, editionId, rank);
+    await revealSvc.forTesting.revealBurn(wbCId, nftId, editionId, rank);
     const [pbRows] = await sql.query(
       `SELECT * FROM pending_burn WHERE nft_id=${nftId} AND contract_id=?`,
       [wbCId],
@@ -188,7 +188,7 @@ describe('BurnService - create', () => {
        WHERE nft_id=${nftId} AND contract_id=?`,
       [wbCId],
     );
-    await revealSvc.testingExport.revealBurn(wbCId, nftId, editionId, rank);
+    await revealSvc.forTesting.revealBurn(wbCId, nftId, editionId, rank);
     const [pbRows] = await sql.query(
       `SELECT * FROM pending_burn WHERE nft_id=${nftId} AND contract_id=?`,
       [wbCId],
@@ -216,7 +216,7 @@ describe('BurnService - create', () => {
       nftIds: [nftId],
     } = await createBurnToReveal();
     try {
-      await revealSvc.testingExport.revealBurn(wbCId, nftId, 1, rank);
+      await revealSvc.forTesting.revealBurn(wbCId, nftId, 1, rank);
       assert.fail('Reveal on the right edition');
     } catch (err) {
       if (!(err instanceof revealSvc.BadWorkError)) {
@@ -237,7 +237,7 @@ describe('BurnService - create', () => {
       [wbCId, editionId, rank],
     );
     try {
-      await revealSvc.testingExport.revealBurn(wbCId, nftId, editionId, rank);
+      await revealSvc.forTesting.revealBurn(wbCId, nftId, editionId, rank);
       assert.fail('Reveal on minted burn');
     } catch (err) {
       if (!(err instanceof revealSvc.BurnAlreadyRevealedError)) {
@@ -274,11 +274,11 @@ describe('Unrevealed burns availability', () => {
     work = await artworkSvc.getArtworkById(workId, null);
     assert.strictEqual(work.total, 2);
     assert.strictEqual(work.left, 0);
-    await revealSvc.testingExport.revealBurn(wbCId, nft1, editionId, rank1);
+    await revealSvc.forTesting.revealBurn(wbCId, nft1, editionId, rank1);
     work = await artworkSvc.getArtworkById(workId, null);
     assert.strictEqual(work.total, 2);
     assert.strictEqual(work.left, 0);
-    await revealSvc.testingExport.revealBurn(wbCId, nft2, editionId, rank2);
+    await revealSvc.forTesting.revealBurn(wbCId, nft2, editionId, rank2);
     work = await artworkSvc.getArtworkById(workId, null);
     assert.strictEqual(work.total, 2);
     assert.strictEqual(work.left, 0);
