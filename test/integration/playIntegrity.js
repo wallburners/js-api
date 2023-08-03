@@ -50,34 +50,36 @@ describe('Burn host checks play integrity', () => {
 });
 
 describe('Responses from google API', () => {
-  const baseResp = {
-    tokenPayloadExternal: {
-      requestDetails: {
-        requestPackageName: 'io.personalnft.view',
-        timestampMillis: Date.now() - 1000,
-        nonce: 'uRGLDhhy5knMbzc7ov-bbyONB3ll3UDeCcSe_-ZXONmj-zZ09qC-s_-aEOnkgmswOvBFF6OY',
+  function getBaseResp() {
+    return {
+      tokenPayloadExternal: {
+        requestDetails: {
+          requestPackageName: 'io.personalnft.view',
+          timestampMillis: Date.now() - 1000,
+          nonce: 'uRGLDhhy5knMbzc7ov-bbyONB3ll3UDeCcSe_-ZXONmj-zZ09qC-s_-aEOnkgmswOvBFF6OY',
+        },
+        appIntegrity: {
+          appRecognitionVerdict: 'PLAY_RECOGNIZED',
+          packageName: 'io.personalnft.view',
+          certificateSha256Digest: [
+            '-sYXRdwJA3hvue3mKpYrOZ9zSPC7b4mbgzJmdZEDO5w',
+          ],
+          versionCode: '51',
+        },
+        deviceIntegrity: {
+          deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'],
+        },
+        accountDetails: { appLicensingVerdict: 'LICENSED' },
       },
-      appIntegrity: {
-        appRecognitionVerdict: 'PLAY_RECOGNIZED',
-        packageName: 'io.personalnft.view',
-        certificateSha256Digest: [
-          '-sYXRdwJA3hvue3mKpYrOZ9zSPC7b4mbgzJmdZEDO5w',
-        ],
-        versionCode: '51',
-      },
-      deviceIntegrity: {
-        deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'],
-      },
-      accountDetails: { appLicensingVerdict: 'LICENSED' },
-    },
-  };
+    };
+  }
 
   it('Valid response', async () => {
-    burnTransferSvc.forTesting.checkPlayIntegrityResponse(baseResp);
+    burnTransferSvc.forTesting.checkPlayIntegrityResponse(getBaseResp());
   });
 
   it('Bad resquest package', async () => {
-    const resp = structuredClone(baseResp);
+    const resp = getBaseResp();
     resp.tokenPayloadExternal.requestDetails.requestPackageName = 'wtf';
     try {
       burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
@@ -91,7 +93,7 @@ describe('Responses from google API', () => {
   });
 
   it('Bad timestamp', async () => {
-    const resp = structuredClone(baseResp);
+    const resp = getBaseResp();
     resp.tokenPayloadExternal.requestDetails.timestampMillis = Date.now() - 86400 * 1000;
     try {
       burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
@@ -105,7 +107,7 @@ describe('Responses from google API', () => {
   });
 
   it('Bad app integrity', async () => {
-    const resp = structuredClone(baseResp);
+    const resp = getBaseResp();
     resp.tokenPayloadExternal.appIntegrity.appRecognitionVerdict = 'UNEVALUATED';
     try {
       burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
@@ -119,7 +121,7 @@ describe('Responses from google API', () => {
   });
 
   it('Bad package', async () => {
-    const resp = structuredClone(baseResp);
+    const resp = getBaseResp();
     resp.tokenPayloadExternal.appIntegrity.packageName = 'wtf';
     try {
       burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
@@ -133,7 +135,7 @@ describe('Responses from google API', () => {
   });
 
   it('Bad device integrity', async () => {
-    const resp = structuredClone(baseResp);
+    const resp = getBaseResp();
     resp.tokenPayloadExternal.deviceIntegrity.deviceRecognitionVerdict = [];
     try {
       burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
@@ -147,7 +149,7 @@ describe('Responses from google API', () => {
   });
 
   it('Bad account integrity', async () => {
-    const resp = structuredClone(baseResp);
+    const resp = getBaseResp();
     resp.tokenPayloadExternal.accountDetails.appLicensingVerdict = 'UNLICENSED';
     try {
       burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);

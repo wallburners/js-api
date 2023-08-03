@@ -113,8 +113,15 @@ function checkPlayIntegrityResponse(data, devBypass = false) {
   if (!deviceRecognitionVerdict.includes('MEETS_DEVICE_INTEGRITY')) {
     throw new NotAppHostingError('Device integrity compromised !');
   }
-  if (Date.now() > timestampMillis + EXPIRE_HOST_TOKEN_DELAY_MS) {
-    throw new NotAppHostingError('Integrity token too old');
+  const now = Date.now();
+  if (now > parseInt(timestampMillis, 10) + EXPIRE_HOST_TOKEN_DELAY_MS) {
+    const msg = `Old integrity token: ${now} vs ${timestampMillis}`;
+    if (devBypass) {
+      logger.error(`${msg} BYPASSED in dev`);
+    } else {
+      logger.error(msg);
+      throw new NotAppHostingError('Integrity token too old');
+    }
   }
   if (!packageNames.includes(requestPackageName)) {
     throw new NotAppHostingError(`Token requested for ${requestPackageName}`);
