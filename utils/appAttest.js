@@ -116,6 +116,7 @@ function parseAuthenticatorData(authBuffer) {
 }
 
 async function parseAuthData(authBuffer) {
+  console.log(authBuffer.toString('hex'))
   const { rpIdHash, signCount } = parseAuthenticatorData(authBuffer);
   const aaguid = authBuffer.slice(37, 53).toString('ascii');
   //  Develop version (appattestdevelop) not allowed.
@@ -301,7 +302,7 @@ async function checkSecondaryAttestation(
   return { signCount };
 }
 
-const forTesting = { trustAnchor };
+const forTesting = { trustAnchor, parseAuthData };
 
 export {
   checkAttestationWithKey,
