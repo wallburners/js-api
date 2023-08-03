@@ -23,7 +23,11 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.artists[0].name, 'Lady K');
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 2);
-    assert.strictEqual(work.editions[0].exclusivepreviews.length, 5);
+    assert.strictEqual(work.editions[0].exclusivepreviews.length, 6);
+    assert.match(
+      work.editions[0].exclusivepreviews[5].thumburl,
+      /-05_peinture_a_lhuile.webp$/,
+    );
     const editionId = work.editions[0].id;
     const editionFolder = path.join(config.asset.folder, 'img', 'edition');
     const editionImg = path.join(editionFolder, `${editionId}.webp`);

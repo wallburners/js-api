@@ -296,13 +296,19 @@ async function getCurrentMainName(editionId) {
 
 async function setAsset(
   editionId,
-  name,
+  suggestedName,
   fileStream,
   thumbnailFileStream,
   trailerFileStream,
   rank,
   defaultAsset = false,
 ) {
+  // Clean up name to avoid issues.
+  const name = suggestedName.normalize('NFKD').replace(/[^A-Z0-9a-z_ -]/g, '')
+    .replace(/ /g, '_');
+  if (name.length === 0) {
+    throw new TechnicalError('Invalid name: use only letters and numbers.');
+  }
   const [dns, currentMainName, mainStream] = await Promise.all([
     getDNSByEdition(editionId),
     getCurrentMainName(editionId),
