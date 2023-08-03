@@ -222,6 +222,7 @@ async function checkHeader(authHeader) {
         rows[0].pub_key_der,
         rows[0].app_id,
       );
+      // Check counter as per https://developer.apple.com/documentation/devicecheck/validating_apps_that_connect_to_your_server #5
       const prevSignCount = rows[0].last_sign_count;
       if (signCount <= prevSignCount) {
         const msg = `Bad signCount: ${signCount}<=${prevSignCount}. Regen Key.`;

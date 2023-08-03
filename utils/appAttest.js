@@ -119,6 +119,7 @@ async function parseAuthData(authBuffer) {
   const { rpIdHash, signCount } = parseAuthenticatorData(authBuffer);
   const aaguid = authBuffer.slice(37, 53).toString('ascii');
   //  Develop version (appattestdevelop) not allowed.
+  //  Check aaguid #8
   if (aaguid !== 'appattest\x00\x00\x00\x00\x00\x00\x00') {
     const msg = `Invalid aaguid in authData: ${aaguid}`;
     logger.warn(msg);
@@ -150,6 +151,9 @@ async function parseAuthData(authBuffer) {
   };
 }
 
+//  Comments reference
+// https://developer.apple.com/documentation/devicecheck/validating_apps_that_connect_to_your_server.
+// and #n references step n in this html page.
 async function checkAttestationWithKey(challenge, attestBuf) {
   const [{ fmt, attStmt, authData }] = await cbor.decodeAll(attestBuf);
   if (
@@ -160,7 +164,7 @@ async function checkAttestationWithKey(challenge, attestBuf) {
     throw new NotAppHostingError('Invalid Key attestation syntax');
   }
   const { x5c, receipt } = attStmt;
-  // Check certificate chain
+  // Check certificate chain #1
   const certs = x5c.map((c) => new crypto.X509Certificate(c));
   certs.push(trustAnchor);
   const now = Date.now();
@@ -181,7 +185,7 @@ async function checkAttestationWithKey(challenge, attestBuf) {
       );
     }
   }
-  // Check nonce
+  // Check nonce #2-4
   const OID = filterOID(fromBER(certs[0].raw).result);
   const nonce = new Uint8Array(OID['1.2.840.113635.100.8.2']);
   const clientHashData = crypto.createHash('sha256').update(challenge).digest();
@@ -197,6 +201,7 @@ async function checkAttestationWithKey(challenge, attestBuf) {
   const pubKey = certs[0].publicKey.export({ format: 'der', type: 'spki' });
   // Get keyId as sha256 of publicKey. Slice removes the DER header.
   const rawPubKey = pubKey.slice(-65);
+  // #5
   const keyId = crypto.createHash('sha256').update(rawPubKey).digest();
   logger.debug(
     `PubKey from cert: id=${keyId.toString('hex')}, ${pubKey.toString('hex')}`,
@@ -207,11 +212,13 @@ async function checkAttestationWithKey(challenge, attestBuf) {
     credentialId,
     credentialData,
   } = await parseAuthData(authData);
+  // Check counter #7
   if (signCount !== 0) {
     const msg = `Sign count (${signCount}) > 0 on key attestation. Regen Key.`;
     logger.warm(msg);
     throw new NotAppHostingError(msg, true);
   }
+  // Check credentialId is keyId #9
   same = credentialId.length === keyId.length
     && credentialId.every((b, i) => b === keyId[i]);
   if (!same) {
@@ -221,6 +228,7 @@ async function checkAttestationWithKey(challenge, attestBuf) {
       true,
     );
   }
+  // Credential data is pub key from first cert. #1
   same = credentialData.length === rawPubKey.length
     && credentialData.every((b, i) => b === rawPubKey[i]);
   if (!same) {
@@ -230,9 +238,10 @@ async function checkAttestationWithKey(challenge, attestBuf) {
       true,
     );
   }
-  // Check Application identifier
+  // Check Application identifier #6
   const certAppId = new Uint8Array(OID['1.2.840.113635.100.8.5'][5]);
   const appHash = crypto.createHash('sha256').update(certAppId).digest();
+  // Check RP ID.
   same = appHash.length === rpIdHash.length
    && appHash.every((b, i) => b === rpIdHash[i]);
   if (!same) {
@@ -247,6 +256,7 @@ async function checkAttestationWithKey(challenge, attestBuf) {
   };
 }
 
+//  Same reference as above.
 async function checkSecondaryAttestation(
   challenge,
   attestBuf,
@@ -257,10 +267,12 @@ async function checkSecondaryAttestation(
   if (signature === undefined || authenticatorData === undefined) {
     throw new NotAppHostingError('Invalid secondary attestation syntax');
   }
-  // Check nonce
+  // Check nonce #1. Because it's signed, it also does #6
   const clientHashData = crypto.createHash('sha256').update(challenge).digest();
+  // #2
   const calculatedNonce = crypto.createHash('sha256').update(authenticatorData)
     .update(clientHashData).digest();
+  // #3
   const verify = crypto.createVerify('SHA256');
   const keyObject = crypto.createPublicKey({
     key: pubKeyBuf,
@@ -276,6 +288,7 @@ async function checkSecondaryAttestation(
     rpIdHash,
     signCount,
   } = parseAuthenticatorData(authenticatorData);
+  // #4
   const appHash = crypto.createHash('sha256').update(appId).digest();
   const same = appHash.length === rpIdHash.length
     && appHash.every((b, i) => b === rpIdHash[i]);
