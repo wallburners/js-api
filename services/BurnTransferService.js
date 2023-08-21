@@ -96,7 +96,7 @@ async function unhost(editionId, rank, userId) {
   return 'encryption-in-progress';
 }
 
-function checkPlayIntegrityResponse(data, devBypass = false) {
+function checkPlayIntegrityResponse(data, hostPubKey, devBypass = false) {
   const {
     requestDetails: { nonce, requestPackageName, timestampMillis },
     appIntegrity: { appRecognitionVerdict, packageName },
@@ -106,7 +106,16 @@ function checkPlayIntegrityResponse(data, devBypass = false) {
   logger.info(`Integrity: nonce=${nonce}, dev=${deviceRecognitionVerdict}, app=${appLicensingVerdict}`);
   // Using config.env and not devByPass to be able to test with
   // an old generated token.
-  NotAppHostingError.checkChallenge(nonce, config.env === 'dev');
+  const [challenge, hostPubKeyHex] = nonce.split('.');
+  if (hostPubKeyHex === undefined) {
+    logger.error('Old (<1.4.3) app authenticating. Soon DEPRECATED.');
+  } else if (hostPubKeyHex !== hostPubKey.slice(4)) {
+    logger.error(
+      `Different pubKey: integrity token=${hostPubKeyHex}, req=${hostPubKey}`,
+    );
+    throw new NotAppHostingError('Pub Key incoherent with device integrity');
+  }
+  NotAppHostingError.checkChallenge(challenge, config.env === 'dev');
   if (appLicensingVerdict !== 'LICENSED') {
     throw new NotAppHostingError('Application not licensed.');
   }
@@ -139,12 +148,13 @@ function checkPlayIntegrityResponse(data, devBypass = false) {
   }
 }
 
-async function checkHeader(authHeader) {
+async function checkHeader(authHeader, hostPubKey) {
   logger.debug(`Analyzing auth host header: ${authHeader}`);
   if (!(authHeader && authHeader.startsWith('Bearer '))) {
     throw new NotAppHostingError('No header provided for host');
   }
   if (authHeader.slice(7, 10) === 'wbr') {
+    logger.error('App still using wbr Authent. Soon DEPRECATED');
     const secret = Buffer.from(config.app.secret_b64, 'base64');
     const ciphered = Buffer.from(authHeader.slice(11), 'base64');
     const iv = ciphered.slice(0, 16);
@@ -173,7 +183,7 @@ async function checkHeader(authHeader) {
       logger.error(`Unable to decode integrity token: ${err.stack}`);
       throw new NotAppHostingError(err.message);
     }
-    checkPlayIntegrityResponse(data, config.env === 'dev');
+    checkPlayIntegrityResponse(data, hostPubKey, config.env === 'dev');
   } else if (authHeader.slice(7, 10) === 'ios') {
     const eqIdx = authHeader.indexOf('=', 11);
     const bundleId = authHeader.slice(11, eqIdx);
@@ -188,6 +198,7 @@ async function checkHeader(authHeader) {
         receipt,
       } = await checkAttestationWithKey(
         challenge,
+        hostPubKey,
         Buffer.from(attest, 'base64'),
       );
       if (!appIDs.includes(appId)) {
@@ -218,6 +229,7 @@ async function checkHeader(authHeader) {
       }
       const { signCount } = await checkSecondaryAttestation(
         challenge,
+        hostPubKey,
         Buffer.from(attest, 'base64'),
         rows[0].pub_key_der,
         rows[0].app_id,
@@ -266,7 +278,7 @@ async function host(
   authHdr,
   deviceName,
 ) {
-  await checkHeader(authHdr);
+  await checkHeader(authHdr, publicKey);
   logger.debug(`signednonce: ${signednonce}`);
   const startSignature = signednonce.lastIndexOf('-');
   const hostnonce = signednonce.slice(0, startSignature);

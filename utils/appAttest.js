@@ -116,7 +116,6 @@ function parseAuthenticatorData(authBuffer) {
 }
 
 async function parseAuthData(authBuffer) {
-  console.log(authBuffer.toString('hex'))
   const { rpIdHash, signCount } = parseAuthenticatorData(authBuffer);
   const aaguid = authBuffer.slice(37, 53).toString('ascii');
   //  Develop version (appattestdevelop) not allowed.
@@ -155,7 +154,7 @@ async function parseAuthData(authBuffer) {
 //  Comments reference
 // https://developer.apple.com/documentation/devicecheck/validating_apps_that_connect_to_your_server.
 // and #n references step n in this html page.
-async function checkAttestationWithKey(challenge, attestBuf) {
+async function checkAttestationWithKey(challenge, hostPubKeyHex, attestBuf) {
   const [{ fmt, attStmt, authData }] = await cbor.decodeAll(attestBuf);
   if (
     fmt !== 'apple-appattest' || attStmt === undefined
@@ -189,15 +188,23 @@ async function checkAttestationWithKey(challenge, attestBuf) {
   // Check nonce #2-4
   const OID = filterOID(fromBER(certs[0].raw).result);
   const nonce = new Uint8Array(OID['1.2.840.113635.100.8.2']);
-  const clientHashData = crypto.createHash('sha256').update(challenge).digest();
-  const calculatedNonce = crypto.createHash('sha256').update(authData)
-    .update(clientHashData).digest();
+  const clientHashDataOld = crypto.createHash('sha256').update(challenge).digest();
+  const clientHashDataNew = crypto.createHash('sha256').update(challenge)
+    .update(hostPubKeyHex).digest();
+  const calculatedNonceOld = crypto.createHash('sha256').update(authData)
+    .update(clientHashDataOld).digest();
+  const calculatedNonceNew = crypto.createHash('sha256').update(authData)
+    .update(clientHashDataNew).digest();
   // Force test on all bits to prevent timed attacks
-  let same = nonce.byteLength === calculatedNonce.length
-    && calculatedNonce.every((b, i) => b === nonce[i]);
-  if (!same) {
-    logger.warn(`Different nonce: act=${calculatedNonce}, exp=${nonce}`);
+  const sameOld = nonce.byteLength === calculatedNonceOld.length
+    && calculatedNonceOld.every((b, i) => b === nonce[i]);
+  const sameNew = nonce.byteLength === calculatedNonceNew.length
+    && calculatedNonceNew.every((b, i) => b === nonce[i]);
+  if (!sameOld && !sameNew) {
+    logger.warn(`Different nonce: act=${calculatedNonceNew}, exp=${nonce}`);
     throw new NotAppHostingError('Nonce from attestation is not correct.');
+  } else if (sameOld) {
+    logger.error('Old (<1.4.3) app authenticating. Soon DEPRECATED.');
   }
   const pubKey = certs[0].publicKey.export({ format: 'der', type: 'spki' });
   // Get keyId as sha256 of publicKey. Slice removes the DER header.
@@ -220,7 +227,7 @@ async function checkAttestationWithKey(challenge, attestBuf) {
     throw new NotAppHostingError(msg, true);
   }
   // Check credentialId is keyId #9
-  same = credentialId.length === keyId.length
+  let same = credentialId.length === keyId.length
     && credentialId.every((b, i) => b === keyId[i]);
   if (!same) {
     logger.warn(`Different keyId: cert=${keyId}, authData=${credentialId}`);
@@ -260,6 +267,7 @@ async function checkAttestationWithKey(challenge, attestBuf) {
 //  Same reference as above.
 async function checkSecondaryAttestation(
   challenge,
+  hostPubKeyHex,
   attestBuf,
   pubKeyBuf,
   appId,
@@ -269,21 +277,32 @@ async function checkSecondaryAttestation(
     throw new NotAppHostingError('Invalid secondary attestation syntax');
   }
   // Check nonce #1. Because it's signed, it also does #6
-  const clientHashData = crypto.createHash('sha256').update(challenge).digest();
+  const clientHashDataNew = crypto.createHash('sha256').update(challenge)
+    .update(hostPubKeyHex).digest();
+  const clientHashDataOld = crypto.createHash('sha256').update(challenge)
+    .digest();
   // #2
-  const calculatedNonce = crypto.createHash('sha256').update(authenticatorData)
-    .update(clientHashData).digest();
+  const calculatedNonceOld = crypto.createHash('sha256')
+    .update(authenticatorData).update(clientHashDataOld).digest();
+  const calculatedNonceNew = crypto.createHash('sha256')
+    .update(authenticatorData).update(clientHashDataNew).digest();
   // #3
-  const verify = crypto.createVerify('SHA256');
+  const verifyOld = crypto.createVerify('SHA256');
+  const verifyNew = crypto.createVerify('SHA256');
   const keyObject = crypto.createPublicKey({
     key: pubKeyBuf,
     format: 'der',
     type: 'spki',
   });
-  const signOK = verify.update(calculatedNonce).verify(keyObject, signature);
-  if (!signOK) {
-    logger.warn(`Invalid signature: d=${calculatedNonce}, k=${pubKeyBuf.toString('hex')}, s=${signature}`);
+  const signOKNew = verifyNew.update(calculatedNonceNew)
+    .verify(keyObject, signature);
+  const signOKOld = verifyOld.update(calculatedNonceOld)
+    .verify(keyObject, signature);
+  if (!signOKNew && !signOKOld) {
+    logger.warn(`Invalid signature: d=${calculatedNonceNew}, k=${pubKeyBuf.toString('hex')}, s=${signature}`);
     throw new NotAppHostingError(`Invalid signature for ${appId}`);
+  } else if (signOKOld) {
+    logger.error('Old (<1.4.3) app authenticating. Soon DEPRECATED.');
   }
   const {
     rpIdHash,
