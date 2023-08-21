@@ -56,7 +56,7 @@ describe('Responses from google API', () => {
         requestDetails: {
           requestPackageName: 'io.personalnft.view',
           timestampMillis: Date.now() - 1000,
-          nonce: 'uRGLDhhy5knMbzc7ov-bbyONB3ll3UDeCcSe_-ZXONmj-zZ09qC-s_-aEOnkgmswOvBFF6OY',
+          nonce: 'mPjzd8Kcacq1smLWJcX63xYO-pFuiCUL6v6z2YzbUsoZNskLJ0nlGpwNJe_0MVECbHefhxZ-0d53c2ece6379b1dca92aab0a61447e094cf2afd9bd7399e39a5c64ebcc61eed9796acb87de732acaecc56195c28b13bdb3870e06bbf48d9a0d9a65e6b828ef5',
         },
         appIntegrity: {
           appRecognitionVerdict: 'PLAY_RECOGNIZED',
@@ -73,16 +73,29 @@ describe('Responses from google API', () => {
       },
     };
   }
+  const hostPubKey = '0x040d53c2ece6379b1dca92aab0a61447e094cf2afd9bd7399e39a5c64ebcc61eed9796acb87de732acaecc56195c28b13bdb3870e06bbf48d9a0d9a65e6b828ef5';
 
-  it('Valid response', async () => {
-    burnTransferSvc.forTesting.checkPlayIntegrityResponse(getBaseResp());
+  it('DEPRECATED valid response', async () => {
+    const resp = getBaseResp();
+    resp.tokenPayloadExternal.requestDetails.nonce = 'uRGLDhhy5knMbzc7ov-bbyONB3ll3UDeCcSe_-ZXONmj-zZ09qC-s_-aEOnkgmswOvBFF6OY';
+    burnTransferSvc.forTesting.checkPlayIntegrityResponse(
+      resp,
+      '11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111',
+    );
+  });
+
+  it('New valid response', async () => {
+    burnTransferSvc.forTesting.checkPlayIntegrityResponse(
+      getBaseResp(),
+      hostPubKey,
+    );
   });
 
   it('Bad resquest package', async () => {
     const resp = getBaseResp();
     resp.tokenPayloadExternal.requestDetails.requestPackageName = 'wtf';
     try {
-      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp, hostPubKey);
       assert.fail('Bad request package name');
     } catch (e) {
       assert.ok(
@@ -96,7 +109,7 @@ describe('Responses from google API', () => {
     const resp = getBaseResp();
     resp.tokenPayloadExternal.requestDetails.timestampMillis = Date.now() - 86400 * 1000;
     try {
-      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp, hostPubKey);
       assert.fail('Bad request timestamp');
     } catch (e) {
       assert.ok(
@@ -110,7 +123,7 @@ describe('Responses from google API', () => {
     const resp = getBaseResp();
     resp.tokenPayloadExternal.appIntegrity.appRecognitionVerdict = 'UNEVALUATED';
     try {
-      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp, hostPubKey);
       assert.fail('Bad app recongition verdict');
     } catch (e) {
       assert.ok(
@@ -124,7 +137,7 @@ describe('Responses from google API', () => {
     const resp = getBaseResp();
     resp.tokenPayloadExternal.appIntegrity.packageName = 'wtf';
     try {
-      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp, hostPubKey);
       assert.fail('Bad real package name');
     } catch (e) {
       assert.ok(
@@ -138,7 +151,7 @@ describe('Responses from google API', () => {
     const resp = getBaseResp();
     resp.tokenPayloadExternal.deviceIntegrity.deviceRecognitionVerdict = [];
     try {
-      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp, hostPubKey);
       assert.fail('Bad device recongition verdict');
     } catch (e) {
       assert.ok(
@@ -152,7 +165,7 @@ describe('Responses from google API', () => {
     const resp = getBaseResp();
     resp.tokenPayloadExternal.accountDetails.appLicensingVerdict = 'UNLICENSED';
     try {
-      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp);
+      burnTransferSvc.forTesting.checkPlayIntegrityResponse(resp, hostPubKey);
       assert.fail('Bad app licensing verdict');
     } catch (e) {
       assert.ok(

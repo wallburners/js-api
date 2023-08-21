@@ -96,6 +96,14 @@ async function unhost(editionId, rank, userId) {
   return 'encryption-in-progress';
 }
 
+function splitNonce(nonce) {
+  if (nonce.length < 128) {
+    return [nonce];
+  }
+  // Last 128 chars are the pub key
+  return [nonce.slice(0, -128), nonce.slice(-128)];
+}
+
 function checkPlayIntegrityResponse(data, hostPubKey, devBypass = false) {
   const {
     requestDetails: { nonce, requestPackageName, timestampMillis },
@@ -106,7 +114,7 @@ function checkPlayIntegrityResponse(data, hostPubKey, devBypass = false) {
   logger.info(`Integrity: nonce=${nonce}, dev=${deviceRecognitionVerdict}, app=${appLicensingVerdict}`);
   // Using config.env and not devByPass to be able to test with
   // an old generated token.
-  const [challenge, hostPubKeyHex] = nonce.split('.');
+  const [challenge, hostPubKeyHex] = splitNonce(nonce);
   if (hostPubKeyHex === undefined) {
     logger.error('Old (<1.4.3) app authenticating. Soon DEPRECATED.');
   } else if (hostPubKeyHex !== hostPubKey.slice(4)) {
