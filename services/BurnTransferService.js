@@ -147,6 +147,8 @@ function checkPlayIntegrityResponse(data, hostPubKey, devBypass = false) {
     const msg = `App not from PlayStore ${appRecognitionVerdict}`;
     if (devBypass) {
       logger.error(`${msg} BYPASSED in dev`);
+    } else if (config.env === 'int') {
+      logger.error(`${msg} BYPASSED in int`);
     } else {
       throw new NotAppHostingError(msg);
     }
