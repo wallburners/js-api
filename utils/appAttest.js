@@ -201,7 +201,7 @@ async function checkAttestationWithKey(challenge, hostPubKeyHex, attestBuf) {
   const sameNew = nonce.byteLength === calculatedNonceNew.length
     && calculatedNonceNew.every((b, i) => b === nonce[i]);
   if (!sameOld && !sameNew) {
-    logger.warn(`Different nonce: act=${calculatedNonceNew}, exp=${nonce}`);
+    logger.warn(`Different nonce: act=${calculatedNonceNew.toString('hex')}, exp=${Buffer.from(nonce).toString('hex')}, k=${hostPubKeyHex}`);
     throw new NotAppHostingError('Nonce from attestation is not correct.');
   } else if (sameOld) {
     logger.error('Old (<1.4.3) app authenticating. Soon DEPRECATED.');
