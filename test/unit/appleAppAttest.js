@@ -55,6 +55,21 @@ describe('Apple app attest', () => {
     );
   });
 
+  it('Valid secondary attestations >=1.4.3', async () => {
+    const challenge = '91_kShEzKLaUK8pTTiPwJQkoZUi9wJSh1k5x5C9VaKGYxnESdfIVa8ai-juFL9C7u5NWdLc1';
+    const att = Buffer.from('omlzaWduYXR1cmVYRjBEAiBzEHHu3WWPvQJIF+QzFSoa5hvweEVv69vkoMTet8GWawIgdGo55zsFFxX7vg+A6WH0bqiyMjLZAJD+NYh28Q5sbEpxYXV0aGVudGljYXRvckRhdGFYJbQ4O3gxy2QeMEQ3h4qDyZ8TEFRioY4CF8/RqlQar+1AQAAAAAE=', 'base64');
+    const pubKey = Buffer.from('3059301306072A8648CE3D020106082A8648CE3D030107034200048E850E659A57958373A3B85C653E5B340037F57FFABBD11B939285D5007A4774A8994D22EA74CF67CF3AD7699D521EC219853E4D3CFD893220F8B371ED8B2B1A', 'hex');
+    const hostPubKey = '0x04a9df16fad81b74c36019198468bc590848693a7c222f5e1637f6db0de2a7a7030e48a8d91965656d7fa62a9284c49311f4a84841b77ec740563cd74bea780153';
+    const { signCount } = await checkSecondaryAttestation(
+      challenge,
+      hostPubKey,
+      att,
+      pubKey,
+      'WD89548SXV.io.personalnft.view',
+    );
+    assert.strictEqual(signCount, 1);
+  });
+
   it('Valid buffer for following attestations', async () => {
     const challenge = 'Q35_E4WcgFAgF6sGAmP2wDkIA9x1KpeY4aMesNAko8ozOd89vRKSdpx8lgOQ67NqvcwYOrjD';
     const att = Buffer.from('omlzaWduYXR1cmVYSDBGAiEAw+QOpyWoWl2VuQzB2G9Nr+G7pcIWI1jLkHFVEaJohrECIQCcpRUK0qeb3y8LgqP8UFaTl1kdm47NwQWFgQUCQtzjE3FhdXRoZW50aWNhdG9yRGF0YVgltDg7eDHLZB4wRDeHioPJnxMQVGKhjgIXz9GqVBqv7UBAAAAAAw==', 'base64');
