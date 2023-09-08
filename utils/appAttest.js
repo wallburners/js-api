@@ -190,7 +190,7 @@ async function checkAttestationWithKey(challenge, hostPubKeyHex, attestBuf) {
   const nonce = new Uint8Array(OID['1.2.840.113635.100.8.2']);
   const clientHashDataOld = crypto.createHash('sha256').update(challenge).digest();
   const clientHashDataNew = crypto.createHash('sha256').update(challenge)
-    .update(hostPubKeyHex).digest();
+    .update(hostPubKeyHex.slice(4)).digest();
   const calculatedNonceOld = crypto.createHash('sha256').update(authData)
     .update(clientHashDataOld).digest();
   const calculatedNonceNew = crypto.createHash('sha256').update(authData)
@@ -278,7 +278,7 @@ async function checkSecondaryAttestation(
   }
   // Check nonce #1. Because it's signed, it also does #6
   const clientHashDataNew = crypto.createHash('sha256').update(challenge)
-    .update(hostPubKeyHex).digest();
+    .update(hostPubKeyHex.slice(4)).digest();
   const clientHashDataOld = crypto.createHash('sha256').update(challenge)
     .digest();
   // #2
