@@ -299,7 +299,7 @@ async function checkSecondaryAttestation(
   const signOKOld = verifyOld.update(calculatedNonceOld)
     .verify(keyObject, signature);
   if (!signOKNew && !signOKOld) {
-    logger.warn(`Invalid signature: d=${calculatedNonceNew}, k=${pubKeyBuf.toString('hex')}, s=${signature}`);
+    logger.warn(`Invalid signature: d=${calculatedNonceNew.toString('hex')}, k=${pubKeyBuf.toString('hex')}, s=${signature.toString('hex')}`);
     throw new NotAppHostingError(`Invalid signature for ${appId}`);
   } else if (signOKOld) {
     logger.error('Old (<1.4.3) app authenticating. Soon DEPRECATED.');
