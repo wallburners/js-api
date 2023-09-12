@@ -127,7 +127,9 @@ describe('Collector', () => {
         '<p>I am <em>new</em> to this.</p>\n',
       );
       assert.strictEqual(body.rawdescription, `${description}`);
-      const [link] = /http[^ "]*checkmail[^ "]*/.exec(mail.savedEmail());
+      const [link] = /http[^ "]*checkmail[^ "]*/.exec(
+        mail.forTesting.savedEmail(),
+      );
       res = await fetch(
         link.replace('https://wallburners.art', config.rootURL),
         { redirect: 'manual' },
@@ -392,7 +394,7 @@ describe('Collector', () => {
       assert.strictEqual(res.status, 200);
       const original = await res.json();
       assert.strictEqual(original.id, id);
-      mail.cleanupEmail();
+      mail.forTesting.cleanupEmail();
       res = await fetch(`${testConf.server}/collector/${id}`, {
         method: 'patch',
         body: JSON.stringify({
@@ -410,7 +412,7 @@ describe('Collector', () => {
       assert.strictEqual(collector.email, original.email);
       assert.strictEqual(collector.description, '<p>newdescription</p>\n');
       try {
-        mail.savedEmail();
+        mail.forTesting.savedEmail();
         assert.fail('Updating description should not set email.');
       } catch (err) {
         assert.match(err.message, /ENOENT: no such file or directory/);
@@ -624,7 +626,9 @@ describe('Collector', () => {
         { headers: { Authorization: authHeader } },
       );
       assert.strictEqual(res.status, 200);
-      const [link] = /http[^ "]*checkmail[^ "]*/.exec(mail.savedEmail());
+      const [link] = /http[^ "]*checkmail[^ "]*/.exec(
+        mail.forTesting.savedEmail(),
+      );
       res = await fetch(
         link.replace('https://wallburners.art', config.rootURL),
         { redirect: 'manual' },
@@ -657,7 +661,7 @@ describe('Collector', () => {
       });
       assert.strictEqual(res.status, 200);
       const [, token] = /htt[^ "]*lostpassword\/([^ "\\]*)/.exec(
-        mail.savedEmail(),
+        mail.forTesting.savedEmail(),
       );
       const password = `Pass${Date.now()}`;
       res = await fetch(`${testConf.server}/collector/resetpassword`, {
@@ -685,7 +689,7 @@ describe('Collector', () => {
 
     it('Do not send email if email is not valid', async () => {
       const { id } = await newLoggedInPwdAccount();
-      mail.cleanupEmail();
+      mail.forTesting.cleanupEmail();
       const [[{ email }]] = await sql.query(
         'SELECT email FROM collector WHERE id=?',
         [id],
@@ -701,7 +705,7 @@ describe('Collector', () => {
       // On creation email is not valid
       assert.strictEqual(res.status, 404);
       try {
-        mail.savedEmail();
+        mail.forTesting.savedEmail();
         assert.fail('Should not send email for lost password if email invalid');
       } catch (err) {
         assert.match(err.message, /^ENOENT/);

@@ -4,13 +4,19 @@ import fs from 'fs';
 import logger from './logger.js';
 import config from '../config.js';
 
+const TEST_FILE = '/var/tmp/wbmail-data.html';
+
 class Mail {
   constructor() {
-    this.test = (config.env === 'dev');
-    this.history = [];
-    this.TEST_FILE = '/var/tmp/wbmail-data.html';
     let conf;
-    if (this.test) {
+    if (config.env === 'dev') {
+      this.forTesting = {
+        history: [],
+        //  history is not enough for integration tests (tests and code
+        // under test in different processes)
+        savedEmail: () => fs.readFileSync(TEST_FILE),
+        cleanupEmail: () => fs.unlinkSync(TEST_FILE),
+      };
       conf = { streamTransport: true };
     } else {
       conf = {
@@ -26,27 +32,16 @@ class Mail {
     this.transport = nodemailer.createTransport(conf);
   }
 
-  /**
-   * Only for tests.
-   */
-  savedEmail() {
-    return fs.readFileSync(this.TEST_FILE);
-  }
-
-  cleanupEmail() {
-    return fs.unlinkSync(this.TEST_FILE);
-  }
-
   send(data) {
-    this.history.push(data);
     if (config.env !== 'prod') {
       data.from = `${config.env}-${data.from}`;
     }
     logger.info(`Sending email to ${data.to}`);
     logger.debug(`Email data: ${JSON.stringify(data)}`);
-    if (this.test) {
+    if (this.forTesting) {
+      this.forTesting.history.push(data);
       // For automated tests
-      fs.writeFileSync(this.TEST_FILE, data.html);
+      fs.writeFileSync(TEST_FILE, data.html);
     }
     // Result is handled here and never propagated elsewhere.
     this.transport.sendMail(data, (err, info) => {

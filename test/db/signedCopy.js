@@ -36,20 +36,21 @@ describe('Signed copy', () => {
       width: 160,
       comment: 'Cadre en alu, svp',
     };
-    mail.history = [];
+    mail.forTesting.history = [];
     const scInfo = await signedCopySvc.createOrUpdateSignedCopy(
       txHash,
       wbContractAddr,
       data.banksyBurn,
       params,
     );
-    assert.strictEqual(mail.history.length, 2);
-    assert.strictEqual(mail.history[0].from, 'dev-support@wallburners.art');
-    assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
-    assert.strictEqual(mail.history[0].subject, 'Thank you for your order.');
-    assert.strictEqual(mail.history[1].from, 'dev-support@wallburners.art');
-    assert.strictEqual(mail.history[1].to, 'support@wallburners.art');
-    assert.match(mail.history[1].html, /Cadre en alu, svp/);
+    assert.strictEqual(mail.forTesting.history.length, 2);
+    const [mail0, mail1] = mail.forTesting.history;
+    assert.strictEqual(mail0.from, 'dev-support@wallburners.art');
+    assert.strictEqual(mail0.to, 'antoine@wallburners.art');
+    assert.strictEqual(mail0.subject, 'Thank you for your order.');
+    assert.strictEqual(mail1.from, 'dev-support@wallburners.art');
+    assert.strictEqual(mail1.to, 'support@wallburners.art');
+    assert.match(mail1.html, /Cadre en alu, svp/);
     const scAfter = await rowCount('signed_copy');
     assert.strictEqual(scAfter, scBefore + 1);
     const [rows] = await sql.query(
@@ -110,13 +111,19 @@ describe('Signed copy', () => {
         'Refused to set height for the wrong reason',
       );
     }
-    mail.history = [];
+    mail.forTesting.history = [];
     await signedCopySvc.startProduction(txHash);
-    assert.strictEqual(mail.history.length, 1);
-    assert.strictEqual(mail.history[0].from, 'dev-support@wallburners.art');
-    assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
+    assert.strictEqual(mail.forTesting.history.length, 1);
     assert.strictEqual(
-      mail.history[0].subject,
+      mail.forTesting.history[0].from,
+      'dev-support@wallburners.art',
+    );
+    assert.strictEqual(
+      mail.forTesting.history[0].to,
+      'antoine@wallburners.art',
+    );
+    assert.strictEqual(
+      mail.forTesting.history[0].subject,
       'Your order is in preparation.',
     );
     params = { comment: 'A comment after production.' };
@@ -144,12 +151,13 @@ describe('Signed copy', () => {
     assert.strictEqual(scInfo.address.fullname, params.address.fullname);
     assert.strictEqual(scInfo.comment, 'Please change size');
     assert.strictEqual(scInfo.status, 'in-progress');
-    mail.history = [];
+    mail.forTesting.history = [];
     await signedCopySvc.ship(txHash);
-    assert.strictEqual(mail.history.length, 1);
-    assert.strictEqual(mail.history[0].from, 'dev-support@wallburners.art');
-    assert.strictEqual(mail.history[0].to, 'antoine@wallburners.art');
-    assert.strictEqual(mail.history[0].subject, 'Your order has been shipped.');
+    assert.strictEqual(mail.forTesting.history.length, 1);
+    const [mail0] = mail.forTesting.history;
+    assert.strictEqual(mail0.from, 'dev-support@wallburners.art');
+    assert.strictEqual(mail0.to, 'antoine@wallburners.art');
+    assert.strictEqual(mail0.subject, 'Your order has been shipped.');
     params = { address: { fullname: 'Antoine Bonavita' } };
     try {
       scInfo = await signedCopySvc.createOrUpdateSignedCopy(
