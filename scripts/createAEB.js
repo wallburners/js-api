@@ -130,7 +130,7 @@ async function setArtist(artworkId, artistName, contractId) {
     lat: meta.latitude,
     long: meta.longitude,
     timestamp: new Date(meta.birth).getTime() / 1000,
-    droptimesamp: new Date(meta.dropdate).getTime() / 1000,
+    droptimestamp: new Date(meta.dropdate).getTime() / 1000,
     rawdescription,
   };
   if (prerevealDescription) {
