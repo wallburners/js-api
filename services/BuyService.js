@@ -639,11 +639,10 @@ async function recordEURPurchase(
   buyerId,
   eurCentPrice,
 ) {
-  const [
-    { contractid: contractId, tokenid: tokenId },
-  ] = await Promise.all([
-    burnSvc.getContractAndNFT(editionId, rank),
-  ]);
+  const {
+    contractid: contractId,
+    tokenid: tokenId,
+  } = await burnSvc.getContractAndNFT(editionId, rank);
   await recordPurchase(
     'square',
     `0x${Buffer.from(paymentId, 'ascii').toString('hex').padStart(64, '0')}`,
