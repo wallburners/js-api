@@ -4,6 +4,9 @@ import path from 'path';
 import crypto from 'crypto';
 
 import sql from '../../utils/db.js';
+import mail from '../../utils/mail.js';
+
+import Burn from '../../models/Burn.js';
 
 import buySvc from '../../services/BuyService.js';
 import revealSvc from '../../services/RevealService.js';
@@ -11,6 +14,7 @@ import revealSvc from '../../services/RevealService.js';
 import config from '../../config.js';
 
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
+import createBurn from '../helpers/createBurn.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import data from '../helpers/data.js';
 
@@ -175,5 +179,71 @@ describe('Purchase in ETH', () => {
     assert.strictEqual(rows[0].invoice_id, null);
     assert.strictEqual(rows[0].contract_id, data.wbCId);
     assert.strictEqual(`0x${rows[0].nft_id.toString('hex')}`, nftId);
+  });
+});
+
+describe('Purchase emails', () => {
+  const paymentId = '2P9mAsEMYPUGjjGNaNO5ZDVyLhSZY';
+  const txHex = Buffer.from(paymentId, 'ascii').toString('hex')
+    .padStart(64, '0');
+
+  it('EUR purchase - one email', async () => {
+    mail.forTesting.history = [];
+    await buySvc.recordEURPurchase(
+      paymentId,
+      data.banksyEdition,
+      data.banksyRank,
+      null,
+      ownerId,
+      '10000', // 10 EUR
+    );
+    assert.strictEqual(mail.forTesting.history.length, 1);
+    const [mail0] = mail.forTesting.history;
+    assert.strictEqual(mail0.from, 'dev-support@wallburners.art');
+    assert.strictEqual(mail0.to, `${ownerAccount}@wallburners.art`);
+    assert.strictEqual(mail0.subject, 'Thank you for your purchase.');
+  });
+
+  it('ETH purchase - one email', async () => {
+    const payId = Date.now().toString();
+    const txH = Buffer.from(payId, 'ascii').toString('hex').padStart(64, '1');
+    const { editionId } = await createBurn();
+    const nftId = Burn.toBurnId(editionId, 1);
+    mail.forTesting.history = [];
+    await sql.query(
+      `UPDATE burn SET nft_id=${nftId}, contract_id=?
+       WHERE edition_id=? AND rank=1`,
+      [data.wbCId, editionId],
+    );
+    await buySvc.recordETHPurchase(
+      `0x${txH}`,
+      data.wbCId,
+      nftId,
+      null,
+      ownerAccount,
+      '1100000000000000000', // 1.1 ETH
+    );
+    assert.strictEqual(mail.forTesting.history.length, 1);
+    const [mail0] = mail.forTesting.history;
+    assert.strictEqual(mail0.from, 'dev-support@wallburners.art');
+    assert.strictEqual(mail0.to, `${ownerAccount}@wallburners.art`);
+    assert.strictEqual(mail0.subject, 'Thank you for your purchase.');
+    await buySvc.recordETHPurchase(
+      `0x${txH}`,
+      data.wbCId,
+      nftId,
+      null,
+      ownerAccount,
+      '1100000000000000000', // 1.1 ETH
+    );
+    assert.strictEqual(mail.forTesting.history.length, 1);
+  });
+
+  after(async () => {
+    await sql.query(
+      `DELETE FROM burn_purchase
+       WHERE transaction_hash=0x${txHex}
+       AND payment_scope='square'`,
+    );
   });
 });

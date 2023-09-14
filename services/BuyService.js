@@ -3,9 +3,13 @@ import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 import cipher from '../utils/cipher.js';
+import mail from '../utils/mail.js';
+import LN from '../utils/LanguageNegotiator.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 import TechnicalError from '../utils/TechnicalError.js';
+
+import { getConfig } from '../resources/brand-config.js';
 
 import Burn from '../models/Burn.js';
 import { priceTag, priceTagEuro } from '../models/Artwork.js';
@@ -530,6 +534,9 @@ function validateFiatPurchaseToken(token, eurocentprice) {
   }
 }
 
+/**
+ * @returns true iff one line was inserted (purchase not present yet).
+ */
 async function recordPurchase(
   paymentScope,
   txHash,
@@ -554,14 +561,35 @@ async function recordPurchase(
                          ?, ?, ?, ?,
                          ?, ?)`;
   logger.debug(`Recording purchase with ${query}`);
-  const [res] = await sql.query(
-    query,
-    [paymentScope, contractId,
-      editionId, rank,
-      price, currencyMultiplier, currency, eurCentPrice,
-      buyerId, sellerId],
-  );
+  let res;
+  try {
+    [res] = await sql.query(
+      query,
+      [paymentScope, contractId,
+        editionId, rank,
+        price, currencyMultiplier, currency, eurCentPrice,
+        buyerId, sellerId],
+    );
+  } catch (err) {
+    if (!err.message.startsWith('Duplicate entry')) {
+      throw err;
+    } else {
+      return false;
+    }
+  }
   sql.checkInsertNoDupResult(res, `record purchase ${txHash}`);
+  return res.affectedRows === 1;
+}
+
+function sendPurchaseEmail(collInfo, burnInfo) {
+  const ln = new LN(collInfo.language, collInfo.dns);
+  const mailCustomer = ln.bestForKey('purchasemail');
+  mail.send({
+    from: getConfig(collInfo.dns, 'mailfrom'),
+    to: collInfo.email,
+    subject: mailCustomer.subject,
+    html: mailCustomer.html(collInfo, burnInfo),
+  });
 }
 
 async function recordETHPurchase(
@@ -573,7 +601,7 @@ async function recordETHPurchase(
   weiPrice,
 ) {
   const { dns, addr: cAddr } = await contractSvc.getContractById(contractId);
-  const { id: buyerId } = await collectorSvc.getCollectorByWalletAndDomain(
+  const buyer = await collectorSvc.getCollectorByWalletAndDomain(
     buyerAddr,
     dns,
   );
@@ -582,8 +610,9 @@ async function recordETHPurchase(
   let editionId = null;
   let rank = null;
   let workId = null;
+  let burnInfo;
   try {
-    const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
+    burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
       cAddr,
       tokenId,
       null,
@@ -599,17 +628,19 @@ async function recordETHPurchase(
       `No burn ${cAddr}/${tokenId} on ETH purchase. It is pending.`,
     );
     const [pB] = await sql.query(
-      `SELECT artwork_id FROM pending_burn, contract
+      `SELECT artwork_id, artwork.name FROM pending_burn, contract, artwork
        WHERE pending_burn.nft_id=${tokenId}
        AND pending_burn.contract_id=contract.id
+       AND artwork.id=artwork_id
        AND contract.contract_addr=${cAddr}`,
     );
     workId = pB[0].artwork_id;
     logger.debug(
       `Burn ${cAddr}/${tokenId} is pending for w=${workId}.`,
     );
+    burnInfo = { id: workId, name: pB[0].name };
   }
-  await recordPurchase(
+  const firstRecord = await recordPurchase(
     'ethereum',
     txHash,
     contractId,
@@ -617,14 +648,17 @@ async function recordETHPurchase(
     editionId,
     rank,
     sellerId,
-    buyerId,
+    buyer.id,
     weiPrice,
     18,
     'ETH',
     null,
   );
+  if (firstRecord) {
+    sendPurchaseEmail(buyer, burnInfo);
+  }
   return {
-    buyerId,
+    buyerId: buyer.id,
     workId,
     editionId,
     rank,
@@ -643,7 +677,7 @@ async function recordEURPurchase(
     contractid: contractId,
     tokenid: tokenId,
   } = await burnSvc.getContractAndNFT(editionId, rank);
-  await recordPurchase(
+  const firstRecord = await recordPurchase(
     'square',
     `0x${Buffer.from(paymentId, 'ascii').toString('hex').padStart(64, '0')}`,
     contractId,
@@ -657,6 +691,13 @@ async function recordEURPurchase(
     'EUR',
     eurCentPrice,
   );
+  if (firstRecord) {
+    const [burnInfo, buyer] = await Promise.all([
+      burnSvc.getBurnInfo(editionId, rank),
+      collectorSvc.getCollectorById(buyerId),
+    ]);
+    sendPurchaseEmail(buyer, burnInfo);
+  }
 }
 
 async function recordUnrevealedEURPurchase(
@@ -667,7 +708,7 @@ async function recordUnrevealedEURPurchase(
   buyerId,
   eurCentPrice,
 ) {
-  await recordPurchase(
+  const firstRecord = await recordPurchase(
     'square',
     `0x${Buffer.from(paymentId, 'ascii').toString('hex').padStart(64, '0')}`,
     contractId,
@@ -681,6 +722,20 @@ async function recordUnrevealedEURPurchase(
     'EUR',
     eurCentPrice,
   );
+  if (firstRecord) {
+    const [buyer, [pB]] = await Promise.all([
+      collectorSvc.getCollectorById(buyerId),
+      sql.query(
+        `SELECT artwork_id, artwork.name FROM pending_burn, artwork
+         WHERE pending_burn.nft_id=${tokenId}
+         AND pending_burn.contract_id=?
+         AND artwork.id=artwork_id`,
+        [contractId],
+      ),
+    ]);
+    const burnInfo = { id: pB[0].artwork_id, name: pB[0].name };
+    sendPurchaseEmail(buyer, burnInfo);
+  }
   // Invoices to generate on reveal if purchase was in EUR (cannot do earlier).
 }
 
