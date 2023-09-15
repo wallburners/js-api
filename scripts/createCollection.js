@@ -31,6 +31,7 @@ async function createCollectionFromFolder(dir) {
   logger.info('Setting image.');
   const [mainImg] = fs.readdirSync(dir).filter((f) => f.startsWith('main'));
   await imgSvc.setTagImg(
+    meta.dns,
     coll.tag,
     fs.createReadStream(path.join(dir, mainImg)),
   );

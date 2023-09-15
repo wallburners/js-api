@@ -228,5 +228,13 @@ describe('Running createCollection script', () => {
       ['collec écris à Paris'],
     );
     assert.strictEqual(row.name, 'Writing in Paris');
+    const dir = path.join(config.asset.folder, 'img', 'tag', 'wallburners.art');
+    const tagImg = path.join(dir, 'collec écris à Paris.jpg');
+    const hash = await hashfile(tagImg);
+    // Expected value was calculated after visualizing image once.
+    assert.strictEqual(
+      hash,
+      'f04c1fddd49e6cf00a6a08d5e0a24299b4dd5f2a3d288a62f639d2f0adc27c03',
+    );
   });
 });

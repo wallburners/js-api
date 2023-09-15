@@ -46,11 +46,12 @@ describe('Tag info creation', () => {
       tagInfo.droptimestamp,
       createParam.dropdate.getTime() / 1000,
     );
-    await imgSvc.setTagImg('liberty', fs.createReadStream(src));
+    await imgSvc.setTagImg('giga.art', 'liberty', fs.createReadStream(src));
     const mainImageHash = await hashfile(path.join(
       config.asset.folder,
       'img',
       'tag',
+      'giga.art',
       'liberty.jpg',
     ));
     // Expected value was calculated after visualizing result

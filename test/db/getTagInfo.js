@@ -12,7 +12,7 @@ describe('getTagInfo', () => {
     assert.strictEqual(tag.dns, 'wallburners.art');
     assert.strictEqual(tag.name, 'La collection');
     assert.strictEqual(tag.url, 'https://lacollection.io/');
-    assert.match(tag.img, /http.*\/img\/tag\/collection.jpg/);
+    assert.match(tag.img, /http.*\/img\/tag\/wallburners.art\/collection.jpg/);
     assert.strictEqual(tag.description.en, 'The queen\'s collection');
     assert.strictEqual(tag.droptimestamp, undefined);
   });

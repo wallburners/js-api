@@ -209,13 +209,16 @@ async function setCollectorImg(collectorId, fileBuffer) {
   await setAuthorityImg(collectorId, 'collector', fileBuffer);
 }
 
-async function setTagImg(tag, fileStream) {
+async function setTagImg(dns, tag, fileStream) {
   const mainStream = await fileType.stream(fileStream);
   const { ext: format } = mainStream.fileType;
   if (!IMG_FORMATS.includes(format)) {
     throw new UnsupportedFormatError(`${format} not supported for tag.`);
   }
-  const folder = path.join(IMG_FOLDER, 'tag');
+  const folder = path.join(IMG_FOLDER, 'tag', dns);
+  if (!fs.existsSync(folder)) {
+    fs.mkdirSync(folder, { recursive: true });
+  }
   const fileName = path.join(folder, `${tag}.jpg`);
   logger.debug(`Resizing and converting to jpg ${fileName}`);
   const resizer = sharp().resize({ width: 1000 }).jpeg();
@@ -277,7 +280,7 @@ function collectorImg(collectorId, dns) {
 }
 
 function tagImg(tag, dns) {
-  return `https://${dns}/img/tag/${encodeURIComponent(tag)}.jpg`;
+  return `https://${dns}/img/tag/${dns}/${encodeURIComponent(tag)}.jpg`;
 }
 
 function invoice(transactionHash, dns) {
