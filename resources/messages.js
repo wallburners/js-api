@@ -85,7 +85,7 @@ export default {
       subject: 'Thank you for your purchase.',
       html: (collInfo, burnInfo) => `<p>Hello ${collInfo.name},</p>
              <p>Your purchase of &laquo;${burnInfo.name}&raquo; is confirmed.
-             You can see it in your <a href="https://${collInfo.dns}/me>
+             You can see it in your <a href="https://${collInfo.dns}/me">
              profile page</a>. From this page you can access your exclusive
              content by clicking "Transfer to device"</p>
              <p>Best regards,</p>`,
@@ -94,8 +94,8 @@ export default {
       subject: 'Merci pour votre commande.',
       html: (collInfo, burnInfo) => `<p>Bonjour ${collInfo.name},</p>
              <p>Votre achat de &laquo;${burnInfo.name}&raquo; est
-             confirm&eacute;e. Vous pouvez le retrouver dans votre
-             <a href="https://${collInfo.dns}/me>page de profil</a>. Sur
+             confirm&eacute;. Vous pouvez le retrouver dans votre
+             <a href="https://${collInfo.dns}/me">page de profil</a>. Sur
              cette page vous pourrez acc&eacute;der au contenu exclusif
              en cliquant sur "Transf&eacute;rer vers un mobile".</p>
              <p>Cordialement,</p>`,
