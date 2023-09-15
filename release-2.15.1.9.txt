@@ -1,0 +1,1 @@
+- Run sql/024-nullbirthdate.sql

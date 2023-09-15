@@ -53,7 +53,9 @@ class ArtworkCommon {
         this.lat = row.latitude / 10000000;
         this.long = row.longitude / 10000000;
       }
-      this.timestamp = row.birth.getTime() / 1000;
+      if (row.birth !== null && row.birth !== undefined) {
+        this.timestamp = row.birth.getTime() / 1000;
+      }
     }
     if (row.drop_date !== null) {
       const tsMilli = row.drop_date.getTime();

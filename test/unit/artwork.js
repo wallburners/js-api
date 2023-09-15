@@ -417,6 +417,12 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.maxprice, '0');
     assert.strictEqual(artwork.pricetag, '0 ETH');
   });
+
+  it('short artwork with no birth', () => {
+    const row = getShortArtworkRow({ birth: null });
+    const artwork = new ArtworkShort(row, 1686.54);
+    assert.strictEqual(artwork.timestamp, undefined);
+  });
 });
 
 describe('priceTag', () => {

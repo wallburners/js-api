@@ -19,6 +19,7 @@ describe('Running createAEB script', () => {
     const work = await artworkSvc.getArtworkById(id + 1);
     assert.strictEqual(work.name, 'Lady K - demo');
     assert.strictEqual(work.lat, 48.9492670);
+    assert.strictEqual(work.timestamp, 1637625600);
     assert.strictEqual(work.artists.length, 1);
     assert.strictEqual(work.artists[0].name, 'Lady K');
     assert.strictEqual(work.editions.length, 1);
@@ -78,6 +79,7 @@ describe('Running createAEB script', () => {
     const work = await artworkSvc.getArtworkById(id + 1);
     assert.strictEqual(work.name, 'Lady K at perrotin');
     assert.strictEqual(work.dns, 'perrotin.com');
+    assert.strictEqual(work.timestamp, undefined);
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 1);
   }).timeout(7000);

@@ -45,11 +45,14 @@ class ArtworkInfo extends Artwork {
 async function createArtwork(adminWork) {
   const newId = await idSvc.getId('artwork');
   logger.debug(`Creating work with id ${newId}`);
-  const insertColumns = ['id', 'name', 'description', 'birth'];
+  const insertColumns = ['id', 'name', 'description'];
   const insertValues = [
     newId, adminWork.name, JSON.stringify(adminWork.rawdescription),
-    new Date(adminWork.timestamp * 1000),
   ];
+  if (adminWork.timestamp) {
+    insertColumns.push('birth');
+    insertValues.push(new Date(adminWork.timestamp * 1000));
+  }
   if (adminWork.lat) {
     insertColumns.push('latitude', 'longitude');
     insertValues.push(adminWork.lat * 1e7, adminWork.long * 1e7);
@@ -329,7 +332,9 @@ class AdminWork {
     this.prerevealrawdescription = JSON.parse(row.prereveal_description);
     this.lat = row.latitude / 10000000;
     this.long = row.longitude / 10000000;
-    this.timestamp = row.birth.getTime() / 1000;
+    if (row.birth) {
+      this.timestamp = row.birth.getTime() / 1000;
+    }
     if (row.drop_date) {
       this.droptimestamp = row.drop_date.getTime() / 1000;
     }
