@@ -1,16 +1,30 @@
 import mysql from 'mysql2';
+import { AsyncLocalStorage } from 'node:async_hooks';
 
 import logger from './logger.js';
 import config from '../config.js';
 
-// Create a connection to the database
-const connection = mysql.createPool({
+const asyncLocalCnx = new AsyncLocalStorage();
+
+const db = {};
+const basePool = mysql.createPool({
   host: config.db.host,
   user: config.db.user,
   password: config.db.password,
   database: config.db.name,
 });
-const db = connection.promise();
+const pool = basePool.promise();
+
+db.runWithCnx = async (fn) => {
+  const cnx = await pool.getConnection();
+  const res = await asyncLocalCnx.run(cnx, fn);
+  cnx.release();
+  return res;
+};
+db.query = async (...args) => {
+  const currentCnx = asyncLocalCnx.getStore() ?? pool;
+  return currentCnx.query(...args);
+};
 db.checkInsertNoDupResult = (res, message) => {
   if (res.affectedRows === 0) {
     logger.error(`${message} - NOT inserted : ${JSON.stringify(res)}`);
@@ -49,12 +63,15 @@ db.checkDelete = (res, message) => {
     );
   }
 };
+db.end = () => {
+  pool.end();
+};
 
 export default db;
 
 // Clean up if running in test context
 if (global.after !== undefined && global.after instanceof Function) {
   after(() => {
-    connection.end();
+    pool.end();
   });
 }

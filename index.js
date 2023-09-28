@@ -11,6 +11,7 @@ import cors from 'cors';
 import oasTools from 'oas-tools';
 
 import logger from './utils/logger.js';
+import sql from './utils/db.js';
 import config from './config.js';
 
 import './controllers/EventController.js';
@@ -32,6 +33,9 @@ const upload = multer();
 app.use(bodyParser.json({ strict: false, limit: '5mb' }));
 app.use(upload.any());
 app.use(partnerMW);
+app.use((req, res, next) => {
+  sql.runWithCnx(next);
+});
 
 if (config.cors) {
   app.use(cors({
