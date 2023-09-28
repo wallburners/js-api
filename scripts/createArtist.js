@@ -84,12 +84,14 @@ async function createArtist(argv) {
 
 (async (argv) => {
   if (argv.length === 3) {
-    await createArtistFromFolder(argv[2]);
+    await sql.runWithCnx(async () => {
+      await createArtistFromFolder(argv[2]);
+    });
   } else if (argv.length < 6) {
     help();
     return;
   } else {
-    await createArtist(argv);
+    await sql.runWithCnx(async () => { await createArtist(argv); });
   }
   logger.info('Artist created.');
   sql.end();

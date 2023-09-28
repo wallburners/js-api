@@ -16,16 +16,20 @@ function help() {
 
 (async (argv) => {
   let workId;
+  let truerandom;
   if (argv.length === 3) {
     workId = parseInt(argv[2], 10);
-    await revealSvc.revealArtwork(workId, false);
+    truerandom = false;
   } else if (argv.length === 4 && argv[3] === 'truerandom') {
     workId = parseInt(argv[2], 10);
-    await revealSvc.revealArtwork(workId, true);
+    truerandom = true;
   } else {
     help();
     return;
   }
+  await sql.runWithCnx(async () => {
+    await revealSvc.revealArtwork(workId, truerandom);
+  });
   logger.info(`Work ${workId} revealed.`);
   sql.end();
   web3.end();

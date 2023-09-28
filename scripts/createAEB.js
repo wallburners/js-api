@@ -111,13 +111,7 @@ async function setArtist(artworkId, artistName, contractId) {
   }
 }
 
-(async (argv) => {
-  if (argv.length !== 3) {
-    help();
-    return;
-  }
-
-  const [,, dir] = argv;
+async function createAEB(dir) {
   const rawdescription = descriptionFromFiles(dir, '');
   const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json')));
   if (meta.latitude > 90 || meta.latitude < -90) {
@@ -232,6 +226,16 @@ async function setArtist(artworkId, artistName, contractId) {
       path.join(dir, 'unrevealed'),
     );
   }
+}
+
+(async (argv) => {
+  if (argv.length !== 3) {
+    help();
+    return;
+  }
+
+  const [,, dir] = argv;
+  await sql.runWithCnx(async () => { await createAEB(dir); });
   sql.end();
   web3.end();
 })(process.argv);

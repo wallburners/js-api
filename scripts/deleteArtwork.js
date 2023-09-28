@@ -17,7 +17,9 @@ function help() {
 
   const artworkId = parseInt(argv[2], 10);
   logger.info(`Deleting work ${artworkId}.`);
-  await artworkSvc.deleteArtwork(artworkId);
+  await sql.runWithCnx(async () => {
+    await artworkSvc.deleteArtwork(artworkId);
+  });
   logger.info('Artwork deleted.');
   sql.end();
   web3.end();

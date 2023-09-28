@@ -72,7 +72,9 @@ async function createEdition(artworkId, dir) {
     return;
   }
 
-  await createEdition(parseInt(argv[2], 10), argv[3]);
+  await sql.runWithCnx(async () => {
+    await createEdition(parseInt(argv[2], 10), argv[3]);
+  });
   sql.end();
   web3.end();
 })(process.argv);
