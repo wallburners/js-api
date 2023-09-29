@@ -9,7 +9,7 @@ import imgSvc from '../services/ImgService.js';
 import artistSvc from '../services/ArtistService.js';
 import tagSvc from '../services/TagService.js';
 
-import { descriptionFromFiles } from './metaFolderUtil.js';
+import { descriptionFromFiles, setMetaDNS } from './metaFolderUtil.js';
 
 function help() {
   process.stdout.write(
@@ -26,10 +26,7 @@ OR node scripts/createArtists.js folder
 async function createArtistFromFolder(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json')));
   meta.description = descriptionFromFiles(dir);
-  if (meta.dns === undefined) {
-    meta.dns = 'wallburners.art';
-    logger.warn('Assuming this is a wallburners.art artist.');
-  }
+  await setMetaDNS(meta);
   const artist = await artistSvc.createArtist(meta);
   logger.info(`Successfully created artist ${meta.name} : ${artist.id}`);
   logger.info('Setting image.');

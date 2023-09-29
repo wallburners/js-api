@@ -8,7 +8,7 @@ import web3 from '../utils/web3.js';
 import tagSvc from '../services/TagService.js';
 import imgSvc from '../services/ImgService.js';
 
-import { descriptionFromFiles } from './metaFolderUtil.js';
+import { descriptionFromFiles, setMetaDNS } from './metaFolderUtil.js';
 
 function help() {
   process.stdout.write(
@@ -22,10 +22,7 @@ function help() {
 async function createCollectionFromFolder(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json')));
   meta.description = descriptionFromFiles(dir);
-  if (meta.dns === undefined) {
-    meta.dns = 'wallburners.art';
-    logger.warn('Assuming this is a wallburners.art collection.');
-  }
+  await setMetaDNS(meta);
   const coll = await tagSvc.createTagInfo(meta.tag, meta);
   logger.info(`Successfully created collection ${coll.tag} : ${coll.name}`);
   logger.info('Setting image.');

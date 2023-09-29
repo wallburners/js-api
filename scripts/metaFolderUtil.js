@@ -4,12 +4,14 @@ import ffmpeg from 'fluent-ffmpeg';
 
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
+import cleanPlatform from '../utils/cleanPlatform.js';
 
 import config from '../config.js';
 
 import burnSvc from '../services/BurnService.js';
 import assetSvc from '../services/AssetService.js';
 import imgSvc from '../services/ImgService.js';
+import contractSvc from '../services/ContractService.js';
 
 const CUT_TRAILER_AT_S = 20;
 const TAKE_THUMBNAIL_AT_S = 5;
@@ -243,4 +245,21 @@ function descriptionFromFiles(dir, prefix = '') {
   return null;
 }
 
-export { setEditionAsset, descriptionFromFiles };
+async function setMetaDNS(meta) {
+  if (meta.dns !== undefined) {
+    const contracts = await contractSvc.getAllContracts();
+    const newDNS = contracts.filter(
+      (c) => cleanPlatform(c.dns) === cleanPlatform(meta.dns),
+    ).pop()?.dns;
+    if (newDNS === undefined) {
+      throw new NotFoundError(`Invalid domain ${meta.dns} - no match.`);
+    } else {
+      meta.dns = newDNS;
+    }
+  } else {
+    meta.dns = 'wallburners.art';
+    logger.warn('Assuming domain to be wallburners.art.');
+  }
+}
+
+export { setEditionAsset, descriptionFromFiles, setMetaDNS };
