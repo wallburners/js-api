@@ -10,7 +10,7 @@ import tagSvc from '../services/TagService.js';
 import imgSvc from '../services/ImgService.js';
 import burnSvc from '../services/BurnService.js';
 
-import setEditionAsset from './assetUtil.js';
+import setEditionAsset from './metaFolderUtil.js';
 
 function help() {
   process.stdout.write('node scripts/createAEB.js folder');

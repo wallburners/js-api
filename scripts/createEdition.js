@@ -6,7 +6,7 @@ import sql from '../utils/db.js';
 import web3 from '../utils/web3.js';
 import editionSvc from '../services/EditionService.js';
 import imgSvc from '../services/ImgService.js';
-import setEditionAsset from './assetUtil.js';
+import setEditionAsset from './metaFolderUtil.js';
 
 function help() {
   process.stdout.write('node scripts/createEdition.js artworkId folder');
