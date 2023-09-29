@@ -8,6 +8,8 @@ import web3 from '../utils/web3.js';
 import tagSvc from '../services/TagService.js';
 import imgSvc from '../services/ImgService.js';
 
+import { descriptionFromFiles } from './metaFolderUtil.js';
+
 function help() {
   process.stdout.write(
     `node scripts/createCollection.js folder
@@ -18,10 +20,8 @@ function help() {
 }
 
 async function createCollectionFromFolder(dir) {
-  const descFr = fs.readFileSync(path.join(dir, 'description.fr.md'), 'utf8');
-  const descEn = fs.readFileSync(path.join(dir, 'description.en.md'), 'utf8');
   const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json')));
-  meta.description = { fr: descFr, en: descEn };
+  meta.description = descriptionFromFiles(dir);
   if (meta.dns === undefined) {
     meta.dns = 'wallburners.art';
     logger.warn('Assuming this is a wallburners.art collection.');

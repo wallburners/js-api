@@ -10,33 +10,12 @@ import tagSvc from '../services/TagService.js';
 import imgSvc from '../services/ImgService.js';
 import burnSvc from '../services/BurnService.js';
 
-import setEditionAsset from './metaFolderUtil.js';
+import { setEditionAsset, descriptionFromFiles } from './metaFolderUtil.js';
 
 function help() {
   process.stdout.write('node scripts/createAEB.js folder');
   sql.end();
   web3.end();
-}
-
-function descriptionFromFiles(dir, prefix = '') {
-  const description = {};
-  let found = false;
-  const re = new RegExp(`${prefix}description\\.([a-z]*)\\.md`);
-  fs.readdirSync(dir, { withFileTypes: true })
-    .forEach((f) => {
-      if (f.isFile()) {
-        const match = re.exec(f.name);
-        if (match) {
-          found = true;
-          const [, ln] = match;
-          description[ln] = fs.readFileSync(path.join(dir, f.name), 'utf8');
-        }
-      }
-    });
-  if (found) {
-    return description;
-  }
-  return null;
 }
 
 async function createEdition(artworkId, dir) {
