@@ -17,32 +17,29 @@ async function waitForReceipt(txHash, count = 100) {
 async function sendTxWithRetry(signedTx, attempts) {
   let left = attempts;
   while (left > 0) {
-    let tx;
     try {
       logger.debug(`Sending Tx ${signedTx.transactionHash} - (${left})`);
       // eslint-disable-next-line no-await-in-loop
-      tx = await web3.eth.sendSignedTransaction(signedTx.rawTransaction);
+      await web3.eth.sendSignedTransaction(signedTx.rawTransaction);
       logger.debug(`Tx ${signedTx.transactionHash} waiting for receipt`);
-      // eslint-disable-next-line no-await-in-loop
-      const OK = await waitForReceipt(tx.transactionHash);
-      if (OK) {
-        return;
-      }
-      left -= 1;
     } catch (err) {
       if (/Transaction was not mined/.test(err.message)) {
         logger.debug(`Tx ${signedTx.transactionHash} not mined`);
-        // eslint-disable-next-line no-await-in-loop
-        const OK = await waitForReceipt(signedTx.transactionHash, 300);
-        if (OK) {
-          return;
-        }
-        left -= 1;
+      } else if (/already known/.test(err.message)) {
+        logger.debug(`Tx ${signedTx.transactionHash} already known`);
       } else {
+        logger.error(err.stack);
         throw err;
       }
     }
+    // eslint-disable-next-line no-await-in-loop
+    const OK = await waitForReceipt(signedTx.transactionHash, 300);
+    if (OK) {
+      return;
+    }
+    left -= 1;
   }
+  logger.error(`Exhausted attempts for ${signedTx.transactionHash}`);
 }
 
 export { sendTxWithRetry, waitForReceipt };
