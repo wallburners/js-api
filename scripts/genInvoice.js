@@ -37,7 +37,7 @@ await (async (argv) => {
           await buySvc.invoice(type, txHash);
           logger.info(`${type}/${txHash} : done.`);
         } catch (err) {
-          logger.error(err);
+          logger.error(err.stack);
         }
       } else {
         logger.warn(`Ignoring invalid tx: ${type}/${hash}`);
