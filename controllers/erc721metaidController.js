@@ -1,6 +1,6 @@
 import logger from '../utils/logger.js';
-import present from '../utils/present.js';
 import NotFoundError from '../utils/NotFoundError.js';
+import LN from '../utils/LanguageNegotiator.js';
 
 import Burn from '../models/Burn.js';
 
@@ -11,7 +11,8 @@ async function getERC721Meta(req, res) {
     const burnId = Burn.toBurnId(req.swagger.params.id.value);
     const contractName = req.swagger.params.contract?.value;
     const meta = await burnSvc.getERC721Meta(contractName, burnId);
-    present(meta, req);
+    const ln = new LN(req);
+    meta.description = ln.best(meta.description) ?? '';
     res.send(meta);
   } catch (err) {
     if (err instanceof NotFoundError) {

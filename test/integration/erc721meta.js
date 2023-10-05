@@ -30,7 +30,7 @@ describe('ERC721Meta', () => {
     assert.strictEqual(response.status, 200);
     const body = await response.json();
     assert.match(body.name, /LadyK on wall by Lady K. - /);
-    assert.match(body.description, /<strong>Fede<\/strong>/);
+    assert.match(body.description, /\*\*Fede\*\*/);
     assert.match(body.external_url, /http.*edition\/2$/);
     assert.match(body.image, /http.*burn\/2\/[0-9]+.webp$/);
     assert.strictEqual(body.attributes[0].trait_type, 'Artists');
