@@ -28,16 +28,19 @@ async function xferTo(account, editionId, rank) {
     account,
     tokenId,
   );
-  const gasEstimate = await xferInvocation.estimateGas({ from: burnOp });
-  const signedXferTx = await web3.eth.accounts.signTransaction({
-    from: burnOp,
-    to: contractAddress,
-    gas: gasEstimate,
-    data: xferInvocation.encodeABI(),
-  }, config.eth.burn_op_private_key_hex);
-  logger.info(`Transfer tx is ${signedXferTx.transactionHash}`);
-  await sendTxWithRetry(signedXferTx, 2);
+  const res = await sendTxWithRetry(
+    xferInvocation,
+    burnOp,
+    config.eth.burn_op_private_key_hex,
+    contractAddress,
+    3,
+  );
+  if (!res) {
+    logger.error(`Transfer of ${editionId}/${rank} to ${account} failed.`);
+    return false;
+  }
   logger.info('Transfer done !');
+  return true;
 }
 
 function help() {

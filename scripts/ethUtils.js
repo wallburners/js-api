@@ -14,9 +14,19 @@ async function waitForReceipt(txHash, count = 100) {
   return receipt !== null;
 }
 
-async function sendTxWithRetry(signedTx, attempts) {
+async function sendTxWithRetry(invoke, from, privKey, contractAddr, attempts) {
+  const gasEstimate = await invoke.estimateGas({ from });
+  const tx = {
+    from,
+    to: contractAddr,
+    gas: gasEstimate,
+    data: invoke.encodeABI(),
+  };
   let left = attempts;
+  let signedTx;
   while (left > 0) {
+    // eslint-disable-next-line no-await-in-loop
+    signedTx = await web3.eth.accounts.signTransaction(tx, privKey);
     try {
       logger.debug(`Sending Tx ${signedTx.transactionHash} - (${left})`);
       // eslint-disable-next-line no-await-in-loop
@@ -31,15 +41,20 @@ async function sendTxWithRetry(signedTx, attempts) {
         logger.error(err.stack);
         throw err;
       }
+      // Redo gas estiamte as this is likely whyit went wrong.
+      // eslint-disable-next-line no-await-in-loop
+      tx.gas = await invoke.estimateGas({ from });
     }
     // eslint-disable-next-line no-await-in-loop
     const OK = await waitForReceipt(signedTx.transactionHash, 300);
     if (OK) {
-      return;
+      logger.debug(`Tx ${signedTx.transactionHash} is OK`);
+      return true;
     }
     left -= 1;
   }
-  logger.error(`Exhausted attempts for ${signedTx.transactionHash}`);
+  logger.error('Exhausted attempts for transaction');
+  return false;
 }
 
 export { sendTxWithRetry, waitForReceipt };

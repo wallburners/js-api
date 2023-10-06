@@ -20,27 +20,25 @@ async function mintTo(account, editionId, rank) {
   const { collector } = work.editions[0].burns[0];
   if (collector !== undefined && collector !== null) {
     logger.warn(`${editionId}/${rank} already owned by ${collector.id}`);
-    return;
+    return false;
   }
   const contractId = await editionSvc.getContractIdForEdition(editionId);
   const contractMethods = web3.PNFT[contractId].methods;
   const contractAddress = web3.PNFT[contractId].options.address;
   const mintInvocation = contractMethods.mint(editionId, rank);
-  let gasEstimate = await mintInvocation.estimateGas({ from: burnOp });
   logger.debug(`Start minting ${editionId}/${rank}`);
-  const tx = {
-    from: burnOp,
-    to: contractAddress,
-    gas: gasEstimate,
-    data: mintInvocation.encodeABI(),
-  };
-  const signedMintTx = await web3.eth.accounts.signTransaction(
-    tx,
+  let res = await sendTxWithRetry(
+    mintInvocation,
+    burnOp,
     config.eth.burn_op_private_key_hex,
+    contractAddress,
+    3,
   );
-  logger.info(`Minting tx is ${signedMintTx.transactionHash}\n`);
-  await sendTxWithRetry(signedMintTx, 2);
-  logger.debug('Minting done !');
+  if (!res) {
+    logger.error(`Minting ${editionId}/${rank} failed. Aborting.`);
+    return false;
+  }
+  logger.info('Mint done !');
   const tokenId = Burn.toBurnId(editionId, rank);
   logger.info(`Transfering ${editionId}/${rank}=${tokenId} to ${ethAddr}`);
   const xferInvocation = contractMethods.transferFrom(
@@ -48,16 +46,19 @@ async function mintTo(account, editionId, rank) {
     account,
     tokenId,
   );
-  gasEstimate = await xferInvocation.estimateGas({ from: burnOp });
-  const signedXferTx = await web3.eth.accounts.signTransaction({
-    from: burnOp,
-    to: contractAddress,
-    gas: gasEstimate,
-    data: xferInvocation.encodeABI(),
-  }, config.eth.burn_op_private_key_hex);
-  logger.info(`Transfer tx is ${signedXferTx.transactionHash}`);
-  await sendTxWithRetry(signedXferTx, 2);
+  res = await sendTxWithRetry(
+    xferInvocation,
+    burnOp,
+    config.eth.burn_op_private_key_hex,
+    contractAddress,
+    3,
+  );
+  if (!res) {
+    logger.error(`Transfer of ${editionId}/${rank} to ${ethAddr} failed.`);
+    return false;
+  }
   logger.info('Transfer done !');
+  return true;
 }
 
 function help() {
