@@ -55,15 +55,19 @@ describe('External transfer of unrevealed burn', () => {
     ).send({ from: buyer });
     newOwner = await contractMethods.ownerOf(nftIds[0]).call();
     assert.strictEqual(newOwner, randomGuy);
-    let rows = { length: 0 };
-    while (rows.length === 0) {
+    let dbOwner = null;
+    let rows;
+    while (dbOwner === null) {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
         `SELECT owner_eth_addr dbOwner, owner_id FROM pending_burn
-         WHERE nft_id=${nftIds[0]}`,
+         WHERE nft_id=${nftIds[0]} AND owner_eth_addr <> ${buyer}`,
       );
+      if (rows.length > 0) {
+        dbOwner = rows[0].dbOwner;
+      }
     }
-    const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
+    dbOwner = `0x${dbOwner.toString('hex')}`;
     assert.strictEqual(dbOwner, randomGuy.toLowerCase());
     assert.strictEqual(rows[0].owner_id, null);
     await revealSvc.revealArtwork(workId);
