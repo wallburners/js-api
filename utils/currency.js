@@ -1,4 +1,5 @@
 function divRound(p, q) {
+  // Adds q / 2n to have rounding and not floor.
   return (p + q / 2n) / q;
 }
 
@@ -7,7 +8,7 @@ function toEuroCent(weiPrice, myRate) {
     return 0;
   }
   const eurocent = divRound(
-    BigInt(weiPrice) * BigInt(myRate * 100),
+    BigInt(weiPrice) * BigInt(Math.round(myRate * 100)),
     1000000000000000000n,
   );
   return eurocent === 0n ? 1 : Number(eurocent);

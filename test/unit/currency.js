@@ -35,7 +35,7 @@ describe('Currency presentation', () => {
 });
 
 describe('Currency conversion', () => {
-  it('simple converrsion', () => {
+  it('simple conversion', () => {
     const euroCent = toEuroCent('10000000000000000', 1789.34);
     assert.strictEqual(euroCent, 1789);
   });
@@ -46,5 +46,13 @@ describe('Currency conversion', () => {
   it('0 wei remains 0 eurocent', () => {
     const euroCent = toEuroCent(0, 1789.34);
     assert.strictEqual(euroCent, 0);
+  });
+  it('conversion with non representable rate', () => {
+    const euroCent = toEuroCent('1000000000000000000', 2061.78);
+    assert.strictEqual(euroCent, 206178);
+  });
+  it('conversion with non representable rate as string', () => {
+    const euroCent = toEuroCent('1000000000000000000', '2061.78');
+    assert.strictEqual(euroCent, 206178);
   });
 });
