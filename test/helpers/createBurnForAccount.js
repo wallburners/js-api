@@ -1,6 +1,7 @@
 import fs from 'fs';
 import assert from 'assert';
 
+import logger from '../../utils/logger.js';
 import sql from '../../utils/db.js';
 import web3 from '../../utils/web3.js';
 
@@ -23,9 +24,11 @@ async function createBurnForAccount(account, editionId = 2) {
   const contractMethods = web3.PNFT[contractId].methods;
   const mintInvocation = contractMethods.mint(editionId, newRank);
   let gasEstimate = await mintInvocation.estimateGas({ from: contractOwner });
+  logger.debug(`Minting ${editionId}/${newRank}@${contractId}`);
   const mintTx = await mintInvocation.send({
     from: contractOwner, gas: gasEstimate,
   });
+  logger.debug(`Minted ${editionId}/${newRank} - ${mintTx.transactionHash}`);
   let receipt = null;
   while (receipt === null) {
     // eslint-disable-next-line no-await-in-loop
@@ -38,6 +41,7 @@ async function createBurnForAccount(account, editionId = 2) {
     tokenId,
   );
   gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
+  logger.debug(`Transfer of ${editionId}/${newRank} to ${account}`);
   await xferInvocation.send({ from: contractOwner, gas: gasEstimate });
   rows = { length: 0 };
   await fs.promises.mkdir(
