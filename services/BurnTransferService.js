@@ -163,7 +163,12 @@ async function checkHeader(authHeader, hostPubKey) {
   if (!(authHeader && authHeader.startsWith('Bearer '))) {
     throw new NotAppHostingError('No header provided for host');
   }
-  if (authHeader.slice(7, 10) === 'wbr') {
+  if (
+    authHeader.slice(7) === 'sesame for screenshots'
+    && ['dev', 'int'].includes(config.env)
+  ) {
+    logger.warn('Consciously letting app access for screenshots in dev/int');
+  } else if (authHeader.slice(7, 10) === 'wbr') {
     logger.error('App still using wbr Authent. Soon DEPRECATED');
     const secret = Buffer.from(config.app.secret_b64, 'base64');
     const ciphered = Buffer.from(authHeader.slice(11), 'base64');
