@@ -43,7 +43,11 @@ async function demoQRCode(req, res) {
       signedNonce += signed.signature;
     }
     const qrCode = encodeURIComponent(signedNonce);
-    res.redirect(302, `/api/v2/qr?d=${qrCode}`);
+    if (req.query?.data !== undefined) {
+      res.send(qrCode);
+    } else {
+      res.redirect(302, `/api/v2/qr?d=${qrCode}`);
+    }
   } catch (err) {
     logger.error(err);
     logger.error(`Error stack: ${err.stack}`);
