@@ -56,7 +56,7 @@ if (config.genInvoice === 'true') {
   }, 3600 * 1000);
 }
 app.get('/checkmail/:token', checkMail);
-app.get('/demoQRCode', demoQRCode);
+app.get('/demoQRCode', cors({ origin: 'https://ownlee.me' }), demoQRCode);
 app.get('/', healthCheck);
 app.get('/.well-known/apple-app-site-association', appleAppSiteAssociation);
 app.get('/.well-known/assetlinks.json', androidAssetLinks);
