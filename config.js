@@ -99,7 +99,7 @@ const int = {
     secret_b64: 'q82is9OcTPIuG4Kvy+OY2ScWp2t6kSUghMPVn3qpvu8=',
   },
   eth: {
-    provider: 'wss://goerli.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+    provider: 'wss://sepolia.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
     burn_op_private_key_hex: '04dd9186899094df72e2fad034ef030bdb6380e953490686fd54ae03f97cb853',
   },
   asset: {
