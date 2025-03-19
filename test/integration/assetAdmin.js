@@ -81,7 +81,7 @@ describe('Admin assets', () => {
     assert.strictEqual(asset.size, 1112745);
   });
 
-  it('adds image, video, certificate', async () => {
+  it('adds image, video, certificate, model3d, epub', async () => {
     let src = path.join(
       'sample-metadata',
       'artworks',
@@ -224,13 +224,44 @@ describe('Admin assets', () => {
     assert.match(asset.thumburl, RegExp(`tion/${editionId}-03.webp`));
     assert.strictEqual(asset.trailerurl, undefined);
     assert.strictEqual(asset.size, 8328156);
+    //  EPUB
+    form = new FormData();
+    src = path.join(
+      'sample-metadata',
+      'moby-dick.epub',
+    );
+    form.append('asset', new Blob([fs.readFileSync(src)]));
+    src = path.join(
+      'sample-metadata',
+      'artworks',
+      'ladyk-demo',
+      '1',
+      '04_avocado_thumbnail.jpg',
+    );
+    form.append('thumbnail', new Blob([fs.readFileSync(src)]));
+    res = await fetch(
+      `${testConf.server}/edition/admin/${editionId}/asset/04`,
+      {
+        method: 'PUT',
+        headers: { Authorization: data.adminAuth },
+        body: form,
+      },
+    );
+    assert.strictEqual(res.status, 200);
+    asset = await res.json();
+    assert.strictEqual(asset.mimetype, 'application/epub+zip');
+    assert.strictEqual(asset.type, 'epub');
+    assert.strictEqual(asset.name, '04');
+    assert.match(asset.thumburl, RegExp(`tion/${editionId}-04.webp`));
+    assert.strictEqual(asset.trailerurl, undefined);
+    assert.strictEqual(asset.size, 628084);
     res = await fetch(
       `${testConf.server}/edition/admin/${editionId}/asset`,
       { headers: { Authorization: data.adminAuth } },
     );
     assert.strictEqual(res.status, 200);
     const assets = await res.json();
-    assert.strictEqual(assets.length, 5);
+    assert.strictEqual(assets.length, 6);
     const perType = Object.fromEntries(assets.map((a) => [a.type, a]));
     assert.strictEqual(perType['default-img'].name, 'main');
     assert.strictEqual(perType['default-img'].rank, undefined);
@@ -242,7 +273,9 @@ describe('Admin assets', () => {
     assert.strictEqual(perType.certificate.rank, 1);
     assert.strictEqual(perType.model3d.name, '03');
     assert.strictEqual(perType.model3d.rank, undefined);
-  });
+    assert.strictEqual(perType.epub.name, '04');
+    assert.strictEqual(perType.epub.rank, undefined);
+  }).timeout(3000);
 
   it('Cannot set main image twice', async () => {
     const src = path.join(config.asset.folder, 'private', '1', 'balloon.jpg');
@@ -386,7 +419,7 @@ describe('Admin assets', () => {
     );
     assert.strictEqual(res.status, 200);
     const assets = await res.json();
-    assert.strictEqual(assets.length, 3);
+    assert.strictEqual(assets.length, 4);
     const perType = Object.fromEntries(assets.map((a) => [a.type, a]));
     assert.strictEqual(perType.img.name, '01');
     assert.strictEqual(perType.img.rank, undefined);
@@ -394,6 +427,8 @@ describe('Admin assets', () => {
     assert.strictEqual(perType.video.rank, undefined);
     assert.strictEqual(perType.model3d.name, '03');
     assert.strictEqual(perType.model3d.rank, undefined);
+    assert.strictEqual(perType.epub.name, '04');
+    assert.strictEqual(perType.epub.rank, undefined);
   });
 
   it('Cannot set GLB wihtout preview', async () => {

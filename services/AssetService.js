@@ -27,6 +27,7 @@ const ASSET_TYPE = {
   VIDEO: 'video',
   CERTIFICATE: 'certificate',
   MODEL3D: 'model3d',
+  EPUB: 'epub',
 };
 const ASSET_PREVIEW_WIDTH = 600;
 
@@ -34,6 +35,7 @@ const IMG_FORMATS = ['svg', 'gif', 'png', 'jpg', 'webp'];
 const VIDEO_FORMATS = ['mp4'];
 const CERTIFICATE_FORMATS = ['pdf'];
 const MODEL3D_FORMATS = ['glb'];
+const EPUB_FORMATS = ['epub'];
 
 const ELLIPTIC_CURVE = 'prime256v1';
 const ALGORITHM = 'aes-256-cbc';
@@ -407,6 +409,19 @@ async function setAsset(
     if (!IMG_FORMATS.includes(thumbnailFormat)) {
       throw new UnsupportedFormatError(
         `${thumbnailFormat} is not a valid 3D model thumbnail`,
+      );
+    }
+    // Resize preview
+    tasks.push(resizePreviewTask(thumbnailStream, `${editionId}-${name}`));
+  } else if (EPUB_FORMATS.includes(format)) {
+    type = ASSET_TYPE.EPUB;
+    if (thumbnailFileStream === undefined) {
+      throw new UnsupportedFormatError('Thumbnail needed for 3D model');
+    }
+    const { ext: thumbnailFormat } = thumbnailStream.fileType;
+    if (!IMG_FORMATS.includes(thumbnailFormat)) {
+      throw new UnsupportedFormatError(
+        `${thumbnailFormat} is not a valid thumbnail for epub`,
       );
     }
     // Resize preview

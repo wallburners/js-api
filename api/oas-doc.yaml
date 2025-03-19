@@ -3647,6 +3647,7 @@ components:
         - model3d
         - video
         - certificate
+        - epub
       description: >
         Certificate is just a pdf but it is not visible
         by default in the carousel (special button to
