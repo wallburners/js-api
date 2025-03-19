@@ -1,4 +1,0 @@
-- Run sql/024-nullbirthdate.sql
-- Execute this:
-mkdir -p /assets/img/tag/wallburners.art
-mv /assets/img/tag/*.jpg /assets/img/tag/wallburners.art
