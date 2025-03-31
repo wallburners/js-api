@@ -1,1 +1,5 @@
 ALTER TABLE asset MODIFY COLUMN type ENUM('default-img','img','video','certificate', 'model3d', 'epub') NOT NULL;
+ALTER TABLE contract ADD COLUMN endpoint VARCHAR(2000) NOT NULL DEFAULT 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904';
+ALTER TABLE contract ADD COLUMN symbol VARCHAR(20) NOT NULL DEFAULT 'ETH';
+
+Remove WEB3_PROVIDER from env of the pod (it is now in the DB).
