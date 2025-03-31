@@ -39,7 +39,8 @@ function help() {
     '017-email-whitelist.sql', '018-specific-img.sql',
     '019-signedcopy-wallet.sql', '020-model3d.sql',
     '021-invoice-per-brand.sql', '022-limit-mint.sql', '023-app-attest.sql',
-    '024-nullbirthdate.sql', '025-epub.sql',
+    '024-nullbirthdate.sql', '025-epub.sql', '026-polygon.sql',
+    'dev-init-polygon-contract.js',
   ];
   for (let i = 0; i < fileList.length; i++) {
     const f = fileList[i];
