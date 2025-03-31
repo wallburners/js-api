@@ -1,9 +1,11 @@
 To run tests, you will need :
 * A database (see below for initialization).
-* A local blockchain with Wallburners contract. Easiest way is to go to the eth
-  project and run :
+* Two local blockchains (on ports 8545 and 8546) with Wallburners contract.
+  Easiest way is to go to the eth project and run :
   * npx hardhat node
+  * CHAIN_ID=31338 npx hardhat node --port 8546
   * npx hardhat run scripts/dev.js --network localhost
+  * npx hardhat run scripts/dev-polygon.js --network dev-polygon
   This will deploy the contracts and write their addresses to /var/share/
   be read during DB init.
 * Init DB with node dev-initdb.js
