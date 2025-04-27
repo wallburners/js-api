@@ -8,7 +8,6 @@ import { appIDs, packageNames } from '../resources/brand-config.js';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
 import cipher from '../utils/cipher.js';
 import {
   checkAttestationWithKey,
@@ -24,6 +23,7 @@ import assetSvc from './AssetService.js';
 import imgSvc from './ImgService.js';
 import burnSvc from './BurnService.js';
 import collectorSvc from './CollectorService.js';
+import contractSvc from './ContractService.js';
 
 // 10 minutes default
 const EXPIRE_TRANSFER_TOKEN_DELAY_MS = config.xfer.validity_ms ?? 600 * 1000;
@@ -344,8 +344,10 @@ async function host(
     throw new NotOwnerError('Transfer nonce not from burn owner');
   }
   if (contractid) {
+    const contractInfo = await contractSvc.getContractById(contractid);
+    const contract = await contractInfo.smartContract();
     const [ethOwner, { ethAddr }] = await Promise.all([
-      web3.PNFT[contractid].methods.ownerOf(tokenid).call(),
+      contract.methods.ownerOf(tokenid).call(),
       collectorSvc.getCollectorById(ownerId),
     ]);
     logger.debug(`owner from blockchain : ${ethOwner}`);

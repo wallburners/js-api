@@ -45,7 +45,6 @@ const dev = {
     secret_b64: 'q82is9OcTPIuG4Kvy+OY2ScWp2t6kSUghMPVn3qpvu8=',
   },
   eth: {
-    provider: 'http://localhost:8545',
     burn_op_private_key_hex: '04dd9186899094df72e2fad034ef030bdb6380e953490686fd54ae03f97cb853',
   },
   asset: {
@@ -99,7 +98,6 @@ const int = {
     secret_b64: 'q82is9OcTPIuG4Kvy+OY2ScWp2t6kSUghMPVn3qpvu8=',
   },
   eth: {
-    provider: 'wss://sepolia.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
     burn_op_private_key_hex: '04dd9186899094df72e2fad034ef030bdb6380e953490686fd54ae03f97cb853',
   },
   asset: {
@@ -155,8 +153,6 @@ const prod = {
       ?? 'use ENV CHECKMAIL_SECRET_B64',
   },
   eth: {
-    provider: process.env.WEB3_PROVIDER
-      ?? 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
     burn_op_private_key_hex: process.env.BURN_OP_PRIV_KEY_HEX
       ?? 'use ENV BURN_OP_PRIV_KEY_HEX',
   },

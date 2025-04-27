@@ -415,17 +415,6 @@ async function setAsset(
     tasks.push(resizePreviewTask(thumbnailStream, `${editionId}-${name}`));
   } else if (EPUB_FORMATS.includes(format)) {
     type = ASSET_TYPE.EPUB;
-    if (thumbnailFileStream === undefined) {
-      throw new UnsupportedFormatError('Thumbnail needed for 3D model');
-    }
-    const { ext: thumbnailFormat } = thumbnailStream.fileType;
-    if (!IMG_FORMATS.includes(thumbnailFormat)) {
-      throw new UnsupportedFormatError(
-        `${thumbnailFormat} is not a valid thumbnail for epub`,
-      );
-    }
-    // Resize preview
-    tasks.push(resizePreviewTask(thumbnailStream, `${editionId}-${name}`));
   } else {
     throw new UnsupportedFormatError(`${format} not supported for asset.`);
   }

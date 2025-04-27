@@ -1,8 +1,9 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
 
-import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
+
+import contractSvc from '../../services/ContractService.js';
 
 import { login } from '../helpers/login.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
@@ -26,7 +27,9 @@ function ownerInList(ownerId, collectors) {
 
 describe('Invisible owner of burn', () => {
   before(async () => {
-    [, , owner] = await web3.eth.getAccounts();
+    const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+    const contract = await contractInfo.smartContract();
+    [, , owner] = await contract.getAccounts();
     await ensureWalletCollector(owner);
     const burnInfo = await createBurnForAccount(owner);
     tokenId = burnInfo.tokenId;
@@ -70,7 +73,9 @@ describe('Invisible owner of burn', () => {
 
   it('Not owner', async () => {
     // DEPRECATED. death@3.0.0
-    const [, notOwner] = await web3.eth.getAccounts();
+    const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+    const contract = await contractInfo.smartContract();
+    const [, notOwner] = await contract.getAccounts();
     const { authHeader } = await login(notOwner);
     const res = await fetch(`${testConf.server}/burnshowowner/${tokenId}`, {
       method: 'put',
@@ -84,7 +89,9 @@ describe('Invisible owner of burn', () => {
   });
 
   it('Not owner', async () => {
-    const [, notOwner] = await web3.eth.getAccounts();
+    const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+    const contract = await contractInfo.smartContract();
+    const [, notOwner] = await contract.getAccounts();
     const { authHeader } = await login(notOwner);
     const res = await fetch(
       `${testConf.server}/burnshowowner/${editionId}/${newRank}`,

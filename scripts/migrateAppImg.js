@@ -4,6 +4,7 @@ import sharp from 'sharp';
 
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
+import { scriptEnd } from '../utils/script.js';
 
 import config from '../config.js';
 
@@ -28,5 +29,5 @@ import config from '../config.js';
     });
     logger.debug(`${srcFileName} --resize--> ${destFileName} : DONE.`);
   }
-  sql.end();
+  scriptEnd();
 })(process.argv);

@@ -2,12 +2,12 @@ import assert from 'assert';
 import fetch from 'node-fetch';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import burnSvc from '../../services/BurnService.js';
 import whitelistSvc from '../../services/WhitelistService.js';
 import tagSvc from '../../services/TagService.js';
 import fiatPriceSvc from '../../services/FiatPriceService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import { login, newLoggedInPwdAccount } from '../helpers/login.js';
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
@@ -26,6 +26,9 @@ const {
 const publicPrice = '2000000000000000';
 const wlPrice = '1000000000000000';
 const publicEuroCentPrice = await fiatPriceSvc.getEuroCentPrice(publicPrice);
+const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+const contract = await contractInfo.smartContract();
+const accounts = await contract.getAccounts();
 
 describe('Purchase a burn', () => {
   let artworkId;
@@ -463,7 +466,7 @@ describe('Unrevealed burns', () => {
 
 describe('Account in WL by email AND wallet', () => {
   it('Try to buy from account in WL twice invalidates 2WL', async () => {
-    const [, , , , , wlTwice] = await web3.eth.getAccounts();
+    const [, , , , , wlTwice] = accounts;
     const { authHeader, id: wlTwiceId } = await login(wlTwice);
     const { workId, editionId, ranks: [rank] } = await createBurn(1, {
       timestamp: new Date('2021-01-01').getTime() / 1000,
@@ -502,7 +505,7 @@ describe('Account in WL by email AND wallet', () => {
   });
 
   it('Buy from account with email invalidates WL with eth_addr', async () => {
-    const [, , , , , wlTwice] = await web3.eth.getAccounts();
+    const [, , , , , wlTwice] = accounts;
     const { workId, editionId, ranks: [rank] } = await createBurn(1, {
       timestamp: new Date('2021-01-01').getTime() / 1000,
       droptimestamp: new Date('2222-02-22').getTime() / 1000,

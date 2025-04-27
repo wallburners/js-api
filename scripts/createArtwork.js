@@ -1,15 +1,13 @@
 import fs from 'fs';
 
 import logger from '../utils/logger.js';
-import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 import artworkSvc from '../services/ArtworkService.js';
 import imgSvc from '../services/ImgService.js';
 
 function help() {
   process.stdout.write('node scripts/createArtwork.js name desc_fr desc_en lat long birth imgBanner imgList [dropdate] with dates as YYYY-MM-DD');
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 (async (argv) => {
@@ -34,6 +32,5 @@ function help() {
   await imgSvc.setWorkImg(artworkId, fs.createReadStream(argv[8]));
   await imgSvc.setWorkListImg(artworkId, fs.createReadStream(argv[9]));
   logger.info('Artwork created.');
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
+import { scriptEnd } from '../utils/script.js';
 
 import config from '../config.js';
 
@@ -25,5 +26,5 @@ import config from '../config.js';
       logger.debug(`${srcFileName} --convert--> ${destFileName} : DONE.`);
     }
   }
-  sql.end();
+  scriptEnd();
 })(process.argv);

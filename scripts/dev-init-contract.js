@@ -64,11 +64,11 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
      VALUES (5, 0xf2E987CaA83b2E70dFBcBc88cb2c33024D3C0227, 'Moonspace',
              'mp.moonspace.io')`,
   );
-  const wsP = new Web3.providers.WebsocketProvider(config.eth.provider);
+  const wsP = new Web3.providers.WebsocketProvider('ws://localhost:8545');
   const web3 = new Web3(wsP);
   const [cOwner] = await web3.eth.getAccounts();
   const burnOp = web3.eth.accounts.privateKeyToAccount(
-    config.eth.burn_op_private_key_hex,
+    `0x${config.eth.burn_op_private_key_hex}`,
   ).address;
   const contract = [
     new web3.eth.Contract(

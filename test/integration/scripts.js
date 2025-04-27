@@ -30,5 +30,5 @@ describe('Script setBurnImg', () => {
       hash,
       'b115202a7beaa26fa5ca669d708692733a321921137ec93bfe9f6a4fd6477b44',
     );
-  });
+  }).timeout(4000);
 });

@@ -3,25 +3,28 @@ import fs from 'fs';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
+
 import editionSvc from '../services/EditionService.js';
+import contractSvc from '../services/ContractService.js';
 import imgSvc from '../services/ImgService.js';
 import { setEditionAsset, descriptionFromFiles } from './metaFolderUtil.js';
 
 function help() {
   process.stdout.write('node scripts/createEdition.js artworkId folder');
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 async function createEdition(artworkId, dir) {
   const description = descriptionFromFiles(dir);
   const editionId = await editionSvc.createEdition({ artworkId, description });
+  const contractInfo = await contractSvc.getContractByArtwork(artworkId);
+  const contract = await contractInfo.smartContract();
   logger.info(`Successfully created edition ${editionId}`);
   const priceFile = path.join(dir, 'price');
   let price;
   if (fs.existsSync(priceFile)) {
-    price = web3.utils.toWei(fs.readFileSync(priceFile, 'utf8').trim());
+    price = contract.toWei(fs.readFileSync(priceFile, 'utf8').trim());
     if (price.length < 16 || price.length > 22) {
       throw new Error(`Invalid price in ${dir} : ${price}`);
     }
@@ -54,6 +57,5 @@ async function createEdition(artworkId, dir) {
   await sql.runWithCnx(async () => {
     await createEdition(parseInt(argv[2], 10), argv[3]);
   });
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

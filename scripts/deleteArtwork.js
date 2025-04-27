@@ -1,12 +1,11 @@
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 import artworkSvc from '../services/ArtworkService.js';
 
 function help() {
   process.stdout.write('node scripts/deleteArtwork.js artworkId');
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 (async (argv) => {
@@ -21,6 +20,5 @@ function help() {
     await artworkSvc.deleteArtwork(artworkId);
   });
   logger.info('Artwork deleted.');
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

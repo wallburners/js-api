@@ -3,7 +3,7 @@ import path from 'path';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 
 import imgSvc from '../services/ImgService.js';
 import artistSvc from '../services/ArtistService.js';
@@ -19,8 +19,7 @@ function help() {
 OR node scripts/createArtists.js folder
        where folder contains meta.json, main.jpg and description.LN.md\n`,
   );
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 async function createArtistFromFolder(dir) {
@@ -91,6 +90,5 @@ async function createArtist(argv) {
     await sql.runWithCnx(async () => { await createArtist(argv); });
   }
   logger.info('Artist created.');
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

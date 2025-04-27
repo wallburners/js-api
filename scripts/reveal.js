@@ -1,6 +1,6 @@
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 
 import revealSvc from '../services/RevealService.js';
 
@@ -10,8 +10,7 @@ function help() {
        where truerandom prevents giving away the most rare burns first
        if not sold out\n`,
   );
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 (async (argv) => {
@@ -31,6 +30,5 @@ function help() {
     await revealSvc.revealArtwork(workId, truerandom);
   });
   logger.info(`Work ${workId} revealed.`);
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

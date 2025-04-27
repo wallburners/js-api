@@ -3,7 +3,7 @@ import { stat } from 'fs/promises';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 
 import config from '../config.js';
 
@@ -40,6 +40,5 @@ async function setAssetSize(editionId, rank, name) {
       await setAssetSize(row.edition_id, row.rank, row.name);
     }
   }
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

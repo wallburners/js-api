@@ -3,9 +3,11 @@ import path from 'path';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
+
 import artworkSvc from '../services/ArtworkService.js';
 import editionSvc from '../services/EditionService.js';
+import contractSvc from '../services/ContractService.js';
 import tagSvc from '../services/TagService.js';
 import imgSvc from '../services/ImgService.js';
 import burnSvc from '../services/BurnService.js';
@@ -14,18 +16,19 @@ import { setEditionAsset, descriptionFromFiles } from './metaFolderUtil.js';
 
 function help() {
   process.stdout.write('node scripts/createAEB.js folder');
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 async function createEdition(artworkId, dir) {
   const description = descriptionFromFiles(dir);
   const editionId = await editionSvc.createEdition({ artworkId, description });
+  const contractInfo = await contractSvc.getContractByArtwork(artworkId);
+  const contract = await contractInfo.smartContract();
   logger.info(`Successfully created edition ${editionId}`);
   const priceFile = path.join(dir, 'price');
   let price;
   if (fs.existsSync(priceFile)) {
-    price = web3.utils.toWei(fs.readFileSync(priceFile, 'utf8').trim());
+    price = contract.toWei(fs.readFileSync(priceFile, 'utf8').trim());
     if (price.length < 16 || price.length > 22) {
       throw new Error(`Invalid price in ${dir} : ${price}`);
     }
@@ -109,10 +112,18 @@ async function createAEB(dir) {
   if (prerevealDescription) {
     adminWork.prerevealrawdescription = prerevealDescription;
   }
+  if (meta.contractid) {
+    adminWork.contractid = meta.contractid;
+  } else {
+    // WBR is #1
+    adminWork.contractid = 1;
+  }
+  const contractInfo = await contractSvc.getContractById(adminWork.contractid);
+  const contract = await contractInfo.smartContract();
   if (meta.revealdate) {
     adminWork.revealtimestamp = new Date(meta.revealdate).getTime() / 1000;
     if (meta.prerevealprice) {
-      const weiPrice = web3.utils.toWei(meta.prerevealprice);
+      const weiPrice = contract.toWei(meta.prerevealprice);
       if (weiPrice.length < 16 || weiPrice.length > 22) {
         throw new Error(`Invalid pre-reveal price : ${meta.prerevealprice}`);
       }
@@ -120,12 +131,6 @@ async function createAEB(dir) {
     } else {
       throw new Error('prerevealprice is mandatory when you set revealdate');
     }
-  }
-  if (meta.contractid) {
-    adminWork.contractid = meta.contractid;
-  } else {
-    // WBR is #1
-    adminWork.contractid = 1;
   }
   const artworkId = await artworkSvc.createArtwork(adminWork);
   logger.info(`Successfully created artwork ${meta.name} : ${artworkId}`);
@@ -215,6 +220,5 @@ async function createAEB(dir) {
 
   const [,, dir] = argv;
   await sql.runWithCnx(async () => { await createAEB(dir); });
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

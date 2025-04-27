@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
+import { scriptEnd } from '../utils/script.js';
 
 import config from '../config.js';
 
@@ -33,5 +34,5 @@ async function toWebp(baseFileName) {
     // eslint-disable-next-line no-await-in-loop
     await toWebp(`${id}-list`);
   }
-  sql.end();
+  scriptEnd();
 })(process.argv);

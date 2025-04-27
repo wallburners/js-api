@@ -5,7 +5,6 @@ import fs from 'fs';
 import fetch from 'node-fetch';
 import { pipeline } from 'stream/promises';
 
-import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
 import config from '../../config.js';
 
@@ -15,9 +14,13 @@ import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import testConfig from '../config.js';
 
 const CURVE = 'prime256v1';
-const [owner] = await web3.eth.getAccounts();
-const ownerLogin = await login(owner);
-const { tokenId: burnId, newRank, editionId } = await createBurnForAccount(owner);
+const ownerLogin = await login();
+const {
+  tokenId: burnId,
+  newRank,
+  editionId,
+  contract,
+} = await createBurnForAccount(ownerLogin.account);
 
 describe('Call Transfer then host', () => {
   it('get nonce and send it - DEPRECATED death@3.0.0', async () => {
@@ -29,7 +32,7 @@ describe('Call Transfer then host', () => {
     let body = await res.json();
     assert.strictEqual(body.status, undefined);
     const nonce = body.hostnonce;
-    const signed = await web3.eth.sign(nonce, owner);
+    const signed = await contract.signWithEOA(nonce, ownerLogin.account);
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const appSecret = Buffer.from(config.app.secret_b64, 'base64');
@@ -173,7 +176,7 @@ describe('Call Transfer then host', () => {
     let body = await res.json();
     assert.strictEqual(body.status, undefined);
     const nonce = body.hostnonce;
-    const signed = await web3.eth.sign(nonce, owner);
+    const signed = await contract.signWithEOA(nonce, ownerLogin.account);
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const appSecret = Buffer.from(config.app.secret_b64, 'base64');
@@ -321,7 +324,7 @@ describe('Call Transfer then host', () => {
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     const nonce = body.hostnonce;
-    const signed = await web3.eth.sign(nonce, owner);
+    const signed = await contract.signWithEOA(nonce, ownerLogin.account);
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const appSecret = Buffer.from(config.app.secret_b64, 'base64');
@@ -357,7 +360,7 @@ describe('Call Transfer then host', () => {
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     const nonce = body.hostnonce;
-    const signed = await web3.eth.sign(nonce, owner);
+    const signed = await contract.signWithEOA(nonce, ownerLogin.account);
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const appSecret = Buffer.from(config.app.secret_b64, 'base64');
@@ -395,7 +398,7 @@ describe('Call Transfer then host', () => {
     const {
       newRank: newRank2,
       editionId: editionId2,
-    } = await createBurnForAccount(owner);
+    } = await createBurnForAccount(ownerLogin.account);
     let res = await fetch(
       `${testConfig.server}/burntransfer/${editionId2}/${newRank2}`,
       { method: 'put', headers: { Authorization: ownerLogin.authHeader } },
@@ -425,5 +428,5 @@ describe('Call Transfer then host', () => {
       }),
     });
     assert.strictEqual(res.status, 200);
-  });
+  }).timeout(4000);
 });

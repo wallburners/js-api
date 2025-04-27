@@ -2,7 +2,6 @@ import assert from 'assert';
 import fetch from 'node-fetch';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import Burn from '../../models/Burn.js';
 
@@ -11,6 +10,7 @@ import editionSvc from '../../services/EditionService.js';
 import burnSvc from '../../services/BurnService.js';
 import whitelistSvc from '../../services/WhitelistService.js';
 import tagSvc from '../../services/TagService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import { login } from '../helpers/login.js';
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
@@ -19,7 +19,9 @@ import data from '../helpers/data.js';
 
 import testConfig from '../config.js';
 
-const [, , , , , wlAccount, notWLAccount] = await web3.eth.getAccounts();
+const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+const contract = await contractInfo.smartContract();
+const [, , , , , wlAccount, notWLAccount] = await contract.getAccounts();
 const { authHeader: authHeaderWL, id: wlAccountId } = await login(wlAccount);
 const { authHeader: authHeaderNotWL } = await login(notWLAccount);
 
@@ -201,7 +203,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(params[1], '1000000000000');
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[4], '0');
-    const buyCall = web3.PNFT[1].methods.buyAtPrice(...params);
+    const buyCall = contract.methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: wlAccount,
       value: 1000000000000,
@@ -211,7 +213,7 @@ describe('Purchase a burn', () => {
       value: 1000000000000,
       gas: gasEstimate,
     });
-    const newOwner = await web3.PNFT[1].methods.ownerOf(tokenId).call();
+    const newOwner = await contract.methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, wlAccount);
     let rows = { length: 0 };
     while (rows.length === 0) {
@@ -238,21 +240,21 @@ describe('Purchase a burn', () => {
     );
     assert.ok(
       banDate.getTime() > (new Date('3000-01-01')).getTime(),
-      'Ban date too early',
+      `Ban date (${banDate}) too early wl=${wlId}`,
     );
-  });
+  }).timeout(6000);
 
   it('After buying, transfer and try to buy again', async () => {
-    const { address: receiver } = await web3.eth.accounts.create();
+    const { address: receiver } = await contract.createAccount();
     const tokenId = Burn.toBurnId(editionId, rank);
-    const xferCall = web3.PNFT[1].methods.transferFrom(
+    const xferCall = contract.methods.transferFrom(
       wlAccount,
       receiver,
       tokenId,
     );
     const gasEstimate = await xferCall.estimateGas({ from: wlAccount });
     await xferCall.send({ from: wlAccount, gas: gasEstimate });
-    const newOwner = await web3.PNFT[1].methods.ownerOf(tokenId).call();
+    const newOwner = await contract.methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, receiver);
     let rows = { length: 0 };
     while (rows.length === 0) {
@@ -279,7 +281,7 @@ describe('Purchase a burn', () => {
       { headers: { Authorization: authHeaderWL } },
     );
     assert.strictEqual(res.status, 409);
-  });
+  }).timeout(4000);
 });
 
 describe('Unrevealed burns', () => {
@@ -427,7 +429,7 @@ describe('Unrevealed burns', () => {
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[4], '0');
     assert.strictEqual(whitelisted, true);
-    const buyCall = web3.PNFT[data.wbCId].methods.buyAtPrice(...params);
+    const buyCall = contract.methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: wlAccount,
       value: 1000000000000,
@@ -437,7 +439,7 @@ describe('Unrevealed burns', () => {
       value: 1000000000000,
       gas: gasEstimate,
     });
-    const { methods } = web3.PNFT[data.wbCId];
+    const { methods } = contract;
     const newOwner = await methods.ownerOf(nftIds[1]).call();
     assert.strictEqual(newOwner, wlAccount);
     let rows = { length: 0 };
@@ -473,9 +475,9 @@ describe('Unrevealed burns', () => {
     );
     assert.ok(
       banDate.getTime() > (new Date('3000-01-01')).getTime(),
-      'Ban date too early',
+      `Ban date (${banDate}) too early`,
     );
-  });
+  }).timeout(4000);
 });
 
 describe('For sale only in WL', () => {

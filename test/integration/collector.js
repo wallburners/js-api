@@ -3,11 +3,12 @@ import fetch from 'node-fetch';
 import fs from 'fs';
 import path from 'path';
 
-import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
 import mail from '../../utils/mail.js';
 
 import config from '../../config.js';
+
+import contractSvc from '../../services/ContractService.js';
 
 import { login, halfLogin, newLoggedInPwdAccount } from '../helpers/login.js';
 import rowCount from '../helpers/rowCount.js';
@@ -55,7 +56,9 @@ describe('Collector', () => {
 
   describe('Get personal info', () => {
     it('gets info for collector being logged as himself', async () => {
-      const [account] = await web3.eth.getAccounts();
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const [account] = await contract.getAccounts();
       const { id, authHeader } = await login(account);
       const res = await fetch(`${testConf.server}/collector/${id}`, {
         headers: { Authorization: authHeader },
@@ -67,7 +70,9 @@ describe('Collector', () => {
       assert.strictEqual(body.email, `${account}@wallburners.art`);
     });
     it('when logged as oneself, language is set automatically', async () => {
-      const [account] = await web3.eth.getAccounts();
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const [account] = await contract.getAccounts();
       const { id, authHeader } = await login(account);
       const [rows] = await sql.query(
         'SELECT language FROM collector WHERE id=?',
@@ -95,11 +100,13 @@ describe('Collector', () => {
 
   describe('Create collector info', () => {
     it('attempts to login and use credential to create collector', async () => {
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
       let res = await fetch(`${testConf.server}/login`);
       assert.strictEqual(res.status, 401);
       const authenticateHdr = res.headers.get('www-authenticate');
       const bearerStart = 'Bearer realm="wbr", challenge="';
-      const account = web3.eth.accounts.create();
+      const account = await contract.createAccount();
       const challenge = authenticateHdr.slice(bearerStart.length, -1);
       const signed = account.sign(challenge);
       const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
@@ -148,7 +155,9 @@ describe('Collector', () => {
       assert.strictEqual(res.status, 401);
       const authenticateHdr = res.headers.get('www-authenticate');
       const bearerStart = 'Bearer realm="wbr", challenge="';
-      const account = web3.eth.accounts.create();
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const account = await contract.createAccount();
       const challenge = authenticateHdr.slice(bearerStart.length, -1);
       const signed = account.sign(challenge);
       const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
@@ -201,7 +210,11 @@ describe('Collector', () => {
 
   describe('Update collector info', () => {
     it('logs in, gets collector info and updates it', async () => {
-      const { id, authHeader } = await login((await web3.eth.getAccounts())[0]);
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const { id, authHeader } = await login(
+        (await contract.getAccounts())[0],
+      );
       let res = await fetch(`${testConf.server}/collector/${id}`, {
         headers: { Authorization: authHeader },
       });
@@ -245,7 +258,11 @@ describe('Collector', () => {
     });
 
     it('logs in and updates avatar', async () => {
-      const { id, authHeader } = await login((await web3.eth.getAccounts())[0]);
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const { id, authHeader } = await login(
+        (await contract.getAccounts())[0],
+      );
       let b64 = fs.readFileSync(
         path.join(config.asset.folder, 'red-tfm.png'),
         { encoding: 'base64' },
@@ -306,7 +323,9 @@ describe('Collector', () => {
     });
 
     it('logs in, inserts and delete social media', async () => {
-      const [account] = await web3.eth.getAccounts();
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const [account] = await contract.getAccounts();
       const { id, authHeader } = await login(account);
       let res = await fetch(
         `${testConf.server}/collector/${id}/social/instagram`,
@@ -337,7 +356,9 @@ describe('Collector', () => {
     });
 
     it('Cannot set Social media of someone else', async () => {
-      const [account] = await web3.eth.getAccounts();
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const [account] = await contract.getAccounts();
       const { authHeader } = await login(account);
       const res = await fetch(
         `${testConf.server}/collector/1/social/instagram`,
@@ -434,8 +455,10 @@ describe('Collector', () => {
       });
       assert.strictEqual(res.status, 200);
       const { challenge } = await res.json();
-      const account = await web3.eth.accounts.create();
-      const { signature } = await web3.eth.accounts.sign(
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const account = await contract.createAccount();
+      const { signature } = await contract.sign(
         challenge,
         account.privateKey,
       );
@@ -454,15 +477,17 @@ describe('Collector', () => {
     }).timeout(3000);
 
     it('Cannot attach wallet already in use', async () => {
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
       const { authHeader } = await newLoggedInPwdAccount();
       let res = await fetch(`${testConf.server}/collector/attachwallet`, {
         headers: { Authorization: authHeader },
       });
       assert.strictEqual(res.status, 200);
       const { challenge } = await res.json();
-      const account = await web3.eth.accounts.create();
+      const account = await contract.createAccount();
       await login(account);
-      const { signature } = await web3.eth.accounts.sign(
+      const { signature } = await contract.sign(
         challenge,
         account.privateKey,
       );
@@ -486,8 +511,10 @@ describe('Collector', () => {
       });
       assert.strictEqual(res.status, 200);
       const { challenge } = await res.json();
-      const account = await web3.eth.accounts.create();
-      const { signature } = await web3.eth.accounts.sign(
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const account = await contract.createAccount();
+      const { signature } = await contract.sign(
         challenge,
         account.privateKey,
       );
@@ -619,7 +646,11 @@ describe('Collector', () => {
 
   describe('Email validation', () => {
     it('logs in, request validation email and click on link', async () => {
-      const { id, authHeader } = await login((await web3.eth.getAccounts())[0]);
+      const cInfo = await contractSvc.getContractByDns('wallburners.art');
+      const contract = await cInfo.smartContract();
+      const { id, authHeader } = await login(
+        (await contract.getAccounts())[0],
+      );
       await sql.query('UPDATE collector SET email_valid=0 WHERE id=?', [id]);
       let res = await fetch(
         `${testConf.server}/collector/sendvalidationemail`,

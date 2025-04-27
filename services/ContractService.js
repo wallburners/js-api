@@ -1,6 +1,7 @@
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
+import { PNFTContract } from '../utils/web3.js';
 
 class ContractInfo {
   constructor(oneRow) {
@@ -9,6 +10,7 @@ class ContractInfo {
     this.name = oneRow.name;
     this.dns = oneRow.dns;
     this.type = oneRow.contract_type;
+    this.endpoint = oneRow.endpoint;
     if (oneRow.secondary_sales_addr) {
       this.secondarysales = `0x${oneRow.secondary_sales_addr.toString('hex')}`;
     }
@@ -16,61 +18,33 @@ class ContractInfo {
       this.signedcopyaddr = `0x${oneRow.signed_copy_addr.toString('hex')}`;
     }
   }
-}
 
-async function getContractByArtwork(artworkId) {
-  const query = `SELECT * FROM contract, artwork
-                 WHERE artwork.contract_id = contract.id
-                 AND artwork.id = ?`;
-  const [rows] = await sql.query(query, [artworkId]);
-  if (rows.length === 0) {
-    throw new NotFoundError(`No contract for artwork ${artworkId}`);
+  /**
+   * Lazy getter for smart contract.
+   */
+  async smartContract() {
+    if (this.contract === undefined) {
+      this.contract = new PNFTContract(this.endpoint, this.addr);
+    }
+    return this.contract;
   }
-  if (rows.length > 1) {
-    logger.error(`Too many contracts for artwork ${artworkId})`);
-  }
-  return new ContractInfo(rows[0]);
-}
-
-async function getContractByEdition(editionId) {
-  const query = `SELECT * FROM contract, artwork, edition
-                 WHERE artwork.contract_id = contract.id
-                 AND artwork.id = edition.artwork_id
-                 AND edition.id = ?`;
-  const [rows] = await sql.query(query, [editionId]);
-  if (rows.length === 0) {
-    throw new NotFoundError(`No contract for edition ${editionId}`);
-  }
-  if (rows.length > 1) {
-    logger.error(`Too many contracts for edition ${editionId})`);
-  }
-  return new ContractInfo(rows[0]);
 }
 
 let allContracts;
-let contractsByAddr;
-let contractsById;
+const contractsByAddr = {};
+const contractsById = {};
+const contractsByDns = {};
 
 async function getAllContracts() {
   if (allContracts === undefined) {
-    contractsByAddr = {};
     const query = 'SELECT * FROM contract';
     const [rows] = await sql.query(query);
     allContracts = rows.map((row) => new ContractInfo(row));
-    contractsByAddr = allContracts.reduce(
-      (previous, current) => {
-        previous[`${current.addr.toLowerCase()}`] = current;
-        return previous;
-      },
-      {},
-    );
-    contractsById = allContracts.reduce(
-      (previous, current) => {
-        previous[`${current.id}`] = current;
-        return previous;
-      },
-      {},
-    );
+    allContracts.forEach((c) => {
+      contractsByAddr[`${c.addr.toLowerCase()}`] = c;
+      contractsById[c.id] = c;
+      contractsByDns[c.dns] = c;
+    });
   }
   return allContracts;
 }
@@ -91,11 +65,44 @@ async function getContractById(id) {
   return contractsById[id];
 }
 
+async function getContractByDns(dns) {
+  await getAllContracts();
+  return contractsByDns[dns];
+}
+
+async function getContractByArtwork(artworkId) {
+  const query = `SELECT contract_id FROM artwork
+                 WHERE artwork.id = ?`;
+  const [rows] = await sql.query(query, [artworkId]);
+  if (rows.length === 0) {
+    throw new NotFoundError(`No contract for artwork ${artworkId}`);
+  }
+  if (rows.length > 1) {
+    logger.error(`Too many contracts for artwork ${artworkId})`);
+  }
+  return getContractById(rows[0].contract_id);
+}
+
+async function getContractByEdition(editionId) {
+  const query = `SELECT contract_id FROM artwork, edition
+                 WHERE artwork.id = edition.artwork_id
+                 AND edition.id = ?`;
+  const [rows] = await sql.query(query, [editionId]);
+  if (rows.length === 0) {
+    throw new NotFoundError(`No contract for edition ${editionId}`);
+  }
+  if (rows.length > 1) {
+    logger.error(`Too many contracts for edition ${editionId})`);
+  }
+  return getContractById(rows[0].contract_id);
+}
+
 export default {
   getContractByEdition,
   getContractByArtwork,
   getContractByAddr,
   getContractById,
+  getContractByDns,
   getWBRContract,
   getAllContracts,
 };

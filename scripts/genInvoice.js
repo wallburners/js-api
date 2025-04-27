@@ -1,7 +1,6 @@
 import logger from '../utils/logger.js';
 
-import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 
 import buySvc from '../services/BuyService.js';
 
@@ -14,8 +13,7 @@ function help() {
        The txType1/tx1 can be "new" and all invoice waiting to be generated
        will be.\n`,
   );
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 await (async (argv) => {
@@ -45,6 +43,5 @@ await (async (argv) => {
     }
   }
   logger.info('That\'s all folks!');
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

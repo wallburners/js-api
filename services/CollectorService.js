@@ -7,7 +7,6 @@ import LN from '../utils/LanguageNegotiator.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import DuplicateError from '../utils/DuplicateError.js';
 import cipher from '../utils/cipher.js';
-import web3 from '../utils/web3.js';
 
 import { getConfig } from '../resources/brand-config.js';
 
@@ -18,6 +17,7 @@ import idSvc from './IDService.js';
 import socialJsonSvc from './SocialJsonService.js';
 import burnSvc from './BurnService.js';
 import sqlSnippet from './SQLSnippet.js';
+import contractSvc from './ContractService.js';
 
 const CHECKMAIL = {
   secret: Buffer.from(config.checkmail.secret_b64, 'base64'),
@@ -340,8 +340,11 @@ async function attachWallet(collectorId, challenge, signature) {
     throw new InvalidAttachSignatureError(msg);
   }
   let account;
+  const collector = await getCollectorById(collectorId);
   try {
-    account = web3.eth.accounts.recover(challenge, signature);
+    const c = await contractSvc.getContractByDns(collector.dns);
+    const contract = await c.smartContract();
+    account = contract.recover(challenge, signature);
   } catch (err) {
     logger.error(err.stack);
     throw new InvalidAttachSignatureError(err.message);

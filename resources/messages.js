@@ -15,6 +15,10 @@ export default {
       en: 'Please sign this unique string to connect to moonspace.io',
       fr: 'Merci de signer cette chaine unique pour vous connecter à moonspace.io',
     },
+    'nftbook.be': {
+      en: 'Please sign this unique string to connect to nftbook.be',
+      fr: 'Merci de signer cette chaine unique pour vous connecter à nftbook.be',
+    },
   },
   strongauthentication: {
     en: 'For additional security, please sign this unique string',

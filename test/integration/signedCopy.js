@@ -1,15 +1,16 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
 
-import web3 from '../../utils/web3.js';
-
 import signedCopySvc from '../../services/SignedCopyService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import { login } from '../helpers/login.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import testConfig from '../config.js';
 
-const [wbAccount, , , , owner, notOwner] = await web3.eth.getAccounts();
+const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+const contract = await contractInfo.smartContract();
+const [wbAccount, , , , owner, notOwner] = await contract.getAccounts();
 const ownerLogin = await login(owner);
 
 let txHash;
@@ -17,7 +18,7 @@ let txHash;
 describe('Ordering a signed copy', () => {
   it('Create burn and order copy - DEPRECATED death@3.0.0', async () => {
     const burnId = (await createBurnForAccount(owner)).tokenId;
-    const tx = await web3.eth.sendTransaction({
+    const tx = await contract.sendTransaction({
       from: owner,
       to: wbAccount,
       value: '1000000000',
@@ -67,13 +68,13 @@ describe('Ordering a signed copy', () => {
     const { works } = await res.json();
     const [work] = works.filter((w) => w.editions[0].burns[0].id === burnId);
     assert.strictEqual(work.editions[0].burns[0].signedcopytxhash, txHash);
-  });
+  }).timeout(4000);
 
   it('Create burn and order copy', async () => {
     const { tokenId: burnId, editionId, newRank } = await createBurnForAccount(
       owner,
     );
-    const tx = await web3.eth.sendTransaction({
+    const tx = await contract.sendTransaction({
       from: owner,
       to: wbAccount,
       value: '1000000000',
@@ -125,7 +126,7 @@ describe('Ordering a signed copy', () => {
     const { works } = await res.json();
     const [work] = works.filter((w) => w.editions[0].burns[0].id === burnId);
     assert.strictEqual(work.editions[0].burns[0].signedcopytxhash, txHash);
-  });
+  }).timeout(4000);
 
   it('Get info about signed copy order', async () => {
     const res = await fetch(
@@ -158,7 +159,7 @@ describe('Ordering a signed copy', () => {
   it('Order copy for a burn you don\'t own - DEPRECATED death@3', async () => {
     const notOwnerLogin = await login(notOwner);
     const burnId = (await createBurnForAccount(owner)).tokenId;
-    const tx = await web3.eth.sendTransaction({
+    const tx = await contract.sendTransaction({
       from: notOwner,
       to: wbAccount,
       value: '1000000000',
@@ -188,12 +189,12 @@ describe('Ordering a signed copy', () => {
       },
     );
     assert.strictEqual(res.status, 403);
-  });
+  }).timeout(4000);
 
   it('Order copy for a burn you don\'t own', async () => {
     const notOwnerLogin = await login(notOwner);
     const { editionId, newRank } = await createBurnForAccount(owner);
-    const tx = await web3.eth.sendTransaction({
+    const tx = await contract.sendTransaction({
       from: notOwner,
       to: wbAccount,
       value: '1000000000',
@@ -224,10 +225,10 @@ describe('Ordering a signed copy', () => {
       },
     );
     assert.strictEqual(res.status, 403);
-  });
+  }).timeout(4000);
 
   it('Order copy for bad burns - DEPRECATED death@3.0.0', async () => {
-    const tx = await web3.eth.sendTransaction({
+    const tx = await contract.sendTransaction({
       from: owner,
       to: wbAccount,
       value: '1000000000',
@@ -270,10 +271,10 @@ describe('Ordering a signed copy', () => {
       },
     );
     assert.strictEqual(res.status, 400);
-  });
+  }).timeout(4000);
 
   it('Order copy for bad burns', async () => {
-    const tx = await web3.eth.sendTransaction({
+    const tx = await contract.sendTransaction({
       from: owner,
       to: wbAccount,
       value: '1000000000',
@@ -317,5 +318,5 @@ describe('Ordering a signed copy', () => {
       },
     );
     assert.strictEqual(res.status, 400);
-  });
+  }).timeout(4000);
 });

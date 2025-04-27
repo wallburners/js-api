@@ -692,16 +692,19 @@ async function createBurnOnMint(contractId, nftId, ownerAddr) {
     } else {
       logger.info(`Creating pending burn for ERC721:${contractId}/${nftId}`);
       const ownerId = await getIdOfOwner(contractId, ownerAddr);
+      const columns = ['contract_id', 'nft_id', 'owner_eth_addr'];
       const valuesClause = ['?', nftId, ownerAddr];
       const boundParams = [contractId];
       const dupKeyClause = [`owner_eth_addr=${ownerAddr}`];
       if (ownerId) {
+        columns.push('owner_id');
         valuesClause.push('?');
         dupKeyClause.push('owner_id=?');
-        boundParams.push(ownerId).push(ownerId);
+        boundParams.push(ownerId);
+        boundParams.push(ownerId);
       }
       const query = `INSERT INTO pending_burn
-                     (contract_id, nft_id, owner_eth_addr)
+                     (${columns.join(',')})
                      VALUES (${valuesClause.join(',')})
                      ON DUPLICATE KEY UPDATE ${dupKeyClause.join(',')}`;
       logger.debug(`Upsert pending burn with:${query} [${boundParams}]`);

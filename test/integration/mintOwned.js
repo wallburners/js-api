@@ -1,11 +1,10 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
 
-import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
 
 import burnSvc from '../../services/BurnService.js';
-import editionSvc from '../../services/EditionService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import createBurn from '../helpers/createBurn.js';
 import { newLoggedInPwdAccount } from '../helpers/login.js';
@@ -16,12 +15,14 @@ describe('Mint burn bought in fiat', () => {
   it('create burn, buy it in fiat then mint it', async () => {
     const { authHeader } = await newLoggedInPwdAccount();
     const { editionId, ranks: [rank] } = await createBurn();
-    const account = web3.eth.accounts.create();
-    const [,,,, donator] = await web3.eth.getAccounts();
-    await web3.eth.sendTransaction({
+    const contractInfo = await contractSvc.getContractByEdition(editionId);
+    const pnftContract = await contractInfo.smartContract();
+    const account = await pnftContract.createAccount();
+    const [,,,, donator] = await pnftContract.getAccounts();
+    await pnftContract.sendTransaction({
       from: donator,
       to: account.address,
-      value: web3.utils.toWei('1', 'milliether'),
+      value: pnftContract.toWei('1', 'milliether'),
     });
     // .01 ETH
     await burnSvc.onSale(editionId, 1, '10000000000000000', null);
@@ -58,7 +59,7 @@ describe('Mint burn bought in fiat', () => {
     });
     assert.strictEqual(res.status, 200);
     const { challenge } = await res.json();
-    const { signature } = await web3.eth.accounts.sign(
+    const { signature } = await pnftContract.sign(
       challenge,
       account.privateKey,
     );
@@ -80,9 +81,8 @@ describe('Mint burn bought in fiat', () => {
     assert.strictEqual(params[1], 0);
     assert.strictEqual(params[4], '0');
     const [tokenId] = params;
-    const contractId = await editionSvc.getContractIdForEdition(editionId);
-    const contractMethods = web3.PNFT[contractId].methods;
-    const contractAddress = web3.PNFT[contractId].options.address;
+    const contractMethods = pnftContract.methods;
+    const contractAddress = pnftContract.address;
     const buyCall = contractMethods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: account.address,
@@ -92,18 +92,21 @@ describe('Mint burn bought in fiat', () => {
       from: account.address,
       to: contractAddress,
       gas: gasEstimate,
+      gasPrice: await pnftContract.getGasPrice(),
       data: buyCall.encodeABI(),
     };
-    const signedTx = await web3.eth.accounts.signTransaction(
+    const signedTx = await pnftContract.signTransaction(
       tx,
       account.privateKey,
     );
-    const sentTx = await web3.eth.sendSignedTransaction(
+    const sentTx = await pnftContract.sendSignedTransaction(
       signedTx.rawTransaction,
     );
-    const rcpt = await web3.eth.getTransactionReceipt(sentTx.transactionHash);
+    const rcpt = await pnftContract.getTransactionReceipt(
+      sentTx.transactionHash,
+    );
     assert.strictEqual(rcpt.logs.length, 2);
-    assert.strictEqual(rcpt.status, true);
+    assert.strictEqual(rcpt.status, 1n);
     const newOwner = await contractMethods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, account.address);
     // Leave enough time for changes to propagate from blockchain to DB.

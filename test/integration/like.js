@@ -2,7 +2,6 @@ import assert from 'assert';
 import fetch from 'node-fetch';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import { login } from '../helpers/login.js';
 import data from '../helpers/data.js';
@@ -11,8 +10,7 @@ import testConf from '../config.js';
 
 describe('Like/Unlike artwork', () => {
   it('Add one like to Banksy burn and get it back', async () => {
-    const [account] = await web3.eth.getAccounts();
-    const { authHeader } = await login(account);
+    const { authHeader } = await login();
     let res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
       method: 'put',
       headers: { Authorization: authHeader },
@@ -83,8 +81,7 @@ describe('Like/Unlike artwork', () => {
   });
 
   it('Double like', async () => {
-    const [account] = await web3.eth.getAccounts();
-    const { authHeader } = await login(account);
+    const { authHeader } = await login();
     let res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
       method: 'put',
       headers: { Authorization: authHeader },
@@ -104,8 +101,7 @@ describe('Like/Unlike artwork', () => {
   });
 
   it('Double unlike', async () => {
-    const [account] = await web3.eth.getAccounts();
-    const { authHeader } = await login(account);
+    const { authHeader } = await login();
     let res = await fetch(`${testConf.server}/work/${data.banksyWork}/like`, {
       method: 'delete',
       headers: { Authorization: authHeader },
@@ -125,8 +121,7 @@ describe('Like/Unlike artwork', () => {
   });
 
   it('Like non-existing work', async () => {
-    const [account] = await web3.eth.getAccounts();
-    const { authHeader } = await login(account);
+    const { authHeader } = await login();
     const res = await fetch(`${testConf.server}/work/99999999/like`, {
       method: 'put',
       headers: { Authorization: authHeader },

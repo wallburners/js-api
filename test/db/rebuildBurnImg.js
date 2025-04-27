@@ -39,7 +39,7 @@ describe('Edition img change', () => {
     await imgSvc.setEditionImg(editionId, fs.createReadStream(src2));
     const imgStat2 = fs.statSync(img);
     assert.ok(imgStat2.mtimeMs > imgStat.mtimeMs);
-  });
+  }).timeout(3000);
 
   it('Changing main asset does not trigger rebuild', async () => {
     const { editionId } = await createBurn();

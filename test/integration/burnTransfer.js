@@ -1,11 +1,17 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
 
-import web3 from '../../utils/web3.js';
+import contractSvc from '../../services/ContractService.js';
 
 import data from '../helpers/data.js';
 import { login } from '../helpers/login.js';
 import testConfig from '../config.js';
+
+async function getAccounts() {
+  const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+  const contract = await contractInfo.smartContract();
+  return contract.getAccounts();
+}
 
 describe('Burn Transfer', () => {
   it('get status', async () => {
@@ -45,7 +51,7 @@ describe('Burn Transfer', () => {
 
   it('cannot init transfer for burn you don\'t own', async () => {
     // DEPRECATED. death@3.0.0
-    const account = (await web3.eth.getAccounts())[1];
+    const account = (await getAccounts())[1];
     const { authHeader } = await login(account);
     const res = await fetch(
       `${testConfig.server}/burntransfer/${data.banksyBurn}`,
@@ -55,7 +61,7 @@ describe('Burn Transfer', () => {
   });
 
   it('cannot init transfer for burn you don\'t own', async () => {
-    const account = (await web3.eth.getAccounts())[1];
+    const account = (await getAccounts())[1];
     const { authHeader } = await login(account);
     const res = await fetch(
       `${testConfig.server}/burntransfer/${data.banksyEdition}/${data.banksyRank}`,
@@ -66,7 +72,7 @@ describe('Burn Transfer', () => {
 
   it('cannot init transfer for burn not found', async () => {
     // DEPRECATED. death@3.0.0
-    const account = (await web3.eth.getAccounts())[0];
+    const account = (await getAccounts())[0];
     const { authHeader } = await login(account);
     const res = await fetch(
       `${testConfig.server}/burntransfer/0x1111111111111111111111111111111111111111111111111111111111111111`,
@@ -76,7 +82,7 @@ describe('Burn Transfer', () => {
   });
 
   it('cannot init transfer for burn not found', async () => {
-    const account = (await web3.eth.getAccounts())[0];
+    const account = (await getAccounts())[0];
     const { authHeader } = await login(account);
     const res = await fetch(
       `${testConfig.server}/burntransfer/404404/1`,

@@ -2,15 +2,13 @@ import path from 'path';
 import fs from 'fs';
 
 import logger from '../utils/logger.js';
-import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 import burnSvc from '../services/BurnService.js';
 import assetSvc from '../services/AssetService.js';
 
 function help() {
   process.stdout.write('node scripts/createBurn.js editionId [pdfFile]');
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 async function uploadCertificate(editionId, rank, fileName) {
@@ -41,6 +39,5 @@ async function uploadCertificate(editionId, rank, fileName) {
     await uploadCertificate(editionId, rank, argv[3]);
   }
   logger.info('Burn created.');
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

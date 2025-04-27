@@ -27,26 +27,26 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
 
 (async () => {
   const vs = path.join('/var', 'share');
-  const endpoint = 'https://localhost:8546';
+  const endpoint = 'ws://localhost:8546';
   const NFTBookAddress = fs.readFileSync(
     path.join(vs, 'nftbook.addr'),
     { encoding: 'utf-8' },
   );
   await sql.query(
     `INSERT INTO contract (id, contract_addr, name, dns, secondary_sales_addr,
-                           endpoint, chainid, symbol, invoicer_id)
+                           endpoint, symbol, invoicer_id, contract_type)
      VALUES (6, ${NFTBookAddress}, 'NFTBook', 'dev.nftbook.be',
              0xfe3424C7150CED6800735641eaAd2C36DdcF148D,
-             '${endpoint}', 31338, 'MATIC', 1)`,
+             '${endpoint}', 'MATIC', 1, 'PNFT')`,
   );
   const wsP = new Web3.providers.WebsocketProvider(endpoint);
   const web3 = new Web3(wsP);
   // Second default addr used to deploy test contract.
   const cOwner = web3.eth.accounts.privateKeyToAccount(
-    '59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d',
+    '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d',
   ).address;
   const burnOp = web3.eth.accounts.privateKeyToAccount(
-    config.eth.burn_op_private_key_hex,
+    `0x${config.eth.burn_op_private_key_hex}`,
   ).address;
   const c = new web3.eth.Contract(
     Wallburners.abi,

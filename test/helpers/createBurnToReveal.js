@@ -1,16 +1,18 @@
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import burnSvc from '../../services/BurnService.js';
 import artworkSvc from '../../services/ArtworkService.js';
 import editionSvc from '../../services/EditionService.js';
+import contractSvc from '../../services/ContractService.js';
 
 const wbCId = 1;
 
 async function mint(contractId, nftId, destAddr) {
-  const [contractOwner] = await web3.eth.getAccounts();
-  const contractMethods = web3.PNFT[contractId].methods;
-  const mintInvocation = contractMethods.mint(0, web3.utils.toNumber(nftId));
+  const contractInfo = await contractSvc.getContractById(contractId);
+  const contract = await contractInfo.smartContract();
+  const [contractOwner] = await contract.getAccounts();
+  const contractMethods = contract.methods;
+  const mintInvocation = contractMethods.mint(0, contract.toNumber(nftId));
   let gasEstimate = await mintInvocation.estimateGas({ from: contractOwner });
   await mintInvocation.send({
     from: contractOwner,
@@ -25,6 +27,7 @@ async function mint(contractId, nftId, destAddr) {
   await xferInvocation.send({
     from: contractOwner,
     gas: gasEstimate,
+    gasPrice: await contract.getGasPrice(),
   });
   let rows = { length: 0 };
   while (rows.length === 0) {

@@ -3,6 +3,7 @@ import path from 'path';
 
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
+import { scriptEnd } from '../utils/script.js';
 
 import config from '../config.js';
 
@@ -20,5 +21,5 @@ import config from '../config.js';
     fs.copyFileSync(srcFileName, destFileName);
     logger.debug(`${srcFileName} --copy--> ${destFileName} : DONE.`);
   }
-  sql.end();
+  scriptEnd();
 })(process.argv);

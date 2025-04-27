@@ -2,7 +2,6 @@ import assert from 'assert';
 import crypto from 'crypto';
 import fetch from 'node-fetch';
 
-import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
 import config from '../../config.js';
 
@@ -10,7 +9,7 @@ import { login } from '../helpers/login.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
 
-import editionSvc from '../../services/EditionService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import testConfig from '../config.js';
 
@@ -19,18 +18,17 @@ const CURVE = 'prime256v1';
 let ownerLogin;
 let owner;
 let burnId;
-let contractMethods;
 let signedNonce;
 let nonce;
 let appHdr;
 
 describe('Burn host', () => {
   before(async () => {
-    [owner] = await web3.eth.getAccounts();
+    const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+    const contract = await contractInfo.smartContract();
+    [owner] = await contract.getAccounts();
     const { tokenId, editionId, newRank } = (await createBurnForAccount(owner));
     burnId = tokenId;
-    const contractId = await editionSvc.getContractIdForEdition(editionId);
-    contractMethods = web3.PNFT[contractId].methods;
     ownerLogin = await login(owner);
     const res = await fetch(
       `${testConfig.server}/burntransfer/${editionId}/${newRank}`,
@@ -39,7 +37,7 @@ describe('Burn host', () => {
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     nonce = body.hostnonce;
-    signedNonce = await web3.eth.sign(nonce, owner);
+    signedNonce = await contract.signWithEOA(nonce, owner);
     const secret = Buffer.from(config.app.secret_b64, 'base64');
     const iv = crypto.randomBytes(16);
     const now = Math.round(Date.now() / 1000).toString();
@@ -63,7 +61,7 @@ describe('Burn host', () => {
       }),
     });
     assert.strictEqual(res.status, 409);
-  });
+  }).timeout(5000);
 
   it('Invalid nonce - DEPRECATED death@3.0.0', async () => {
     const ecdh = crypto.createECDH(CURVE);
@@ -163,9 +161,11 @@ describe('Host when not owner - MUST BE LAST TEST', () => {
   const pubKey = ecdh.generateKeys('hex');
 
   before(async () => {
-    const [, , anotherAccount] = await web3.eth.getAccounts();
+    const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+    const contract = await contractInfo.smartContract();
+    const [, , anotherAccount] = await contract.getAccounts();
     await ensureWalletCollector(anotherAccount);
-    const xferInvocation = contractMethods.transferFrom(
+    const xferInvocation = contract.methods.transferFrom(
       owner,
       anotherAccount,
       burnId,

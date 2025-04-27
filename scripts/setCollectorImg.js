@@ -1,14 +1,12 @@
 import logger from '../utils/logger.js';
-import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 
 import collectorSvc from '../services/CollectorService.js';
 import assetSvc from '../services/AssetService.js';
 
 function help() {
   process.stdout.write('node scripts/setCollectorImg.js collectorId');
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 (async (argv) => {
@@ -26,6 +24,5 @@ function help() {
     collector.dns,
   );
   logger.info('Done');
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

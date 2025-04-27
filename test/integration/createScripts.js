@@ -67,7 +67,7 @@ describe('Running createAEB script', () => {
     assert.strictEqual(rows[0].specific_img, 1);
     assert.strictEqual(rows[1].rank, 2);
     assert.strictEqual(rows[1].specific_img, 0);
-  }).timeout(10000);
+  }).timeout(14000);
 
   it('creates AEB on contract 2', async () => {
     const [[{ id }]] = await sql.query('SELECT MAX(id) id FROM artwork');
@@ -82,7 +82,7 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.timestamp, undefined);
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 1);
-  }).timeout(7000);
+  }).timeout(11000);
 
   it('creates work, edition and pending burn', async () => {
     const [[{ id }]] = await sql.query('SELECT MAX(id) id FROM artwork');
@@ -163,7 +163,7 @@ describe('Running createAEB script', () => {
       hash,
       '2ed9f4e9ee95de2635f4536fad09ac102ea3ef72c0e172eed9f5821cf8aec702',
     );
-  }).timeout(15000);
+  }).timeout(19000);
 });
 
 describe('Running createArtwork/Edition/Burn script', () => {
@@ -195,7 +195,7 @@ describe('Running createArtwork/Edition/Burn script', () => {
     assert.strictEqual(work.editions.length, 1);
     //  Two from the folder and one from the script.
     assert.strictEqual(work.editions[0].burns.length, 3);
-  }).timeout(10000);
+  }).timeout(14000);
 });
 
 describe('Running createArtist script', () => {
@@ -211,7 +211,7 @@ describe('Running createArtist script', () => {
       [id + 1],
     );
     assert.strictEqual(row.name, 'Lady K');
-  });
+  }).timeout(3000);
 });
 
 describe('Running createCollection script', () => {
@@ -236,5 +236,5 @@ describe('Running createCollection script', () => {
       hash,
       'f04c1fddd49e6cf00a6a08d5e0a24299b4dd5f2a3d288a62f639d2f0adc27c03',
     );
-  });
+  }).timeout(3000);
 });

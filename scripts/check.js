@@ -3,6 +3,7 @@ import path from 'path';
 
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
+import { scriptEnd } from '../utils/script.js';
 
 (async () => {
   const dir = path.join('sql', 'check');
@@ -25,6 +26,6 @@ import sql from '../utils/db.js';
         logger.warn(`Script ${f} ignored`);
       }
     }
-    sql.end();
+    scriptEnd();
   });
 })(process.argv);

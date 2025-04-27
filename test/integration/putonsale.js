@@ -2,9 +2,9 @@ import assert from 'assert';
 import fetch from 'node-fetch';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import Burn from '../../models/Burn.js';
+import contractService from '../../services/ContractService.js';
 
 import { login } from '../helpers/login.js';
 import data from '../helpers/data.js';
@@ -18,7 +18,9 @@ let rank;
 
 describe('Puts on sale', () => {
   before(async () => {
-    [, ownerAccount] = await web3.eth.getAccounts();
+    const cInfo = await contractService.getContractByDns('wallburners.art');
+    const contract = await cInfo.smartContract();
+    [, ownerAccount] = await contract.getAccounts();
     const log = await login(ownerAccount);
     authHeader = log.authHeader;
     ownerId = log.id;

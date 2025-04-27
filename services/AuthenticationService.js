@@ -1,12 +1,12 @@
 import config from '../config.js';
 
 import logger from '../utils/logger.js';
-import web3 from '../utils/web3.js';
 import cipher from '../utils/cipher.js';
 
 import NotFoundError from '../utils/NotFoundError.js';
 
 import collectorSvc from './CollectorService.js';
+import contractSvc from './ContractService.js';
 
 const AUTH_SECRET = Buffer.from(config.auth.secret_b64, 'base64');
 const WEAK_DELAY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -53,7 +53,9 @@ async function getWalletAuthentication(authHeader, lang, dns, realm) {
     throw new InvalidHeaderError();
   }
   const level = getLevel(genTime);
-  const signingAccount = web3.eth.accounts.recover(challenge, sign);
+  const contractInfo = await contractSvc.getContractByDns(dns);
+  const contract = await contractInfo.smartContract();
+  const signingAccount = contract.recover(challenge, sign);
   logger.debug(`authentication challenge signed by: ${signingAccount}`);
   try {
     const coll = await collectorSvc.getCollectorByWalletAndDomain(

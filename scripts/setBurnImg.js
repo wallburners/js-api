@@ -1,8 +1,7 @@
 import fs from 'fs';
 
 import logger from '../utils/logger.js';
-import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 
 import burnSvc from '../services/BurnService.js';
 import imgSvc from '../services/ImgService.js';
@@ -11,8 +10,7 @@ function help() {
   process.stdout.write(
     'node scripts/setBurnImg.js editionId rank[-rank] [image]',
   );
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 (async (argv) => {
@@ -51,6 +49,5 @@ function help() {
     }
   }
   logger.info('Done');
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

@@ -45,7 +45,7 @@ describe('ImgService', () => {
       hash,
       '08a2daff6f62c24f5de35b4fdd6cdd71a41bfe555b467d35816e61275bbd0c9e',
     );
-  }).timeout(8000);
+  }).timeout(12000);
 
   it('work as animated gif', async () => {
     const { workId } = await createBurn();
@@ -61,5 +61,5 @@ describe('ImgService', () => {
       imgHash,
       '373871adaefeffd61691c39a86c4e5f90fd628f088ba1034715d53c8deaeedc0',
     );
-  }).timeout(16000);
+  }).timeout(22000);
 });

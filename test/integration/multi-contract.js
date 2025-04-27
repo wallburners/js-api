@@ -2,12 +2,11 @@ import assert from 'assert';
 import fetch from 'node-fetch';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import { pipeline } from 'stream/promises';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
+import { PNFTContract } from '../../utils/web3.js';
 
 import config from '../../config.js';
 
@@ -17,6 +16,7 @@ import artworkSvc from '../../services/ArtworkService.js';
 import assetSvc from '../../services/AssetService.js';
 import collectorSvc from '../../services/CollectorService.js';
 import revealSvc from '../../services/RevealService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import { login } from '../helpers/login.js';
@@ -26,25 +26,20 @@ import createBurnToReveal from '../helpers/createBurnToReveal.js';
 
 import testConfig from '../config.js';
 
-const thisDirName = path.dirname(fileURLToPath(import.meta.url));
-const { abi } = JSON.parse(fs.readFileSync(path.resolve(
-  thisDirName,
-  '..',
-  '..',
-  'Wallburners.json',
-)));
-
 const CURVE = 'prime256v1';
 
 describe('Purchase a personal NFT and transfer it', () => {
   it('put a burn on sale and buy it without minting', async () => {
-    const [,,,,, buyer] = await web3.eth.getAccounts();
+    const contractId = 2;
+    const contractInfo = await contractSvc.getContractById(contractId);
+    const userContract = await contractInfo.smartContract();
+    const [,,,,, buyer] = await userContract.getAccounts();
     await ensureWalletCollector(buyer, 'perrotin.com');
     const artworkId = await artworkSvc.createArtwork({
       name: 'Artwork for second smart contract',
       rawdescription: { en: 'Work for the other smart contract' },
       timestamp: new Date('2022-01-01').getTime() / 1000,
-      contractid: 2,
+      contractid: contractId,
     });
     const editionId = await editionSvc.createEdition({
       artworkId,
@@ -77,7 +72,7 @@ describe('Purchase a personal NFT and transfer it', () => {
     assert.strictEqual(res.status, 200);
     const { contractaddr, params } = await res.json();
     const tokenId = params[0];
-    const contract = new web3.eth.Contract(abi, contractaddr);
+    const contract = new PNFTContract('http://localhost:8545', contractaddr);
     const buyCall = contract.methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
@@ -117,7 +112,7 @@ describe('Purchase a personal NFT and transfer it', () => {
     let body = await res.json();
     assert.strictEqual(body.status, undefined);
     const nonce = body.hostnonce;
-    const signed = await web3.eth.sign(nonce, newOwner);
+    const signed = await contract.signWithEOA(nonce, newOwner);
     const ecdh = crypto.createECDH(CURVE);
     const pubKey = ecdh.generateKeys('hex');
     const appSecret = Buffer.from(config.app.secret_b64, 'base64');
@@ -206,7 +201,9 @@ describe('Purchase a personal NFT and transfer it', () => {
 
 describe('Create a collector and check avatar', () => {
   it('create a collector for domain 2', async () => {
-    const account = await web3.eth.accounts.create();
+    const contractInfo = await contractSvc.getContractByDns('perrotin.com');
+    const userContract = await contractInfo.smartContract();
+    const account = await userContract.createAccount();
     let res = await fetch(`${testConfig.server}/login`, {
       headers: { Host: 'perrotin.com' },
     });
@@ -240,7 +237,11 @@ describe('Create a collector and check avatar', () => {
 
 describe('pending owners from different contracts', () => {
   it('creates 2 collectors (one per domain)', async () => {
-    const account = await web3.eth.accounts.create();
+    //  This works because the two contracts are on the same chain
+    // and accounts work there.
+    const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+    const userContract = await contractInfo.smartContract();
+    const account = await userContract.createAccount();
     const work1 = await artworkSvc.createArtwork({
       name: 'test work',
       rawdescription: { en: 'pending owners from diff contracts' },

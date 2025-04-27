@@ -1,12 +1,16 @@
 import assert from 'assert';
 import fetch from 'node-fetch';
 
-import web3 from '../../utils/web3.js';
 import sql from '../../utils/db.js';
+
+import contractSvc from '../../services/ContractService.js';
 
 import testConf from '../config.js';
 import ensureWalletCollector from '../helpers/setupAccount.js';
 
+const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+const contract = await contractInfo.smartContract();
+const [account] = await contract.getAccounts();
 describe('login and authorization headers', () => {
   it('get challenge and sign it', async () => {
     let res = await fetch(`${testConf.server}/login`);
@@ -17,10 +21,9 @@ describe('login and authorization headers', () => {
     assert.strictEqual(acExposeHdr, 'WWW-Authenticate');
     const bearerStart = 'Bearer realm="wbr", challenge="';
     assert.ok(authenticateHdr.startsWith(bearerStart));
-    const account = (await web3.eth.getAccounts())[0];
     const collectorId = await ensureWalletCollector(account);
     const challenge = authenticateHdr.slice(bearerStart.length, -1);
-    const signed = await web3.eth.sign(challenge, account);
+    const signed = await contract.signWithEOA(challenge, account);
     res = await fetch(`${testConf.server}/login`, {
       headers: { Authorization: `Bearer wbr.${challenge}.${signed}` },
     });
@@ -39,7 +42,6 @@ describe('login and authorization headers', () => {
   });
 
   it('login attempts with password', async () => {
-    const account = (await web3.eth.getAccounts())[0];
     const collectorId = await ensureWalletCollector(account);
     const [[{ email }]] = await sql.query(
       'SELECT email FROM collector WHERE id=?',

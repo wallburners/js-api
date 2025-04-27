@@ -1,9 +1,9 @@
 import logger from '../utils/logger.js';
-import web3 from '../utils/web3.js';
 import LN from '../utils/LanguageNegotiator.js';
 
 import transferSvc from '../services/BurnTransferService.js';
 import burnSvc from '../services/BurnService.js';
+import contractSvc from '../services/ContractService.js';
 
 import config from '../config.js';
 
@@ -33,13 +33,15 @@ async function demoQRCode(req, res) {
       ownerId,
       new LN(req),
     );
+    const contractInfo = await contractSvc.getContractByEdition(editionId);
+    const contract = await contractInfo.smartContract();
     let signedNonce = `${nonce}-`;
     if (nftId) {
       //   This will produce an invalid signed if the owner is not
       //  burnOp.
-      const signed = await web3.eth.accounts.sign(
+      const signed = await contract.sign(
         nonce,
-        config.eth.burn_op_private_key_hex,
+        `0x${config.eth.burn_op_private_key_hex}`,
       );
       signedNonce += signed.signature;
     }

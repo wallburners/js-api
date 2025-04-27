@@ -2,8 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 import logger from '../utils/logger.js';
-import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 
 import tagSvc from '../services/TagService.js';
 import imgSvc from '../services/ImgService.js';
@@ -15,8 +14,7 @@ function help() {
     `node scripts/createCollection.js folder
        where folder contains meta.json, main.jpg and description.LN.md\n`,
   );
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 async function createCollectionFromFolder(dir) {
@@ -41,6 +39,5 @@ async function createCollectionFromFolder(dir) {
   }
   await createCollectionFromFolder(argv[2]);
   logger.info('Collection created.');
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

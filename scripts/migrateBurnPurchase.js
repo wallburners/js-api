@@ -1,10 +1,11 @@
 import fs from 'fs';
 
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
 import logger from '../utils/logger.js';
+import { scriptEnd } from '../utils/script.js';
 
 import buySvc from '../services/BuyService.js';
+import contractSvc from '../services/ContractService.js';
 import Burn from '../models/Burn.js';
 
 /**
@@ -12,45 +13,46 @@ import Burn from '../models/Burn.js';
  */
 async function getMintInfos() {
   const result = {};
-  for (let i = 0; i < web3.PNFT.length; i++) {
-    if (web3.PNFT[i]) {
+  const contracts = await contractSvc.getAllContracts();
+  for (let i = 0; i < contracts.length; i++) {
+    // eslint-disable-next-line no-await-in-loop
+    const contract = await (contracts[i].smartContract());
+    // eslint-disable-next-line no-await-in-loop
+    const events = await contract.getPastEvents(
+      'Transfer',
+      { fromBlock: 'earliest', toBlock: 'latest' },
+    );
+    let previousEditionId;
+    let previousRank;
+    for (let j = 0; j < events.length; j++) {
+      const {
+        transactionHash,
+        returnValues: { from, to, tokenId },
+      } = events[j];
+      const nftId = Burn.toBurnId(tokenId);
+      const { editionId, rank } = Burn.fromBurnId(nftId);
       // eslint-disable-next-line no-await-in-loop
-      const events = await web3.PNFT[i].getPastEvents(
-        'Transfer',
-        { fromBlock: 'earliest', toBlock: 'latest' },
-      );
-      let previousEditionId;
-      let previousRank;
-      for (let j = 0; j < events.length; j++) {
-        const {
-          transactionHash,
-          returnValues: { from, to, tokenId },
-        } = events[j];
-        const nftId = Burn.toBurnId(tokenId);
-        const { editionId, rank } = Burn.fromBurnId(nftId);
-        // eslint-disable-next-line no-await-in-loop
-        const txReceipt = await web3.eth.getTransaction(transactionHash);
-        const { value } = txReceipt;
-        if (editionId !== previousEditionId || rank !== previousRank) {
-          if (result[editionId] === undefined) {
-            result[editionId] = {};
-          }
-          result[editionId][rank] = { trx: [], nftId, contractId: i };
-          previousEditionId = editionId;
-          previousRank = rank;
+      const txReceipt = await contract.getTransaction(transactionHash);
+      const { value } = txReceipt;
+      if (editionId !== previousEditionId || rank !== previousRank) {
+        if (result[editionId] === undefined) {
+          result[editionId] = {};
         }
-        if (result[editionId][rank] === undefined) {
-          result[editionId][rank] = { trx: [], nftId, contractId: i };
-        }
-        result[editionId][rank].trx.push({
-          transactionHash,
-          from,
-          to,
-          value,
-        });
+        result[editionId][rank] = { trx: [], nftId, contractId: i };
+        previousEditionId = editionId;
+        previousRank = rank;
       }
-      logger.info(`Got all data for contract ${i}`);
+      if (result[editionId][rank] === undefined) {
+        result[editionId][rank] = { trx: [], nftId, contractId: i };
+      }
+      result[editionId][rank].trx.push({
+        transactionHash,
+        from,
+        to,
+        value,
+      });
     }
+    logger.info(`Got all data for contract ${i}`);
   }
   Object.keys(result).forEach((edId) => {
     Object.keys(result[edId]).forEach((rank) => {
@@ -197,6 +199,5 @@ async function execRecordFile() {
       }
     }
   }
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

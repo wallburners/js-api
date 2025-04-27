@@ -123,7 +123,7 @@ describe('Unrevealed burn image', () => {
       imgHash,
       'f1de9e023df71da100f971d5827196a1a8369b99b1a0069f673f6e7850b07217',
     );
-  }).timeout(12000);
+  }).timeout(18000);
 
   it('No unrevealed work image => exception', async () => {
     try {

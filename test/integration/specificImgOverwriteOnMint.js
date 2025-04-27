@@ -5,7 +5,6 @@ import fetch from 'node-fetch';
 import { spawnSync } from 'child_process';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import config from '../../config.js';
 
@@ -13,7 +12,7 @@ import Burn from '../../models/Burn.js';
 
 import imgSvc from '../../services/ImgService.js';
 import burnSvc from '../../services/BurnService.js';
-import editionSvc from '../../services/EditionService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import createBurn from '../helpers/createBurn.js';
 import { newLoggedInPwdAccount } from '../helpers/login.js';
@@ -25,12 +24,14 @@ describe('Burn with specific image minted by owner', () => {
   it('create burn, assign owner and let him mint it', async () => {
     const { id, authHeader } = await newLoggedInPwdAccount();
     const { editionId, ranks: [,, rank] } = await createBurn(3);
-    const account = web3.eth.accounts.create();
-    const [,,,, donator] = await web3.eth.getAccounts();
-    await web3.eth.sendTransaction({
+    const contractInfo = await contractSvc.getContractByEdition(editionId);
+    const contract = await contractInfo.smartContract();
+    const account = await contract.createAccount();
+    const [,,,, donator] = await contract.getAccounts();
+    await contract.sendTransaction({
       from: donator,
       to: account.address,
-      value: web3.utils.toWei('1', 'milliether'),
+      value: contract.toWei('1', 'milliether'),
     });
     // .01 ETH
     await burnSvc.onSale(editionId, 1, '10000000000000000', null);
@@ -43,7 +44,7 @@ describe('Burn with specific image minted by owner', () => {
     });
     assert.strictEqual(res.status, 200);
     const { challenge } = await res.json();
-    const { signature } = await web3.eth.accounts.sign(
+    const { signature } = await contract.sign(
       challenge,
       account.privateKey,
     );
@@ -72,15 +73,14 @@ describe('Burn with specific image minted by owner', () => {
     assert.strictEqual(res.status, 200);
     const { params } = await res.json();
     // Simulate a mint received by another js-api
-    const contractId = await editionSvc.getContractIdForEdition(editionId);
     await sql.query(
       `UPDATE burn SET nft_id=${Burn.toBurnId(editionId, rank)}, contract_id=?
        WHERE edition_id=? AND rank=?`,
-      [contractId, editionId, rank],
+      [contractInfo.id, editionId, rank],
     );
     const [tokenId] = params;
-    const contractMethods = web3.PNFT[contractId].methods;
-    const contractAddress = web3.PNFT[contractId].options.address;
+    const contractMethods = contract.methods;
+    const contractAddress = contract.address;
     const buyCall = contractMethods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: account.address,
@@ -90,18 +90,19 @@ describe('Burn with specific image minted by owner', () => {
       from: account.address,
       to: contractAddress,
       gas: gasEstimate,
+      gasPrice: await contract.getGasPrice(),
       data: buyCall.encodeABI(),
     };
-    const signedTx = await web3.eth.accounts.signTransaction(
+    const signedTx = await contract.signTransaction(
       tx,
       account.privateKey,
     );
-    const sentTx = await web3.eth.sendSignedTransaction(
+    const sentTx = await contract.sendSignedTransaction(
       signedTx.rawTransaction,
     );
-    const rcpt = await web3.eth.getTransactionReceipt(sentTx.transactionHash);
+    const rcpt = await contract.getTransactionReceipt(sentTx.transactionHash);
     assert.strictEqual(rcpt.logs.length, 2);
-    assert.strictEqual(rcpt.status, true);
+    assert.strictEqual(rcpt.status, 1n);
     const newOwner = await contractMethods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, account.address);
     // Leave enough time for changes to propagate from blockchain to DB.

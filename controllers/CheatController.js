@@ -1,18 +1,21 @@
 import logger from '../utils/logger.js';
-import web3 from '../utils/web3.js';
 import sql from '../utils/db.js';
 import config from '../config.js';
 import collectorSvc from '../services/CollectorService.js';
-import editionSvc from '../services/EditionService.js';
+import contractSvc from '../services/ContractService.js';
 import Burn from '../models/Burn.js';
 
 async function sendBurn(req, res) {
   try {
     const editionId = req.query.edId ? req.query.edId : 2;
-    const burnOp = web3.eth.accounts.privateKeyToAccount(
-      config.eth.burn_op_private_key_hex,
-    ).address;
-    const account = web3.utils.toChecksumAddress(req.params.wallet);
+    const contractInfo = await contractSvc.getContractByEdition(editionId);
+    const contract = await contractInfo.smartContract();
+    const contractMethods = contract.methods;
+    const contractAddr = contract.address;
+    const burnOp = (await contract.privateKeyToAccount(
+      `0x${config.eth.burn_op_private_key_hex}`,
+    )).address;
+    const account = contract.toChecksumAddress(req.params.wallet);
     let [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=?',
       [editionId],
@@ -32,9 +35,6 @@ async function sendBurn(req, res) {
         dns: 'wallburners.art',
       });
     }
-    const contractId = await editionSvc.getContractIdForEdition(editionId);
-    const contractMethods = web3.PNFT[contractId].methods;
-    const contractAddr = web3.PNFT[contractId].options.address;
     const mintInvocation = contractMethods.mint(editionId, newRank);
     let gasEstimate = await mintInvocation.estimateGas({ from: burnOp });
     res.write(`Start minting ${editionId}/${newRank}\n`);
@@ -42,21 +42,22 @@ async function sendBurn(req, res) {
       from: burnOp,
       to: contractAddr,
       gas: gasEstimate,
+      gasPrice: await contract.getGasPrice(),
       data: mintInvocation.encodeABI(),
     };
-    const signedMintTx = await web3.eth.accounts.signTransaction(
+    const signedMintTx = await contract.signTransaction(
       tx,
-      config.eth.burn_op_private_key_hex,
+      `0x${config.eth.burn_op_private_key_hex}`,
     );
     logger.debug(`Start minting ${editionId}/${newRank}`);
-    const mintTx = await web3.eth.sendSignedTransaction(
+    const mintTx = await contract.sendSignedTransaction(
       signedMintTx.rawTransaction,
     );
     res.write(`Minting tx is ${mintTx.transactionHash}\n`);
     let receipt = null;
     while (receipt === null) {
       // eslint-disable-next-line no-await-in-loop
-      receipt = await web3.eth.getTransactionReceipt(mintTx.transactionHash);
+      receipt = await contract.getTransactionReceipt(mintTx.transactionHash);
     }
     res.write('Minting done !\n');
     const tokenId = Burn.toBurnId(editionId, parseInt(newRank, 10));
@@ -67,21 +68,25 @@ async function sendBurn(req, res) {
       tokenId,
     );
     gasEstimate = await xferInvocation.estimateGas({ from: burnOp });
-    const signedXferTx = await web3.eth.accounts.signTransaction({
-      from: burnOp,
-      to: contractAddr,
-      gas: gasEstimate,
-      data: xferInvocation.encodeABI(),
-    }, config.eth.burn_op_private_key_hex);
+    const signedXferTx = await contract.signTransaction(
+      {
+        from: burnOp,
+        to: contractAddr,
+        gas: gasEstimate,
+        gasPrice: await contract.getGasPrice(),
+        data: xferInvocation.encodeABI(),
+      },
+      config.eth.burn_op_private_key_hex,
+    );
     logger.debug(`Start transfer to ${account}`);
-    const xferTx = await web3.eth.sendSignedTransaction(
+    const xferTx = await contract.sendSignedTransaction(
       signedXferTx.rawTransaction,
     );
     res.write(`Transfer tx is ${xferTx.transactionHash}\n`);
     receipt = null;
     while (receipt === null) {
       // eslint-disable-next-line no-await-in-loop
-      receipt = await web3.eth.getTransactionReceipt(xferTx.transactionHash);
+      receipt = await contract.getTransactionReceipt(xferTx.transactionHash);
     }
     res.write('Transfer done !\n');
   } catch (err) {

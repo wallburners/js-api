@@ -1,7 +1,6 @@
 import config from '../config.js';
 import logger from '../utils/logger.js';
 import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
 import cipher from '../utils/cipher.js';
 import mail from '../utils/mail.js';
 import LN from '../utils/LanguageNegotiator.js';
@@ -30,6 +29,7 @@ class NoWalletError extends Error {}
 class CannotGenerateInvoiceError extends Error {}
 
 async function signPriceWithAccount(
+  contract,
   domainName,
   contractAddr,
   tokenId,
@@ -43,39 +43,40 @@ async function signPriceWithAccount(
   logger.debug(
     `SP(${domainName},${contractAddr},${tokenId},${price},${owner},${buyer},${deadline},${cutAmount},${cutAccount})`,
   );
-  const chainId = await web3.eth.getChainId();
-  const hashedName = web3.utils.soliditySha3(domainName);
-  const hashedVersion = web3.utils.soliditySha3({ t: 'string', v: '1' });
-  let typeHash = web3.utils.soliditySha3(
+  const chainId = await contract.getChainId();
+  const hashedName = contract.soliditySha3(domainName);
+  const hashedVersion = contract.soliditySha3({ t: 'string', v: '1' });
+  let typeHash = contract.soliditySha3(
     'EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)',
   );
-  const domainHash = web3.utils.soliditySha3(
+  const domainHash = contract.soliditySha3(
     { t: 'bytes32', v: typeHash },
     { t: 'bytes32', v: hashedName },
     { t: 'bytes32', v: hashedVersion },
     { t: 'uint256', v: chainId },
-    { t: 'bytes32', v: web3.utils.padLeft(contractAddr, 64) },
+    { t: 'bytes32', v: contract.padLeft(contractAddr, 64) },
   );
-  typeHash = web3.utils.soliditySha3('SP(uint256 tokenId,uint256 price,address owner,address buyer,uint256 deadline,uint256 cutAmount,address cutAccount)');
-  const structHash = web3.utils.soliditySha3(
+  typeHash = contract.soliditySha3('SP(uint256 tokenId,uint256 price,address owner,address buyer,uint256 deadline,uint256 cutAmount,address cutAccount)');
+  const structHash = contract.soliditySha3(
     { t: 'bytes32', v: typeHash },
     { t: 'uint256', v: tokenId },
     { t: 'uint256', v: price },
-    { t: 'bytes32', v: web3.utils.padLeft(owner, 64) },
-    { t: 'bytes32', v: web3.utils.padLeft(buyer, 64) },
+    { t: 'bytes32', v: contract.padLeft(owner, 64) },
+    { t: 'bytes32', v: contract.padLeft(buyer, 64) },
     { t: 'uint256', v: deadline },
     { t: 'uint256', v: cutAmount },
-    { t: 'bytes32', v: web3.utils.padLeft(cutAccount, 64) },
+    { t: 'bytes32', v: contract.padLeft(cutAccount, 64) },
   );
-  const hashTypedDataV4 = web3.utils.soliditySha3(
+  const hashTypedDataV4 = contract.soliditySha3(
     { t: 'bytes', v: '0x1901' },
     { t: 'bytes32', v: domainHash },
     { t: 'bytes32', v: structHash },
   );
-  const { signature } = await web3.eth.accounts.sign(
+  const { signature } = await contract.sign(
     hashTypedDataV4,
-    config.eth.burn_op_private_key_hex,
+    `0x${config.eth.burn_op_private_key_hex}`,
   );
+  logger.debug(`Signing ${hashTypedDataV4} with burn_op priv key`);
   const v = signature.slice(128 + 2, 130 + 2);
   let openZeppelinSig = signature;
   if (v === '00') {
@@ -167,12 +168,14 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   const contractId = rows[0].contract_id;
   let owner;
   const nftMinted = rows[0].nft_id !== null;
+  const cInfo = await contractSvc.getContractById(contractId);
+  const contract = await cInfo.smartContract();
   if (nftMinted) {
-    owner = await web3.PNFT[contractId].methods.ownerOf(tokenId).call();
+    owner = await contract.methods.ownerOf(tokenId).call();
   } else {
     logger.info(`Selling non-minted burn : ${editionId}/${rank}`);
     // Anything but a valid address will fail here, so use the contract one.
-    owner = web3.PNFT[contractId].options.address;
+    owner = contract.address;
   }
   const deadline = now + 120 * 1000;
   let royalty = '0';
@@ -192,6 +195,7 @@ async function burnSaleInfo(editionId, rank, buyerId) {
     deadline,
     nftMinted,
     ownerId: rows[0].owner_id,
+    contractId,
   };
 }
 
@@ -206,7 +210,9 @@ async function purchaseToken(editionId, rank, buyerAddr, buyerId) {
       new Date(saleInfo.deadline + 300 * 1000),
     );
   }
+  const cInfo = await contractSvc.getContractById(saleInfo.contractId);
   const signature = await signPriceWithAccount(
+    await cInfo.smartContract(),
     saleInfo.contractName,
     saleInfo.contractAddr,
     saleInfo.tokenId,
@@ -268,13 +274,15 @@ async function mintOwned(editionId, rank, collectorId) {
   const now = Date.now();
   const tokenId = Burn.toBurnId(editionId, rank);
   const contractId = rows[0].contract_id;
+  const cInfo = await contractSvc.getContractById(contractId);
   // Anything but a valid address will fail here, so use the contract one.
-  const owner = web3.PNFT[contractId].options.address;
+  const owner = cInfo.addr;
   const deadline = now + 120 * 1000;
   const royalty = '0';
   const contractAddr = rows[0].contract_addr.toString('hex');
   const secondarySales = `0x${rows[0].secondary_sales_addr.toString('hex')}`;
   const signature = await signPriceWithAccount(
+    await cInfo.smartContract(),
     rows[0].contract_name,
     contractAddr,
     tokenId,
@@ -442,7 +450,9 @@ async function unrevealedSaleInfo(workId, buyerId) {
 
 async function unrevealedPurchaseToken(workId, buyerAddr, buyerId) {
   const saleInfo = await unrevealedSaleInfo(workId, buyerId);
+  const cInfo = await contractSvc.getContractById(saleInfo.contractId);
   const signature = await signPriceWithAccount(
+    await cInfo.smartContract(),
     saleInfo.contractName,
     saleInfo.contractAddr,
     saleInfo.nftId,

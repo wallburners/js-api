@@ -1,13 +1,11 @@
 import logger from '../utils/logger.js';
-import sql from '../utils/db.js';
-import web3 from '../utils/web3.js';
+import { scriptEnd } from '../utils/script.js';
 
 import purgeBurnSvc from '../services/PurgeBurnService.js';
 
 function help() {
   process.stdout.write('node scripts/purgeEdition.js editionId [keepOnSale]');
-  sql.end();
-  web3.end();
+  scriptEnd();
 }
 
 (async (argv) => {
@@ -26,6 +24,5 @@ function help() {
   );
 
   logger.info('Purge complete.');
-  sql.end();
-  web3.end();
+  scriptEnd();
 })(process.argv);

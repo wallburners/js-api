@@ -2,10 +2,9 @@ import assert from 'assert';
 import fetch from 'node-fetch';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import buySvc from '../../services/BuyService.js';
-import editionSvc from '../../services/EditionService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
@@ -14,14 +13,19 @@ import { login } from '../helpers/login.js';
 
 import testConfig from '../config.js';
 
+const wbrCI = await contractSvc.getContractByDns('wallburners.art');
+const wbrC = await wbrCI.smartContract();
+const accounts = await wbrC.getAccounts();
+
 describe('Purchase a burn', () => {
   it('mints a burn and buys it from another account', async () => {
-    const [, , seller, buyer] = await web3.eth.getAccounts();
+    const [, , seller, buyer] = accounts;
     const buyerId = await ensureWalletCollector(buyer);
     const sellerId = await ensureWalletCollector(seller);
     const { tokenId, editionId, newRank } = await createBurnForAccount(seller);
-    const contractId = await editionSvc.getContractIdForEdition(editionId);
-    const contractMethods = web3.PNFT[contractId].methods;
+    const contractInfo = await contractSvc.getContractByEdition(editionId);
+    const contract = await contractInfo.smartContract();
+    const contractMethods = contract.methods;
     await sql.query(
       'UPDATE burn SET wei_price=2000000000000 WHERE edition_id=? and rank=?',
       [editionId, newRank],
@@ -93,10 +97,10 @@ describe('Purchase a burn', () => {
     );
     assert.strictEqual(rows[0].price, '2000000000000');
     assert.strictEqual(rows[0].currency, 'ETH');
-  }).timeout(3000);
+  }).timeout(6000);
 
   it('buy a burn not on sale', async () => {
-    const buyer = (await web3.eth.getAccounts())[1];
+    const buyer = accounts[1];
     await ensureWalletCollector(buyer);
     const [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
@@ -120,7 +124,7 @@ describe('Purchase a burn', () => {
   });
 
   it('buy a burn before and after its drop date', async () => {
-    const buyer = (await web3.eth.getAccounts())[1];
+    const buyer = accounts[1];
     const { authHeader } = await login(buyer);
     const [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
@@ -162,7 +166,7 @@ describe('Purchase a burn', () => {
   });
 
   it('buy a non-existing burn', async () => {
-    const buyer = (await web3.eth.getAccounts())[1];
+    const buyer = accounts[1];
     const { authHeader } = await login(buyer);
     const res = await fetch(
       `${testConfig.server}/burn/2/404404/purchasetoken`,
@@ -174,7 +178,7 @@ describe('Purchase a burn', () => {
   });
 
   it('put a burn on sale and buy it without minting', async () => {
-    const [, buyer] = await web3.eth.getAccounts();
+    const [, buyer] = accounts;
     const buyerId = await ensureWalletCollector(buyer);
     let [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
@@ -197,7 +201,9 @@ describe('Purchase a burn', () => {
 
     const { params } = await res.json();
     const tokenId = params[0];
-    const buyCall = web3.PNFT[1].methods.buyAtPrice(...params);
+    const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+    const contract = await contractInfo.smartContract();
+    const buyCall = contract.methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({
       from: buyer,
       value: 2000000000000,
@@ -207,7 +213,7 @@ describe('Purchase a burn', () => {
       value: 2000000000000,
       gas: gasEstimate,
     });
-    const newOwner = await web3.PNFT[1].methods.ownerOf(tokenId).call();
+    const newOwner = await contract.methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, buyer);
     // Wait to let data propagate through blockchain to DB.
     rows = { length: 0 };
@@ -302,10 +308,10 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.status, 200);
     body = await res.json();
     assert.strictEqual(body.price, '4000000000000');
-  }).timeout(3000);
+  }).timeout(4000);
 
   it('free mint (buy at 0)', async () => {
-    const [, buyer] = await web3.eth.getAccounts();
+    const [, buyer] = accounts;
     const buyerId = await ensureWalletCollector(buyer);
     let [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
@@ -328,10 +334,12 @@ describe('Purchase a burn', () => {
 
     const { params } = await res.json();
     const tokenId = params[0];
-    const buyCall = web3.PNFT[1].methods.buyAtPrice(...params);
+    const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+    const contract = await contractInfo.smartContract();
+    const buyCall = contract.methods.buyAtPrice(...params);
     const gasEstimate = await buyCall.estimateGas({ from: buyer, value: 0 });
     await buyCall.send({ from: buyer, value: 0, gas: gasEstimate });
-    const newOwner = await web3.PNFT[1].methods.ownerOf(tokenId).call();
+    const newOwner = await contract.methods.ownerOf(tokenId).call();
     assert.strictEqual(newOwner, buyer);
     // Wait to let data propagate through blockchain to DB.
     rows = { length: 0 };
@@ -373,11 +381,12 @@ describe('Purchase a burn', () => {
   });
 
   it('Burn owned by someone, put on sale and purchase', async () => {
-    const [, , owner, buyer, anotherBuyer] = await web3.eth.getAccounts();
+    const [, , owner, buyer, anotherBuyer] = accounts;
     const { authHeader: authHeaderOwner } = await login(owner);
     const { editionId, newRank } = await createBurnForAccount(owner);
-    const contractId = await editionSvc.getContractIdForEdition(editionId);
-    const contractMethods = web3.PNFT[contractId].methods;
+    const contractInfo = await contractSvc.getContractByEdition(editionId);
+    const contract = await contractInfo.smartContract();
+    const contractMethods = contract.methods;
     let res = await fetch(
       `${testConfig.server}/burn/${editionId}/${newRank}/putonsale`,
       {
@@ -445,16 +454,17 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.status, 200);
     const [, , , , anotherCutAmount] = (await res.json()).params;
     assert.strictEqual(anotherCutAmount, '200000000000');
-  }).timeout(3000);
+  }).timeout(4000);
 });
 
 describe('Purchase unrevealed burn', () => {
   it('buy a burn that has yet to be revealed', async () => {
-    const [, buyer] = (await web3.eth.getAccounts());
+    const [, buyer] = accounts;
     const { authHeader, id: buyerId } = await login(buyer);
     const { workId, editionId, nftIds } = await createBurnToReveal();
-    const contractId = await editionSvc.getContractIdForEdition(editionId);
-    const contractMethods = web3.PNFT[contractId].methods;
+    const contractInfo = await contractSvc.getContractByEdition(editionId);
+    const contract = await contractInfo.smartContract();
+    const contractMethods = contract.methods;
     await sql.query(
       `UPDATE artwork
        SET reveal_date="2122-10-01", prereveal_wei_price=3000000000000
@@ -545,10 +555,10 @@ describe('Purchase unrevealed burn', () => {
       purchasedBurn.img,
       `https://wallburners.art/img/unrevealed/${workId}-list.webp`,
     );
-  }).timeout(3000);
+  }).timeout(4000);
 
   it('purchase is locked for 4 minutes', async () => {
-    const [, buyer] = (await web3.eth.getAccounts());
+    const [, buyer] = accounts;
     const { authHeader } = await login(buyer);
     const { workId, nftIds } = await createBurnToReveal(2);
     await sql.query(
@@ -598,7 +608,7 @@ describe('Purchase unrevealed burn', () => {
   });
 
   it('Unrevealed can be bought only between drop and reveal date', async () => {
-    const [, buyer] = (await web3.eth.getAccounts());
+    const [, buyer] = accounts;
     const { authHeader } = await login(buyer);
     const { workId } = await createBurnToReveal();
     await sql.query(

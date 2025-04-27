@@ -118,7 +118,9 @@ async function invalidateOnPurchase(editionId, buyerId, price) {
     );
     return;
   }
-  const wlAtPrice = rows.filter((r) => r.wlPrice === price);
+  //  We get string from DB and BigInt from blockchain
+  // eslint-disable-next-line eqeqeq
+  const wlAtPrice = rows.filter((r) => r.wlPrice == price);
   if (wlAtPrice.length === 0) {
     logger.debug(
       `WL found for burn ${editionId}/${buyerId} but not for price ${price}`,
@@ -156,7 +158,9 @@ async function invalidateOnUnrevealedPurchase(workId, buyerId, price) {
     logger.debug(`No unreveald WL found for ${workId}/${buyerId}`);
     return;
   }
-  const wlAtPrice = rows.filter((r) => r.wlPrice === price);
+  //  We get string from DB and BigInt from blockchain
+  // eslint-disable-next-line eqeqeq
+  const wlAtPrice = rows.filter((r) => r.wlPrice == price);
   if (wlAtPrice.length === 0) {
     logger.debug(
       `WL found for unrevealed ${workId}/${buyerId} but not for price ${price}`,

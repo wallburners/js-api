@@ -1,12 +1,11 @@
 import logger from '../utils/logger.js';
-import web3 from '../utils/web3.js';
 
-async function waitForReceipt(txHash, count = 100) {
+async function waitForReceipt(contract, txHash, count = 100) {
   let receipt = null;
   let left = count;
   while (receipt === null && left > 0) {
     // eslint-disable-next-line no-await-in-loop
-    receipt = await web3.eth.getTransactionReceipt(txHash);
+    receipt = await contract.getTransactionReceipt(txHash);
     // eslint-disable-next-line no-await-in-loop
     await new Promise((res) => { setTimeout(res, 200); });
     left -= 1;
@@ -14,23 +13,24 @@ async function waitForReceipt(txHash, count = 100) {
   return receipt !== null;
 }
 
-async function sendTxWithRetry(invoke, from, privKey, contractAddr, attempts) {
+async function sendTxWithRetry(invoke, from, privKey, contract, attempts) {
   const gasEstimate = await invoke.estimateGas({ from });
   const tx = {
     from,
-    to: contractAddr,
+    to: contract.address,
     gas: gasEstimate,
+    gasPrice: await contract.getGasPrice(),
     data: invoke.encodeABI(),
   };
   let left = attempts;
   let signedTx;
   while (left > 0) {
     // eslint-disable-next-line no-await-in-loop
-    signedTx = await web3.eth.accounts.signTransaction(tx, privKey);
+    signedTx = await contract.signTransaction(tx, privKey);
     try {
       logger.debug(`Sending Tx ${signedTx.transactionHash} - (${left})`);
       // eslint-disable-next-line no-await-in-loop
-      await web3.eth.sendSignedTransaction(signedTx.rawTransaction);
+      await contract.sendSignedTransaction(signedTx.rawTransaction);
       logger.debug(`Tx ${signedTx.transactionHash} waiting for receipt`);
     } catch (err) {
       if (/Transaction was not mined/.test(err.message)) {
@@ -46,7 +46,7 @@ async function sendTxWithRetry(invoke, from, privKey, contractAddr, attempts) {
       tx.gas = await invoke.estimateGas({ from });
     }
     // eslint-disable-next-line no-await-in-loop
-    const OK = await waitForReceipt(signedTx.transactionHash, 300);
+    const OK = await waitForReceipt(contract, signedTx.transactionHash, 300);
     if (OK) {
       logger.debug(`Tx ${signedTx.transactionHash} is OK`);
       return true;

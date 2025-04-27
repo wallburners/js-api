@@ -2,37 +2,46 @@ import fetch from 'node-fetch';
 import assert from 'assert';
 
 import sql from '../../utils/db.js';
-import web3 from '../../utils/web3.js';
 
 import Burn from '../../models/Burn.js';
 import editionSvc from '../../services/EditionService.js';
 import artworkSvc from '../../services/ArtworkService.js';
 import burnSvc from '../../services/BurnService.js';
 import collectorSvc from '../../services/CollectorService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import testConf from '../config.js';
 
-const [wbr] = await web3.eth.getAccounts();
+const [wbr] = await (async () => {
+  const contractInfo = await contractSvc.getContractByDns('wallburners.art');
+  const contract = await contractInfo.smartContract();
+  return contract.getAccounts();
+})();
+
 describe('Mint a burn to a non-existing account', () => {
   it('mints a burn then create account', async () => {
     const editionId = 2;
-    const { address: receiver } = await web3.eth.accounts.create();
-    await sql.query(`DELETE FROM collector WHERE eth_addr=${receiver}`);
     let work = await editionSvc.getEditionInfo(editionId);
-    const contractId = await editionSvc.getContractIdForEdition(editionId);
     work = await artworkSvc.getArtworkById(work.id);
     const totalBefore = work.editions.reduce((tmp, e) => tmp + e.total, 0);
     const leftBefore = work.editions.reduce((tmp, e) => tmp + e.left, 0);
     const newRank = await burnSvc.createBurn(editionId);
-    const contractMethods = web3.PNFT[contractId].methods;
+    const contractInfo = await contractSvc.getContractByEdition(editionId);
+    const contract = await contractInfo.smartContract();
+    const { address: receiver } = await contract.createAccount();
+    await sql.query(`DELETE FROM collector WHERE eth_addr=${receiver}`);
+    const contractMethods = contract.methods;
     const mintInvocation = contractMethods.mint(editionId, newRank);
     let gasEstimate = await mintInvocation.estimateGas({ from: wbr });
     const mintTx = await mintInvocation.send({ from: wbr, gas: gasEstimate });
     let receipt = null;
     while (receipt === null) {
       // eslint-disable-next-line no-await-in-loop
-      receipt = await web3.eth.getTransactionReceipt(mintTx.transactionHash);
+      receipt = await contract.getTransactionReceipt(mintTx.transactionHash);
     }
+    //  Wait for propagation to DB before launching the transfer to avoid
+    // race conditions.
+    await new Promise((resolve) => { setTimeout(resolve, 1000); });
     const tokenId = Burn.toBurnId(editionId, parseInt(newRank, 10));
     const xferInvocation = contractMethods.transferFrom(
       wbr,
@@ -44,7 +53,7 @@ describe('Mint a burn to a non-existing account', () => {
     receipt = null;
     while (receipt === null) {
       // eslint-disable-next-line no-await-in-loop
-      receipt = await web3.eth.getTransactionReceipt(xferTx.transactionHash);
+      receipt = await contract.getTransactionReceipt(xferTx.transactionHash);
     }
     let rows = { length: 0 };
     while (rows.length === 0) {
@@ -104,5 +113,5 @@ describe('Mint a burn to a non-existing account', () => {
     work = await burnSvc.getBurnInfo(editionId, newRank);
     [burn] = work.editions[0].burns;
     assert.strictEqual(burn.collector.name, name);
-  });
+  }).timeout(6000);
 });

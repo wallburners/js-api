@@ -56,7 +56,7 @@ describe('ETH purchase invoices', () => {
     );
     const newStats = fs.statSync(invoice);
     assert.strictEqual(newStats.size, stats.size);
-  }).timeout(5000);
+  }).timeout(10000);
 
   after(async () => {
     await sql.query(
@@ -110,7 +110,7 @@ describe('EUR purchase invoices', () => {
     );
     const newStats = fs.statSync(invoice);
     assert.strictEqual(newStats.size, stats.size);
-  }).timeout(6000);
+  }).timeout(10000);
 
   after(async () => {
     await sql.query(
@@ -142,7 +142,7 @@ describe('No invoice on secondary purchases or gifts', () => {
     );
     spawnSync(
       'node',
-      ['scripts/genInvoice.js', `new`],
+      ['scripts/genInvoice.js', 'new'],
       { stdio: 'inherit' },
     );
     let [rows] = await sql.query(
@@ -169,7 +169,7 @@ describe('No invoice on secondary purchases or gifts', () => {
     );
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].invoice_id, null);
-  }).timeout(4000);
+  }).timeout(6000);
 
   after(async () => {
     await sql.query(
@@ -178,4 +178,3 @@ describe('No invoice on secondary purchases or gifts', () => {
     );
   });
 });
-

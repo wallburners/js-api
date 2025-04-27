@@ -5,6 +5,7 @@ import stream from 'stream/promises';
 
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
+import { scriptEnd } from '../utils/script.js';
 
 import config from '../config.js';
 
@@ -46,5 +47,5 @@ import config from '../config.js';
     // eslint-disable-next-line no-await-in-loop
     await jpg2webp(srcFileName, destFileName);
   }
-  sql.end();
+  scriptEnd();
 })(process.argv);
