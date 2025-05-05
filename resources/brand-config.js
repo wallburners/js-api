@@ -5,11 +5,13 @@ const values = {
     '*': 'Artists',
     'perrotin.com': 'Artist',
     '99cameras.club': 'Brand',
+    'papier3.be': 'Author',
   },
   mailfrom: {
     'wallburners.art': 'support@wallburners.art',
     '99cameras.club': 'support@99cameras.club',
     'moonspace.io': 'support@moonspace.io',
+    'papier3.be': 'support@papier3.be',
   },
   appID: {
     'wallburners.art': 'WD89548SXV.art.wallburners.view',
