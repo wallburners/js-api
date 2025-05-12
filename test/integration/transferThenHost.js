@@ -20,7 +20,7 @@ const {
   newRank,
   editionId,
   contract,
-} = await createBurnForAccount(ownerLogin.account);
+} = await createBurnForAccount(ownerLogin.accountAddr);
 
 describe('Call Transfer then host', () => {
   it('get nonce and send it - DEPRECATED death@3.0.0', async () => {
@@ -398,7 +398,7 @@ describe('Call Transfer then host', () => {
     const {
       newRank: newRank2,
       editionId: editionId2,
-    } = await createBurnForAccount(ownerLogin.account);
+    } = await createBurnForAccount(ownerLogin.accountAddr);
     let res = await fetch(
       `${testConfig.server}/burntransfer/${editionId2}/${newRank2}`,
       { method: 'put', headers: { Authorization: ownerLogin.authHeader } },

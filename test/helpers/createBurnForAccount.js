@@ -31,7 +31,11 @@ async function waitForOwnership(contractId, tokenId, accountAddr) {
   }
 }
 
-async function createBurnForAccount(account, editionId = 2) {
+/**
+ * @param {string} accountAddr Address of the account to which the
+ *                 burn whould be attached.
+ */
+async function createBurnForAccount(accountAddr, editionId = 2) {
   let [rows] = await sql.query(
     'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=?',
     [editionId],
@@ -40,43 +44,39 @@ async function createBurnForAccount(account, editionId = 2) {
   let newRank = parseInt(rows[0].rank, 10);
   const contractInfo = await contractSvc.getContractByEdition(editionId);
   const contract = await contractInfo.smartContract();
-  const [contractOwner] = await contract.getAccounts();
-  const contractMethods = contract.methods;
-  let mintInvocation;
-  let gasEstimate = 0;
-  while (gasEstimate === 0) {
-    mintInvocation = contractMethods.mint(editionId, newRank);
+  const [contractOwner] = await contract.getSigners();
+  let minted = false;
+  let tx;
+  while (!minted) {
     logger.debug(`Minting ${editionId}/${newRank}@${contractInfo.id}`);
     try {
       // eslint-disable-next-line no-await-in-loop
-      gasEstimate = await mintInvocation.estimateGas({ from: contractOwner });
+      tx = await contract.connect(contractOwner).mint(editionId, newRank);
+      // eslint-disable-next-line no-await-in-loop
+      const rcpt = await tx.wait();
+      minted = rcpt.status === 1;
     } catch (e) {
-      if (/token already minted/.test(e.cause.message)) {
+      if (/token already minted/.test(e?.reason)) {
         newRank += 1;
       } else {
         throw e;
       }
     }
   }
-  const mintTx = await mintInvocation.send({
-    from: contractOwner, gas: gasEstimate,
-  });
-  logger.debug(`Minted ${editionId}/${newRank} - ${mintTx.transactionHash}`);
-  let receipt = null;
-  while (receipt === null) {
-    // eslint-disable-next-line no-await-in-loop
-    receipt = await contract.getTransactionReceipt(mintTx.transactionHash);
-  }
+  logger.debug(`Minted ${editionId}/${newRank} - ${tx.hash}`);
   const tokenId = Burn.toBurnId(editionId, parseInt(newRank, 10));
-  await waitForOwnership(contractInfo.id, tokenId, contractOwner);
-  const xferInvocation = contractMethods.transferFrom(
+  await waitForOwnership(
+    contractInfo.id,
+    tokenId,
+    await contractOwner.getAddress(),
+  );
+  logger.debug(`Transfer of ${editionId}/${newRank} to ${accountAddr}`);
+  const xferTx = await contract.connect(contractOwner).transferFrom(
     contractOwner,
-    account,
+    accountAddr,
     tokenId,
   );
-  gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
-  logger.debug(`Transfer of ${editionId}/${newRank} to ${account}`);
-  await xferInvocation.send({ from: contractOwner, gas: gasEstimate });
+  await xferTx.wait();
   rows = { length: 0 };
   await fs.promises.mkdir(
     `sample-assets/private/${editionId}`,
@@ -86,7 +86,7 @@ async function createBurnForAccount(account, editionId = 2) {
     'sample-assets/private/1/1-certificat-authent.pdf',
     `sample-assets/private/${editionId}/${newRank}-certificat-authent.pdf`,
   );
-  await waitForOwnership(contractInfo.id, tokenId, account);
+  await waitForOwnership(contractInfo.id, tokenId, accountAddr);
   await copyProm;
   await sql.query(
     `INSERT INTO asset (edition_id, rank, type, name, mime, size_bytes)
@@ -94,7 +94,7 @@ async function createBurnForAccount(account, editionId = 2) {
              98808)`,
     [editionId, newRank],
   );
-  logger.debug(`${account} now owns new token ${editionId}/${newRank}`);
+  logger.debug(`${accountAddr} now owns new token ${editionId}/${newRank}`);
   return {
     tokenId,
     editionId: editionId.toString(),

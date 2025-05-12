@@ -44,11 +44,12 @@ async function signPriceWithAccount(
     `SP(${domainName},${contractAddr},${tokenId},${price},${owner},${buyer},${deadline},${cutAmount},${cutAccount})`,
   );
   const chainId = await contract.getChainId();
-  const hashedName = contract.soliditySha3(domainName);
+  const hashedName = contract.soliditySha3({ t: 'string', v: domainName });
   const hashedVersion = contract.soliditySha3({ t: 'string', v: '1' });
-  let typeHash = contract.soliditySha3(
-    'EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)',
-  );
+  let typeHash = contract.soliditySha3({
+    t: 'string',
+    v: 'EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)',
+  });
   const domainHash = contract.soliditySha3(
     { t: 'bytes32', v: typeHash },
     { t: 'bytes32', v: hashedName },
@@ -56,7 +57,10 @@ async function signPriceWithAccount(
     { t: 'uint256', v: chainId },
     { t: 'bytes32', v: contract.padLeft(contractAddr, 64) },
   );
-  typeHash = contract.soliditySha3('SP(uint256 tokenId,uint256 price,address owner,address buyer,uint256 deadline,uint256 cutAmount,address cutAccount)');
+  typeHash = contract.soliditySha3({
+    t: 'string',
+    v: 'SP(uint256 tokenId,uint256 price,address owner,address buyer,uint256 deadline,uint256 cutAmount,address cutAccount)',
+  });
   const structHash = contract.soliditySha3(
     { t: 'bytes32', v: typeHash },
     { t: 'uint256', v: tokenId },
@@ -171,7 +175,7 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   const cInfo = await contractSvc.getContractById(contractId);
   const contract = await cInfo.smartContract();
   if (nftMinted) {
-    owner = await contract.methods.ownerOf(tokenId).call();
+    owner = await contract.ownerOf(tokenId);
   } else {
     logger.info(`Selling non-minted burn : ${editionId}/${rank}`);
     // Anything but a valid address will fail here, so use the contract one.
@@ -214,7 +218,7 @@ async function purchaseToken(editionId, rank, buyerAddr, buyerId) {
   const signature = await signPriceWithAccount(
     await cInfo.smartContract(),
     saleInfo.contractName,
-    saleInfo.contractAddr,
+    `0x${saleInfo.contractAddr}`,
     saleInfo.tokenId,
     saleInfo.weiPrice,
     saleInfo.owner,
@@ -284,7 +288,7 @@ async function mintOwned(editionId, rank, collectorId) {
   const signature = await signPriceWithAccount(
     await cInfo.smartContract(),
     rows[0].contract_name,
-    contractAddr,
+    `0x${contractAddr}`,
     tokenId,
     price,
     owner,
@@ -454,7 +458,7 @@ async function unrevealedPurchaseToken(workId, buyerAddr, buyerId) {
   const signature = await signPriceWithAccount(
     await cInfo.smartContract(),
     saleInfo.contractName,
-    saleInfo.contractAddr,
+    `0x${saleInfo.contractAddr}`,
     saleInfo.nftId,
     saleInfo.weiPrice,
     saleInfo.owner,
@@ -911,4 +915,5 @@ export default {
   mintOwned,
   invoice,
   pendingInvoices,
+  signPriceWithAccount,
 };

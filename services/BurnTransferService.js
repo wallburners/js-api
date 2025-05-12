@@ -347,7 +347,7 @@ async function host(
     const contractInfo = await contractSvc.getContractById(contractid);
     const contract = await contractInfo.smartContract();
     const [ethOwner, { ethAddr }] = await Promise.all([
-      contract.methods.ownerOf(tokenid).call(),
+      contract.ownerOf(tokenid),
       collectorSvc.getCollectorById(ownerId),
     ]);
     logger.debug(`owner from blockchain : ${ethOwner}`);

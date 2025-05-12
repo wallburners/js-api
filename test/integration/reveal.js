@@ -21,9 +21,9 @@ describe('External transfer of unrevealed burn', () => {
     } = await createBurnToReveal();
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const contract = await contractInfo.smartContract();
-    const contractMethods = contract.methods;
-    const [, buyer] = await contract.getAccounts();
-    const randomGuy = (await contract.createAccount()).address;
+    const [, buyer] = await contract.getSigners();
+    const buyerAddr = await buyer.getAddress();
+    const randomGuy = (await contract.createSigner()).address;
     const { authHeader } = await login(buyer);
     await sql.query(
       `UPDATE artwork
@@ -37,23 +37,18 @@ describe('External transfer of unrevealed burn', () => {
     );
     assert.strictEqual(res.status, 200);
     const { params } = await res.json();
-    const buyCall = contractMethods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: buyer,
+    const buyTx = await contract.connect(buyer).buyAtPrice(...params, {
       value: 1000000000000,
     });
-    await buyCall.send({
-      from: buyer,
-      value: 1000000000000,
-      gas: gasEstimate,
-    });
-    let newOwner = await contractMethods.ownerOf(nftIds[0]).call();
-    await contractMethods.safeTransferFrom(
-      buyer,
+    await buyTx.wait();
+    let newOwner = await contract.ownerOf(nftIds[0]);
+    const xferTx = await contract.connect(buyer).safeTransferFrom(
+      buyerAddr,
       randomGuy,
       nftIds[0],
-    ).send({ from: buyer });
-    newOwner = await contractMethods.ownerOf(nftIds[0]).call();
+    );
+    await xferTx.wait();
+    newOwner = await contract.ownerOf(nftIds[0]);
     assert.strictEqual(newOwner, randomGuy);
     let dbOwner = null;
     let rows;
@@ -61,7 +56,7 @@ describe('External transfer of unrevealed burn', () => {
       // eslint-disable-next-line no-await-in-loop
       [rows] = await sql.query(
         `SELECT owner_eth_addr dbOwner, owner_id FROM pending_burn
-         WHERE nft_id=${nftIds[0]} AND owner_eth_addr <> ${buyer}`,
+         WHERE nft_id=${nftIds[0]} AND owner_eth_addr <> ${buyerAddr}`,
       );
       if (rows.length > 0) {
         dbOwner = rows[0].dbOwner;
@@ -104,7 +99,7 @@ describe('Unrevealed burn', () => {
   it('getting my burns', async () => {
     const contractInfo = await contractSvc.getContractByDns('wallburners.art');
     const contract = await contractInfo.smartContract();
-    const owner = await contract.createAccount();
+    const owner = await contract.createSigner();
     const { authHeader } = await login(owner);
     const { workId } = await createBurnToReveal(
       contractInfo.id,

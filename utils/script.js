@@ -1,8 +1,8 @@
-import { web3End } from './web3.js';
+import { ethersEnd } from './ethers.js';
 import sql from './db.js';
 
 function scriptEnd() {
-  web3End();
+  ethersEnd();
   sql.end();
 }
 

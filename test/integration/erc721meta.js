@@ -22,9 +22,10 @@ describe('ERC721Meta', () => {
   it('gets info for new Lady K burn', async () => {
     const contractInfo = await contractSvc.getContractById(wbCId);
     const contract = await contractInfo.smartContract();
-    const [, , owner] = await contract.getAccounts();
-    const { tokenId } = await createBurnForAccount(owner);
-    const uri = await contract.methods.tokenURI(tokenId).call();
+    const [, , owner] = await contract.getSigners();
+    const ownerAddr = await owner.getAddress();
+    const { tokenId } = await createBurnForAccount(ownerAddr);
+    const uri = await contract.tokenURI(tokenId);
     // FIrst part is a rewrite.
     const end = uri.replace(/^.*meta/, '');
     const response = await fetch(`${testConf.server}/erc721meta${end}`);
@@ -41,7 +42,7 @@ describe('ERC721Meta', () => {
   it('gets contract metadata', async () => {
     const contractInfo = await contractSvc.getContractById(wbCId);
     const contract = await contractInfo.smartContract();
-    const uri = await contract.methods.contractURI().call();
+    const uri = await contract.contractURI();
     assert.match(uri, /^http.*wallburners.art\/metacontract/);
     const response = await fetch(`${testConf.server}/metacontract`);
     assert.strictEqual(response.status, 200);
@@ -66,10 +67,11 @@ describe('Meta for non-WB contract', () => {
     });
     const contractInfo = await contractSvc.getContractById(perrotinCId);
     const contract = await contractInfo.smartContract();
-    const [, , , , owner] = await contract.getAccounts();
-    await ensureWalletCollector(owner, 'perrotin.com');
-    const { tokenId } = await createBurnForAccount(owner, editionId);
-    const uri = await contract.methods.tokenURI(tokenId).call();
+    const [, , , , owner] = await contract.getSigners();
+    const ownerAddr = await owner.getAddress();
+    await ensureWalletCollector(ownerAddr, 'perrotin.com');
+    const { tokenId } = await createBurnForAccount(ownerAddr, editionId);
+    const uri = await contract.tokenURI(tokenId);
     // FIrst part is a rewrite.
     const end = uri.replace(/^.*meta/, '');
     const response = await fetch(`${testConf.server}/erc721meta${end}`);
@@ -91,7 +93,7 @@ describe('Meta for pending burns', () => {
   it('No meta for burns not handled by our contracts', async () => {
     const contractInfo = await contractSvc.getContractById(cryptoSingeCId);
     const contract = await contractInfo.smartContract();
-    const { address } = await contract.createAccount();
+    const address = await (await contract.createSigner()).getAddress();
     const nftId = await createCryptoSingeBurn(address);
     const csAddr = contract.address;
     const response = await fetch(
@@ -103,13 +105,13 @@ describe('Meta for pending burns', () => {
   it('Meta for burns not revealed yet', async () => {
     const contractInfo = await contractSvc.getContractById(wbCId);
     const contract = await contractInfo.smartContract();
-    const { address } = await contract.createAccount();
+    const address = await (await contract.createSigner()).getAddress();
     const { workId, nftIds: [nftId] } = await createBurnToReveal(
       undefined,
       undefined,
       address,
     );
-    const uri = await contract.methods.tokenURI(nftId).call();
+    const uri = await contract.tokenURI(nftId);
     // First part is a rewrite.
     const end = uri.replace(/^.*meta/, '');
     const response = await fetch(`${testConf.server}/erc721meta${end}`);

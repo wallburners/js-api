@@ -26,13 +26,15 @@ describe('Burn with specific image minted by owner', () => {
     const { editionId, ranks: [,, rank] } = await createBurn(3);
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const contract = await contractInfo.smartContract();
-    const account = await contract.createAccount();
-    const [,,,, donator] = await contract.getAccounts();
-    await contract.sendTransaction({
+    const account = await contract.createSigner();
+    const accountAddr = await account.getAddress();
+    const [,,,, donator] = await contract.getSigners();
+    const giftTx = await contract.sendTransaction({
       from: donator,
-      to: account.address,
-      value: contract.toWei('1', 'milliether'),
+      to: account,
+      value: testConfig.oneMilliEther,
     });
+    await giftTx.wait();
     // .01 ETH
     await burnSvc.onSale(editionId, 1, '10000000000000000', null);
     await sql.query(
@@ -79,32 +81,14 @@ describe('Burn with specific image minted by owner', () => {
       [contractInfo.id, editionId, rank],
     );
     const [tokenId] = params;
-    const contractMethods = contract.methods;
-    const contractAddress = contract.address;
-    const buyCall = contractMethods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: account.address,
+    const buyTx = await contract.connect(account).buyAtPrice(...params, {
       value: 0,
     });
-    const tx = {
-      from: account.address,
-      to: contractAddress,
-      gas: gasEstimate,
-      gasPrice: await contract.getGasPrice(),
-      data: buyCall.encodeABI(),
-    };
-    const signedTx = await contract.signTransaction(
-      tx,
-      account.privateKey,
-    );
-    const sentTx = await contract.sendSignedTransaction(
-      signedTx.rawTransaction,
-    );
-    const rcpt = await contract.getTransactionReceipt(sentTx.transactionHash);
+    const rcpt = await buyTx.wait();
     assert.strictEqual(rcpt.logs.length, 2);
-    assert.strictEqual(rcpt.status, 1n);
-    const newOwner = await contractMethods.ownerOf(tokenId).call();
-    assert.strictEqual(newOwner, account.address);
+    assert.strictEqual(rcpt.status, 1);
+    const newOwner = await contract.ownerOf(tokenId);
+    assert.strictEqual(newOwner, accountAddr);
     // Leave enough time for changes to propagate from blockchain to DB.
     await new Promise((resolve) => { setTimeout(resolve, 1000); });
     const burnFolder = path.join(config.asset.folder, 'img', 'burn', editionId);
@@ -114,5 +98,5 @@ describe('Burn with specific image minted by owner', () => {
       hash,
       'b115202a7beaa26fa5ca669d708692733a321921137ec93bfe9f6a4fd6477b44',
     );
-  }).timeout(6000);
+  }).timeout(7000);
 });

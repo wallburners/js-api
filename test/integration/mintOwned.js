@@ -17,13 +17,14 @@ describe('Mint burn bought in fiat', () => {
     const { editionId, ranks: [rank] } = await createBurn();
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const pnftContract = await contractInfo.smartContract();
-    const account = await pnftContract.createAccount();
-    const [,,,, donator] = await pnftContract.getAccounts();
-    await pnftContract.sendTransaction({
+    const signer = await pnftContract.createSigner();
+    const [,,,, donator] = await pnftContract.getSigners();
+    const tx = await pnftContract.sendTransaction({
       from: donator,
-      to: account.address,
-      value: pnftContract.toWei('1', 'milliether'),
+      to: signer.address,
+      value: testConfig.oneMilliEther,
     });
+    await tx.wait();
     // .01 ETH
     await burnSvc.onSale(editionId, 1, '10000000000000000', null);
     let res = await fetch(
@@ -61,7 +62,7 @@ describe('Mint burn bought in fiat', () => {
     const { challenge } = await res.json();
     const { signature } = await pnftContract.sign(
       challenge,
-      account.privateKey,
+      signer.privateKey,
     );
     res = await fetch(`${testConfig.server}/collector/attachwallet`, {
       method: 'patch',
@@ -81,34 +82,12 @@ describe('Mint burn bought in fiat', () => {
     assert.strictEqual(params[1], 0);
     assert.strictEqual(params[4], '0');
     const [tokenId] = params;
-    const contractMethods = pnftContract.methods;
-    const contractAddress = pnftContract.address;
-    const buyCall = contractMethods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: account.address,
-      value: 0,
-    });
-    const tx = {
-      from: account.address,
-      to: contractAddress,
-      gas: gasEstimate,
-      gasPrice: await pnftContract.getGasPrice(),
-      data: buyCall.encodeABI(),
-    };
-    const signedTx = await pnftContract.signTransaction(
-      tx,
-      account.privateKey,
-    );
-    const sentTx = await pnftContract.sendSignedTransaction(
-      signedTx.rawTransaction,
-    );
-    const rcpt = await pnftContract.getTransactionReceipt(
-      sentTx.transactionHash,
-    );
+    const buyTx = await pnftContract.connect(signer).buyAtPrice(...params);
+    const rcpt = await buyTx.wait();
     assert.strictEqual(rcpt.logs.length, 2);
-    assert.strictEqual(rcpt.status, 1n);
-    const newOwner = await contractMethods.ownerOf(tokenId).call();
-    assert.strictEqual(newOwner, account.address);
+    assert.strictEqual(rcpt.status, 1);
+    const newOwner = await pnftContract.ownerOf(tokenId);
+    assert.strictEqual(newOwner, signer.address);
     // Leave enough time for changes to propagate from blockchain to DB.
     await new Promise((resolve) => { setTimeout(resolve, 1000); });
     [rows] = await sql.query(
@@ -117,5 +96,5 @@ describe('Mint burn bought in fiat', () => {
     );
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].currency, 'EUR');
-  }).timeout(6000);
+  }).timeout(7000);
 });

@@ -15,7 +15,7 @@ import testConf from '../config.js';
 const [wbr] = await (async () => {
   const contractInfo = await contractSvc.getContractByDns('wallburners.art');
   const contract = await contractInfo.smartContract();
-  return contract.getAccounts();
+  return contract.getSigners();
 })();
 
 describe('Mint a burn to a non-existing account', () => {
@@ -28,33 +28,20 @@ describe('Mint a burn to a non-existing account', () => {
     const newRank = await burnSvc.createBurn(editionId);
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const contract = await contractInfo.smartContract();
-    const { address: receiver } = await contract.createAccount();
+    const { address: receiver } = await contract.createSigner();
     await sql.query(`DELETE FROM collector WHERE eth_addr=${receiver}`);
-    const contractMethods = contract.methods;
-    const mintInvocation = contractMethods.mint(editionId, newRank);
-    let gasEstimate = await mintInvocation.estimateGas({ from: wbr });
-    const mintTx = await mintInvocation.send({ from: wbr, gas: gasEstimate });
-    let receipt = null;
-    while (receipt === null) {
-      // eslint-disable-next-line no-await-in-loop
-      receipt = await contract.getTransactionReceipt(mintTx.transactionHash);
-    }
+    const mintTx = await contract.connect(wbr).mint(editionId, newRank);
+    await mintTx.wait();
     //  Wait for propagation to DB before launching the transfer to avoid
     // race conditions.
     await new Promise((resolve) => { setTimeout(resolve, 1000); });
     const tokenId = Burn.toBurnId(editionId, parseInt(newRank, 10));
-    const xferInvocation = contractMethods.transferFrom(
+    const xferTx = await contract.connect(wbr).transferFrom(
       wbr,
       receiver,
       tokenId,
     );
-    gasEstimate = await xferInvocation.estimateGas({ from: wbr });
-    const xferTx = await xferInvocation.send({ from: wbr, gas: gasEstimate });
-    receipt = null;
-    while (receipt === null) {
-      // eslint-disable-next-line no-await-in-loop
-      receipt = await contract.getTransactionReceipt(xferTx.transactionHash);
-    }
+    await xferTx.wait();
     let rows = { length: 0 };
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop

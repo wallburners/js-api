@@ -56,10 +56,7 @@ describe('Collector', () => {
 
   describe('Get personal info', () => {
     it('gets info for collector being logged as himself', async () => {
-      const cInfo = await contractSvc.getContractByDns('wallburners.art');
-      const contract = await cInfo.smartContract();
-      const [account] = await contract.getAccounts();
-      const { id, authHeader } = await login(account);
+      const { id, authHeader, accountAddr } = await login();
       const res = await fetch(`${testConf.server}/collector/${id}`, {
         headers: { Authorization: authHeader },
       });
@@ -67,13 +64,10 @@ describe('Collector', () => {
       const body = await res.json();
       assert.strictEqual(body.id, id);
       assert.strictEqual(body.haspassword, false);
-      assert.strictEqual(body.email, `${account}@wallburners.art`);
+      assert.strictEqual(body.email, `${accountAddr}@wallburners.art`);
     });
     it('when logged as oneself, language is set automatically', async () => {
-      const cInfo = await contractSvc.getContractByDns('wallburners.art');
-      const contract = await cInfo.smartContract();
-      const [account] = await contract.getAccounts();
-      const { id, authHeader } = await login(account);
+      const { id, authHeader, accountAddr } = await login();
       const [rows] = await sql.query(
         'SELECT language FROM collector WHERE id=?',
         [id],
@@ -89,7 +83,7 @@ describe('Collector', () => {
       assert.strictEqual(res.status, 200);
       const body = await res.json();
       assert.strictEqual(body.id, id);
-      assert.strictEqual(body.email, `${account}@wallburners.art`);
+      assert.strictEqual(body.email, `${accountAddr}@wallburners.art`);
       assert.strictEqual(body.language, 'fr');
       await sql.query(
         'UPDATE collector SET language=? WHERE id=?',
@@ -106,14 +100,15 @@ describe('Collector', () => {
       assert.strictEqual(res.status, 401);
       const authenticateHdr = res.headers.get('www-authenticate');
       const bearerStart = 'Bearer realm="wbr", challenge="';
-      const account = await contract.createAccount();
+      const account = await contract.createSigner();
+      const accountAddr = await account.getAddress();
       const challenge = authenticateHdr.slice(bearerStart.length, -1);
-      const signed = account.sign(challenge);
+      const signed = await contract.sign(challenge, account.privateKey);
       const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
       const cntB = await rowCount('collector');
-      const name = `I am ${account.address}`;
+      const name = `I am ${accountAddr}`;
       const description = 'I am *new* to this.';
-      const email = `${account.address}@wallburners.art`;
+      const email = `${accountAddr}@wallburners.art`;
       res = await fetch(`${testConf.server}/collector`, {
         method: 'post',
         body: JSON.stringify({ name, rawdescription: description, email }),
@@ -157,11 +152,12 @@ describe('Collector', () => {
       const bearerStart = 'Bearer realm="wbr", challenge="';
       const cInfo = await contractSvc.getContractByDns('wallburners.art');
       const contract = await cInfo.smartContract();
-      const account = await contract.createAccount();
+      const account = await contract.createSigner();
       const challenge = authenticateHdr.slice(bearerStart.length, -1);
-      const signed = account.sign(challenge);
+      const signed = await contract.sign(challenge, account.privateKey);
+      const accountAddr = await account.getAddress();
       const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
-      const email = `${account.address}@wallburners.art`;
+      const email = `${accountAddr}@wallburners.art`;
       res = await fetch(`${testConf.server}/collector`, {
         method: 'post',
         body: `{"email": "${email}"}`,
@@ -213,7 +209,7 @@ describe('Collector', () => {
       const cInfo = await contractSvc.getContractByDns('wallburners.art');
       const contract = await cInfo.smartContract();
       const { id, authHeader } = await login(
-        (await contract.getAccounts())[0],
+        (await contract.getSigners())[0],
       );
       let res = await fetch(`${testConf.server}/collector/${id}`, {
         headers: { Authorization: authHeader },
@@ -261,7 +257,7 @@ describe('Collector', () => {
       const cInfo = await contractSvc.getContractByDns('wallburners.art');
       const contract = await cInfo.smartContract();
       const { id, authHeader } = await login(
-        (await contract.getAccounts())[0],
+        (await contract.getSigners())[0],
       );
       let b64 = fs.readFileSync(
         path.join(config.asset.folder, 'red-tfm.png'),
@@ -323,15 +319,12 @@ describe('Collector', () => {
     });
 
     it('logs in, inserts and delete social media', async () => {
-      const cInfo = await contractSvc.getContractByDns('wallburners.art');
-      const contract = await cInfo.smartContract();
-      const [account] = await contract.getAccounts();
-      const { id, authHeader } = await login(account);
+      const { id, authHeader, accountAddr } = await login();
       let res = await fetch(
         `${testConf.server}/collector/${id}/social/instagram`,
         {
           method: 'put',
-          body: JSON.stringify({ profile: account, proof: 'trustme' }),
+          body: JSON.stringify({ profile: accountAddr, proof: 'trustme' }),
           headers: {
             Authorization: authHeader,
             'Content-Type': 'application/json',
@@ -341,7 +334,7 @@ describe('Collector', () => {
       assert.strictEqual(res.status, 200);
       let body = await res.json();
       assert.strictEqual(body.id, id);
-      assert.strictEqual(body.social.instagram, account);
+      assert.strictEqual(body.social.instagram, accountAddr);
       res = await fetch(
         `${testConf.server}/collector/${id}/social/instagram`,
         {
@@ -356,15 +349,12 @@ describe('Collector', () => {
     });
 
     it('Cannot set Social media of someone else', async () => {
-      const cInfo = await contractSvc.getContractByDns('wallburners.art');
-      const contract = await cInfo.smartContract();
-      const [account] = await contract.getAccounts();
-      const { authHeader } = await login(account);
+      const { authHeader, accountAddr } = await login();
       const res = await fetch(
         `${testConf.server}/collector/1/social/instagram`,
         {
           method: 'put',
-          body: JSON.stringify({ profile: account, proof: 'trustme' }),
+          body: JSON.stringify({ profile: accountAddr, proof: 'trustme' }),
           headers: {
             Authorization: authHeader,
             'Content-Type': 'application/json',
@@ -457,7 +447,7 @@ describe('Collector', () => {
       const { challenge } = await res.json();
       const cInfo = await contractSvc.getContractByDns('wallburners.art');
       const contract = await cInfo.smartContract();
-      const account = await contract.createAccount();
+      const account = await contract.createSigner();
       const { signature } = await contract.sign(
         challenge,
         account.privateKey,
@@ -485,7 +475,7 @@ describe('Collector', () => {
       });
       assert.strictEqual(res.status, 200);
       const { challenge } = await res.json();
-      const account = await contract.createAccount();
+      const account = await contract.createSigner();
       await login(account);
       const { signature } = await contract.sign(
         challenge,
@@ -513,7 +503,7 @@ describe('Collector', () => {
       const { challenge } = await res.json();
       const cInfo = await contractSvc.getContractByDns('wallburners.art');
       const contract = await cInfo.smartContract();
-      const account = await contract.createAccount();
+      const account = await contract.createSigner();
       const { signature } = await contract.sign(
         challenge,
         account.privateKey,
@@ -649,7 +639,7 @@ describe('Collector', () => {
       const cInfo = await contractSvc.getContractByDns('wallburners.art');
       const contract = await cInfo.smartContract();
       const { id, authHeader } = await login(
-        (await contract.getAccounts())[0],
+        (await contract.getSigners())[0],
       );
       await sql.query('UPDATE collector SET email_valid=0 WHERE id=?', [id]);
       let res = await fetch(

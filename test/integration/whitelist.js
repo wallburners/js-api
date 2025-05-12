@@ -21,9 +21,10 @@ import testConfig from '../config.js';
 
 const contractInfo = await contractSvc.getContractByDns('wallburners.art');
 const contract = await contractInfo.smartContract();
-const [, , , , , wlAccount, notWLAccount] = await contract.getAccounts();
+const [, , , , , wlAccount, notWLAccount] = await contract.getSigners();
 const { authHeader: authHeaderWL, id: wlAccountId } = await login(wlAccount);
 const { authHeader: authHeaderNotWL } = await login(notWLAccount);
+const wlAccountAddr = await wlAccount.getAddress();
 
 describe('Purchase a burn', () => {
   let artworkId;
@@ -54,7 +55,7 @@ describe('Purchase a burn', () => {
       enddate: '2222-02-22',
     });
     const query = `INSERT INTO whitelist_member (whitelist_id, eth_addr)
-                   VALUES (?, ${wlAccount})`;
+                   VALUES (?, ${wlAccountAddr})`;
     await sql.query(query, [wlId]);
   });
 
@@ -203,18 +204,12 @@ describe('Purchase a burn', () => {
     assert.strictEqual(params[1], '1000000000000');
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[4], '0');
-    const buyCall = contract.methods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: wlAccount,
+    const buyTx = await contract.connect(wlAccount).buyAtPrice(...params, {
       value: 1000000000000,
     });
-    await buyCall.send({
-      from: wlAccount,
-      value: 1000000000000,
-      gas: gasEstimate,
-    });
-    const newOwner = await contract.methods.ownerOf(tokenId).call();
-    assert.strictEqual(newOwner, wlAccount);
+    await buyTx.wait();
+    const newOwner = await contract.ownerOf(tokenId);
+    assert.strictEqual(newOwner, wlAccountAddr);
     let rows = { length: 0 };
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop
@@ -225,7 +220,7 @@ describe('Purchase a burn', () => {
       );
     }
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
-    assert.strictEqual(dbOwner, wlAccount.toLowerCase());
+    assert.strictEqual(dbOwner, wlAccountAddr.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
     // Cannot buy again before it opens to public
     res = await fetch(
@@ -235,7 +230,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(res.status, 409);
     const [[{ ban_date: banDate }]] = await sql.query(
       `SELECT ban_date FROM whitelist_member WHERE whitelist_id=?
-       AND eth_addr=${wlAccount}`,
+       AND eth_addr=${wlAccountAddr}`,
       [wlId],
     );
     assert.ok(
@@ -245,16 +240,15 @@ describe('Purchase a burn', () => {
   }).timeout(6000);
 
   it('After buying, transfer and try to buy again', async () => {
-    const { address: receiver } = await contract.createAccount();
+    const { address: receiver } = await contract.createSigner();
     const tokenId = Burn.toBurnId(editionId, rank);
-    const xferCall = contract.methods.transferFrom(
-      wlAccount,
+    const xferTx = await contract.connect(wlAccount).transferFrom(
+      wlAccountAddr,
       receiver,
       tokenId,
     );
-    const gasEstimate = await xferCall.estimateGas({ from: wlAccount });
-    await xferCall.send({ from: wlAccount, gas: gasEstimate });
-    const newOwner = await contract.methods.ownerOf(tokenId).call();
+    await xferTx.wait();
+    const newOwner = await contract.ownerOf(tokenId);
     assert.strictEqual(newOwner, receiver);
     let rows = { length: 0 };
     while (rows.length === 0) {
@@ -272,7 +266,7 @@ describe('Purchase a burn', () => {
     let [res] = await sql.query(
       `UPDATE whitelist_member
        SET ban_date = ban_date - INTERVAL 10 MINUTE
-       WHERE whitelist_id=? AND eth_addr=${wlAccount}`,
+       WHERE whitelist_id=? AND eth_addr=${wlAccountAddr}`,
       [wlId],
     );
     assert.strictEqual(res.affectedRows, 1);
@@ -312,7 +306,7 @@ describe('Unrevealed burns', () => {
       enddate: '2222-02-22',
     });
     const query = `INSERT INTO whitelist_member (whitelist_id, eth_addr)
-                   VALUES (?, ${wlAccount})`;
+                   VALUES (?, ${wlAccountAddr})`;
     await sql.query(query, [wlId]);
   });
 
@@ -429,19 +423,12 @@ describe('Unrevealed burns', () => {
     assert.strictEqual(params[1], price);
     assert.strictEqual(params[4], '0');
     assert.strictEqual(whitelisted, true);
-    const buyCall = contract.methods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: wlAccount,
+    const buyTx = await contract.connect(wlAccount).buyAtPrice(...params, {
       value: 1000000000000,
     });
-    await buyCall.send({
-      from: wlAccount,
-      value: 1000000000000,
-      gas: gasEstimate,
-    });
-    const { methods } = contract;
-    const newOwner = await methods.ownerOf(nftIds[1]).call();
-    assert.strictEqual(newOwner, wlAccount);
+    await buyTx.wait();
+    const newOwner = await contract.ownerOf(nftIds[1]);
+    assert.strictEqual(newOwner, wlAccountAddr);
     let rows = { length: 0 };
     while (rows.length === 0 || rows[0].dbOwner === null) {
       // eslint-disable-next-line no-await-in-loop
@@ -453,7 +440,7 @@ describe('Unrevealed burns', () => {
       );
     }
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
-    assert.strictEqual(dbOwner, wlAccount.toLowerCase());
+    assert.strictEqual(dbOwner, wlAccountAddr.toLowerCase());
     // Because sale_in_progress blocked the firt one.
     assert.strictEqual(rows[0].artwork_rank, 2);
     await sql.query(
@@ -470,7 +457,7 @@ describe('Unrevealed burns', () => {
     assert.strictEqual(res.status, 409);
     const [[{ ban_date: banDate }]] = await sql.query(
       `SELECT ban_date FROM whitelist_member WHERE whitelist_id=?
-       AND eth_addr=${wlAccount}`,
+       AND eth_addr=${wlAccountAddr}`,
       [wlId],
     );
     assert.ok(
@@ -493,7 +480,7 @@ describe('For sale only in WL', () => {
       enddate: '2222-02-22',
     });
     const query = `INSERT INTO whitelist_member (whitelist_id, eth_addr)
-                   VALUES (?, ${wlAccount})`;
+                   VALUES (?, ${wlAccountAddr})`;
     await sql.query(query, [wlId]);
     const res = await fetch(
       `${testConfig.server}/burn/${editionId}/${rank}/purchasetoken`,

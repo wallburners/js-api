@@ -6,7 +6,7 @@ import crypto from 'crypto';
 import { pipeline } from 'stream/promises';
 
 import sql from '../../utils/db.js';
-import { PNFTContract } from '../../utils/web3.js';
+import { PNFTContract } from '../../utils/ethers.js';
 
 import config from '../../config.js';
 
@@ -26,10 +26,11 @@ const CURVE = 'prime256v1';
 
 describe('Purchase a NFT book on Polygon and transfer it', () => {
   it('put a burn on sale and buy it without minting', async () => {
-    const contractInfo = await contractSvc.getContractByDns('dev.nftbook.be');
+    const contractInfo = await contractSvc.getContractByDns('dev.papier3.be');
     const nftBookContract = await contractInfo.smartContract();
-    const [,,,,, buyer] = await nftBookContract.getAccounts();
-    await ensureWalletCollector(buyer, 'dev.nftbook.be');
+    const [,,,,, buyer] = await nftBookContract.getSigners();
+    const buyerAddr = await buyer.getAddress();
+    await ensureWalletCollector(buyerAddr, 'dev.papier3.be');
     const artworkId = await artworkSvc.createArtwork({
       name: 'Moby Dick',
       rawdescription: { en: 'The famous book about whales' },
@@ -67,23 +68,21 @@ describe('Purchase a NFT book on Polygon and transfer it', () => {
       'UPDATE burn SET wei_price=2000000000000 WHERE edition_id=? AND rank=?',
       [editionId, newRank],
     );
-    const { authHeader } = await login(buyer, 'dev.nftbook.be');
+    const { authHeader } = await login(buyer, 'dev.papier3.be');
     let res = await fetch(
       `${testConfig.server}/burn/${editionId}/${newRank}/purchasetoken`,
-      { headers: { Authorization: authHeader, Host: 'dev.nftbook.be' } },
+      { headers: { Authorization: authHeader, Host: 'dev.papier3.be' } },
     );
     assert.strictEqual(res.status, 200);
     const { contractaddr, params } = await res.json();
     const tokenId = params[0];
     const contract = new PNFTContract('http://localhost:8546', contractaddr);
-    const buyCall = contract.methods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: buyer,
+    const buyTx = await contract.connect(buyer).buyAtPrice(...params, {
       value: 2000000000000,
     });
-    await buyCall.send({ from: buyer, value: 2000000000000, gas: gasEstimate });
-    const newOwner = await contract.methods.ownerOf(tokenId).call();
-    assert.strictEqual(newOwner, buyer);
+    await buyTx.wait();
+    const newOwner = await contract.ownerOf(tokenId);
+    assert.strictEqual(newOwner, buyerAddr);
     // Wait to let data propagate through blockchain to DB.
     let rows = { length: 0 };
     while (rows.length === 0) {
@@ -100,7 +99,7 @@ describe('Purchase a NFT book on Polygon and transfer it', () => {
       [editionId, newRank],
     );
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
-    assert.strictEqual(dbOwner, buyer.toLowerCase());
+    assert.strictEqual(dbOwner, buyerAddr.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
 
     // Transfer it
@@ -108,7 +107,7 @@ describe('Purchase a NFT book on Polygon and transfer it', () => {
       `${testConfig.server}/burntransfer/${editionId}/${newRank}`,
       {
         method: 'put',
-        headers: { Authorization: authHeader, Host: 'dev.nftbook.be' },
+        headers: { Authorization: authHeader, Host: 'dev.papier3.be' },
       },
     );
     assert.strictEqual(res.status, 200);

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import mysql from 'mysql2';
-import Web3 from 'web3';
+import { ethers } from 'ethers';
 import { fileURLToPath } from 'url';
 
 import logger from '../utils/logger.js';
@@ -27,23 +27,23 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
 
 (async () => {
   const vs = path.join('/var', 'share');
-  const WBaddress = fs.readFileSync(
+  const WBAddress = fs.readFileSync(
     path.join(vs, 'wb.addr'),
     { encoding: 'utf-8' },
   );
   await sql.query(
     `UPDATE contract
-     SET contract_addr=${WBaddress},
+     SET contract_addr=${WBAddress},
          secondary_sales_addr=0xfe3424C7150CED6800735641eaAd2C36DdcF148D
      WHERE id=1`,
   );
-  const PNFTaddress = fs.readFileSync(
+  const PNFTAddress = fs.readFileSync(
     path.join(vs, 'pnft.addr'),
     { encoding: 'utf-8' },
   );
   await sql.query(
     `INSERT INTO contract (id, contract_addr, name, dns, secondary_sales_addr)
-     VALUES (2, ${PNFTaddress}, 'Perrotin', 'perrotin.com',
+     VALUES (2, ${PNFTAddress}, 'Perrotin', 'perrotin.com',
              0xfe3424C7150CED6800735641eaAd2C36DdcF148D)`,
   );
   const ExtERC721address = fs.readFileSync(
@@ -64,30 +64,32 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
      VALUES (5, 0xf2E987CaA83b2E70dFBcBc88cb2c33024D3C0227, 'Moonspace',
              'mp.moonspace.io')`,
   );
-  const wsP = new Web3.providers.WebsocketProvider('ws://localhost:8545');
-  const web3 = new Web3(wsP);
-  const [cOwner] = await web3.eth.getAccounts();
-  const burnOp = web3.eth.accounts.privateKeyToAccount(
+  const provider = new ethers.JsonRpcProvider('http://localhost:8545');
+  const [cOwner] = await provider.listAccounts();
+  const burnOp = new ethers.Wallet(
     `0x${config.eth.burn_op_private_key_hex}`,
-  ).address;
+  );
+  const burnOpAddr = await burnOp.getAddress();
   const contract = [
-    new web3.eth.Contract(
+    new ethers.Contract(
+      WBAddress,
       Wallburners.abi,
-      web3.utils.toChecksumAddress(WBaddress),
+      provider,
     ),
-    new web3.eth.Contract(
+    new ethers.Contract(
+      PNFTAddress,
       Wallburners.abi,
-      web3.utils.toChecksumAddress(PNFTaddress),
+      provider,
     ),
   ];
   for (let i = 0; i < 2; i++) {
     const c = contract[i];
     // eslint-disable-next-line no-await-in-loop
-    const BURN_OP_ROLE = await c.methods.BURN_OPERATOR_ROLE().call();
+    const BURN_OP_ROLE = await c.BURN_OPERATOR_ROLE();
     // eslint-disable-next-line no-await-in-loop
-    await c.methods.grantRole(BURN_OP_ROLE, burnOp).send({ from: cOwner });
+    await c.connect(cOwner).grantRole(BURN_OP_ROLE, burnOpAddr);
   }
   logger.info('Contracts initialized.');
-  web3.currentProvider.disconnect();
+  provider.destroy();
   cnx.end();
 })(process.argv);

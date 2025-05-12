@@ -6,11 +6,14 @@ import testConf from '../config.js';
 
 import ensureWalletCollector from './setupAccount.js';
 
+/**
+ * @param account A signer
+ */
 async function login(account, dns = 'wallburners.art') {
   const contractInfo = await contractSvc.getContractByDns(dns);
   const contract = await contractInfo.smartContract();
-  const accnt = account ?? (await contract.getAccounts())[0];
-  const addr = accnt.privateKey ? accnt.address : accnt;
+  const accnt = account ?? (await contract.getSigners())[0];
+  const addr = await accnt.getAddress();
   const res = await fetch(`${testConf.server}/login`, {
     headers: { Host: dns },
   });
@@ -20,11 +23,12 @@ async function login(account, dns = 'wallburners.art') {
   const challenge = authenticateHdr.slice(bearerStart.length, -1);
   const signed = accnt.privateKey
     ? (await contract.sign(challenge, accnt.privateKey)).signature
-    : await contract.signWithEOA(challenge, addr);
+    : await contract.signWithEOA(challenge, accnt);
   return {
     id: collectorId,
     authHeader: `Bearer wbr.${challenge}.${signed}`,
     account: accnt,
+    accountAddr: addr,
   };
 }
 
@@ -32,7 +36,7 @@ async function halfLogin() {
   // Login only at metamask level (no collector)
   const contractInfo = await contractSvc.getContractByDns('wallburners.art');
   const contract = await contractInfo.smartContract();
-  const account = await contract.createAccount();
+  const account = await contract.createSigner();
   const res = await fetch(`${testConf.server}/login`);
   const authenticateHdr = res.headers.get('www-authenticate');
   const bearerStart = 'Bearer realm="wbr", challenge="';

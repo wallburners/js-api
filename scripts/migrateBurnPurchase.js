@@ -3,6 +3,7 @@ import fs from 'fs';
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 import { scriptEnd } from '../utils/script.js';
+import stringifyWithBI from '../utils/stringify.js';
 
 import buySvc from '../services/BuyService.js';
 import contractSvc from '../services/ContractService.js';
@@ -95,7 +96,7 @@ async function recordBPFromBlockchain(
       fs.appendFileSync('rbp.inst', `recordETHPurchase ${txHash} ${contractId} ${tokenId} null ${to} ${value}\n`);
       logger.debug('Recording ETH purchase at 0');
     } else {
-      logger.info(`Not sure what ${editionId}/${rank} ${ownerAddr} is: ${JSON.stringify(onChainData[nftId])}`);
+      logger.info(`Not sure what ${editionId}/${rank} ${ownerAddr} is: ${stringifyWithBI(onChainData[nftId])}`);
     }
   } else {
     logger.error(`No chain data about ${editionId}/${rank}=${nftId}`);

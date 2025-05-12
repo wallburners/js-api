@@ -28,7 +28,7 @@ const wlPrice = '1000000000000000';
 const publicEuroCentPrice = await fiatPriceSvc.getEuroCentPrice(publicPrice);
 const contractInfo = await contractSvc.getContractByDns('wallburners.art');
 const contract = await contractInfo.smartContract();
-const accounts = await contract.getAccounts();
+const accounts = await contract.getSigners();
 
 describe('Purchase a burn', () => {
   let artworkId;
@@ -467,6 +467,7 @@ describe('Unrevealed burns', () => {
 describe('Account in WL by email AND wallet', () => {
   it('Try to buy from account in WL twice invalidates 2WL', async () => {
     const [, , , , , wlTwice] = accounts;
+    const wlTwiceAddr = await wlTwice.getAddress();
     const { authHeader, id: wlTwiceId } = await login(wlTwice);
     const { workId, editionId, ranks: [rank] } = await createBurn(1, {
       timestamp: new Date('2021-01-01').getTime() / 1000,
@@ -486,7 +487,7 @@ describe('Account in WL by email AND wallet', () => {
     );
     await sql.query(
       `INSERT INTO whitelist_member (whitelist_id, eth_addr)
-       VALUES (?, ${wlTwice})`,
+       VALUES (?, ${wlTwiceAddr})`,
       [wlId],
     );
     const res = await fetch(
@@ -506,6 +507,7 @@ describe('Account in WL by email AND wallet', () => {
 
   it('Buy from account with email invalidates WL with eth_addr', async () => {
     const [, , , , , wlTwice] = accounts;
+    const wlTwiceAddr = await wlTwice.getAddress();
     const { workId, editionId, ranks: [rank] } = await createBurn(1, {
       timestamp: new Date('2021-01-01').getTime() / 1000,
       droptimestamp: new Date('2222-02-22').getTime() / 1000,
@@ -519,7 +521,7 @@ describe('Account in WL by email AND wallet', () => {
     });
     await sql.query(
       `INSERT INTO whitelist_member (whitelist_id, email, eth_addr)
-       VALUES (?, (SELECT email FROM collector WHERE id = ?), ${wlTwice})`,
+       VALUES (?, (SELECT email FROM collector WHERE id = ?), ${wlTwiceAddr})`,
       [wlId, wlAccountId],
     );
     const res = await fetch(

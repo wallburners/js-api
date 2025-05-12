@@ -2,7 +2,7 @@ import assert from 'assert';
 import fetch from 'node-fetch';
 
 import sql from '../../utils/db.js';
-import { PNFTContract } from '../../utils/web3.js';
+import { PNFTContract } from '../../utils/ethers.js';
 
 import testConfig from '../config.js';
 
@@ -17,8 +17,9 @@ describe('2ndary sale elsewhere', () => {
     const editionId = 2;
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const contract = await contractInfo.smartContract();
-    const [, , buyer] = await contract.getAccounts();
-    await ensureWalletCollector(buyer);
+    const [, , buyer] = await contract.getSigners();
+    const buyerAddr = await buyer.getAddress();
+    await ensureWalletCollector(buyerAddr);
     const newRank = await burnSvc.createBurn(editionId);
     await burnSvc.onSale(editionId, newRank, 2000000000000, null);
     const { authHeader } = await login(buyer);
@@ -30,16 +31,10 @@ describe('2ndary sale elsewhere', () => {
     const { contractaddr, params } = await res.json();
     const tokenId = params[0];
     const pnftC = new PNFTContract('http://localhost:8545', contractaddr);
-    const buyCall = pnftC.methods.buyAtPrice(...params);
-    let gasEstimate = await buyCall.estimateGas({
-      from: buyer,
+    const buyTx = await pnftC.connect(buyer).buyAtPrice(...params, {
       value: 2000000000000,
     });
-    await buyCall.send({
-      from: buyer,
-      value: 2000000000000,
-      gas: gasEstimate,
-    });
+    await buyTx.wait();
     let rows = { length: 0 };
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop
@@ -49,25 +44,14 @@ describe('2ndary sale elsewhere', () => {
          AND wei_price IS NULL`,
       );
     }
-    const { address: receiver } = await contract.createAccount();
+    const { address: receiver } = await contract.createSigner();
     await sql.query(`DELETE FROM collector WHERE eth_addr=${receiver}`);
-    const xferInvocation = pnftC.methods.transferFrom(
+    const xferTx = await pnftC.connect(buyer).transferFrom(
       buyer,
       receiver,
       tokenId,
     );
-    gasEstimate = await xferInvocation.estimateGas({ from: buyer });
-    const xferTx = await xferInvocation.send({
-      from: buyer,
-      gas: gasEstimate,
-    });
-    let receipt = null;
-    while (receipt === null) {
-      // eslint-disable-next-line no-await-in-loop
-      receipt = await pnftC.getTransactionReceipt(xferTx.transactionHash);
-      // eslint-disable-next-line no-await-in-loop
-      await new Promise((resolve) => { setTimeout(resolve, 50); });
-    }
+    await xferTx.wait();
     rows = { length: 0 };
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop

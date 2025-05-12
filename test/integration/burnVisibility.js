@@ -12,6 +12,7 @@ import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import testConf from '../config.js';
 
 let owner;
+let ownerAddr;
 let tokenId;
 let editionId;
 let newRank;
@@ -29,9 +30,10 @@ describe('Invisible owner of burn', () => {
   before(async () => {
     const contractInfo = await contractSvc.getContractByDns('wallburners.art');
     const contract = await contractInfo.smartContract();
-    [, , owner] = await contract.getAccounts();
-    await ensureWalletCollector(owner);
-    const burnInfo = await createBurnForAccount(owner);
+    [, , owner] = await contract.getSigners();
+    ownerAddr = await owner.getAddress();
+    await ensureWalletCollector(ownerAddr);
+    const burnInfo = await createBurnForAccount(ownerAddr);
     tokenId = burnInfo.tokenId;
     editionId = burnInfo.editionId;
     newRank = parseInt(burnInfo.newRank, 10);
@@ -75,7 +77,7 @@ describe('Invisible owner of burn', () => {
     // DEPRECATED. death@3.0.0
     const contractInfo = await contractSvc.getContractByDns('wallburners.art');
     const contract = await contractInfo.smartContract();
-    const [, notOwner] = await contract.getAccounts();
+    const [, notOwner] = await contract.getSigners();
     const { authHeader } = await login(notOwner);
     const res = await fetch(`${testConf.server}/burnshowowner/${tokenId}`, {
       method: 'put',
@@ -91,7 +93,7 @@ describe('Invisible owner of burn', () => {
   it('Not owner', async () => {
     const contractInfo = await contractSvc.getContractByDns('wallburners.art');
     const contract = await contractInfo.smartContract();
-    const [, notOwner] = await contract.getAccounts();
+    const [, notOwner] = await contract.getSigners();
     const { authHeader } = await login(notOwner);
     const res = await fetch(
       `${testConf.server}/burnshowowner/${editionId}/${newRank}`,
@@ -150,7 +152,7 @@ describe('Invisible owner of burn', () => {
     let work = await res.json();
     assert.strictEqual(
       work.editions[0].burns[0].collector.name,
-      `Mr Robot ${owner}`,
+      `Mr Robot ${ownerAddr}`,
     );
     assert.strictEqual(work.collectors, undefined);
     res = await fetch(`${testConf.server}/collector/${ownerId}/works`, {

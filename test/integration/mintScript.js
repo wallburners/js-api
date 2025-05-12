@@ -15,7 +15,7 @@ describe('MintTo script', () => {
     const { workId, editionId, ranks: [rank] } = await createBurn();
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const pnftContract = await contractInfo.smartContract();
-    const account = (await pnftContract.createAccount()).address;
+    const account = await (await pnftContract.createSigner()).getAddress();
     const collId = await ensureWalletCollector(account);
     spawnSync(
       'node',
@@ -36,34 +36,12 @@ describe('TransferTo script', () => {
     const { workId, editionId, ranks: [rank] } = await createBurn();
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const pnftContract = await contractInfo.smartContract();
-    const from = (await pnftContract.privateKeyToAccount(
+    const from = (await pnftContract.privateKeyToSigner(
       `0x${config.eth.burn_op_private_key_hex}`,
-    )).address;
-    const contractMethods = pnftContract.methods;
-    const mintInvocation = contractMethods.mint(editionId, rank);
-    const gasEstimate = await mintInvocation.estimateGas({ from });
-    const tx = {
-      from,
-      to: pnftContract.address,
-      gas: gasEstimate,
-      gasPrice: await pnftContract.getGasPrice(),
-      data: mintInvocation.encodeABI(),
-    };
-    const signTx = await pnftContract.signTransaction(
-      tx,
-      config.eth.burn_op_private_key_hex,
-    );
-    const mintTx = await pnftContract.sendSignedTransaction(
-      signTx.rawTransaction,
-    );
-    let receipt = null;
-    while (receipt === null) {
-      // eslint-disable-next-line no-await-in-loop
-      receipt = await pnftContract.getTransactionReceipt(
-        mintTx.transactionHash,
-      );
-    }
-    const account = (await pnftContract.createAccount()).address;
+    ));
+    const mintTx = await pnftContract.connect(from).mint(editionId, rank);
+    await mintTx.wait();
+    const account = await (await pnftContract.createSigner()).getAddress();
     const collId = await ensureWalletCollector(account);
     spawnSync(
       'node',

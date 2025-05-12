@@ -16,7 +16,7 @@ async function healthCheck(req, res) {
       || failedBefore // Force test if we just failed.
       || config.env === 'dev'
     ) {
-      burnOpRole = await contract.methods.BURN_OPERATOR_ROLE().call();
+      burnOpRole = await contract.BURN_OPERATOR_ROLE();
     }
     failedBefore = false;
     res.send(`Got ${rows.length} rows.

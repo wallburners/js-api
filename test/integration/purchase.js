@@ -15,17 +15,21 @@ import testConfig from '../config.js';
 
 const wbrCI = await contractSvc.getContractByDns('wallburners.art');
 const wbrC = await wbrCI.smartContract();
-const accounts = await wbrC.getAccounts();
+const signers = await wbrC.getSigners();
 
 describe('Purchase a burn', () => {
   it('mints a burn and buys it from another account', async () => {
-    const [, , seller, buyer] = accounts;
-    const buyerId = await ensureWalletCollector(buyer);
-    const sellerId = await ensureWalletCollector(seller);
-    const { tokenId, editionId, newRank } = await createBurnForAccount(seller);
+    const [, , seller, buyer] = signers;
+    const [sellerAddr, buyerAddr] = await Promise.all([seller, buyer].map(
+      (signer) => signer.getAddress(),
+    ));
+    const buyerId = await ensureWalletCollector(buyerAddr);
+    const sellerId = await ensureWalletCollector(sellerAddr);
+    const { tokenId, editionId, newRank } = await createBurnForAccount(
+      sellerAddr,
+    );
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const contract = await contractInfo.smartContract();
-    const contractMethods = contract.methods;
     await sql.query(
       'UPDATE burn SET wei_price=2000000000000 WHERE edition_id=? and rank=?',
       [editionId, newRank],
@@ -47,21 +51,17 @@ describe('Purchase a burn', () => {
     assert.strictEqual(params[0], burnId);
     assert.strictEqual(params[1], '2000000000000');
     assert.strictEqual(params[1], price);
-    assert.strictEqual(params[2], seller);
+    assert.strictEqual(params[2], sellerAddr);
     assert.strictEqual(params[4], '100000000000');
     assert.strictEqual(whitelisted, false);
-    const buyCall = contractMethods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: buyer,
-      value: 2000000000000,
-    });
-    const tx = await buyCall.send({
-      from: buyer,
-      value: 2000000000000,
-      gas: gasEstimate,
-    });
-    const newOwner = await contractMethods.ownerOf(tokenId).call();
-    assert.strictEqual(newOwner, buyer);
+    const buyTx = await contract.connect(buyer).buyAtPrice(
+      ...params,
+      { value: params[1] },
+    );
+    const buyRcpt = await buyTx.wait();
+    assert.strictEqual(buyRcpt.status, 1);
+    const newOwner = await contract.ownerOf(tokenId);
+    assert.strictEqual(newOwner, buyerAddr);
     let rows = { length: 0 };
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop
@@ -72,7 +72,7 @@ describe('Purchase a burn', () => {
       );
     }
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
-    assert.strictEqual(dbOwner, buyer.toLowerCase());
+    assert.strictEqual(dbOwner, buyerAddr.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
     rows = { length: 0 };
     while (rows.length === 0) {
@@ -87,7 +87,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(
       rows[0].transaction_hash.toString('hex'),
-      tx.transactionHash.slice(2),
+      buyTx.hash.slice(2),
     );
     assert.strictEqual(rows[0].seller_id, sellerId);
     assert.strictEqual(rows[0].buyer_id, buyerId);
@@ -100,8 +100,9 @@ describe('Purchase a burn', () => {
   }).timeout(6000);
 
   it('buy a burn not on sale', async () => {
-    const buyer = accounts[1];
-    await ensureWalletCollector(buyer);
+    const buyer = signers[1];
+    const buyerAddr = await buyer.getAddress();
+    await ensureWalletCollector(buyerAddr);
     const [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
     );
@@ -124,7 +125,7 @@ describe('Purchase a burn', () => {
   });
 
   it('buy a burn before and after its drop date', async () => {
-    const buyer = accounts[1];
+    const buyer = signers[1];
     const { authHeader } = await login(buyer);
     const [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
@@ -166,7 +167,7 @@ describe('Purchase a burn', () => {
   });
 
   it('buy a non-existing burn', async () => {
-    const buyer = accounts[1];
+    const buyer = signers[1];
     const { authHeader } = await login(buyer);
     const res = await fetch(
       `${testConfig.server}/burn/2/404404/purchasetoken`,
@@ -178,8 +179,9 @@ describe('Purchase a burn', () => {
   });
 
   it('put a burn on sale and buy it without minting', async () => {
-    const [, buyer] = accounts;
-    const buyerId = await ensureWalletCollector(buyer);
+    const buyer = signers[1];
+    const buyerAddr = await buyer.getAddress();
+    const buyerId = await ensureWalletCollector(buyerAddr);
     let [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
     );
@@ -203,18 +205,13 @@ describe('Purchase a burn', () => {
     const tokenId = params[0];
     const contractInfo = await contractSvc.getContractByDns('wallburners.art');
     const contract = await contractInfo.smartContract();
-    const buyCall = contract.methods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: buyer,
-      value: 2000000000000,
-    });
-    const tx = await buyCall.send({
-      from: buyer,
-      value: 2000000000000,
-      gas: gasEstimate,
-    });
-    const newOwner = await contract.methods.ownerOf(tokenId).call();
-    assert.strictEqual(newOwner, buyer);
+    const buyTx = await contract.connect(buyer).buyAtPrice(
+      ...params,
+      { value: 2000000000000 },
+    );
+    await buyTx.wait();
+    const newOwner = await contract.ownerOf(tokenId);
+    assert.strictEqual(newOwner, buyerAddr);
     // Wait to let data propagate through blockchain to DB.
     rows = { length: 0 };
     while (rows.length === 0) {
@@ -231,7 +228,7 @@ describe('Purchase a burn', () => {
       [newRank],
     );
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
-    assert.strictEqual(dbOwner, buyer.toLowerCase());
+    assert.strictEqual(dbOwner, buyerAddr.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
     rows = { length: 0 };
     while (rows.length === 0) {
@@ -254,8 +251,8 @@ describe('Purchase a burn', () => {
     assert.strictEqual(rows[0].currency, 'ETH');
     //  Set ETH <-> EUR rate
     const dbHash = rows[0].transaction_hash.toString('hex');
-    assert.strictEqual(dbHash, tx.transactionHash.slice(2));
-    await buySvc.invoice('ethereum', tx.transactionHash);
+    assert.strictEqual(dbHash, buyTx.hash.slice(2));
+    await buySvc.invoice('ethereum', buyTx.hash);
     [rows] = await sql.query(
       `SELECT invoice_id
        FROM burn_purchase WHERE nft_id = ${tokenId}
@@ -311,8 +308,9 @@ describe('Purchase a burn', () => {
   }).timeout(4000);
 
   it('free mint (buy at 0)', async () => {
-    const [, buyer] = accounts;
-    const buyerId = await ensureWalletCollector(buyer);
+    const [, buyer] = signers;
+    const buyerAddr = await buyer.getAddress();
+    const buyerId = await ensureWalletCollector(buyerAddr);
     let [rows] = await sql.query(
       'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=2',
     );
@@ -336,11 +334,10 @@ describe('Purchase a burn', () => {
     const tokenId = params[0];
     const contractInfo = await contractSvc.getContractByDns('wallburners.art');
     const contract = await contractInfo.smartContract();
-    const buyCall = contract.methods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({ from: buyer, value: 0 });
-    await buyCall.send({ from: buyer, value: 0, gas: gasEstimate });
-    const newOwner = await contract.methods.ownerOf(tokenId).call();
-    assert.strictEqual(newOwner, buyer);
+    const buyTx = await contract.connect(buyer).buyAtPrice(...params);
+    await buyTx.wait();
+    const newOwner = await contract.ownerOf(tokenId);
+    assert.strictEqual(newOwner, buyerAddr);
     // Wait to let data propagate through blockchain to DB.
     rows = { length: 0 };
     while (rows.length === 0) {
@@ -357,7 +354,7 @@ describe('Purchase a burn', () => {
       [newRank],
     );
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
-    assert.strictEqual(dbOwner, buyer.toLowerCase());
+    assert.strictEqual(dbOwner, buyerAddr.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
     rows = { length: 0 };
     while (rows.length === 0) {
@@ -381,12 +378,14 @@ describe('Purchase a burn', () => {
   });
 
   it('Burn owned by someone, put on sale and purchase', async () => {
-    const [, , owner, buyer, anotherBuyer] = accounts;
+    const [, , owner, buyer, anotherBuyer] = signers;
+    const [ownerAddr, buyerAddr] = await Promise.all(
+      [owner, buyer].map((s) => s.getAddress()),
+    );
     const { authHeader: authHeaderOwner } = await login(owner);
-    const { editionId, newRank } = await createBurnForAccount(owner);
+    const { editionId, newRank } = await createBurnForAccount(ownerAddr);
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const contract = await contractInfo.smartContract();
-    const contractMethods = contract.methods;
     let res = await fetch(
       `${testConfig.server}/burn/${editionId}/${newRank}/putonsale`,
       {
@@ -412,18 +411,13 @@ describe('Purchase a burn', () => {
     assert.match(signature, /0x[0-9a-fA-F]*/);
     assert.ok(deadline > (new Date()).getTime());
     assert.strictEqual(cutAmount, '200000000000');
-    const buyCall = contractMethods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: buyer,
-      value: 4000000000000,
-    });
-    await buyCall.send({
-      from: buyer,
-      value: 4000000000000,
-      gas: gasEstimate,
-    });
-    const newOwner = await contractMethods.ownerOf(tokenId).call();
-    assert.strictEqual(newOwner, buyer);
+    const buyTx = await contract.connect(buyer).buyAtPrice(
+      ...params,
+      { value: 4000000000000 },
+    );
+    await buyTx.wait();
+    const newOwner = await contract.ownerOf(tokenId);
+    assert.strictEqual(newOwner, buyerAddr);
     let rows = { length: 0 };
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop
@@ -446,7 +440,9 @@ describe('Purchase a burn', () => {
       },
     );
     assert.strictEqual(res.status, 200);
-    const { authHeader: authHeaderAnotherBuyer } = await login(anotherBuyer);
+    const { authHeader: authHeaderAnotherBuyer } = await login(
+      anotherBuyer,
+    );
     res = await fetch(
       `${testConfig.server}/burn/${editionId}/${newRank}/purchasetoken`,
       { headers: { Authorization: authHeaderAnotherBuyer } },
@@ -459,12 +455,12 @@ describe('Purchase a burn', () => {
 
 describe('Purchase unrevealed burn', () => {
   it('buy a burn that has yet to be revealed', async () => {
-    const [, buyer] = accounts;
+    const [, buyer] = signers;
+    const buyerAddr = await buyer.getAddress();
     const { authHeader, id: buyerId } = await login(buyer);
     const { workId, editionId, nftIds } = await createBurnToReveal();
     const contractInfo = await contractSvc.getContractByEdition(editionId);
     const contract = await contractInfo.smartContract();
-    const contractMethods = contract.methods;
     await sql.query(
       `UPDATE artwork
        SET reveal_date="2122-10-01", prereveal_wei_price=3000000000000
@@ -483,18 +479,12 @@ describe('Purchase unrevealed burn', () => {
     assert.ok(params[3] - Date.now() > 115000, 'Deadline in 2 mins at least');
     assert.strictEqual(params[4], '0');
     assert.strictEqual(whitelisted, false);
-    const buyCall = contractMethods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: buyer,
-      value: 3000000000000,
-    });
-    const tx = await buyCall.send({
-      from: buyer,
-      value: 3000000000000,
-      gas: gasEstimate,
-    });
-    const newOwner = await contractMethods.ownerOf(nftIds[0]).call();
-    assert.strictEqual(newOwner, buyer);
+    const buyTx = await contract.connect(buyer).buyAtPrice(
+      ...params,
+      { value: 3000000000000 },
+    );
+    const newOwner = await contract.ownerOf(nftIds[0]);
+    assert.strictEqual(newOwner, buyerAddr);
     let rows = { length: 0 };
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop
@@ -504,7 +494,7 @@ describe('Purchase unrevealed burn', () => {
       );
     }
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
-    assert.strictEqual(dbOwner, buyer.toLowerCase());
+    assert.strictEqual(dbOwner, buyerAddr.toLowerCase());
     rows = { length: 0 };
     while (rows.length === 0) {
       // eslint-disable-next-line no-await-in-loop
@@ -518,7 +508,7 @@ describe('Purchase unrevealed burn', () => {
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(
       rows[0].transaction_hash.toString('hex'),
-      tx.transactionHash.slice(2),
+      buyTx.hash.slice(2),
     );
     assert.strictEqual(rows[0].seller_id, null);
     assert.strictEqual(rows[0].buyer_id, buyerId);
@@ -558,7 +548,7 @@ describe('Purchase unrevealed burn', () => {
   }).timeout(4000);
 
   it('purchase is locked for 4 minutes', async () => {
-    const [, buyer] = accounts;
+    const [, buyer] = signers;
     const { authHeader } = await login(buyer);
     const { workId, nftIds } = await createBurnToReveal(2);
     await sql.query(
@@ -608,7 +598,7 @@ describe('Purchase unrevealed burn', () => {
   });
 
   it('Unrevealed can be bought only between drop and reveal date', async () => {
-    const [, buyer] = accounts;
+    const [, buyer] = signers;
     const { authHeader } = await login(buyer);
     const { workId } = await createBurnToReveal();
     await sql.query(
@@ -650,5 +640,14 @@ describe('Purchase unrevealed burn', () => {
       { headers: { Authorization: authHeader } },
     );
     assert.strictEqual(res.status, 200);
+  });
+});
+
+describe('ABI change on buyAtPrice', () => {
+  it('If this fails, change getBuyPrice', async () => {
+    const { inputs } = wbrC.interface.fragments.find(
+      (f) => f.name === 'buyAtPrice',
+    );
+    assert.strictEqual(inputs[1].name, 'price');
   });
 });

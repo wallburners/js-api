@@ -26,10 +26,12 @@ describe('Burn host', () => {
   before(async () => {
     const contractInfo = await contractSvc.getContractByDns('wallburners.art');
     const contract = await contractInfo.smartContract();
-    [owner] = await contract.getAccounts();
-    const { tokenId, editionId, newRank } = (await createBurnForAccount(owner));
-    burnId = tokenId;
+    [owner] = await contract.getSigners();
     ownerLogin = await login(owner);
+    const { tokenId, editionId, newRank } = await createBurnForAccount(
+      ownerLogin.accountAddr,
+    );
+    burnId = tokenId;
     const res = await fetch(
       `${testConfig.server}/burntransfer/${editionId}/${newRank}`,
       { method: 'put', headers: { Authorization: ownerLogin.authHeader } },
@@ -163,15 +165,14 @@ describe('Host when not owner - MUST BE LAST TEST', () => {
   before(async () => {
     const contractInfo = await contractSvc.getContractByDns('wallburners.art');
     const contract = await contractInfo.smartContract();
-    const [, , anotherAccount] = await contract.getAccounts();
-    await ensureWalletCollector(anotherAccount);
-    const xferInvocation = contract.methods.transferFrom(
+    const [, , anotherAccount] = await contract.getSigners();
+    await ensureWalletCollector(await anotherAccount.getAddress());
+    const xferTx = await contract.connect(owner).transferFrom(
       owner,
       anotherAccount,
       burnId,
     );
-    const gasEstimate = await xferInvocation.estimateGas({ from: owner });
-    await xferInvocation.send({ from: owner, gas: gasEstimate });
+    await xferTx.wait();
     let rows = { length: 0 };
     while (rows.length !== 1 || rows[0].owner_id === ownerLogin.id) {
       // eslint-disable-next-line no-await-in-loop

@@ -10,24 +10,26 @@ import testConfig from '../config.js';
 
 const contractInfo = await contractSvc.getContractByDns('wallburners.art');
 const contract = await contractInfo.smartContract();
-const [wbAccount, , , , owner, notOwner] = await contract.getAccounts();
+const [wbAccount, , , , owner, notOwner] = await contract.getSigners();
 const ownerLogin = await login(owner);
+const ownerAddr = await owner.getAddress();
+const notOwnerAddr = await notOwner.getAddress();
 
 let txHash;
 
 describe('Ordering a signed copy', () => {
   it('Create burn and order copy - DEPRECATED death@3.0.0', async () => {
-    const burnId = (await createBurnForAccount(owner)).tokenId;
+    const burnId = (await createBurnForAccount(ownerAddr)).tokenId;
     const tx = await contract.sendTransaction({
       from: owner,
       to: wbAccount,
       value: '1000000000',
     });
-    txHash = tx.transactionHash;
+    txHash = tx.hash;
     const params = {
       burnid: burnId,
       address: {
-        fullname: `Mr ${owner}`,
+        fullname: `Mr ${ownerAddr}`,
         street1: '53 rue du test',
         postalcode: '75001',
         city: 'PARIS',
@@ -59,7 +61,7 @@ describe('Ordering a signed copy', () => {
     body = await res.json();
     assert.strictEqual(body.status, 'accepted');
     assert.strictEqual(body.burnid, burnId);
-    assert.strictEqual(body.address.fullname, `Mr ${owner}`);
+    assert.strictEqual(body.address.fullname, `Mr ${ownerAddr}`);
     res = await fetch(
       `${testConfig.server}/myburns`,
       { headers: { Authorization: ownerLogin.authHeader } },
@@ -72,19 +74,19 @@ describe('Ordering a signed copy', () => {
 
   it('Create burn and order copy', async () => {
     const { tokenId: burnId, editionId, newRank } = await createBurnForAccount(
-      owner,
+      ownerAddr,
     );
     const tx = await contract.sendTransaction({
       from: owner,
       to: wbAccount,
       value: '1000000000',
     });
-    txHash = tx.transactionHash;
+    txHash = tx.hash;
     const params = {
       editionid: editionId,
       rank: newRank,
       address: {
-        fullname: `Mr ${owner}`,
+        fullname: `Mr ${ownerAddr}`,
         street1: '53 rue du test',
         postalcode: '75001',
         city: 'PARIS',
@@ -117,7 +119,7 @@ describe('Ordering a signed copy', () => {
     body = await res.json();
     assert.strictEqual(body.status, 'accepted');
     assert.strictEqual(body.burnid, burnId);
-    assert.strictEqual(body.address.fullname, `Mr ${owner}`);
+    assert.strictEqual(body.address.fullname, `Mr ${ownerAddr}`);
     res = await fetch(
       `${testConfig.server}/myburns`,
       { headers: { Authorization: ownerLogin.authHeader } },
@@ -158,17 +160,17 @@ describe('Ordering a signed copy', () => {
 
   it('Order copy for a burn you don\'t own - DEPRECATED death@3', async () => {
     const notOwnerLogin = await login(notOwner);
-    const burnId = (await createBurnForAccount(owner)).tokenId;
+    const burnId = (await createBurnForAccount(ownerAddr)).tokenId;
     const tx = await contract.sendTransaction({
       from: notOwner,
       to: wbAccount,
       value: '1000000000',
     });
-    const notOwnerTxHash = tx.transactionHash;
+    const notOwnerTxHash = tx.hash;
     const params = {
       burnid: burnId,
       address: {
-        fullname: `Mr ${notOwner}`,
+        fullname: `Mr ${notOwnerAddr}`,
         street1: '53 rue du test',
         postalcode: '75001',
         city: 'PARIS',
@@ -193,18 +195,18 @@ describe('Ordering a signed copy', () => {
 
   it('Order copy for a burn you don\'t own', async () => {
     const notOwnerLogin = await login(notOwner);
-    const { editionId, newRank } = await createBurnForAccount(owner);
+    const { editionId, newRank } = await createBurnForAccount(ownerAddr);
     const tx = await contract.sendTransaction({
       from: notOwner,
       to: wbAccount,
       value: '1000000000',
     });
-    const notOwnerTxHash = tx.transactionHash;
+    const notOwnerTxHash = tx.hash;
     const params = {
       editionid: editionId,
       rank: newRank,
       address: {
-        fullname: `Mr ${notOwner}`,
+        fullname: `Mr ${notOwnerAddr}`,
         street1: '53 rue du test',
         postalcode: '75001',
         city: 'PARIS',
@@ -233,7 +235,7 @@ describe('Ordering a signed copy', () => {
       to: wbAccount,
       value: '1000000000',
     });
-    const anotherTxHash = tx.transactionHash;
+    const anotherTxHash = tx.hash;
     const params = {
       burnid: '0x1111111111111111111111111111111111111111111111111111111111111111',
       address: {
@@ -279,7 +281,7 @@ describe('Ordering a signed copy', () => {
       to: wbAccount,
       value: '1000000000',
     });
-    const anotherTxHash = tx.transactionHash;
+    const anotherTxHash = tx.hash;
     const params = {
       editionid: '404404',
       rank: 1,

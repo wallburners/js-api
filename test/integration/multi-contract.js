@@ -6,7 +6,7 @@ import crypto from 'crypto';
 import { pipeline } from 'stream/promises';
 
 import sql from '../../utils/db.js';
-import { PNFTContract } from '../../utils/web3.js';
+import { PNFTContract } from '../../utils/ethers.js';
 
 import config from '../../config.js';
 
@@ -33,8 +33,8 @@ describe('Purchase a personal NFT and transfer it', () => {
     const contractId = 2;
     const contractInfo = await contractSvc.getContractById(contractId);
     const userContract = await contractInfo.smartContract();
-    const [,,,,, buyer] = await userContract.getAccounts();
-    await ensureWalletCollector(buyer, 'perrotin.com');
+    const [,,,,, buyer] = await userContract.getSigners();
+    await ensureWalletCollector(await buyer.getAddress(), 'perrotin.com');
     const artworkId = await artworkSvc.createArtwork({
       name: 'Artwork for second smart contract',
       rawdescription: { en: 'Work for the other smart contract' },
@@ -73,14 +73,13 @@ describe('Purchase a personal NFT and transfer it', () => {
     const { contractaddr, params } = await res.json();
     const tokenId = params[0];
     const contract = new PNFTContract('http://localhost:8545', contractaddr);
-    const buyCall = contract.methods.buyAtPrice(...params);
-    const gasEstimate = await buyCall.estimateGas({
-      from: buyer,
+    const buyTx = await contract.connect(buyer).buyAtPrice(...params, {
       value: 2000000000000,
     });
-    await buyCall.send({ from: buyer, value: 2000000000000, gas: gasEstimate });
-    const newOwner = await contract.methods.ownerOf(tokenId).call();
-    assert.strictEqual(newOwner, buyer);
+    await buyTx.wait();
+    const newOwner = await contract.ownerOf(tokenId);
+    const buyerAddr = await buyer.getAddress();
+    assert.strictEqual(newOwner, buyerAddr);
     // Wait to let data propagate through blockchain to DB.
     let rows = { length: 0 };
     while (rows.length === 0) {
@@ -97,7 +96,7 @@ describe('Purchase a personal NFT and transfer it', () => {
       [editionId, newRank],
     );
     const dbOwner = `0x${rows[0].dbOwner.toString('hex')}`;
-    assert.strictEqual(dbOwner, buyer.toLowerCase());
+    assert.strictEqual(dbOwner, buyerAddr.toLowerCase());
     assert.strictEqual(rows[0].wei_price, null);
 
     // Transfer it
@@ -203,21 +202,22 @@ describe('Create a collector and check avatar', () => {
   it('create a collector for domain 2', async () => {
     const contractInfo = await contractSvc.getContractByDns('perrotin.com');
     const userContract = await contractInfo.smartContract();
-    const account = await userContract.createAccount();
+    const account = await userContract.createSigner();
     let res = await fetch(`${testConfig.server}/login`, {
       headers: { Host: 'perrotin.com' },
     });
     const authenticateHdr = res.headers.get('www-authenticate');
     const bearerStart = 'Bearer realm="wbr", challenge="';
     const challenge = authenticateHdr.slice(bearerStart.length, -1);
-    const signed = await account.sign(challenge);
-    const authHeader = `Bearer wbr.${challenge}.${signed.signature}`;
+    const signed = await userContract.signWithEOA(challenge, account);
+    const authHeader = `Bearer wbr.${challenge}.${signed}`;
+    const accountAddr = await account.getAddress();
     res = await fetch(`${testConfig.server}/collector`, {
       method: 'post',
       body: JSON.stringify({
-        name: account.address,
+        name: accountAddr,
         rawdescription: '{ fr: "description" }',
-        email: `${account.address}@perrotin.com`,
+        email: `${accountAddr}@perrotin.com`,
       }),
       headers: {
         Authorization: authHeader,
@@ -241,7 +241,7 @@ describe('pending owners from different contracts', () => {
     // and accounts work there.
     const contractInfo = await contractSvc.getContractByDns('wallburners.art');
     const userContract = await contractInfo.smartContract();
-    const account = await userContract.createAccount();
+    const account = await userContract.createSigner();
     const work1 = await artworkSvc.createArtwork({
       name: 'test work',
       rawdescription: { en: 'pending owners from diff contracts' },

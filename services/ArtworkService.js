@@ -1,6 +1,7 @@
 import sql from '../utils/db.js';
 import NotFoundError from '../utils/NotFoundError.js';
 import logger from '../utils/logger.js';
+import stringifyWithBI from '../utils/stringify.js';
 
 import { Artwork, ArtworkShort } from '../models/Artwork.js';
 import Edition from '../models/Edition.js';
@@ -98,7 +99,7 @@ async function createArtwork(adminWork) {
   );
   sql.checkInsertNoDupResult(
     res,
-    `Artwork: ${JSON.stringify(adminWork)}, ${insertColumns}/${insertValues}`,
+    `Artwork: ${stringifyWithBI(adminWork)}, ${insertColumns}/${insertValues}`,
   );
   return newId;
 }
@@ -417,7 +418,7 @@ async function updateAdminWork(workId, adminWork) {
   const [res] = await sql.query(query, params);
   sql.checkUpdateResult(
     res,
-    `Update work ${workId} with ${JSON.stringify(adminWork)}`,
+    `Update work ${workId} with ${stringifyWithBI(adminWork)}`,
   );
   return getAdminWork(workId);
 }

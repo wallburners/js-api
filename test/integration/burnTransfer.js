@@ -10,7 +10,7 @@ import testConfig from '../config.js';
 async function getAccounts() {
   const contractInfo = await contractSvc.getContractByDns('wallburners.art');
   const contract = await contractInfo.smartContract();
-  return contract.getAccounts();
+  return contract.getSigners();
 }
 
 describe('Burn Transfer', () => {

@@ -13,23 +13,14 @@ async function mint(contractId, nftId, destAddr) {
   const contractInfo = await contractSvc.getContractById(contractId);
   const contract = await contractInfo.smartContract();
   const [contractOwner] = await contract.getAccounts();
-  const contractMethods = contract.methods;
-  const mintInvocation = contractMethods.mint(0, contract.toNumber(nftId));
-  let gasEstimate = await mintInvocation.estimateGas({ from: contractOwner });
-  await mintInvocation.send({
-    from: contractOwner,
-    gas: gasEstimate,
-  });
-  const xferInvocation = contractMethods.safeTransferFrom(
-    contractOwner,
+  const mintTx = await contract.connect(contractOwner).mint(0, BigInt(nftId));
+  await mintTx.wait();
+  const xferTx = await contract.safeTransferFrom(
+    await contractOwner.getAddress(),
     destAddr,
     nftId,
   );
-  gasEstimate = await xferInvocation.estimateGas({ from: contractOwner });
-  await xferInvocation.send({
-    from: contractOwner,
-    gas: gasEstimate,
-  });
+  await xferTx.wait();
   let rows = { length: 0 };
   while (rows.length === 0) {
     // eslint-disable-next-line no-await-in-loop

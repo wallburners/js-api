@@ -1,7 +1,7 @@
 import sql from '../utils/db.js';
 import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
-import { PNFTContract } from '../utils/web3.js';
+import { PNFTContract } from '../utils/ethers.js';
 
 class ContractInfo {
   constructor(oneRow) {
