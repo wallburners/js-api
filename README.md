@@ -8,7 +8,7 @@ To run tests, you will need :
   * npx hardhat run scripts/dev-polygon.js --network dev-polygon
   This will deploy the contracts and write their addresses to /var/share/
   be read during DB init.
-* Init DB with node dev-initdb.js
+* Init DB and contracts with node dev-init.js
 * Run the app (node index.js or other variant).
 * Test with npm test test/unit test/db test/integration
 * The various test folders depend on what is required to run the test:
