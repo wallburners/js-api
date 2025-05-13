@@ -39,7 +39,7 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
              0xfe3424C7150CED6800735641eaAd2C36DdcF148D,
              '${endpoint}', 'MATIC', 1, 'PNFT')`,
   );
-  const provider = new ethers.WebSocketProvider(endpoint);
+  const provider = new ethers.JsonRpcProvider(endpoint.replace('ws', 'http'));
   // Second default addr used to deploy test contract.
   const cOwner = new ethers.Wallet(
     '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d',
