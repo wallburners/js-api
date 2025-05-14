@@ -30,7 +30,10 @@ describe('2ndary sale elsewhere', () => {
     assert.strictEqual(res.status, 200);
     const { contractaddr, params } = await res.json();
     const tokenId = params[0];
-    const pnftC = new PNFTContract('http://localhost:8545', contractaddr);
+    const pnftC = await PNFTContract.create(
+      'http://localhost:8545',
+      contractaddr,
+    );
     const buyTx = await pnftC.connect(buyer).buyAtPrice(...params, {
       value: 2000000000000,
     });

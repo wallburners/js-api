@@ -24,7 +24,7 @@ class ContractInfo {
    */
   async smartContract() {
     if (this.contract === undefined) {
-      this.contract = new PNFTContract(this.endpoint, this.addr);
+      this.contract = await PNFTContract.create(this.endpoint, this.addr);
     }
     return this.contract;
   }

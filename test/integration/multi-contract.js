@@ -72,7 +72,10 @@ describe('Purchase a personal NFT and transfer it', () => {
     assert.strictEqual(res.status, 200);
     const { contractaddr, params } = await res.json();
     const tokenId = params[0];
-    const contract = new PNFTContract('http://localhost:8545', contractaddr);
+    const contract = await PNFTContract.create(
+      'http://localhost:8545',
+      contractaddr,
+    );
     const buyTx = await contract.connect(buyer).buyAtPrice(...params, {
       value: 2000000000000,
     });

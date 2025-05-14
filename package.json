@@ -38,7 +38,8 @@
     "qr-image": "^3.2.0",
     "sharp": "^0.31.0",
     "square": "^23.0.0",
-    "winston": "^3.3.3"
+    "winston": "^3.3.3",
+    "ws": "^8.18.2"
   },
   "devDependencies": {
     "chai": "^4.3.4",

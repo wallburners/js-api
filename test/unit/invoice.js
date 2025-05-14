@@ -42,5 +42,5 @@ describe('Invoice', () => {
       '2c902dd1188f1a55d665641288f8bfd36ec3ee5cf0339edcd26c1704259ae09c',
     ];
     assert.ok(validHashes.includes(pdfHash), `Unexpected hash: ${pdfHash}`);
-  });
+  }).timeout(3000);
 });

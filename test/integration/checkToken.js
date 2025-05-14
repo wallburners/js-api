@@ -149,7 +149,7 @@ const address = fs.readFileSync(
   path.join(vs, 'checkTokenTest.addr'),
   { encoding: 'utf-8' },
 );
-const contract = new Contract('http://localhost:8545', abi, address);
+const contract = await Contract.create('http://localhost:8545', abi, address);
 
 describe('Recovering burn_op', () => {
   it('Same simple hash', async () => {

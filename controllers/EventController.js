@@ -92,14 +92,34 @@ for (let i = 0; i < allContracts.length; i++) {
   const contract = allContracts[i];
   const { id } = allContractInfos[i];
   contract.on('Transfer', (from, to, tokenId, evt) => {
-    logger.debug(`Transfer received: ${stringifyWithBI(evt)}`);
-    handleTransfer(contract, from, to, tokenId, evt.log.transactionHash);
+    logger.debug('Transfer received');
+    handleTransfer(
+      contract,
+      from,
+      to,
+      tokenId,
+      evt.log.transactionHash,
+    ).then(() => {
+      logger.debug('Transfer processed');
+    }).catch((err) => {
+      logger.error('Problem handling transfer.', err);
+    });
   }).then(() => {
     logger.info(`Registered Transfer listener on contract ${id}`);
   });
   contract.on('Mint', (tokenId, editionId, rank, evt) => {
     logger.debug('Mint received!');
-    handleMint(contract, tokenId, editionId, rank, evt.log.transactionHash);
+    handleMint(
+      contract,
+      tokenId,
+      editionId,
+      rank,
+      evt.log.transactionHash,
+    ).then(() => {
+      logger.debug('Mint processed');
+    }).catch((err) => {
+      logger.error('Problem handling mint.', err);
+    });
   }).then(() => {
     logger.info(`Registered Mint listener on contract ${id}`);
   });
