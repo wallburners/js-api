@@ -30,6 +30,7 @@ function getArtwork() {
     drop_date: new Date('2222-02-02'),
     reveal_date: null,
     prereveal_wei_price: null,
+    symbol: 'ETH',
   }, 1683.60);
   const edition1 = new Edition({
     edition_id: 1,
@@ -179,6 +180,7 @@ describe('Whitelist', () => {
       drop_date: new Date('2021-02-02'),
       reveal_date: null,
       prereveal_wei_price: null,
+      symbol: 'ETH',
     }, 1683.60);
     const edition1 = new Edition({
       edition_id: 1,

@@ -97,7 +97,7 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   const [rows] = await sql.query(
     `SELECT nft_id, wei_price, drop_date,
      artwork_id, artwork.contract_id, contract.name contract_name,
-     contract_addr, secondary_sales_addr, owner_id,
+     contract_addr, secondary_sales_addr, symbol, owner_id,
      pending_owner.eth_addr pending_owner_addr,
      edition.max_mint_per_account edition_max_mint,
      artwork.max_mint_per_account work_max_mint,
@@ -200,6 +200,7 @@ async function burnSaleInfo(editionId, rank, buyerId) {
     nftMinted,
     ownerId: rows[0].owner_id,
     contractId,
+    symbol: rows[0].symbol,
   };
 }
 
@@ -231,7 +232,7 @@ async function purchaseToken(editionId, rank, buyerAddr, buyerId) {
   return {
     contractaddr: `0x${saleInfo.contractAddr}`,
     price: saleInfo.weiPrice,
-    pricetag: priceTag(saleInfo.weiPrice),
+    pricetag: priceTag(cInfo.symbol, saleInfo.weiPrice),
     whitelisted,
     params: [
       saleInfo.tokenId,
@@ -300,7 +301,7 @@ async function mintOwned(editionId, rank, collectorId) {
   return {
     contractaddr: `0x${contractAddr}`,
     price,
-    pricetag: priceTag(price),
+    pricetag: priceTag(cInfo.symbol, price),
     params: [
       tokenId,
       price,
@@ -331,13 +332,16 @@ async function fiatPurchaseToken(editionId, rank, buyerId) {
       `${editionId}/${rank} not for sale in fiat: it exists on the blockchain`,
     );
   }
-  const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
+  const eurocentprice = await fiatPriceSvc.getEuroCentPrice(
+    saleInfo.weiPrice,
+    saleInfo.symbol,
+  );
   const toSign = [Date.now(), eurocentprice, saleInfo.weiPrice,
     saleInfo.ownerId, buyerId, 'B', editionId, rank].join('-');
   await banP;
   return {
     eurocentprice,
-    pricetag: `${priceTag(saleInfo.weiPrice)}`,
+    pricetag: `${priceTag(saleInfo.symbol, saleInfo.weiPrice)}`,
     pricetageuro: `${priceTagEuro(eurocentprice)}`,
     whitelisted,
     purchasetoken: cipher.crypt(toSign, PAYMENT_SECRET),
@@ -351,7 +355,7 @@ async function unrevealedSaleInfo(workId, buyerId) {
   const [rows] = await sql.query(`SELECT nft_id, prereveal_wei_price,
       reveal_date, drop_date, sale_in_progress_since, artwork_rank,
       artwork_id, artwork.contract_id, contract.name contract_name,
-      contract_addr, secondary_sales_addr, owner_eth_addr, owner_id,
+      contract_addr, secondary_sales_addr, symbol, owner_eth_addr, owner_id,
       artwork.max_mint_per_account work_max_mint,
       ( SELECT COUNT(*) FROM burn_purchase, pending_burn
         WHERE seller_id IS NULL
@@ -449,6 +453,7 @@ async function unrevealedSaleInfo(workId, buyerId) {
     workRank: onSale.artwork_rank,
     ownerId: onSale.owner_id,
     whitelisted,
+    symbol: onSale.symbol,
   };
 }
 
@@ -470,7 +475,7 @@ async function unrevealedPurchaseToken(workId, buyerAddr, buyerId) {
   return {
     contractaddr: `0x${saleInfo.contractAddr}`,
     price: saleInfo.weiPrice,
-    pricetag: priceTag(saleInfo.weiPrice),
+    pricetag: priceTag(saleInfo.symbol, saleInfo.weiPrice),
     whitelisted: saleInfo.whitelisted,
     params: [
       saleInfo.nftId,
@@ -486,13 +491,16 @@ async function unrevealedPurchaseToken(workId, buyerAddr, buyerId) {
 
 async function unrevealedFiatPurchaseToken(workId, buyerId) {
   const saleInfo = await unrevealedSaleInfo(workId, buyerId);
-  const eurocentprice = await fiatPriceSvc.getEuroCentPrice(saleInfo.weiPrice);
+  const eurocentprice = await fiatPriceSvc.getEuroCentPrice(
+    saleInfo.weiPrice,
+    saleInfo.symbol,
+  );
   const toSign = [Date.now(), eurocentprice, saleInfo.weiPrice,
     saleInfo.ownerId, buyerId, 'U', workId, saleInfo.workRank,
     saleInfo.contractId, saleInfo.nftId].join('-');
   return {
     eurocentprice,
-    pricetag: `${priceTag(saleInfo.weiPrice)}`,
+    pricetag: `${priceTag(saleInfo.symbol, saleInfo.weiPrice)}`,
     pricetageuro: `${priceTagEuro(eurocentprice)}`,
     whitelisted: saleInfo.whitelisted,
     purchasetoken: cipher.crypt(toSign, PAYMENT_SECRET),
@@ -753,9 +761,10 @@ async function recordUnrevealedEURPurchase(
   // Invoices to generate on reveal if purchase was in EUR (cannot do earlier).
 }
 
-async function setEuroPrice(txHash, price, transactionDate) {
+async function setEuroPrice(txHash, price, symbol, transactionDate) {
   const eurCentPrice = await fiatPriceSvc.getEuroCentPrice(
     price,
+    symbol,
     transactionDate,
   );
   const [res] = await sql.query(
@@ -775,7 +784,7 @@ async function invoice(txType, txHash) {
     `SELECT invoice_id, edition_id, rank, price,
             currency, currency_multiplier, eur_cent_price,
             transaction_date, collector.name collector_name, res_folder,
-            contract.invoicer_id, seller_id
+            symbol, contract.invoicer_id, seller_id
      FROM collector, burn_purchase, edition, artwork, contract, invoicer
      WHERE transaction_hash=${txHash}
      AND payment_scope=?
@@ -802,6 +811,7 @@ async function invoice(txType, txHash) {
     eurCentPrice = await setEuroPrice(
       txHash,
       rows[0].price,
+      rows[0].symbol,
       rows[0].transaction_date,
     );
   }

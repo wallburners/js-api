@@ -66,7 +66,6 @@ async function getEditionInfo(editionId, collectorId) {
       AND contract.id = artwork.contract_id
       AND edition.id=?
       ORDER BY rank`;
-  const ratePromise = fiatPriceSvc.getRate();
   logger.debug(`Getting edition info with ${query}`);
   const [rows] = await sql.query(query, [editionId]);
   if (rows.length === 0) {
@@ -76,7 +75,7 @@ async function getEditionInfo(editionId, collectorId) {
     rows[0].artwork_id,
     collectorId,
   );
-  const rate = await ratePromise;
+  const rate = await fiatPriceSvc.getRate(rows[0].symbol);
   return new EditionInfo(rows, wlEditionArray, rate);
 }
 

@@ -57,21 +57,19 @@ function queryBurn(collectorId) {
 }
 
 async function getBurnInfo(editionId, rank, collectorId) {
-  const ratePromise = fiatPriceSvc.getRate();
   const query = `${queryBurn(collectorId)}
       AND burn.edition_id=?
       AND burn.rank=?`;
   logger.debug(`Getting burn info with ${query}`);
   const [burnRows] = await sql.query(query, [editionId, rank]);
   if (burnRows.length === 1) {
-    const rate = await ratePromise;
+    const rate = await fiatPriceSvc.getRate(burnRows[0].symbol);
     return new BurnInfo(burnRows[0], rate);
   }
   throw new NotFoundError(`Burn ${editionId}/${rank} not found`);
 }
 
 async function getBurnInfoByContractAndNFT(contractAddr, nftId, collectorId) {
-  const ratePromise = fiatPriceSvc.getRate();
   const query = `${queryBurn(collectorId)}
       AND burn.contract_id=( SELECT id FROM contract
                              WHERE contract_addr=${contractAddr} )
@@ -79,7 +77,7 @@ async function getBurnInfoByContractAndNFT(contractAddr, nftId, collectorId) {
   logger.debug(`Getting burn info with ${query}`);
   const [burnRows] = await sql.query(query);
   if (burnRows.length === 1) {
-    const rate = await ratePromise;
+    const rate = await fiatPriceSvc.getRate(burnRows[0].symbol);
     return new BurnInfo(burnRows[0], rate);
   }
   throw new NotFoundError(`Burn ${contractAddr}/${nftId} not found`);
@@ -456,7 +454,7 @@ class MyBurnInfo extends ArtworkShort {
     if (row.wei_price) {
       this.status = 'for-sale';
       this.price = row.wei_price;
-      this.pricetag = priceTag(this.price);
+      this.pricetag = priceTag(row.symbol, this.price);
       burn.price = this.price;
     } else {
       this.status = 'not-for-sale';
@@ -513,7 +511,7 @@ async function getMyBurns(collectorId) {
   // As long as I am the owner, the last purchase is mine.
   const queryB = `SELECT artwork_id, artwork.name artwork_name,
         latitude, longitude, birth, edition_id, drop_date, dns, res_folder,
-        contract_addr, nft_id, rank, wei_price, show_owner,
+        contract_addr, symbol, nft_id, rank, wei_price, show_owner,
         ( SELECT JSON_OBJECT("price", price,
                              "currency", currency,
                              "currency_multiplier", currency_multiplier,
@@ -539,7 +537,7 @@ async function getMyBurns(collectorId) {
       AND burn.owner_id=?`;
   const queryPB = `SELECT artwork_id, artwork.name artwork_name,
         latitude, longitude, birth, drop_date, reveal_date,
-        prereveal_wei_price, dns, res_folder,
+        prereveal_wei_price, symbol, dns, res_folder,
         contract_addr, nft_id, show_owner,
         ( SELECT JSON_OBJECT("price", price,
                              "currency", currency,

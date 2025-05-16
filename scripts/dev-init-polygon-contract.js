@@ -37,7 +37,7 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
                            endpoint, symbol, invoicer_id, contract_type)
      VALUES (6, ${NFTBookAddress}, 'NFTBook', 'dev.papier3.be',
              0xfe3424C7150CED6800735641eaAd2C36DdcF148D,
-             '${endpoint}', 'MATIC', 1, 'PNFT')`,
+             '${endpoint}', 'POL', 1, 'PNFT')`,
   );
   const provider = new ethers.JsonRpcProvider(endpoint.replace('ws', 'http'));
   // Second default addr used to deploy test contract.

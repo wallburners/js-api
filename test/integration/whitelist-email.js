@@ -25,7 +25,10 @@ const {
 } = await newLoggedInPwdAccount();
 const publicPrice = '2000000000000000';
 const wlPrice = '1000000000000000';
-const publicEuroCentPrice = await fiatPriceSvc.getEuroCentPrice(publicPrice);
+const publicEuroCentPrice = await fiatPriceSvc.getEuroCentPrice(
+  publicPrice,
+  'ETH',
+);
 const contractInfo = await contractSvc.getContractByDns('wallburners.art');
 const contract = await contractInfo.smartContract();
 const accounts = await contract.getSigners();

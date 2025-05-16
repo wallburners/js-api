@@ -252,6 +252,12 @@ async function qrCode(req, res, next) {
 }
 module.exports.qrCode = qrCode;
 
+async function getChainInfo(req, res, next) {
+  const esm = await import('../chainController.js');
+  esm.default(req, res, next);
+}
+module.exports.getChainInfo = getChainInfo;
+
 async function getWorkList(req, res, next) {
   const esm = await import('../worksController.js');
   esm.default(req, res, next);

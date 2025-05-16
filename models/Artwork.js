@@ -17,8 +17,8 @@ function pT(price1, price2, multiplier, symbol) {
   return `${toReadable(price1, multiplier)} ${symbol}`;
 }
 
-function priceTag(price1, price2) {
-  return pT(price1, price2, 18, 'ETH');
+function priceTag(symbol, price1, price2) {
+  return pT(price1, price2, 18, symbol);
 }
 
 function priceTagEuro(price1, price2) {
@@ -37,6 +37,7 @@ class ArtworkCommon {
   constructor(row) {
     this.id = row.artwork_id;
     this.dns = row.dns;
+    this.symbol = row.symbol;
     if (row.reveal_date) {
       const tsMilli = row.reveal_date.getTime();
       if (tsMilli > Date.now()) {
@@ -157,7 +158,11 @@ class ArtworkShort extends ArtworkCommon {
       const salesInfo = JSON.parse(row.sales_info);
       if (salesInfo.min_price !== null && salesInfo.min_price !== undefined) {
         // If there is a min, there is a max.
-        this.pricetag = priceTag(salesInfo.min_price, salesInfo.max_price);
+        this.pricetag = priceTag(
+          this.symbol,
+          salesInfo.min_price,
+          salesInfo.max_price,
+        );
         this.pricetageuro = priceTagEuro(
           toEuroCent(salesInfo.min_price, rate),
           toEuroCent(salesInfo.max_price, rate),
@@ -170,7 +175,7 @@ class ArtworkShort extends ArtworkCommon {
         this.left = parseInt(salesInfo.pending_burn_left, 10);
         this.minprice = this.prerevealprice;
         this.maxprice = this.prerevealprice;
-        this.pricetag = priceTag(this.prerevealprice);
+        this.pricetag = priceTag(this.symbol, this.prerevealprice);
         this.pricetageuro = priceTagEuro(toEuroCent(this.prerevealprice, rate));
       } else {
         // Returns SUM(IF()) returns null when no burn but COUNT(*) returns 0
@@ -311,7 +316,7 @@ class Artwork extends ArtworkCommon {
   setPriceTags() {
     this.setTotalAndLeft();
     if (this.prerevealprice !== null && this.prerevealprice !== undefined) {
-      const pTag = priceTag(this.prerevealprice);
+      const pTag = priceTag(this.symbol, this.prerevealprice);
       this.pricetag = pTag;
       const pTagEuro = priceTagEuro(toEuroCent(this.prerevealprice, this.rate));
       this.pricetageuro = pTagEuro;
@@ -331,7 +336,7 @@ class Artwork extends ArtworkCommon {
         const burn = edition.burns[j];
         if (burn.price !== null && burn.price !== undefined) {
           const price = BigInt(burn.price);
-          burn.pricetag = priceTag(burn.price);
+          burn.pricetag = priceTag(this.symbol, burn.price);
           const euroCentPrice = toEuroCent(burn.price, this.rate);
           burn.pricetageuro = priceTagEuro(euroCentPrice);
           if (editionMinPrice !== undefined) {
@@ -351,7 +356,11 @@ class Artwork extends ArtworkCommon {
         }
       }
       if (editionMinPrice !== undefined) {
-        edition.pricetag = priceTag(editionMinPrice, editionMaxPrice);
+        edition.pricetag = priceTag(
+          this.symbol,
+          editionMinPrice,
+          editionMaxPrice,
+        );
         edition.pricetageuro = priceTagEuro(
           toEuroCent(editionMinPrice, this.rate),
           toEuroCent(editionMaxPrice, this.rate),
@@ -359,7 +368,11 @@ class Artwork extends ArtworkCommon {
       }
     }
     if (artworkMinPrice !== undefined) {
-      this.pricetag = priceTag(artworkMinPrice, artworkMaxPrice);
+      this.pricetag = priceTag(
+        this.symbol,
+        artworkMinPrice,
+        artworkMaxPrice,
+      );
       this.pricetageuro = priceTagEuro(
         toEuroCent(artworkMinPrice, this.rate),
         toEuroCent(artworkMaxPrice, this.rate),

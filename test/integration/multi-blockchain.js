@@ -17,12 +17,53 @@ import artworkSvc from '../../services/ArtworkService.js';
 import assetSvc from '../../services/AssetService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
+import createBurn from '../helpers/createBurn.js';
 import { login } from '../helpers/login.js';
 import hashfile from '../helpers/hashfile.js';
 
 import testConfig from '../config.js';
 
 const CURVE = 'prime256v1';
+
+describe('Blockchain info varies with domain', () => {
+  it('Gets info from wallburners', async () => {
+    const response = await fetch(
+      `${testConfig.server}/chain`,
+      { headers: { Host: 'dev.wallburners.art' } },
+    );
+    assert.strictEqual(response.status, 200);
+    const body = await response.json();
+    assert.strictEqual(body.chainid, '31337');
+    assert.strictEqual(body.symbol, 'ETH');
+  });
+
+  it('Gets info from wallburners', async () => {
+    const response = await fetch(
+      `${testConfig.server}/chain`,
+      { headers: { Host: 'dev.papier3.be' } },
+    );
+    assert.strictEqual(response.status, 200);
+    const body = await response.json();
+    assert.strictEqual(body.chainid, '31338');
+    assert.strictEqual(body.symbol, 'POL');
+  });
+});
+
+describe('Price tags', () => {
+  it('price tags appear in the currency of the blockchain', async () => {
+    const contractInfo = await contractSvc.getContractByDns('dev.papier3.be');
+    const contractid = contractInfo.id;
+    const { editionId, ranks: [rank] } = await createBurn(1, { contractid });
+    await burnSvc.onSale(editionId, rank, '20000000000000000000', null);
+    const response = await fetch(
+      `${testConfig.server}/edition/${editionId}`,
+    );
+    assert.strictEqual(response.status, 200);
+    const body = await response.json();
+    assert.strictEqual(body.editions[0].pricetag, '20 POL');
+    assert.strictEqual(body.pricetag, '20 POL');
+  });
+});
 
 describe('Purchase a NFT book on Polygon and transfer it', () => {
   it('put a burn on sale and buy it without minting', async () => {

@@ -35,6 +35,7 @@ function getBaseArtwork(rowDataOverride) {
     prereveal_wei_price: null,
     prereveal_description: {},
     prereveal_show_base_info: 0,
+    symbol: 'ETH',
     ...rowDataOverride,
   }, 1687.16);
   const edition = new Edition({
@@ -75,6 +76,7 @@ function getShortArtworkRow(rowDataOverride) {
     stats: null,
     collectors: null,
     user_liked: 1,
+    symbol: 'ETH',
     ...rowDataOverride,
   };
 }
@@ -426,22 +428,22 @@ describe('Artwork', () => {
 });
 
 describe('priceTag', () => {
-  assert.strictEqual(priceTag('7000000000000000'), '0.007 ETH');
+  assert.strictEqual(priceTag('ETH', '7000000000000000'), '0.007 ETH');
   assert.strictEqual(
-    priceTag('7000000000000000', '6000000000000000'),
+    priceTag('ETH', '7000000000000000', '6000000000000000'),
     '0.006 - 0.007 ETH',
   );
   assert.strictEqual(
-    priceTag('7000000000000000', 8000000000000000),
-    '0.007 - 0.008 ETH',
+    priceTag('POL', '7000000000000000', 8000000000000000),
+    '0.007 - 0.008 POL',
   );
   assert.strictEqual(
-    priceTag(7000000000000000, '7000000000000000'),
+    priceTag('ETH', 7000000000000000, '7000000000000000'),
     '0.007 ETH',
   );
   assert.strictEqual(
-    priceTag('15000000000000000000', '5000000000000000000'),
+    priceTag('ETH', '15000000000000000000', '5000000000000000000'),
     '5 - 15 ETH',
   );
-  assert.strictEqual(priceTag('0'), '0 ETH');
+  assert.strictEqual(priceTag('ETH', '0'), '0 ETH');
 });

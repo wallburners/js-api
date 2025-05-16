@@ -11,6 +11,7 @@ class ContractInfo {
     this.dns = oneRow.dns;
     this.type = oneRow.contract_type;
     this.endpoint = oneRow.endpoint;
+    this.symbol = oneRow.symbol;
     if (oneRow.secondary_sales_addr) {
       this.secondarysales = `0x${oneRow.secondary_sales_addr.toString('hex')}`;
     }

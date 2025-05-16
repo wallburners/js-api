@@ -1,29 +1,36 @@
 import logger from '../utils/logger.js';
 import { toEuroCent } from '../utils/currency.js';
 
-let latest = 0;
-let rate = 1500;
+const cachedRates = {
+  ETH: { latest: 0, rate: 1500 },
+  POL: { latest: 0, rate: 0.22 },
+};
 const options = {
   headers: {
     authorization: 'ApiKey ac411832a6f3146a0f023809b39b347b00216c42ce2b890d80bcd38758e76077',
   },
 };
 
-async function getRate() {
+async function getRate(symbol) {
+  const { latest } = cachedRates[symbol];
+  let { rate } = cachedRates[symbol];
   const now = Date.now();
   if ((now - latest) > 300 * 1000) {
-    logger.info(`Refreshing eth/eur rate (${latest} vs. ${now}) was ${rate}`);
+    logger.info(
+      `Refreshing ${symbol}/eur rate (${latest} vs. ${now}) was ${rate}`,
+    );
     try {
       const res = await fetch(
-        'https://min-api.cryptocompare.com/data/price?fsym=ETH&tsyms=EUR',
+        `https://min-api.cryptocompare.com/data/price?fsym=${symbol}&tsyms=EUR`,
         options,
       );
       if (res.status !== 200) {
         logger.warn(`Refresh failed (${res.status}). Using old rate (${rate})`);
       } else {
         ({ EUR: rate } = await res.json());
-        logger.info(`New eth/eur rate is ${rate}`);
-        latest = now;
+        logger.info(`New ${symbol}/eur rate is ${rate}`);
+        cachedRates[symbol].latest = now;
+        cachedRates[symbol].rate = rate;
       }
     } catch (err) {
       logger.warn(`Refresh pb: ${err.message}. Using old rate (${rate})`);
@@ -32,22 +39,24 @@ async function getRate() {
   return rate;
 }
 
-async function getEuroCentPrice(weiPrice, onDate) {
+async function getEuroCentPrice(weiPrice, symbol, onDate) {
   if (onDate) {
-    logger.info(`Getting eth/eur rate on ${onDate}`);
+    logger.info(`Getting ${symbol}/eur rate on ${onDate}`);
     const ts = Math.floor(onDate.getTime() / 1000);
     const res = await fetch(
-      `https://min-api.cryptocompare.com/data/pricehistorical?fsym=ETH&tsyms=EUR&ts=${ts}`,
+      `https://min-api.cryptocompare.com/data/pricehistorical?fsym=${symbol}&tsyms=EUR&ts=${ts}`,
       options,
     );
     if (res.status !== 200) {
-      logger.error(`Refresh failed (${res.status}). Using old rate (${rate})`);
-      throw new Error(`No data for eth/eur rate on ${onDate}`);
+      throw new Error(
+        `No data for ${symbol}/eur rate on ${onDate} - status ${res.status}`,
+      );
     }
-    const { ETH: { EUR: historicalRate } } = await res.json();
+    const data = await res.json();
+    const { EUR: historicalRate } = data[symbol];
     return toEuroCent(weiPrice, historicalRate);
   }
-  const myRate = await getRate();
+  const myRate = await getRate(symbol);
   return toEuroCent(weiPrice, myRate);
 }
 
