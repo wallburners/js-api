@@ -84,43 +84,8 @@ async function handleMint(pnftContract, tokenId, editionId, rank, txHash) {
 }
 
 const allContractInfos = await contractSvc.getAllContracts();
-const allContracts = await Promise.all(allContractInfos.map(
-  (ci) => ci.smartContract(),
-));
-
-for (let i = 0; i < allContracts.length; i++) {
-  const contract = allContracts[i];
-  const { id } = allContractInfos[i];
-  contract.on('Transfer', (from, to, tokenId, evt) => {
-    logger.debug('Transfer received');
-    handleTransfer(
-      contract,
-      from,
-      to,
-      tokenId,
-      evt.log.transactionHash,
-    ).then(() => {
-      logger.debug('Transfer processed');
-    }).catch((err) => {
-      logger.error('Problem handling transfer.', err);
-    });
-  }).then(() => {
-    logger.info(`Registered Transfer listener on contract ${id}`);
-  });
-  contract.on('Mint', (tokenId, editionId, rank, evt) => {
-    logger.debug('Mint received!');
-    handleMint(
-      contract,
-      tokenId,
-      editionId,
-      rank,
-      evt.log.transactionHash,
-    ).then(() => {
-      logger.debug('Mint processed');
-    }).catch((err) => {
-      logger.error('Problem handling mint.', err);
-    });
-  }).then(() => {
-    logger.info(`Registered Mint listener on contract ${id}`);
-  });
-}
+await Promise.all(allContractInfos.map(async (contract) => {
+  await contract.setTransferHandler(handleTransfer);
+  await contract.setMintHandler(handleMint);
+  await contract.smartContract();
+}));

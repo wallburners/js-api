@@ -29,16 +29,17 @@ function sleep(ms) {
 }
 
 class ResilientWebsocketProvider {
-  constructor(url) {
+  constructor(url, label) {
     this.url = url;
     this.terminate = false;
     this.pingTimeout = null;
     this.keepAliveInterval = null;
     this.ws = null;
     this.provider = null;
-    this.subscriptions = new Set();
-    this.reconnectionAttempts = 0;
     this.isConnected = false;
+    this.reconnectionAttempts = 0;
+    this.unexpectedCloseCb = undefined;
+    this.label = label;
   }
 
   async connect() {
@@ -46,13 +47,16 @@ class ResilientWebsocketProvider {
       const startConnection = () => {
         if (this.reconnectionAttempts >= MAX_RECONNECTION_ATTEMPTS) {
           logger.error(
-            `Max reconnection attempts (${MAX_RECONNECTION_ATTEMPTS}) reached`
-            + ` for ${this.url}. Stopping reconnection.`,
+            `Max reconnection attempts (${MAX_RECONNECTION_ATTEMPTS}) to`
+            + ` ${this.url} reached for ${this.label}. Stopping reconnection.`,
           );
           this.terminate = true;
           resolve(null);
           return;
         }
+        logger.info(
+          `Reonnection attempt #${this.reconnectionAttempts} for ${this.label}`,
+        );
         this.ws = new WebSocket(this.url);
         this.ws.on('open', async () => {
           this.reconnectionAttempts = 0;
@@ -61,45 +65,54 @@ class ResilientWebsocketProvider {
           try {
             const wsp = new WebSocketProvider(() => this.ws);
             while (this.ws?.readyState !== WebSocket.OPEN) {
-              logger.debug('Waiting for websocket to be open');
+              logger.debug(`Waiting for websocket ${this.label} to be open`);
               // eslint-disable-next-line no-await-in-loop
               await sleep(1000);
             }
             // eslint-disable-next-line no-underscore-dangle
             wsp._start();
             while (!wsp.ready) {
-              logger.debug('Waiting for websocket provider to be ready');
+              logger.debug(`Waiting for websocket ${this.label} to be ready`);
               // eslint-disable-next-line no-await-in-loop
               await sleep(1000);
             }
             this.provider = wsp;
-            await this.resubscribe();
             resolve(this.provider);
           } catch (error) {
-            logger.error(`Error init WebSocketProvider (${this.url}):`, error);
+            logger.error(
+              `Error init WebSocketProvider to ${this.url} for ${this.label}:`,
+              error,
+            );
             this.cleanupConnection();
             this.reconnectionAttempts += 1;
             setTimeout(startConnection, RECONNECTION_DELAY);
           }
         });
 
-        this.ws.on('close', () => {
+        this.ws.on('close', async () => {
           if (!this.terminate) {
-            logger.error(`The websocket connection was closed for ${this.url}`);
+            logger.error(
+              `The websocket connection ${this.label} to ${this.url} closed`,
+            );
+            if (this.unexpectedCloseCb) {
+              await this.unexpectedCloseCb();
+            }
           }
+          const wasConnected = this.isConnected;
           this.isConnected = false;
           this.cleanupConnection();
-          if (!this.terminate) {
+          if (!this.terminate && !wasConnected) {
+            logger.info(`Will try again to connect ${this.label}`);
             this.reconnectionAttempts += 1;
-            logger.debug(
-              `Attempting to reconnect... #${this.reconnectionAttempts})`,
-            );
             setTimeout(startConnection, RECONNECTION_DELAY);
           }
         });
 
         this.ws.on('error', (error) => {
-          logger.error(`WebSocket error for ${this.url}:`, error);
+          logger.error(
+            `WebSocket to ${this.url} error for ${this.label}:`,
+            error,
+          );
         });
 
         this.ws.on('pong', () => {
@@ -131,44 +144,27 @@ class ResilientWebsocketProvider {
     if (this.pingTimeout) clearTimeout(this.pingTimeout);
   }
 
-  async resubscribe() {
-    logger.debug('Resubscribing to topics...');
-    Promise.all([...this.subscriptions].map((subscription) => (async () => {
-      try {
-        await this.provider.subscribe(
-          subscription.type,
-          subscription.filter,
-          subscription.listener,
-        );
-        logger.debug(`Resubscribed to ${subscription.type}`);
-      } catch (error) {
-        logger.error(`Failed to resubscribe to ${subscription.type}:`, error);
-      }
-    })));
+  onUnexpectedClose(callback) {
+    this.unexpectedCloseCb = callback;
   }
 
   destroy() {
-    logger.debug('Destroying ResilientWebSocketProvider');
+    logger.debug(`Destroying ResilientWebSocketProvider ${this.label}`);
     this.terminate = true;
     this.provider.destroy();
   }
 }
 
-async function createResilientProvider(url) {
-  const resilientProvider = new ResilientWebsocketProvider(url);
+async function createResilientProvider(url, label) {
+  const resilientProvider = new ResilientWebsocketProvider(url, label);
   try {
-    const provider = await resilientProvider.connect();
-    if (provider) {
-      // Wrap the provider's 'on' method to track subscriptions
-      const originalOn = provider.on.bind(provider);
-      provider.on = (eventName, listener) => {
-        resilientProvider.subscriptions.add({ type: eventName, listener });
-        return originalOn(eventName, listener);
-      };
-    }
+    await resilientProvider.connect();
     return resilientProvider;
   } catch (error) {
-    logger.error(`Failed create ResilientWebsocketProvider for ${url}:`, error);
+    logger.error(
+      `Failed create ResilientWebsocketProvider ${label} for ${url}:`,
+      error,
+    );
     return null;
   }
 }
@@ -181,10 +177,10 @@ const Wallburners = JSON.parse(fs.readFileSync(path.resolve(
 )));
 
 const providers = [];
-async function buildProvider(endpoint) {
+async function buildProvider(endpoint, label) {
   let prvdr;
   if (endpoint.startsWith('ws')) {
-    prvdr = await createResilientProvider(endpoint);
+    prvdr = await createResilientProvider(endpoint, label);
   } else if (endpoint.startsWith('http')) {
     prvdr = new JsonRpcProvider(endpoint);
   } else {
@@ -295,13 +291,26 @@ class Contract extends EthersContract {
 }
 
 class PNFTContract extends Contract {
-  static async create(endpoint, contractAddr) {
-    const prvdr = await buildProvider(endpoint);
-    return new PNFTContract(contractAddr, prvdr);
+  static async create(endpoint, contractAddr, label = '') {
+    const prvdr = await buildProvider(endpoint, label);
+    const contract = new PNFTContract(contractAddr, prvdr);
+    // Exists only on ResilientProvider
+    if (prvdr.onUnexpectedClose) {
+      prvdr.onUnexpectedClose(async () => {
+        if (contract.disconnectCb) {
+          await contract.disconnectCb();
+        }
+      });
+    }
+    return contract;
   }
 
   constructor(contractAddr, provider) {
     super(contractAddr, Wallburners.abi, provider);
+  }
+
+  onDisconnect(callback) {
+    this.disconnectCb = callback;
   }
 
   getBuyPrice(tx) {

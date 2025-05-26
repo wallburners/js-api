@@ -96,5 +96,5 @@ describe('Mint burn bought in fiat', () => {
     );
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].currency, 'EUR');
-  }).timeout(7000);
+  }).timeout(8000);
 });

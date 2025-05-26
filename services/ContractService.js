@@ -6,6 +6,7 @@ import { PNFTContract } from '../utils/ethers.js';
 class ContractInfo {
   constructor(oneRow) {
     this.id = oneRow.id;
+    this.generation = 0;
     this.addr = `0x${oneRow.contract_addr.toString('hex')}`;
     this.name = oneRow.name;
     this.dns = oneRow.dns;
@@ -25,9 +26,84 @@ class ContractInfo {
    */
   async smartContract() {
     if (this.contract === undefined) {
-      this.contract = await PNFTContract.create(this.endpoint, this.addr);
+      logger.info('Creating Smart Contract');
+      this.contract = await PNFTContract.create(
+        this.endpoint,
+        this.addr,
+        `${this.id}.${this.generation}`,
+      );
+      await Promise.all([this.registerTransfer(), this.registerMint()]);
+      this.contract.onDisconnect(() => {
+        this.contract = undefined;
+        this.generation += 1;
+        this.smartContract();
+      });
     }
     return this.contract;
+  }
+
+  async registerTransfer() {
+    if (this.contract) {
+      if (this.handleTransfer) {
+        await this.contract.on('Transfer', async (from, to, tokenId, evt) => {
+          logger.debug('Transfer received');
+          try {
+            await this.handleTransfer(
+              this.contract,
+              from,
+              to,
+              tokenId,
+              evt.log.transactionHash,
+            );
+            logger.debug('Transfer processed');
+          } catch (err) {
+            logger.error('Problem handling transfer.', err);
+          }
+        });
+        logger.info(`Registered Transfer hdlr on contract ${this.id}`);
+      } else {
+        logger.debug('No Transfer handler to register.');
+      }
+    } else {
+      logger.debug('Waiting for contract to exist to register Transfer hdlr.');
+    }
+  }
+
+  async registerMint() {
+    if (this.contract) {
+      if (this.handleMint) {
+        await this.contract.on('Mint', async (tokenId, edId, rank, evt) => {
+          logger.debug('Mint received!');
+          try {
+            await this.handleMint(
+              this.contract,
+              tokenId,
+              edId,
+              rank,
+              evt.log.transactionHash,
+            );
+            logger.debug('Mint processed');
+          } catch (err) {
+            logger.error('Problem handling mint.', err);
+          }
+        });
+        logger.info(`Registered Mint listener on contract ${this.id}`);
+      } else {
+        logger.debug('No Mint handler to register.');
+      }
+    } else {
+      logger.debug('Waiting for contract to exist to register Mint hdlr.');
+    }
+  }
+
+  async setTransferHandler(callback) {
+    this.handleTransfer = callback;
+    await this.registerTransfer();
+  }
+
+  async setMintHandler(callback) {
+    this.handleMint = callback;
+    await this.registerMint();
   }
 }
 

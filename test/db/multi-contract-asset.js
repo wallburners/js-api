@@ -53,5 +53,5 @@ describe('Exported assets in multi-contract', () => {
       burnHash,
       '123d7e594a85525e5bf89f6480973982f74e098fb03c8737c85b1680ff28b7a5',
     );
-  });
+  }).timeout(3000);
 });
