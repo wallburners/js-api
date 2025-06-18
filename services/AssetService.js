@@ -296,6 +296,18 @@ async function getCurrentMainName(editionId) {
   return name;
 }
 
+function checkThumbnail(thumbnailFileStream, thumbnailStream, fileName) {
+  if (thumbnailFileStream === undefined) {
+    throw new UnsupportedFormatError(`Thumbnail needed for ${fileName}`);
+  }
+  const { ext: thumbnailFormat } = thumbnailStream.fileType;
+  if (!IMG_FORMATS.includes(thumbnailFormat)) {
+    throw new UnsupportedFormatError(
+      `${thumbnailFormat} is not a valid thumbnail for ${fileName}`,
+    );
+  }
+}
+
 async function setAsset(
   editionId,
   suggestedName,
@@ -402,19 +414,14 @@ async function setAsset(
     }
   } else if (MODEL3D_FORMATS.includes(format)) {
     type = ASSET_TYPE.MODEL3D;
-    if (thumbnailFileStream === undefined) {
-      throw new UnsupportedFormatError('Thumbnail needed for 3D model');
-    }
-    const { ext: thumbnailFormat } = thumbnailStream.fileType;
-    if (!IMG_FORMATS.includes(thumbnailFormat)) {
-      throw new UnsupportedFormatError(
-        `${thumbnailFormat} is not a valid 3D model thumbnail`,
-      );
-    }
+    checkThumbnail(thumbnailFileStream, thumbnailStream, name);
     // Resize preview
     tasks.push(resizePreviewTask(thumbnailStream, `${editionId}-${name}`));
   } else if (EPUB_FORMATS.includes(format)) {
     type = ASSET_TYPE.EPUB;
+    checkThumbnail(thumbnailFileStream, thumbnailStream, name);
+    // Resize preview
+    tasks.push(resizePreviewTask(thumbnailStream, `${editionId}-${name}`));
   } else {
     throw new UnsupportedFormatError(`${format} not supported for asset.`);
   }

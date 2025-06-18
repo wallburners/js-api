@@ -104,6 +104,12 @@ describe('Purchase a NFT book on Polygon and transfer it', () => {
         config.asset.folder,
         'moby-dick.epub',
       )),
+      fs.createReadStream(path.join(
+        config.asset.folder,
+        'private',
+        '2',
+        'main.png',
+      )),
     );
     await sql.query(
       'UPDATE burn SET wei_price=2000000000000 WHERE edition_id=? AND rank=?',
