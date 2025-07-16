@@ -12,7 +12,11 @@ import tagSvc from '../services/TagService.js';
 import imgSvc from '../services/ImgService.js';
 import burnSvc from '../services/BurnService.js';
 
-import { setEditionAsset, descriptionFromFiles } from './metaFolderUtil.js';
+import {
+  setEditionAsset,
+  descriptionFromFiles,
+  getPrices,
+} from './metaFolderUtil.js';
 
 function help() {
   process.stdout.write('node scripts/createAEB.js folder');
@@ -21,18 +25,15 @@ function help() {
 
 async function createEdition(artworkId, dir) {
   const description = descriptionFromFiles(dir);
-  const editionId = await editionSvc.createEdition({ artworkId, description });
   const contractInfo = await contractSvc.getContractByArtwork(artworkId);
   const contract = await contractInfo.smartContract();
+  const { price, infiniteSupplyPrice } = getPrices(contract, dir);
+  const editionId = await editionSvc.createEdition({
+    artworkId,
+    description,
+    infiniteSupplyPrice,
+  });
   logger.info(`Successfully created edition ${editionId}`);
-  const priceFile = path.join(dir, 'price');
-  let price;
-  if (fs.existsSync(priceFile)) {
-    price = contract.toWei(fs.readFileSync(priceFile, 'utf8').trim());
-    if (price.length < 16 || price.length > 22) {
-      throw new Error(`Invalid price in ${dir} : ${price}`);
-    }
-  }
   await setEditionAsset(editionId, dir, price);
   let profileFile;
   fs.readdirSync(dir, { withFileTypes: true }).every((f) => {

@@ -206,7 +206,7 @@ async function setEditionAsset(editionId, dir, price) {
       // eslint-disable-next-line no-await-in-loop
       await uploadCertificate(editionId, rank, path.join(dir, f));
     } else if (
-      !f.startsWith('description') && !f.startsWith('price')
+      !f.startsWith('description') && !f.includes('price')
       && !f.startsWith('profile')
       && f.indexOf('thumbnail') === -1
     ) {
@@ -262,4 +262,21 @@ async function setMetaDNS(meta) {
   }
 }
 
-export { setEditionAsset, descriptionFromFiles, setMetaDNS };
+function getPrices(contract, dir) {
+  function getPrice(priceType) {
+    const priceFile = path.join(dir, priceType);
+    let price;
+    if (fs.existsSync(priceFile)) {
+      price = contract.toWei(fs.readFileSync(priceFile, 'utf8').trim());
+      if (price.length < 16 || price.length > 22) {
+        throw new Error(`Invalid ${priceType} in ${dir} : ${price}`);
+      }
+    }
+    return price;
+  }
+  const price = getPrice('price');
+  const infiniteSupplyPrice = getPrice('infinite_supply_price');
+  return { price, infiniteSupplyPrice };
+}
+
+export { setEditionAsset, descriptionFromFiles, setMetaDNS, getPrices };

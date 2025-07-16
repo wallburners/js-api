@@ -82,14 +82,24 @@ async function getEditionInfo(editionId, collectorId) {
 async function createEdition(createParam) {
   const newId = await idSvc.getId('edition');
   logger.debug(`Creating edition with id ${newId}`);
+  const columns = ['id', 'artwork_id', 'description'];
+  const values = [
+    newId,
+    createParam.artworkId,
+    JSON.stringify(createParam.description)
+  ];
+  if (createParam.infiniteSupplyPrice) {
+    columns.push('infinite_supply_wei_price');
+    values.push(createParam.infiniteSupplyPrice);
+  }
   const [res] = await sql.query(
-    `INSERT INTO edition (id, artwork_id, description)
-        VALUES (?, ?, ?)`,
-    [newId, createParam.artworkId, JSON.stringify(createParam.description)],
+    `INSERT INTO edition (${columns.join(', ')})
+        VALUES (${columns.map(() => '?').join(', ')})`,
+    values,
   );
   sql.checkInsertNoDupResult(
     res,
-    `edition ${newId} : ${JSON.stringify(createParam)}`,
+    `edition ${newId} : ${createParam.artworkId}, ${createParam}`,
   );
   return newId;
 }

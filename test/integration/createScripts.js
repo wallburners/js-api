@@ -82,6 +82,10 @@ describe('Running createAEB script', () => {
     assert.strictEqual(work.timestamp, undefined);
     assert.strictEqual(work.editions.length, 1);
     assert.strictEqual(work.editions[0].burns.length, 1);
+    assert.strictEqual(
+      work.editions[0].infiniteSupplyPrice,
+      '1970000000000000000000',
+    );
   }).timeout(11000);
 
   it('creates work, edition and pending burn', async () => {

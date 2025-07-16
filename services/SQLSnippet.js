@@ -141,7 +141,8 @@ function workEditionBurnFields(artworkTableName) {
         edition.id edition_id, edition.description edition_description,
         img_is_profile_pic,
         charity_pct, charity.name charity_name,
-        nft_id, rank, wei_price, encryption_status,`;
+        nft_id, rank, wei_price, encryption_status,
+        infinite_supply_wei_price, `;
 }
 
 export default {
