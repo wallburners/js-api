@@ -20,6 +20,7 @@ const values = {
     //  Although not deployed, this is needed to have the appID recognized
     // by the app attest mechanism.
     'personalnft.io': 'WD89548SXV.io.personalnft.view',
+    'papier3.be': 'WD89548SXV.be.papier3.int',
   },
   androidTarget: {
     'wallburners.art': {
@@ -38,6 +39,12 @@ const values = {
       package_name: 'io.moonspace.view',
       sha256_cert_fingerprints: [
         '4D:AD:80:C3:CA:E2:5B:E8:F4:BB:8C:97:3B:E9:CF:B7:AD:E7:10:82:8A:23:07:32:68:AF:53:2C:5D:01:E3:8D',
+      ],
+    },
+    'papier3.be': {
+      package_name: 'be.papier3.int',
+      sha256_cert_fingerprints: [
+        'FA:84:16:2B:99:1D:0E:2C:20:65:51:DE:62:A4:19:D2:8D:47:70:68:DE:83:8D:E0:0A:C3:C3:D8:48:CC:19:D9',
       ],
     },
     // Needed for Play Integrity checks only
