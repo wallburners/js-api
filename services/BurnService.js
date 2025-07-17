@@ -796,6 +796,30 @@ async function createUnrevealedBurn(contractId, workId) {
   return nftId;
 }
 
+async function ensureInfiniteSupply(editionId) {
+  const [[row]] = await sql.query(
+    `SELECT infinite_supply_wei_price,
+      ( SELECT COUNT(*)
+        FROM burn LEFT JOIN pending_owner po
+          ON burn.edition_id=po.edition_id AND burn.rank=po.rank
+        WHERE burn.edition_id=edition.id
+        AND burn.owner_id IS NULL AND po.eth_addr IS NULL
+        AND burn.wei_price IS NOT NULL ) supply
+      FROM edition
+      WHERE edition.id=?`,
+    [editionId],
+  );
+  logger.debug(
+    `Infinite supply info: ${row.infinite_supply_wei_price} ${row.supply}.`,
+  );
+  if (row.infinite_supply_wei_price && row.supply === 0) {
+    logger.info(`Creating needed supply for edition ${editionId}.`);
+    const newRank = await createBurn(editionId);
+    await setPrice(editionId, newRank, row.infinite_supply_wei_price);
+    logger.info(`Extra supply created: ${editionId}/${newRank}.`);
+  }
+}
+
 export default {
   NotOnSaleError,
   NotOwnerError,
@@ -823,4 +847,5 @@ export default {
   setShowOwner,
   applyPendingOwnership,
   deleteBurn,
+  ensureInfiniteSupply,
 };
