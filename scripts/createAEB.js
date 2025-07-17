@@ -31,7 +31,7 @@ async function createEdition(artworkId, dir) {
   const editionId = await editionSvc.createEdition({
     artworkId,
     description,
-    infiniteSupplyPrice,
+    infinitesupplyprice: infiniteSupplyPrice,
   });
   logger.info(`Successfully created edition ${editionId}`);
   await setEditionAsset(editionId, dir, price);

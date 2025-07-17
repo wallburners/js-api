@@ -86,11 +86,11 @@ async function createEdition(createParam) {
   const values = [
     newId,
     createParam.artworkId,
-    JSON.stringify(createParam.description)
+    JSON.stringify(createParam.description),
   ];
-  if (createParam.infiniteSupplyPrice) {
+  if (createParam.infinitesupplyprice) {
     columns.push('infinite_supply_wei_price');
-    values.push(createParam.infiniteSupplyPrice);
+    values.push(createParam.infinitesupplyprice);
   }
   const [res] = await sql.query(
     `INSERT INTO edition (${columns.join(', ')})

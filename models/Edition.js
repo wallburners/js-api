@@ -28,7 +28,7 @@ class Edition {
       };
     }
     if (row.infinite_supply_wei_price) {
-      this.infiniteSupplyPrice = row.infinite_supply_wei_price;
+      this.infinitesupplyprice = row.infinite_supply_wei_price;
     }
     if (this.total) {
       this.setRareness();
