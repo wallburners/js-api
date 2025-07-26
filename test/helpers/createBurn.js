@@ -38,14 +38,14 @@ async function createBurn(
   workParam = {},
   destAddr = null,
 ) {
+  const contractId = workParam?.contractid ?? data.wbCId;
   const workId = await artworkSvc.createArtwork({
     name: 'Work for test',
     rawdescription: { en: 'Work to be tested' },
     timestamp: new Date('2022-01-01').getTime() / 1000,
-    contractid: data.wbCId,
+    contractid: contractId,
     ...workParam,
   });
-  const contractId = workParam?.contractid ?? data.wbCId;
   const editionId = await editionSvc.createEdition({
     artworkId: workId,
     description: { en: 'edition to be tested' },

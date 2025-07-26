@@ -13,6 +13,11 @@ class ContractInfo {
     this.type = oneRow.contract_type;
     this.endpoint = oneRow.endpoint;
     this.symbol = oneRow.symbol;
+    this.square = {
+      locationId: oneRow.location_id,
+      applicationId: oneRow.application_id,
+      accessToken: oneRow.access_token,
+    };
     if (oneRow.secondary_sales_addr) {
       this.secondarysales = `0x${oneRow.secondary_sales_addr.toString('hex')}`;
     }

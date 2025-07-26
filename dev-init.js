@@ -41,6 +41,7 @@ function help() {
     '021-invoice-per-brand.sql', '022-limit-mint.sql', '023-app-attest.sql',
     '024-nullbirthdate.sql', '025-epub.sql', '026-polygon.sql',
     'dev-init-polygon-contract.js', '027-infinite-supply.sql',
+    '028-square-per-contract.sql',
   ];
   for (let i = 0; i < fileList.length; i++) {
     const f = fileList[i];

@@ -1,14 +1,14 @@
 import { ApiError, Client, Environment } from 'square';
 
-import config from '../config.js';
+const clientPerDns = {};
+function get(dns, { applicationId, accessToken }) {
+  if (clientPerDns[dns] === undefined) {
+    const environment = applicationId.startsWith('sandbox')
+      ? Environment.Sandbox
+      : Environment.Production;
+    clientPerDns[dns] = new Client({ environment, accessToken });
+  }
+  return clientPerDns[dns];
+}
 
-const client = new Client({
-  environment: config.payment.square.applicationId.startsWith('sandbox')
-    ? Environment.Sandbox : Environment.Production,
-  accessToken: config.payment.square.accessToken,
-});
-
-export default {
-  ApiError,
-  ...client,
-};
+export default { ApiError, get };

@@ -6,6 +6,7 @@ import sql from '../../utils/db.js';
 import squarePaymentSvc from '../../services/SquarePaymentService.js';
 import buySvc from '../../services/BuyService.js';
 import burnSvc from '../../services/BurnService.js';
+import contractSvc from '../../services/ContractService.js';
 
 import createBurn from '../helpers/createBurn.js';
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
@@ -13,6 +14,8 @@ import ensureWalletCollector from '../helpers/setupAccount.js';
 import data from '../helpers/data.js';
 
 const buyerId = await ensureWalletCollector();
+const wbContract = await contractSvc.getContractById(data.wbCId);
+
 describe('Purchase token to buy in EUR', () => {
   it('create and redeem purchase token for burn', async () => {
     const { editionId } = await createBurn();
@@ -29,6 +32,7 @@ describe('Purchase token to buy in EUR', () => {
       'EXTERNAL',
       undefined,
       buyerId,
+      wbContract.dns,
     );
     let [rows] = await sql.query(
       'SELECT * FROM burn WHERE edition_id=? AND rank = 1',
@@ -46,9 +50,10 @@ describe('Purchase token to buy in EUR', () => {
   }).timeout(3000); // Invoice generation is slow.
 
   it('If setting owner fails, transaction is refunded', async () => {
-    const refundWas = square.refundsApi.refundPayment;
+    const sq = square.get(wbContract.dns, wbContract.square);
+    const refundWas = sq.refundsApi.refundPayment;
     let refundCalls = 0;
-    square.refundsApi.refundPayment = (r) => {
+    sq.refundsApi.refundPayment = (r) => {
       refundCalls += 1;
       refundWas(r);
     };
@@ -67,11 +72,12 @@ describe('Purchase token to buy in EUR', () => {
         'EXTERNAL',
         undefined,
         404404, // Does not exist => will fail
+        wbContract.dns,
       );
       assert.fail('Should not be able to redeem token.');
     } catch (err) {
       assert.strictEqual(refundCalls, 1);
-      square.refundsApi.refundPayment = refundWas;
+      sq.refundsApi.refundPayment = refundWas;
     }
   });
 
@@ -87,6 +93,7 @@ describe('Purchase token to buy in EUR', () => {
       'EXTERNAL',
       undefined,
       buyerId,
+      wbContract.dns,
     );
     let [rows] = await sql.query(
       'SELECT * FROM pending_burn WHERE artwork_id=? AND artwork_rank = 1',

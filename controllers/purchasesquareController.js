@@ -3,9 +3,8 @@ import logger from '../utils/logger.js';
 import NotFoundError from '../utils/NotFoundError.js';
 
 import buySvc from '../services/BuyService.js';
+import contractSvc from '../services/ContractService.js';
 import squarePaymentSvc from '../services/SquarePaymentService.js';
-
-import config from '../config.js';
 
 async function purchaseTokenSquare(req, res) {
   const edId = req.swagger.params.editionId.value;
@@ -16,8 +15,9 @@ async function purchaseTokenSquare(req, res) {
       rank,
       req.authInfo.id,
     );
-    token.locationid = config.payment.square.locationId;
-    token.applicationid = config.payment.square.applicationId;
+    const contract = await contractSvc.getContractByDns(req.partnerDNS);
+    token.locationid = contract.square.locationId;
+    token.applicationid = contract.square.applicationId;
     res.send(token);
   } catch (err) {
     if (err instanceof NotFoundError) {
@@ -45,8 +45,9 @@ async function purchaseTokenSquareUnrevealed(req, res) {
       workId,
       req.authInfo.id,
     );
-    token.locationid = config.payment.square.locationId;
-    token.applicationid = config.payment.square.applicationId;
+    const contract = await contractSvc.getContractByDns(req.partnerDNS);
+    token.locationid = contract.square.locationId;
+    token.applicationid = contract.square.applicationId;
     res.send(token);
   } catch (err) {
     if (err instanceof NotFoundError) {
@@ -76,6 +77,7 @@ async function squarePayment(req, res) {
       body.sourceid,
       body.verificationtoken,
       req.authInfo.id,
+      req.partnerDNS,
     );
     res.status(200).send();
   } catch (err) {

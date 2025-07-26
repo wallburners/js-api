@@ -6,6 +6,7 @@ import config from '../config.js';
 import TechnicalError from '../utils/TechnicalError.js';
 
 import buySvc from './BuyService.js';
+import contractSvc from './ContractService.js';
 import burnSvc from './BurnService.js';
 import whitelistSvc from './WhitelistService.js';
 
@@ -15,13 +16,15 @@ async function redeemPurchaseToken(
   sourceId,
   verificationToken,
   buyerId,
+  dns,
 ) {
   const buying = buySvc.validateFiatPurchaseToken(
     purchaseToken,
     euroCentPrice,
   );
+  const contract = await contractSvc.getContractByDns(dns);
   const payment = {
-    locationId: config.payment.square.locationId,
+    locationId: contract.square.locationId,
     sourceId,
     amountMoney: {
       amount: euroCentPrice.toString(),
@@ -56,7 +59,8 @@ async function redeemPurchaseToken(
       logger.info('Buying at 0 euros: no call to Square.');
       result = { payment: { id: `freemint${payment.idempotencyKey}` } };
     } else {
-      ({ result } = await square.paymentsApi.createPayment(payment));
+      const sq = square.get(dns, contract.square);
+      ({ result } = await sq.paymentsApi.createPayment(payment));
     }
   } catch (err) {
     logger.error(`Problem when creating payment ${JSON.stringify(payment)}: ${JSON.stringify(err)}`);
@@ -106,10 +110,11 @@ async function redeemPurchaseToken(
       paymentId: result.payment.id,
       reason: 'Problem delivering',
     };
+    const sq = square.get(dns, contract.square);
     const {
       result: res,
       statusCode: sc,
-    } = await square.refundsApi.refundPayment(refund);
+    } = await sq.refundsApi.refundPayment(refund);
     if (sc === 200) {
       logger.info(`Successful refund: ${JSON.stringify(res)}`);
     } else {

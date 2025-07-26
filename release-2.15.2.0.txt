@@ -2,6 +2,16 @@ ALTER TABLE asset MODIFY COLUMN type ENUM('default-img','img','video','certifica
 ALTER TABLE contract ADD COLUMN endpoint VARCHAR(2000) NOT NULL DEFAULT 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904';
 ALTER TABLE contract ADD COLUMN symbol VARCHAR(20) NOT NULL DEFAULT 'ETH';
 ALTER TABLE edition ADD COLUMN infinite_supply_wei_price VARCHAR(78);
+ALTER TABLE contract ADD COLUMN location_id VARCHAR(20);
+ALTER TABLE contract ADD COLUMN application_id VARCHAR(40);
+ALTER TABLE contract ADD COLUMN  access_token  VARCHAR(80);
+-- int
+UPDATE contract SET location_id='LNCZ2XZHZA8P3';
+UPDATE contract SET application_id='sandbox-sq0idb-7fbsISIRXEZ84_cEOiBXzg';
+UPDATE contract set access_token='EAAAEP7kpJC93IVFV0AZQ4jm2jQfL-YMrjuFs7uEdzNaPs2tgTmGfMy72StVss2o';
 
 Remove WEB3_PROVIDER from env of the pod (it is now in the DB).
+Remove SQUARE_LOCATIONID from env of the pod (it is now in the DB).
+Remove SQUARE_APPID from env of the pod (it is now in the DB).
+Remove SQUARE_ACCESSTOKEN from env of the pod (it is now in the DB).
 

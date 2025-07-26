@@ -19,10 +19,11 @@ import revealSvc from '../../services/RevealService.js';
 import contractSvc from '../../services/ContractService.js';
 
 import ensureWalletCollector from '../helpers/setupAccount.js';
-import { login } from '../helpers/login.js';
+import { login, newLoggedInPwdAccount } from '../helpers/login.js';
 import hashfile from '../helpers/hashfile.js';
 import createBurnForAccount from '../helpers/createBurnForAccount.js';
 import createBurnToReveal from '../helpers/createBurnToReveal.js';
+import createBurn from '../helpers/createBurn.js';
 
 import testConfig from '../config.js';
 
@@ -306,4 +307,69 @@ describe('pending owners from different contracts', () => {
     assert.strictEqual(rows[0].owner_id, coll1);
     assert.strictEqual(rows[1].owner_id, coll2);
   }).timeout(3000);
+});
+
+describe('Purchase in fiat with different square', () => {
+  it('buy from papier3 square', async () => {
+    const cId = 6;
+    const [[{ locId, appId, dns }]] = await sql.query(
+      `SELECT location_id locId, application_id appId, dns
+       FROM contract WHERE id=?`,
+      [cId],
+    );
+    const { editionId, ranks: [rank] } = await createBurn(
+      1,
+      { contractid: cId },
+    );
+    const { id, authHeader } = await newLoggedInPwdAccount(dns);
+    // .01 POL
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    let res = await fetch(
+      `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
+      { headers: { Authorization: authHeader, Host: dns } },
+    );
+    assert.strictEqual(res.status, 200);
+    const {
+      locationid,
+      applicationid,
+      eurocentprice,
+      pricetag,
+      pricetageuro,
+      purchasetoken,
+    } = await res.json();
+    assert.strictEqual(locationid, locId);
+    assert.strictEqual(applicationid, appId);
+    assert.ok(purchasetoken.length > 40);
+    assert.match(pricetag, /^0\.01 POL$/);
+    assert.match(pricetageuro, /^[0-9]{1,2}(\.[0-9]{1,2}|) €$/);
+    res = await fetch(`${testConfig.server}/purchase/square/payment`, {
+      method: 'POST',
+      body: JSON.stringify({
+        eurocentprice,
+        sourceid: 'cnon:card-nonce-ok',
+        purchasetoken,
+      }),
+      headers: {
+        Authorization: authHeader,
+        'Content-type': 'application/json',
+      },
+    });
+    assert.strictEqual(res.status, 200);
+    const [[{ owner_id: ownerId, nft_id: nftId }]] = await sql.query(
+      'SELECT owner_id, nft_id FROM burn WHERE edition_id=? AND rank=?',
+      [editionId, rank],
+    );
+    assert.strictEqual(ownerId, id);
+    assert.strictEqual(nftId, null);
+    const [[{
+      eur_cent_price: dbEuroCentPrice,
+      invoice_id: invoiceId,
+    }]] = await sql.query(
+      `SELECT eur_cent_price, invoice_id
+       FROM burn_purchase WHERE edition_id=? AND rank=?`,
+      [editionId, rank],
+    );
+    assert.strictEqual(dbEuroCentPrice, eurocentprice);
+    assert.strictEqual(invoiceId, null);
+  }).timeout(4000);
 });
