@@ -41,11 +41,6 @@ async function handleTransfer(pnftContract, from, to, tokenId, txHash) {
       throw err;
     }
   }
-  const burnInfo = await burnSvc.getBurnInfoByContractAndNFT(
-    contract.addr,
-    nftId,
-  );
-  await burnSvc.ensureInfiniteSupply(burnInfo.editions[0].id);
   if (contract !== undefined && !ownedBeforeMint) {
     const price = pnftContract.getBuyPrice(tx);
     if (price !== undefined) {

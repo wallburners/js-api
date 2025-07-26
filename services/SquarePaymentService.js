@@ -78,7 +78,6 @@ async function redeemPurchaseToken(
         buyerId,
         buying.weiPrice,
       );
-      await burnSvc.ensureInfiniteSupply(buying.editionId);
     } else {
       await burnSvc.setUnrevealedBurnFiatOwner(
         buying.workId,

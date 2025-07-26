@@ -128,6 +128,79 @@ async function getTypeOfBurnWithInfo(contractId, nftId) {
   };
 }
 
+async function setBurnImage(editionId, rank) {
+  const { dns } = await contractSvc.getContractByEdition(editionId);
+  try {
+    await imgSvc.buildImgForNewBurn(editionId, rank, dns);
+  } catch (err) {
+    if (err instanceof imgSvc.NoImgForEditionError) {
+      logger.error(err.message);
+    } else {
+      throw err;
+    }
+  }
+}
+
+async function createBurn(editionId, fileStream = null) {
+  const [rows] = await sql.query(
+    'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=?',
+    [editionId],
+  );
+  if (rows.length === 0) {
+    throw new TechnicalError(`Unable to assign new rank to ${editionId}`);
+  } else if (rows.length > 1) {
+    logger.error(`Too many ranks : ${JSON.stringify(rows)}. Use first.`);
+  }
+  const newRank = parseInt(rows[0].rank, 10);
+  const query = `INSERT INTO burn (edition_id, rank, specific_img)
+                 VALUES (?, ?, ?)`;
+  logger.debug(`Creating burn with ${query}, ${editionId}/${newRank}`);
+  const [res] = await sql.query(
+    query,
+    [editionId, newRank, fileStream !== null],
+  );
+  sql.checkInsertNoDupResult(res, `create burn ${editionId}/${newRank}`);
+  if (fileStream !== null) {
+    //  Overwrite what we just built with the image provided
+    await imgSvc.setBurnImg(editionId, newRank, fileStream);
+  } else {
+    await setBurnImage(editionId, newRank);
+  }
+  return newRank;
+}
+
+async function setPrice(editionId, rank, salePrice) {
+  const query = 'UPDATE burn SET wei_price=? WHERE edition_id=? AND rank=?';
+  logger.debug(`Setting burn price with ${query}
+                and values : ${salePrice}, ${editionId}, ${rank}`);
+  const [res] = await sql.query(query, [salePrice, editionId, rank]);
+  sql.checkUpdateResult(res, `set price ${salePrice} to ${editionId}/${rank}`);
+}
+
+async function ensureInfiniteSupply(editionId) {
+  const [[row]] = await sql.query(
+    `SELECT infinite_supply_wei_price,
+      ( SELECT COUNT(*)
+        FROM burn LEFT JOIN pending_owner po
+          ON burn.edition_id=po.edition_id AND burn.rank=po.rank
+        WHERE burn.edition_id=edition.id
+        AND burn.owner_id IS NULL AND po.eth_addr IS NULL
+        AND burn.wei_price IS NOT NULL ) supply
+      FROM edition
+      WHERE edition.id=?`,
+    [editionId],
+  );
+  logger.debug(
+    `Infinite supply info: ${row.infinite_supply_wei_price} ${row.supply}.`,
+  );
+  if (row.infinite_supply_wei_price && row.supply === 0) {
+    logger.info(`Creating needed supply for edition ${editionId}.`);
+    const newRank = await createBurn(editionId);
+    await setPrice(editionId, newRank, row.infinite_supply_wei_price);
+    logger.info(`Extra supply created: ${editionId}/${newRank}.`);
+  }
+}
+
 async function setBurnFiatOwner(editionId, rank, ownerId) {
   const update = `UPDATE burn
                   SET wei_price=NULL, owner_id=?
@@ -140,6 +213,7 @@ async function setBurnFiatOwner(editionId, rank, ownerId) {
     res,
     `set fiat owner ${ownerId} for burn ${editionId}/${rank}`,
   );
+  await ensureInfiniteSupply(editionId);
 }
 
 async function setUnrevealedBurnFiatOwner(workId, workRank, ownerId) {
@@ -191,6 +265,7 @@ async function setETHOwner(contractId, nftId, ownerAddr) {
         `insert pending owner ${ownerAddr} for ${editionId}/${rank}`,
       );
     }
+    await ensureInfiniteSupply(burnInfo.editionId);
   } else if (burnInfo.type === 'pending') {
     const updatePendingBurn = `UPDATE pending_burn
                                SET owner_eth_addr=${ownerAddr}, owner_id=?
@@ -237,19 +312,6 @@ async function applyPendingOwnership(collectorId) {
   await sql.query(queryCleanPO);
 }
 
-async function setBurnImage(editionId, rank) {
-  const { dns } = await contractSvc.getContractByEdition(editionId);
-  try {
-    await imgSvc.buildImgForNewBurn(editionId, rank, dns);
-  } catch (err) {
-    if (err instanceof imgSvc.NoImgForEditionError) {
-      logger.error(err.message);
-    } else {
-      throw err;
-    }
-  }
-}
-
 async function createOrUpdateBurn(contractId, burnId, editionId, rank) {
   const [rows] = await sql.query(
     'SELECT * FROM burn WHERE edition_id=? AND rank=?',
@@ -277,34 +339,6 @@ async function createOrUpdateBurn(contractId, burnId, editionId, rank) {
   if (rows.length === 0 || rows[0].specific_img !== 1) {
     await setBurnImage(editionId, rank);
   }
-}
-
-async function createBurn(editionId, fileStream = null) {
-  const [rows] = await sql.query(
-    'SELECT IFNULL(MAX(rank), 0) + 1 rank FROM burn WHERE edition_id=?',
-    [editionId],
-  );
-  if (rows.length === 0) {
-    throw new TechnicalError(`Unable to assign new rank to ${editionId}`);
-  } else if (rows.length > 1) {
-    logger.error(`Too many ranks : ${JSON.stringify(rows)}. Use first.`);
-  }
-  const newRank = parseInt(rows[0].rank, 10);
-  const query = `INSERT INTO burn (edition_id, rank, specific_img)
-                 VALUES (?, ?, ?)`;
-  logger.debug(`Creating burn with ${query}, ${editionId}/${newRank}`);
-  const [res] = await sql.query(
-    query,
-    [editionId, newRank, fileStream !== null],
-  );
-  sql.checkInsertNoDupResult(res, `create burn ${editionId}/${newRank}`);
-  if (fileStream !== null) {
-    //  Overwrite what we just built with the image provided
-    await imgSvc.setBurnImg(editionId, newRank, fileStream);
-  } else {
-    await setBurnImage(editionId, newRank);
-  }
-  return newRank;
 }
 
 async function setBurnImg(editionId, rank, fileStream) {
@@ -361,14 +395,6 @@ async function getOwnerPriceAndNftId(editionId, rank) {
 async function getOwnerByEditionAndRank(editionId, rank) {
   const { ownerId } = await getOwnerPriceAndNftId(editionId, rank);
   return ownerId;
-}
-
-async function setPrice(editionId, rank, salePrice) {
-  const query = 'UPDATE burn SET wei_price=? WHERE edition_id=? AND rank=?';
-  logger.debug(`Setting burn price with ${query}
-                and values : ${salePrice}, ${editionId}, ${rank}`);
-  const [res] = await sql.query(query, [salePrice, editionId, rank]);
-  sql.checkUpdateResult(res, `set price ${salePrice} to ${editionId}/${rank}`);
 }
 
 async function onSale(editionId, rank, salePrice, userId) {
@@ -796,30 +822,6 @@ async function createUnrevealedBurn(contractId, workId) {
   return nftId;
 }
 
-async function ensureInfiniteSupply(editionId) {
-  const [[row]] = await sql.query(
-    `SELECT infinite_supply_wei_price,
-      ( SELECT COUNT(*)
-        FROM burn LEFT JOIN pending_owner po
-          ON burn.edition_id=po.edition_id AND burn.rank=po.rank
-        WHERE burn.edition_id=edition.id
-        AND burn.owner_id IS NULL AND po.eth_addr IS NULL
-        AND burn.wei_price IS NOT NULL ) supply
-      FROM edition
-      WHERE edition.id=?`,
-    [editionId],
-  );
-  logger.debug(
-    `Infinite supply info: ${row.infinite_supply_wei_price} ${row.supply}.`,
-  );
-  if (row.infinite_supply_wei_price && row.supply === 0) {
-    logger.info(`Creating needed supply for edition ${editionId}.`);
-    const newRank = await createBurn(editionId);
-    await setPrice(editionId, newRank, row.infinite_supply_wei_price);
-    logger.info(`Extra supply created: ${editionId}/${newRank}.`);
-  }
-}
-
 export default {
   NotOnSaleError,
   NotOwnerError,
@@ -847,5 +849,4 @@ export default {
   setShowOwner,
   applyPendingOwnership,
   deleteBurn,
-  ensureInfiniteSupply,
 };
