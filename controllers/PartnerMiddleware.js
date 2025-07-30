@@ -1,8 +1,9 @@
+import logger from '../utils/logger.js';
+
 import contractSvc from '../services/ContractService.js';
 
-const allContracts = await contractSvc.getAllContracts();
-
 async function addPartnerToReq(req, res, next) {
+  const allContracts = await contractSvc.getAllContracts();
   let contract;
   const hostname = req.hostname.toLowerCase();
   for (let i = 0; i < allContracts.length; i++) {
@@ -15,6 +16,9 @@ async function addPartnerToReq(req, res, next) {
   }
   if (contract === undefined) {
     req.partnerDNS = allContracts[0].dns;
+    logger.warn(
+      `No contract found for ${hostname}. Using partnerDNS ${req.partnerDNS}.`,
+    );
   } else {
     req.partnerDNS = contract.dns;
   }

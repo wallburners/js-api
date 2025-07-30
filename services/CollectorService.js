@@ -174,10 +174,12 @@ async function createCollector(createParam) {
   } catch (err) {
     if (err.message.startsWith('Duplicate entry')) {
       if (err.message.match(/'unique_email'/)) {
-        throw new DuplicateError(`Email ${createParam.email} already in use.`);
+        throw new DuplicateError(
+          `Email ${createParam.email} already in use at ${createParam.dns}.`,
+        );
       } else if (err.message.match(/'collector_eth_addr_dns'/)) {
         throw new DuplicateError(
-          `Address ${createParam.ethAddr} already in use.`,
+          `Address ${createParam.ethAddr} already in use at ${createParam.dns}`,
         );
       }
     }
