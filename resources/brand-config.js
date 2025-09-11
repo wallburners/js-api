@@ -20,7 +20,7 @@ const values = {
     //  Although not deployed, this is needed to have the appID recognized
     // by the app attest mechanism.
     'personalnft.io': 'WD89548SXV.io.personalnft.view',
-    'papier3.be': 'WD89548SXV.be.papier3.int',
+    'papier3.be': 'U62ZH84L57.be.papier3.view',
   },
   androidTarget: {
     'wallburners.art': {
@@ -42,7 +42,7 @@ const values = {
       ],
     },
     'papier3.be': {
-      package_name: 'be.papier3.int',
+      package_name: 'be.papier3.view',
       sha256_cert_fingerprints: [
         'FA:84:16:2B:99:1D:0E:2C:20:65:51:DE:62:A4:19:D2:8D:47:70:68:DE:83:8D:E0:0A:C3:C3:D8:48:CC:19:D9',
       ],
