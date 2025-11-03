@@ -1,6 +1,6 @@
 import assert from 'assert';
 
-import { toReadable, toEuroCent } from '../../utils/currency.js';
+import { toReadable, toEuroCent, toWei } from '../../utils/currency.js';
 
 describe('Currency presentation', () => {
   it('1.01 EUR', () => {
@@ -54,5 +54,11 @@ describe('Currency conversion', () => {
   it('conversion with non representable rate as string', () => {
     const euroCent = toEuroCent('1000000000000000000', '2061.78');
     assert.strictEqual(euroCent, 206178);
+  });
+  it('simple conversion to wei', () => {
+    const weiLow = toWei(1789, 1 / 1789.34);
+    const weiHigh = toWei(1790, 1 / 1789.34);
+    assert.ok(weiLow < 10000000000000000n);
+    assert.ok(weiHigh > 10000000000000000n);
   });
 });

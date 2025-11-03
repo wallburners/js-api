@@ -21,7 +21,7 @@ class BurnInfo extends Artwork {
   constructor(burnRow, rate) {
     super(burnRow, rate);
     const edition = new Edition(burnRow);
-    const burn = new Burn(burnRow);
+    const burn = new Burn(burnRow, rate);
     edition.burns = [burn];
     this.editions = [edition];
     this.setPriceTags();
@@ -169,17 +169,25 @@ async function createBurn(editionId, fileStream = null) {
   return newRank;
 }
 
-async function setPrice(editionId, rank, salePrice) {
-  const query = 'UPDATE burn SET wei_price=? WHERE edition_id=? AND rank=?';
+async function setPrice(editionId, rank, weiSalePrice, eurCentSalePrice) {
+  const query = `UPDATE burn SET wei_price=?, eur_cent_price=?
+                 WHERE edition_id=? AND rank=?`;
   logger.debug(`Setting burn price with ${query}
-                and values : ${salePrice}, ${editionId}, ${rank}`);
-  const [res] = await sql.query(query, [salePrice, editionId, rank]);
-  sql.checkUpdateResult(res, `set price ${salePrice} to ${editionId}/${rank}`);
+                and values : ${weiSalePrice}, ${eurCentSalePrice}
+                for burn: ${editionId}, ${rank}`);
+  const [res] = await sql.query(
+    query,
+    [weiSalePrice, eurCentSalePrice, editionId, rank],
+  );
+  sql.checkUpdateResult(
+    res,
+    `set price ${weiSalePrice}/${eurCentSalePrice} to ${editionId}/${rank}`,
+  );
 }
 
 async function ensureInfiniteSupply(editionId) {
   const [[row]] = await sql.query(
-    `SELECT infinite_supply_wei_price,
+    `SELECT infinite_supply_wei_price, infinite_supply_eur_cent_price,
       ( SELECT COUNT(*)
         FROM burn LEFT JOIN pending_owner po
           ON burn.edition_id=po.edition_id AND burn.rank=po.rank
@@ -191,12 +199,20 @@ async function ensureInfiniteSupply(editionId) {
     [editionId],
   );
   logger.debug(
-    `Infinite supply info: ${row.infinite_supply_wei_price} ${row.supply}.`,
+    `Infinite supply info: ${row.supply} ${row.infinite_supply_wei_price}\
+    ${row.infinite_supplu_eur_cent_price}.`,
   );
-  if (row.infinite_supply_wei_price && row.supply === 0) {
+  if (row.supply === 0
+    && (row.infinite_supply_wei_price || row.infinite_supply_eur_cent_price)
+  ) {
     logger.info(`Creating needed supply for edition ${editionId}.`);
     const newRank = await createBurn(editionId);
-    await setPrice(editionId, newRank, row.infinite_supply_wei_price);
+    await setPrice(
+      editionId,
+      newRank,
+      row.infinite_supply_wei_price,
+      row.infinite_supply_eur_cent_price,
+    );
     logger.info(`Extra supply created: ${editionId}/${newRank}.`);
   }
 }
@@ -366,7 +382,7 @@ async function getOwnerByContractAndNFT(contractAddr, nftId) {
 }
 
 async function getOwnerPriceAndNftId(editionId, rank) {
-  const query = `SELECT owner_id, wei_price, nft_id
+  const query = `SELECT owner_id, wei_price, eur_cent_price, nft_id
                  FROM burn WHERE edition_id=? AND rank=?`;
   logger.debug(`Getting burn owner and price with ${query}`);
   const [rows] = await sql.query(query, [editionId, rank]);
@@ -376,7 +392,7 @@ async function getOwnerPriceAndNftId(editionId, rank) {
     logger.error(`Found too many burns for ${editionId}/${rank}. Using first`);
   }
   const res = {
-    price: rows[0].wei_price,
+    dualPrice: { wei: rows[0].wei_price, eurCent: rows[0].eur_cent_price },
     ownerId: rows[0].owner_id,
     nftId: rows[0].nft_id ? `0x${rows[0].nft_id.toString('hex')}` : null,
   };
@@ -397,7 +413,7 @@ async function getOwnerByEditionAndRank(editionId, rank) {
   return ownerId;
 }
 
-async function onSale(editionId, rank, salePrice, userId) {
+async function onSale(editionId, rank, weiSalePrice, eurCentSalePrice, userId) {
   const { ownerId, pendingOwner, nftId } = await getOwnerPriceAndNftId(
     editionId,
     rank,
@@ -410,23 +426,23 @@ async function onSale(editionId, rank, salePrice, userId) {
       `${editionId}/${rank} not minted: cannot resell.`,
     );
   }
-  await setPrice(editionId, rank, salePrice);
-  const { price } = await getOwnerPriceAndNftId(editionId, rank);
-  return price;
+  await setPrice(editionId, rank, weiSalePrice, eurCentSalePrice);
+  const { dualPrice } = await getOwnerPriceAndNftId(editionId, rank);
+  return dualPrice;
 }
 
 async function stopSale(editionId, rank, userId) {
-  const { price, ownerId, pendingOwner } = await getOwnerPriceAndNftId(
+  const { dualPrice, ownerId, pendingOwner } = await getOwnerPriceAndNftId(
     editionId,
     rank,
   );
   if (ownerId !== userId || (userId === null && pendingOwner !== undefined)) {
     throw new NotOwnerError(`${userId} does not own ${editionId}/${rank}`);
   }
-  if (price === null) {
+  if (dualPrice.wei === null && dualPrice.eurCent === null) {
     throw new NotOnSaleError(`${editionId}/${rank} is not on sale`);
   }
-  await setPrice(editionId, rank, null);
+  await setPrice(editionId, rank, null, null);
 }
 
 async function setShowOwner(editionId, rank, userId, showOwner) {

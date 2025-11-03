@@ -47,7 +47,7 @@ describe('Purchase a burn', () => {
     await tagSvc.addArtworkTag(artworkId, tag);
     editionId = await editionSvc.createEdition({ artworkId, description: {} });
     rank = await burnSvc.createBurn(editionId);
-    await burnSvc.onSale(editionId, rank, '2000000000000', null);
+    await burnSvc.onSale(editionId, rank, '2000000000000', null, null);
     wlId = await whitelistSvc.createWhitelist({
       artworkId,
       editions: [{ id: editionId, price: '1000000000000' }],
@@ -163,7 +163,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(artwork.editions[0].total, 1);
     assert.strictEqual(artwork.editions[0].left, 1);
     assert.strictEqual(artwork.whitelisted, true);
-    await burnSvc.onSale(editionId, rank, '2000000000000', null);
+    await burnSvc.onSale(editionId, rank, '2000000000000', null, null);
   });
 
   it('Try to buy from account in WL twice', async () => {

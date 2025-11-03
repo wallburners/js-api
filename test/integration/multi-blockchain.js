@@ -54,7 +54,7 @@ describe('Price tags', () => {
     const contractInfo = await contractSvc.getContractByDns('dev.papier3.be');
     const contractid = contractInfo.id;
     const { editionId, ranks: [rank] } = await createBurn(1, { contractid });
-    await burnSvc.onSale(editionId, rank, '20000000000000000000', null);
+    await burnSvc.onSale(editionId, rank, '20000000000000000000', null, null);
     const response = await fetch(
       `${testConfig.server}/edition/${editionId}`,
     );

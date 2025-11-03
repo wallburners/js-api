@@ -46,7 +46,7 @@ describe('Purchase a burn', () => {
       droptimestamp: new Date('2222-02-22').getTime() / 1000,
     }));
     await tagSvc.addArtworkTag(artworkId, tag);
-    await burnSvc.onSale(editionId, rank, publicPrice, null);
+    await burnSvc.onSale(editionId, rank, publicPrice, null, null);
     wlId = await whitelistSvc.createWhitelist({
       artworkId,
       editions: [{ id: editionId, price: wlPrice }],
@@ -203,7 +203,7 @@ describe('Purchase a burn', () => {
     assert.strictEqual(artwork.editions[0].total, 1);
     assert.strictEqual(artwork.editions[0].left, 1);
     assert.strictEqual(artwork.whitelisted, true);
-    await burnSvc.onSale(editionId, rank, '2000000000000', null);
+    await burnSvc.onSale(editionId, rank, publicPrice, null, null);
   });
 
   it('Try to buy from account in WL twice', async () => {
@@ -476,7 +476,7 @@ describe('Account in WL by email AND wallet', () => {
       timestamp: new Date('2021-01-01').getTime() / 1000,
       droptimestamp: new Date('2222-02-22').getTime() / 1000,
     });
-    await burnSvc.onSale(editionId, rank, publicPrice, null);
+    await burnSvc.onSale(editionId, rank, publicPrice, null, null);
     const wlId = await whitelistSvc.createWhitelist({
       artworkId: workId,
       editions: [{ id: editionId, price: wlPrice }],
@@ -515,7 +515,7 @@ describe('Account in WL by email AND wallet', () => {
       timestamp: new Date('2021-01-01').getTime() / 1000,
       droptimestamp: new Date('2222-02-22').getTime() / 1000,
     });
-    await burnSvc.onSale(editionId, rank, publicPrice, null);
+    await burnSvc.onSale(editionId, rank, publicPrice, null, null);
     const wlId = await whitelistSvc.createWhitelist({
       artworkId: workId,
       editions: [{ id: editionId, price: wlPrice }],

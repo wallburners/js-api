@@ -20,7 +20,7 @@ describe('Purchase token to buy in EUR', () => {
   it('create and redeem purchase token for burn', async () => {
     const { editionId } = await createBurn();
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
     const token = await buySvc.fiatPurchaseToken(
       editionId,
       1,
@@ -59,7 +59,7 @@ describe('Purchase token to buy in EUR', () => {
     };
     const { editionId } = await createBurn();
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
     const token = await buySvc.fiatPurchaseToken(
       editionId,
       1,

@@ -1,4 +1,4 @@
-import { toReadable, toEuroCent } from '../utils/currency.js';
+import { toReadable, toDualPrice } from '../utils/currency.js';
 
 import imgSvc from '../services/ImgService.js';
 
@@ -34,7 +34,7 @@ function max(a, b) {
 }
 
 class ArtworkCommon {
-  constructor(row) {
+  constructor(row, rate) {
     this.id = row.artwork_id;
     this.dns = row.dns;
     this.symbol = row.symbol;
@@ -43,7 +43,13 @@ class ArtworkCommon {
       if (tsMilli > Date.now()) {
         this.revealtimestamp = tsMilli / 1000;
       }
-      this.prerevealprice = row.prereveal_wei_price;
+      const dualPrice = toDualPrice(
+        row.prereveal_wei_price,
+        row.prereveal_eur_cent_price,
+        rate,
+      );
+      this.prerevealprice = dualPrice.wei;
+      this.prerevealeurcentprice = dualPrice.eurCent;
       this.pendingburnleft = row.pending_burn_left;
     }
     if (
@@ -117,17 +123,9 @@ class ArtworkCommon {
   }
 }
 
-function removeZeroPadding(str) {
-  const res = str.replace(/^0*/, '');
-  if (res === '') {
-    return '0';
-  }
-  return res;
-}
-
 class ArtworkShort extends ArtworkCommon {
   constructor(row, rate) {
-    super(row);
+    super(row, rate);
     if (this.revealtimestamp) {
       this.img = imgSvc.unrevealedWorkListImg(row.artwork_id, row.dns);
     } else {
@@ -156,19 +154,29 @@ class ArtworkShort extends ArtworkCommon {
     }
     if (row.sales_info) {
       const salesInfo = JSON.parse(row.sales_info);
-      if (salesInfo.min_price !== null && salesInfo.min_price !== undefined) {
+      const minDualPrice = toDualPrice(
+        salesInfo.min_price,
+        salesInfo.min_eur_cent_price,
+        rate,
+      );
+      const maxDualPrice = toDualPrice(
+        salesInfo.max_price,
+        salesInfo.max_eur_cent_price,
+        rate,
+      );
+      if (minDualPrice.wei !== null) {
         // If there is a min, there is a max.
         this.pricetag = priceTag(
           this.symbol,
-          salesInfo.min_price,
-          salesInfo.max_price,
+          minDualPrice.wei,
+          maxDualPrice.wei,
         );
         this.pricetageuro = priceTagEuro(
-          toEuroCent(salesInfo.min_price, rate),
-          toEuroCent(salesInfo.max_price, rate),
+          minDualPrice.eurCent,
+          maxDualPrice.eurCent,
         );
-        this.minprice = removeZeroPadding(salesInfo.min_price);
-        this.maxprice = removeZeroPadding(salesInfo.max_price);
+        this.minprice = minDualPrice.wei;
+        this.maxprice = maxDualPrice.wei;
       }
       this.total = parseInt(salesInfo.total, 10);
       if (this.revealtimestamp) {
@@ -176,7 +184,7 @@ class ArtworkShort extends ArtworkCommon {
         this.minprice = this.prerevealprice;
         this.maxprice = this.prerevealprice;
         this.pricetag = priceTag(this.symbol, this.prerevealprice);
-        this.pricetageuro = priceTagEuro(toEuroCent(this.prerevealprice, rate));
+        this.pricetageuro = priceTagEuro(this.prerevealeurcentprice);
       } else {
         // Returns SUM(IF()) returns null when no burn but COUNT(*) returns 0
         this.left = parseInt(salesInfo.left ?? '0', 10);
@@ -209,7 +217,7 @@ class ArtworkShort extends ArtworkCommon {
 
 class Artwork extends ArtworkCommon {
   constructor(row, rate) {
-    super(row);
+    super(row, rate);
     this.rate = rate;
     this.whitelisted = false;
     if (this.revealtimestamp) {
@@ -260,7 +268,12 @@ class Artwork extends ArtworkCommon {
       // THis is a whitelist for burns to reveal
       delete this.droptimestamp;
       this.whitelisted = true;
-      this.prerevealprice = wlEditionArr[0].price;
+      const dualPrice = toDualPrice(
+        wlEditionArr[0].price,
+        wlEditionArr[0].eurcentprice,
+      );
+      this.prerevealprice = dualPrice.wei;
+      this.prerevealeurcentprice = dualPrice.eurCent;
     } else {
       const wlByEdition = {};
       wlEditionArr.forEach((wl) => {
@@ -283,6 +296,7 @@ class Artwork extends ArtworkCommon {
                 edition.left += 1;
               }
               burn.price = wlByEdition[edition.id].price;
+              burn.eurcentprice = wlByEdition[edition.id].eurcentprice;
               burn.whitelisted = true;
             } else if (burn.price !== null && burn.price !== undefined) {
               // Current owner is reselling, do not change price
@@ -318,7 +332,7 @@ class Artwork extends ArtworkCommon {
     if (this.prerevealprice !== null && this.prerevealprice !== undefined) {
       const pTag = priceTag(this.symbol, this.prerevealprice);
       this.pricetag = pTag;
-      const pTagEuro = priceTagEuro(toEuroCent(this.prerevealprice, this.rate));
+      const pTagEuro = priceTagEuro(this.prerevealeurcentprice);
       this.pricetageuro = pTagEuro;
       this.editions.forEach((e) => {
         e.pricetag = pTag;
@@ -327,31 +341,43 @@ class Artwork extends ArtworkCommon {
       return;
     }
     let artworkMinPrice;
+    let artworkMinEurCentPrice;
     let artworkMaxPrice;
+    let artworkMaxEurCentPrice;
     for (let i = 0; i < this.editions.length; i++) {
       const edition = this.editions[i];
       let editionMinPrice;
+      let editionMinEurCentPrice;
       let editionMaxPrice;
+      let editionMaxEurCentPrice;
       for (let j = 0; j < edition.burns.length; j++) {
         const burn = edition.burns[j];
         if (burn.price !== null && burn.price !== undefined) {
           const price = BigInt(burn.price);
-          burn.pricetag = priceTag(this.symbol, burn.price);
-          const euroCentPrice = toEuroCent(burn.price, this.rate);
-          burn.pricetageuro = priceTagEuro(euroCentPrice);
+          const { eurcentprice } = burn;
+          burn.pricetag = priceTag(this.symbol, price);
+          burn.pricetageuro = priceTagEuro(eurcentprice);
           if (editionMinPrice !== undefined) {
             editionMinPrice = min(editionMinPrice, price);
+            editionMinEurCentPrice = min(editionMinEurCentPrice, eurcentprice);
             editionMaxPrice = max(editionMaxPrice, price);
+            editionMaxEurCentPrice = max(editionMaxEurCentPrice, eurcentprice);
           } else {
             editionMinPrice = price;
+            editionMinEurCentPrice = eurcentprice;
             editionMaxPrice = price;
+            editionMaxEurCentPrice = eurcentprice;
           }
           if (artworkMinPrice !== undefined) {
             artworkMinPrice = min(artworkMinPrice, price);
+            artworkMinEurCentPrice = min(artworkMinEurCentPrice, eurcentprice);
             artworkMaxPrice = max(artworkMaxPrice, price);
+            artworkMaxEurCentPrice = max(artworkMaxEurCentPrice, eurcentprice);
           } else {
             artworkMinPrice = price;
+            artworkMinEurCentPrice = eurcentprice;
             artworkMaxPrice = price;
+            artworkMaxEurCentPrice = eurcentprice;
           }
         }
       }
@@ -362,8 +388,8 @@ class Artwork extends ArtworkCommon {
           editionMaxPrice,
         );
         edition.pricetageuro = priceTagEuro(
-          toEuroCent(editionMinPrice, this.rate),
-          toEuroCent(editionMaxPrice, this.rate),
+          editionMinEurCentPrice,
+          editionMaxEurCentPrice,
         );
       }
     }
@@ -374,8 +400,8 @@ class Artwork extends ArtworkCommon {
         artworkMaxPrice,
       );
       this.pricetageuro = priceTagEuro(
-        toEuroCent(artworkMinPrice, this.rate),
-        toEuroCent(artworkMaxPrice, this.rate),
+        artworkMinEurCentPrice,
+        artworkMaxEurCentPrice,
       );
     }
   }

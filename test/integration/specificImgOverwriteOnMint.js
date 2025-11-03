@@ -36,7 +36,7 @@ describe('Burn with specific image minted by owner', () => {
     });
     await giftTx.wait();
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
     await sql.query(
       'UPDATE burn SET owner_id=? WHERE edition_id=? AND rank=?',
       [id, editionId, rank],

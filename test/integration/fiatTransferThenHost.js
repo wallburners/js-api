@@ -35,7 +35,7 @@ describe('Purchase a burn in fiat and host it on the app', () => {
       true,
     );
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
     let res = await fetch(
       `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
       { headers: { Authorization: authHeader } },
@@ -193,7 +193,7 @@ describe('Purchase a burn in fiat and host it on the app', () => {
       true,
     );
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
     let res = await fetch(
       `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
       { headers: { Authorization: authHeader } },

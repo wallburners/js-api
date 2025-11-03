@@ -45,8 +45,20 @@ describe('BurnService - sale ETH', () => {
   });
 
   it('put on sale twice at same price', async () => {
-    await burnSvc.onSale(data.banksyEdition, data.banksyRank, 3000000000000, 1);
-    await burnSvc.onSale(data.banksyEdition, data.banksyRank, 3000000000000, 1);
+    await burnSvc.onSale(
+      data.banksyEdition,
+      data.banksyRank,
+      3000000000000,
+      null,
+      1,
+    );
+    await burnSvc.onSale(
+      data.banksyEdition,
+      data.banksyRank,
+      3000000000000,
+      null,
+      1,
+    );
     const balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
@@ -57,11 +69,23 @@ describe('BurnService - sale ETH', () => {
     assert.strictEqual(burnBalloon.price, '3000000000000');
     await burnSvc.stopSale(data.banksyEdition, data.banksyRank, 1);
     // Put it back to original value
-    await burnSvc.onSale(data.banksyEdition, data.banksyRank, 2000000000000, 1);
+    await burnSvc.onSale(
+      data.banksyEdition,
+      data.banksyRank,
+      2000000000000,
+      null,
+      1,
+    );
   });
 
   it('put on sale and stops', async () => {
-    await burnSvc.onSale(data.banksyEdition, data.banksyRank, 3000000000000, 1);
+    await burnSvc.onSale(
+      data.banksyEdition,
+      data.banksyRank,
+      3000000000000,
+      null,
+      1,
+    );
     let balloonArtwork = await burnSvc.getBurnInfo(
       data.banksyEdition,
       data.banksyRank,
@@ -79,7 +103,13 @@ describe('BurnService - sale ETH', () => {
     [burnBalloon] = balloonArtwork.editions[0].burns;
     assert.strictEqual(burnBalloon.status, 'not-for-sale');
     // Put it back to original value
-    await burnSvc.onSale(data.banksyEdition, data.banksyRank, 2000000000000, 1);
+    await burnSvc.onSale(
+      data.banksyEdition,
+      data.banksyRank,
+      2000000000000,
+      null,
+      1,
+    );
   });
 });
 
@@ -126,7 +156,7 @@ describe('Put on sale with pending', () => {
     await burnSvc.createBurnOnMint(wbCId, burnId, address);
     await burnSvc.setETHOwner(wbCId, burnId, address);
     try {
-      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null, null);
       assert.fail('Should not set price if pending owner');
     } catch (e) {
       if (!(e instanceof burnSvc.NotOwnerError)) {
@@ -156,7 +186,7 @@ describe('BurnService - sale EUR', async () => {
 
   it('put on sale and sell', async () => {
     const { editionId } = await createBurn();
-    await burnSvc.onSale(editionId, 1, 3000000000000, null);
+    await burnSvc.onSale(editionId, 1, 3000000000000, null, null);
     await burnSvc.setBurnFiatOwner(editionId, 1, ownerId);
     const work = await burnSvc.getBurnInfo(editionId, 1, null);
     assert.strictEqual(work.editions[0].burns[0].collector.id, ownerId);

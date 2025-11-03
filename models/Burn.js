@@ -1,16 +1,19 @@
 import TechnicalError from '../utils/TechnicalError.js';
+import { toDualPrice } from '../utils/currency.js';
 
 import imgSvc from '../services/ImgService.js';
 
 class Burn {
-  constructor(row) {
+  constructor(row, rate) {
     if (row.nft_id !== null) {
       this.id = this.constructor.toBurnId(row.nft_id);
       this.contractaddr = `0x${row.contract_addr.toString('hex')}`;
     }
-    if (row.wei_price) {
+    if (row.wei_price || row.eur_cent_price) {
       this.status = 'for-sale';
-      this.price = row.wei_price;
+      const dualPrice = toDualPrice(row.wei_price, row.eur_cent_price, rate);
+      this.price = dualPrice.wei;
+      this.eurcentprice = dualPrice.eurCent;
     } else {
       this.status = 'not-for-sale';
     }

@@ -15,6 +15,7 @@ const contractAddr = Buffer.from(
   '0x69DEF295D1757EFA32862A074F17853AD64FB7C1',
   'hex',
 );
+const ETHEUR_RATE = 1687.16;
 
 function getBaseArtwork(rowDataOverride) {
   const artwork = new Artwork({
@@ -33,11 +34,12 @@ function getBaseArtwork(rowDataOverride) {
     drop_date: null,
     reveal_date: null,
     prereveal_wei_price: null,
+    prereveal_eur_cent_price: null,
     prereveal_description: {},
     prereveal_show_base_info: 0,
     symbol: 'ETH',
     ...rowDataOverride,
-  }, 1687.16);
+  }, ETHEUR_RATE);
   const edition = new Edition({
     edition_id: 1,
     dns: 'wallburners.art',
@@ -60,10 +62,13 @@ function getShortArtworkRow(rowDataOverride) {
     drop_date: null,
     reveal_date: null,
     prereveal_wei_price: null,
+    prereveal_eur_cent_price: null,
     prereveal_show_base_info: 0,
     sales_info: `{
       "max_price": "000000000000000000000000000000000100000000000000",
       "min_price": "000000000000000000000000000000000020000000000000",
+      "max_eur_cent_price": null,
+      "min_eur_cent_price": null,
       "total": "7",
       "left": "3"
     }`,
@@ -88,20 +93,46 @@ describe('Artwork', () => {
       nft_id: data.banksyBurn,
       contract_addr: contractAddr,
       wei_price: '200000000000000',
+      eur_cent_price: null,
       rank: 1,
       collector: null,
-    });
+    }, ETHEUR_RATE);
     const burn2 = new Burn({
       nft_id: data.banksyBurn,
       contract_addr: contractAddr,
       wei_price: '10000000000000',
+      eur_cent_price: null,
       rank: 2,
       collector: null,
-    });
+    }, ETHEUR_RATE);
     artwork.editions[0].burns = [burn1, burn2];
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0.00001 - 0.0002 ETH');
-    assert.match(artwork.pricetageuro, /0\.02 - 0\.[0-9]{2} €/);
+    assert.strictEqual(artwork.pricetageuro, '0.02 - 0.34 €');
+  });
+
+  it('price tags on burns in ETH/EUR', () => {
+    const artwork = getBaseArtwork();
+    const burn1 = new Burn({
+      nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
+      wei_price: null,
+      eur_cent_price: '2',
+      rank: 1,
+      collector: null,
+    }, ETHEUR_RATE);
+    const burn2 = new Burn({
+      nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
+      wei_price: '10000000000000',
+      eur_cent_price: '99',
+      rank: 2,
+      collector: null,
+    }, ETHEUR_RATE);
+    artwork.editions[0].burns = [burn1, burn2];
+    artwork.setPriceTags();
+    assert.strictEqual(artwork.pricetag, '0.00001 - 0.000011854240261742 ETH');
+    assert.strictEqual(artwork.pricetageuro, '0.02 - 0.99 €');
   });
 
   it('price on unrevealed work', () => {
@@ -115,7 +146,7 @@ describe('Artwork', () => {
       contract_addr: contractAddr,
       rank: 1,
       collector: null,
-    });
+    }, ETHEUR_RATE);
     artwork.editions[0].burns = [burn1];
     artwork.setPriceTags();
     assert.strictEqual(artwork.revealtimestamp, 7982150400);
@@ -125,22 +156,45 @@ describe('Artwork', () => {
     assert.match(artwork.pricetageuro, /^[0-9]{3,4}\.[0-9]{2} €$/);
   });
 
+  it('price in EUR on unrevealed work', () => {
+    const artwork = getBaseArtwork({
+      reveal_date: new Date('2222-12-12'),
+      prereveal_eur_cent_price: '7000',
+      prereveal_description: '{"fr": "prereveal desc"}',
+    });
+    const burn1 = new Burn({
+      nft_id: data.banksyBurn,
+      contract_addr: contractAddr,
+      rank: 1,
+      collector: null,
+    }, ETHEUR_RATE);
+    artwork.editions[0].burns = [burn1];
+    artwork.setPriceTags();
+    assert.strictEqual(artwork.revealtimestamp, 7982150400);
+    assert.strictEqual(artwork.prerevealeurcentprice, '7000');
+    assert.strictEqual(artwork.prerevealprice, '41489840916095688');
+    assert.strictEqual(artwork.pricetag, '0.041489840916095688 ETH');
+    assert.strictEqual(artwork.pricetageuro, '70 €');
+  });
+
   it('price tags on free burns', () => {
     const artwork = getBaseArtwork();
     const burn1 = new Burn({
       nft_id: data.banksyBurn,
       contract_addr: contractAddr,
       wei_price: '0',
+      eur_cent_price: null,
       rank: 1,
       collector: null,
-    });
+    }, ETHEUR_RATE);
     const burn2 = new Burn({
       nft_id: data.banksyBurn,
       contract_addr: contractAddr,
       wei_price: '0',
+      eur_cent_price: null,
       rank: 2,
       collector: null,
-    });
+    }, ETHEUR_RATE);
     artwork.editions[0].burns = [burn1, burn2];
     artwork.setPriceTags();
     assert.strictEqual(artwork.pricetag, '0 ETH');
@@ -195,7 +249,7 @@ describe('Artwork', () => {
     const work = new ArtworkShort(getShortArtworkRow({
       reveal_date: new Date('2222-12-12'),
       prereveal_wei_price: '700000000000000000',
-    }), 1686.54);
+    }), ETHEUR_RATE);
     assert.strictEqual(work.revealtimestamp, 7982150400);
     assert.strictEqual(work.prerevealprice, '700000000000000000');
     assert.strictEqual(work.description, undefined);
@@ -272,7 +326,7 @@ describe('Artwork', () => {
   it('owner appears in collectors in short artworks', () => {
     const row = getShortArtworkRow();
     row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
-    const artwork = new ArtworkShort(row, 1686.54);
+    const artwork = new ArtworkShort(row, ETHEUR_RATE);
     artwork.hideInvisibleCollectors(1, mockLN);
     assert.strictEqual(artwork.collectors[0].name, 'Mr foo');
     assert.strictEqual(artwork.collectors[0].showowner, undefined);
@@ -289,7 +343,7 @@ describe('Artwork', () => {
   it('non-owner does not appear in short artworks', () => {
     const row = getShortArtworkRow();
     row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
-    const artwork = new ArtworkShort(row, 1686.54);
+    const artwork = new ArtworkShort(row, ETHEUR_RATE);
     artwork.hideInvisibleCollectors(2, mockLN);
     assert.strictEqual(artwork.collectors.length, 0);
   });
@@ -297,7 +351,7 @@ describe('Artwork', () => {
   it('public does not appear in short artworks', () => {
     const row = getShortArtworkRow();
     row.collectors = '[{"id": 1, "name": "Mr foo", "showowner": 0}]';
-    const artwork = new ArtworkShort(row, 1686.54);
+    const artwork = new ArtworkShort(row, ETHEUR_RATE);
     artwork.hideInvisibleCollectors(null, mockLN);
     assert.strictEqual(artwork.collectors.length, 0);
   });
@@ -341,7 +395,7 @@ describe('Artwork', () => {
       drop_date: null,
       reveal_date: null,
       prereveal_wei_price: null,
-    }, 1686.54);
+    }, ETHEUR_RATE);
     assert.strictEqual(artwork.artists.length, 0);
   });
 
@@ -362,7 +416,7 @@ describe('Artwork', () => {
       drop_date: null,
       reveal_date: null,
       prereveal_wei_price: null,
-    }, 1686.54);
+    }, ETHEUR_RATE);
     assert.strictEqual(artwork.lat, undefined);
     assert.strictEqual(artwork.long, undefined);
   });
@@ -384,7 +438,7 @@ describe('Artwork', () => {
       drop_date: null,
       reveal_date: null,
       prereveal_wei_price: null,
-    }, 1686.54);
+    }, ETHEUR_RATE);
     assert.strictEqual(artwork.artists.length, 1);
     assert.strictEqual(artwork.artists[0].tags.length, 3);
   });
@@ -393,11 +447,13 @@ describe('Artwork', () => {
     const row = getShortArtworkRow();
     row.sales_info = `{
       "max_price": null,
+      "max_eur_cent_price": null,
       "min_price": null,
+      "min_eur_cent_price": null,
       "total": "0",
       "left": null
     }`;
-    const artwork = new ArtworkShort(row, 1686.54);
+    const artwork = new ArtworkShort(row, ETHEUR_RATE);
     assert.strictEqual(artwork.total, 0);
     assert.strictEqual(artwork.left, 0);
     assert.strictEqual(artwork.minprice, undefined);
@@ -408,11 +464,13 @@ describe('Artwork', () => {
     const row = getShortArtworkRow();
     row.sales_info = `{
       "max_price": "0",
+      "max_eur_cent_price": null,
       "min_price": "0",
+      "min_eur_cent_price": null,
       "total": "1",
       "left": "1"
     }`;
-    const artwork = new ArtworkShort(row, 1686.54);
+    const artwork = new ArtworkShort(row, ETHEUR_RATE);
     assert.strictEqual(artwork.total, 1);
     assert.strictEqual(artwork.left, 1);
     assert.strictEqual(artwork.minprice, '0');
@@ -420,9 +478,26 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.pricetag, '0 ETH');
   });
 
+  it('short artwork with prices in EUR and ETH', () => {
+    const row = getShortArtworkRow();
+    row.sales_info = `{
+      "max_price": "1000000000000000000",
+      "max_eur_cent_price": 20000,
+      "min_price": null,
+      "min_eur_cent_price": 100,
+      "total": "3",
+      "left": "3"
+    }`;
+    const artwork = new ArtworkShort(row, ETHEUR_RATE);
+    assert.strictEqual(artwork.maxprice, '1000000000000000000');
+    assert.strictEqual(artwork.minprice, '592712013087081');
+    assert.strictEqual(artwork.pricetag, '0.000592712013087081 - 1 ETH');
+    assert.strictEqual(artwork.pricetageuro, '1 - 200 €');
+  });
+
   it('short artwork with no birth', () => {
     const row = getShortArtworkRow({ birth: null });
-    const artwork = new ArtworkShort(row, 1686.54);
+    const artwork = new ArtworkShort(row, ETHEUR_RATE);
     assert.strictEqual(artwork.timestamp, undefined);
   });
 });

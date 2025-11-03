@@ -323,7 +323,7 @@ describe('Purchase in fiat with different square', () => {
     );
     const { id, authHeader } = await newLoggedInPwdAccount(dns);
     // .01 POL
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
     let res = await fetch(
       `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
       { headers: { Authorization: authHeader, Host: dns } },

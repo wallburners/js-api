@@ -1,5 +1,5 @@
 import logger from '../utils/logger.js';
-import { toEuroCent } from '../utils/currency.js';
+import { toEuroCent, toDualPrice } from '../utils/currency.js';
 
 const cachedRates = {
   ETH: { latest: 0, rate: 1500 },
@@ -60,4 +60,14 @@ async function getEuroCentPrice(weiPrice, symbol, onDate) {
   return toEuroCent(weiPrice, myRate);
 }
 
-export default { getEuroCentPrice, getRate, toEuroCent };
+async function getDualPrice(weiPrice, symbol, eurCentPrice) {
+  const rate = await getRate(symbol);
+  return toDualPrice(weiPrice, eurCentPrice, rate);
+}
+
+export default {
+  getEuroCentPrice,
+  getRate,
+  getDualPrice,
+  toEuroCent,
+};
