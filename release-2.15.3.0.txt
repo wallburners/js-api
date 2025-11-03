@@ -1,0 +1,1 @@
+Run sql/029-price-in-eur.sql
