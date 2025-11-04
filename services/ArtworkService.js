@@ -29,7 +29,7 @@ class ArtworkInfo extends Artwork {
         this.editions.push(edition);
       }
       if (row.rank !== null) {
-        const burn = new Burn(row);
+        const burn = new Burn(row, rate);
         edition.total += 1;
         if (row.wei_price !== null) {
           edition.left += 1;
@@ -69,6 +69,10 @@ async function createArtwork(adminWork) {
   if (adminWork.prerevealprice) {
     insertColumns.push('prereveal_wei_price');
     insertValues.push(adminWork.prerevealprice);
+  }
+  if (adminWork.prerevealeurcentprice) {
+    insertColumns.push('prereveal_eur_cent_price');
+    insertValues.push(adminWork.prerevealeurcentprice);
   }
   if (adminWork.prerevealrawdescription) {
     insertColumns.push('prereveal_description');
@@ -116,7 +120,7 @@ async function getArtworkById(artworkId, collectorId) {
       FROM ( SELECT artwork.id, description, prereveal_description,
                artwork.name, latitude, longitude, birth, drop_date, contract_id,
                reveal_date, prereveal_wei_price, prereveal_show_base_info,
-               contract_addr, dns, symbol,
+               prereveal_eur_cent_price, contract_addr, dns, symbol,
                ${sqlSnippet.likeCount(collectorId)},
                ( ${sqlSnippet.artistsForArtwork} ) artists,
                ( ${sqlSnippet.curatorsForArtwork} ) curators,
@@ -340,6 +344,7 @@ class AdminWork {
     if (row.reveal_date) {
       this.revealtimestamp = row.reveal_date.getTime() / 1000;
       this.prerevealprice = row.prereveal_wei_price;
+      this.prerevealeurcentprice = row.prereveal_eur_cent_price;
       this.prerevealshowbaseinfo = row.prereveal_show_base_info === 1;
     }
   }
@@ -348,7 +353,8 @@ class AdminWork {
 async function getAdminWork(workId) {
   const query = `SELECT artwork.id work_id, artwork.name work_name, description,
                         latitude, longitude, reveal_date, prereveal_wei_price,
-                        prereveal_description, prereveal_show_base_info,
+                        prereveal_eur_cent_price, prereveal_description,
+                        prereveal_show_base_info,
                         birth, drop_date, dns, contract_addr
                  FROM artwork, contract
                  WHERE contract.id=contract_id AND artwork.id=?`;
@@ -397,6 +403,10 @@ async function updateAdminWork(workId, adminWork) {
   if (adminWork.prerevealprice !== undefined) {
     setColumns.push('prereveal_wei_price');
     setValues.push(adminWork.prerevealprice);
+  }
+  if (adminWork.prerevealeurcentprice !== undefined) {
+    setColumns.push('prereveal_eur_cent_price');
+    setValues.push(adminWork.prerevealeurcentprice);
   }
   if (adminWork.prerevealshowbaseinfo !== undefined) {
     setColumns.push('prereveal_show_base_info');

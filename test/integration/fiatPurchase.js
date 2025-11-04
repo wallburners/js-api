@@ -19,7 +19,7 @@ describe('Purchase burns in fiat', () => {
   it('create burn and buy it in fiat', async () => {
     const { editionId, ranks: [rank] } = await createBurn();
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
     let res = await fetch(
       `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
       { headers: { Authorization: authHeader } },
@@ -77,7 +77,7 @@ describe('Purchase burns in fiat', () => {
   it('problem with payment', async () => {
     const { editionId, ranks: [rank] } = await createBurn();
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
     let res = await fetch(
       `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
       { headers: { Authorization: authHeader } },
@@ -173,7 +173,7 @@ describe('Purchase burns in fiat', () => {
   it('Buy, resell fails', async () => {
     const { editionId, ranks: [rank] } = await createBurn();
     // .01 ETH
-    await burnSvc.onSale(editionId, rank, '10000000000000000', null);
+    await burnSvc.onSale(editionId, rank, '10000000000000000', null, null);
     let res = await fetch(
       `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
       { headers: { Authorization: authHeader } },
@@ -212,7 +212,7 @@ describe('Purchase burns in fiat', () => {
   it('can give a burn in fiat (sell at 0)', async () => {
     const { editionId, ranks: [rank] } = await createBurn();
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '0', null);
+    await burnSvc.onSale(editionId, 1, '0', null, null);
     let res = await fetch(
       `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
       { headers: { Authorization: authHeader } },

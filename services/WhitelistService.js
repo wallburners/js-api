@@ -4,10 +4,14 @@ import logger from '../utils/logger.js';
 import WhitelistEdition from '../models/WhitelistEdition.js';
 
 import idSvc from './IDService.js';
+import fiatPriceSvc from './FiatPriceService.js';
 
 const GET_WL = `SELECT whitelist_member.whitelist_id, edition_id, wei_price,
-                       prereveal_wei_price
+                       whitelist.prereveal_wei_price, eur_cent_price,
+                       whitelist.prereveal_eur_cent_price, symbol
                 FROM whitelist_member, collector, whitelist
+                JOIN artwork ON artwork.id=artwork_id
+                JOIN contract ON contract.id=artwork.contract_id
                 LEFT JOIN whitelist_edition wle ON wle.whitelist_id=whitelist.id
                 WHERE collector.id=?
                 AND (
@@ -25,7 +29,9 @@ async function getWhitelist(artworkId, buyerId) {
   const query = `${GET_WL} AND artwork_id = ?`;
   logger.debug(`Getting whitelist for ${buyerId}/a=${artworkId} with ${query}`);
   const [rows] = await sql.query(query, [buyerId, artworkId]);
-  return rows.map((row) => new WhitelistEdition(row));
+  const rate = rows.length === 0 ? undefined
+    : await fiatPriceSvc.getRate(rows[0].symbol);
+  return rows.map((row) => new WhitelistEdition(row, rate));
 }
 
 async function getWhitelistEdition(editionId, buyerId) {
@@ -35,7 +41,9 @@ async function getWhitelistEdition(editionId, buyerId) {
   const query = `${GET_WL} AND edition_id = ?`;
   logger.debug(`Getting whitelist for ${buyerId}/e=${editionId} with ${query}`);
   const [rows] = await sql.query(query, [buyerId, editionId]);
-  return rows.map((row) => new WhitelistEdition(row));
+  const rate = rows.length === 0 ? undefined
+    : await fiatPriceSvc.getRate(rows[0].symbol);
+  return rows.map((row) => new WhitelistEdition(row, rate));
 }
 
 async function banMember(whitelistId, buyerId, banDate) {
@@ -66,10 +74,11 @@ async function createWhitelist(createParam) {
   logger.debug(`Creating whitelist with id ${newId}`);
   let [res] = await sql.query(
     `INSERT INTO whitelist (id, artwork_id, start_date, end_date,
-                            prereveal_wei_price)
-        VALUES (?, ?, ?, ?, ?)`,
+                            prereveal_wei_price, prereveal_eur_cent_price)
+        VALUES (?, ?, ?, ?, ?, ?)`,
     [newId, createParam.artworkId, createParam.startdate, createParam.enddate,
-      createParam.prerevealprice ?? null],
+      createParam.prerevealprice ?? null,
+      createParam.prerevealeurcentprice ?? null],
   );
   sql.checkInsertNoDupResult(
     res,
@@ -78,12 +87,13 @@ async function createWhitelist(createParam) {
   // No editions for reveal whitelists
   if (createParam.editions) {
     for (let i = 0; i < createParam.editions.length; i++) {
-      const { id, price } = createParam.editions[i];
+      const { id, price, eurcentprice } = createParam.editions[i];
       // eslint-disable-next-line no-await-in-loop
       [res] = await sql.query(
-        `INSERT INTO whitelist_edition (whitelist_id, edition_id, wei_price)
-         VALUES (?, ?, ?)`,
-        [newId, id, price],
+        `INSERT INTO whitelist_edition (whitelist_id, edition_id, wei_price,
+                                        eur_cent_price)
+         VALUES (?, ?, ?, ?)`,
+        [newId, id, price, eurcentprice],
       );
       sql.checkInsertNoDupResult(
         res,

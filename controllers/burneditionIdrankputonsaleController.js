@@ -9,8 +9,8 @@ async function putOnSale(req, res) {
   const { price } = req.swagger.params.body.value;
   const userId = req.authInfo.id;
   try {
-    const newPrice = await burnSvc.onSale(edId, rank, price, userId);
-    res.send({ price: newPrice });
+    const dualPrice = await burnSvc.onSale(edId, rank, price, null, userId);
+    res.send({ price: dualPrice.wei });
   } catch (err) {
     if (err instanceof NotFoundError) {
       res.status(404).send([{ message: err.message }]);

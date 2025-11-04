@@ -31,7 +31,7 @@ describe('infinite supply', () => {
     );
     assert.strictEqual(res.affectedRows, 1);
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
 
     const { authHeader } = await login(buyer);
     res = await fetch(
@@ -81,7 +81,7 @@ describe('infinite supply', () => {
     );
     assert.strictEqual(res.affectedRows, 1);
     // .01 ETH
-    await burnSvc.onSale(editionId, 1, '10000000000000000', null);
+    await burnSvc.onSale(editionId, 1, '10000000000000000', null, null);
     res = await fetch(
       `${testConfig.server}/purchase/square/token/${editionId}/${rank}`,
       { headers: { Authorization: authHeader } },

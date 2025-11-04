@@ -21,7 +21,7 @@ describe('2ndary sale elsewhere', () => {
     const buyerAddr = await buyer.getAddress();
     await ensureWalletCollector(buyerAddr);
     const newRank = await burnSvc.createBurn(editionId);
-    await burnSvc.onSale(editionId, newRank, 2000000000000, null);
+    await burnSvc.onSale(editionId, newRank, 2000000000000, null, null);
     const { authHeader } = await login(buyer);
     const res = await fetch(
       `${testConfig.server}/burn/2/${newRank}/purchasetoken`,

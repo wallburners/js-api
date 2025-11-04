@@ -199,7 +199,13 @@ async function setEditionAsset(editionId, dir, price) {
       }
       if (price !== undefined && price !== 0 && price !== '0') {
         // eslint-disable-next-line no-await-in-loop
-        const newPrice = await burnSvc.onSale(editionId, rank, price, null);
+        const newPrice = await burnSvc.onSale(
+          editionId,
+          rank,
+          price,
+          null,
+          null,
+        );
         logger.info(`${editionId}/${rank} now on sale at ${newPrice} wei`);
       }
       logger.info(`Uploading certificate ${f}`);
@@ -279,4 +285,9 @@ function getPrices(contract, dir) {
   return { price, infiniteSupplyPrice };
 }
 
-export { setEditionAsset, descriptionFromFiles, setMetaDNS, getPrices };
+export {
+  setEditionAsset,
+  descriptionFromFiles,
+  setMetaDNS,
+  getPrices,
+};

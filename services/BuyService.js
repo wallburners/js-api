@@ -95,7 +95,7 @@ async function signPriceWithAccount(
 async function burnSaleInfo(editionId, rank, buyerId) {
   const wlP = whitelistSvc.getWhitelistEdition(editionId, buyerId);
   const [rows] = await sql.query(
-    `SELECT nft_id, wei_price, drop_date,
+    `SELECT nft_id, wei_price, eur_cent_price, drop_date,
      artwork_id, artwork.contract_id, contract.name contract_name,
      contract_addr, secondary_sales_addr, symbol, owner_id,
      pending_owner.eth_addr pending_owner_addr,
@@ -124,7 +124,13 @@ async function burnSaleInfo(editionId, rank, buyerId) {
     throw new NotFoundError(`No burn for ${editionId}/${rank}`);
   }
   const dropDate = rows[0].drop_date;
-  let price = rows[0].wei_price;
+  const dualPrice = await fiatPriceSvc.getDualPrice(
+    rows[0].wei_price,
+    rows[0].symbol,
+    rows[0].eur_cent_price,
+  );
+  let weiPrice = dualPrice.wei;
+  let eurCentPrice = dualPrice.eurCent;
   logger.debug(`Found ${whitelistArray.length} whitelists`);
   const now = Date.now();
   let whitelistId = null;
@@ -134,13 +140,14 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   if (whitelistArray.length !== 0 && firstSale) {
     //  Get cheapest price from whitelists.
     whitelistArray.forEach((wl) => {
-      if (price === null || price > wl.price) {
-        price = wl.price;
+      if (weiPrice === null || BigInt(weiPrice) > BigInt(wl.price)) {
+        weiPrice = wl.price;
+        eurCentPrice = wl.eurcentprice;
         whitelistId = wl.whitelistid;
+        logger.info(`Using price ${weiPrice} from whitelist ${whitelistId}`);
       }
     });
-    logger.info(`Using price ${price} from whitelist ${whitelistId}`);
-  } else if (price === null || (dropDate && dropDate.getTime() > now)) {
+  } else if (weiPrice === null || (dropDate && dropDate.getTime() > now)) {
     throw new NotForSaleError(`Burn ${editionId}/${rank} is not for sale.`);
   }
   // Limit on minting applies only to first sales
@@ -185,11 +192,12 @@ async function burnSaleInfo(editionId, rank, buyerId) {
   let royalty = '0';
   if (rows[0].owner_id !== null) {
     // 5%
-    royalty = (BigInt(price) / 20n).toString();
+    royalty = (BigInt(weiPrice) / 20n).toString();
   }
   return {
     tokenId,
-    weiPrice: price,
+    weiPrice,
+    eurCentPrice,
     whitelistId,
     contractAddr: rows[0].contract_addr.toString('hex'),
     secondarySales: `0x${rows[0].secondary_sales_addr.toString('hex')}`,
@@ -332,10 +340,7 @@ async function fiatPurchaseToken(editionId, rank, buyerId) {
       `${editionId}/${rank} not for sale in fiat: it exists on the blockchain`,
     );
   }
-  const eurocentprice = await fiatPriceSvc.getEuroCentPrice(
-    saleInfo.weiPrice,
-    saleInfo.symbol,
-  );
+  const eurocentprice = saleInfo.eurCentPrice;
   const toSign = [Date.now(), eurocentprice, saleInfo.weiPrice,
     saleInfo.ownerId, buyerId, 'B', editionId, rank].join('-');
   await banP;
@@ -356,7 +361,7 @@ async function unrevealedSaleInfo(workId, buyerId) {
       reveal_date, drop_date, sale_in_progress_since, artwork_rank,
       artwork_id, artwork.contract_id, contract.name contract_name,
       contract_addr, secondary_sales_addr, symbol, owner_eth_addr, owner_id,
-      artwork.max_mint_per_account work_max_mint,
+      artwork.max_mint_per_account work_max_mint, prereveal_eur_cent_price,
       ( SELECT COUNT(*) FROM burn_purchase, pending_burn
         WHERE seller_id IS NULL
         AND burn_purchase.contract_id=pending_burn.contract_id
@@ -391,18 +396,25 @@ async function unrevealedSaleInfo(workId, buyerId) {
     throw new NotForSaleError(`Reveal date for burn ${workId} passed.`);
   }
   const dropDate = onSale.drop_date;
-  let price = onSale.prereveal_wei_price;
+  const dualPrice = await fiatPriceSvc.getDualPrice(
+    onSale.prereveal_wei_price,
+    onSale.symbol,
+    onSale.prereveal_eur_cent_price,
+  );
+  let weiPrice = dualPrice.wei;
+  let eurCentPrice = dualPrice.eurCent;
   let wlId;
   if (whitelistArray.length !== 0) {
     //  Get cheapest price from whitelists.
     whitelistArray.forEach((wl) => {
-      if (price > wl.price) {
-        price = wl.price;
+      if (BigInt(weiPrice) > BigInt(wl.price)) {
+        weiPrice = wl.price;
+        eurCentPrice = wl.eurcentprice;
         wlId = wl.whitelistid;
       }
     });
-    logger.info(`Using price ${price} from whitelist ${wlId}`);
-  } else if (price === null || (dropDate && dropDate.getTime() > now)) {
+    logger.info(`Using price ${weiPrice} from whitelist ${wlId}`);
+  } else if (weiPrice === null || (dropDate && dropDate.getTime() > now)) {
     throw new NotForSaleError(`Unrevealed burn ${workId} is not for sale.`);
   }
   const {
@@ -446,7 +458,8 @@ async function unrevealedSaleInfo(workId, buyerId) {
     contractName: onSale.contract_name,
     contractAddr,
     nftId,
-    weiPrice: price,
+    weiPrice,
+    eurCentPrice,
     owner,
     deadline,
     contractId,
@@ -491,10 +504,7 @@ async function unrevealedPurchaseToken(workId, buyerAddr, buyerId) {
 
 async function unrevealedFiatPurchaseToken(workId, buyerId) {
   const saleInfo = await unrevealedSaleInfo(workId, buyerId);
-  const eurocentprice = await fiatPriceSvc.getEuroCentPrice(
-    saleInfo.weiPrice,
-    saleInfo.symbol,
-  );
+  const eurocentprice = saleInfo.eurCentPrice;
   const toSign = [Date.now(), eurocentprice, saleInfo.weiPrice,
     saleInfo.ownerId, buyerId, 'U', workId, saleInfo.workRank,
     saleInfo.contractId, saleInfo.nftId].join('-');

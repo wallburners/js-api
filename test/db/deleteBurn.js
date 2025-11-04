@@ -124,7 +124,7 @@ describe('Purge unsold burns', () => {
       // eslint-disable-next-line no-await-in-loop
       const rank = await burnSvc.createBurn(editionId);
       // eslint-disable-next-line no-await-in-loop
-      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null, null);
     }
     await purgeBurnSvc.purgeUnsold(editionId, 1);
     const [rows] = await sql.query(
@@ -146,7 +146,7 @@ describe('Purge unsold burns', () => {
       // eslint-disable-next-line no-await-in-loop
       const rank = await burnSvc.createBurn(editionId);
       // eslint-disable-next-line no-await-in-loop
-      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null, null);
     }
     await purgeBurnSvc.purgeUnsold(editionId, 1);
     const [rows] = await sql.query(
@@ -168,7 +168,7 @@ describe('Purge unsold burns', () => {
       // eslint-disable-next-line no-await-in-loop
       const rank = await burnSvc.createBurn(editionId);
       // eslint-disable-next-line no-await-in-loop
-      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null, null);
     }
     await purgeBurnSvc.purgeUnsold(editionId, 0, purgeBurnSvc.MODE.STOP_SALE);
     const [rows] = await sql.query(
@@ -191,7 +191,7 @@ describe('Purge unsold burns', () => {
       // eslint-disable-next-line no-await-in-loop
       const rank = await burnSvc.createBurn(editionId);
       // eslint-disable-next-line no-await-in-loop
-      await burnSvc.onSale(editionId, rank, 200000000000000000, null);
+      await burnSvc.onSale(editionId, rank, 200000000000000000, null, null);
     }
     const burn3 = Burn.toBurnId(editionId, 3);
     await sql.query(

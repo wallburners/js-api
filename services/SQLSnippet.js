@@ -105,8 +105,10 @@ const pendingBurnLeftForArtwork = `SELECT COUNT(*) FROM pending_burn
 const salesInfoForArtwork = `SELECT JSON_OBJECT(
       "min_price", MIN(LPAD(wei_price, 78, "0")),
       "max_price", MAX(LPAD(wei_price, 78, "0")),
+      "min_eur_cent_price", MIN(eur_cent_price),
+      "max_eur_cent_price", MAX(eur_cent_price),
       "total", COUNT(*),
-      "left", SUM(IF(wei_price IS NOT NULL, 1, 0)),
+      "left", SUM(IF(wei_price IS NOT NULL OR eur_cent_price IS NOT NULL, 1, 0)),
       "pending_burn_left", ( ${pendingBurnLeftForArtwork} )
     )
   FROM edition, burn
@@ -114,7 +116,7 @@ const salesInfoForArtwork = `SELECT JSON_OBJECT(
   AND burn.edition_id = edition.id`;
 const shortArtworkFields = `artwork.id artwork_id, artwork.name artwork_name,
         latitude, longitude, birth, drop_date, reveal_date,
-        prereveal_wei_price, prereveal_show_base_info,
+        prereveal_wei_price, prereveal_eur_cent_price, prereveal_show_base_info,
         ( SELECT dns FROM contract
           WHERE contract.id=artwork.contract_id ) dns,
         ( SELECT symbol FROM contract
@@ -135,13 +137,14 @@ const hasWhitelistForEdition = `( SELECT COUNT(*)
 function workEditionBurnFields(artworkTableName) {
   return `artwork_id, ${artworkTableName}.name artwork_name,
         latitude, longitude, birth, drop_date, reveal_date,
-        prereveal_wei_price, prereveal_description, prereveal_show_base_info,
+        prereveal_wei_price, prereveal_eur_cent_price,
+        prereveal_description, prereveal_show_base_info,
         contract_addr, dns, symbol,
         ${artworkTableName}.description artwork_description,
         edition.id edition_id, edition.description edition_description,
         img_is_profile_pic,
         charity_pct, charity.name charity_name,
-        nft_id, rank, wei_price, encryption_status,
+        nft_id, rank, wei_price, eur_cent_price, encryption_status,
         infinite_supply_wei_price, `;
 }
 

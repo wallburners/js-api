@@ -35,7 +35,7 @@ describe('Artwork deletion', () => {
     await tagSvc.addArtworkTag(artworkId, tag);
     const editionId = await editionSvc.createEdition({ artworkId, description: {} });
     const rank = await burnSvc.createBurn(editionId);
-    await burnSvc.onSale(editionId, rank, '2000000000000', null);
+    await burnSvc.onSale(editionId, rank, '2000000000000', null, null);
     await artworkSvc.deleteArtwork(artworkId);
     const [rows] = await sql.query(
       'SELECT id FROM artwork WHERE id=?',

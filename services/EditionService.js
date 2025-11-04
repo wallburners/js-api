@@ -21,7 +21,7 @@ class EditionInfo extends Artwork {
     edition.left = 0;
     rows.forEach((row) => {
       if (row.rank !== null) {
-        const burn = new Burn(row);
+        const burn = new Burn(row, rate);
         edition.total += 1;
         if (row.wei_price !== null) {
           edition.left += 1;
@@ -91,6 +91,10 @@ async function createEdition(createParam) {
   if (createParam.infinitesupplyprice) {
     columns.push('infinite_supply_wei_price');
     values.push(createParam.infinitesupplyprice);
+  }
+  if (createParam.infinitesupplyeurcentprice) {
+    columns.push('infinite_supply_eur_cent_price');
+    values.push(createParam.infinitesupplyeurcentprice);
   }
   const [res] = await sql.query(
     `INSERT INTO edition (${columns.join(', ')})

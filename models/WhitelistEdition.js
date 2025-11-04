@@ -1,16 +1,28 @@
+import { toDualPrice } from '../utils/currency.js';
 /**
  *   A given user has a special right to buy a certain edition at a certain
  *  price.
  */
 class WhitelistEdition {
-  constructor(row) {
+  constructor(row, rate) {
     this.whitelistid = row.whitelist_id;
+    let dualPrice;
     if (row.edition_id != null) {
       this.editionid = `${row.edition_id}`;
-      this.price = row.wei_price;
+      dualPrice = toDualPrice(
+        row.wei_price,
+        row.eur_cent_price,
+        rate,
+      );
     } else {
-      this.price = row.prereveal_wei_price;
+      dualPrice = toDualPrice(
+        row.prereveal_wei_price,
+        row.prereveal_eur_cent_price,
+        rate,
+      );
     }
+    this.price = dualPrice.wei;
+    this.eurcentprice = dualPrice.eurCent;
   }
 }
 
