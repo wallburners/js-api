@@ -22,13 +22,13 @@ function toWei(eurCentPrice, myRate) {
   return wei;
 }
 
-function toReadable(amount, currencyMultiplier = 18) {
+function toReadable(amount, currencyMultiplier = 18, maxDigits = 6) {
   const full = amount.toString().padStart(currencyMultiplier + 1, '0');
   const decimal = full.slice(0, -currencyMultiplier).replace(/^0*/, '');
   const dec = (decimal === '') ? '0' : decimal;
   const frac = full.slice(-currencyMultiplier).replace(/0*$/, '');
   if (frac !== '') {
-    return [dec, frac].join('.');
+    return [dec, frac.substr(0, maxDigits)].join('.');
   }
   return dec;
 }

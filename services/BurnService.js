@@ -41,7 +41,8 @@ function queryBurn(collectorId) {
        WHERE b1.edition_id=burn.edition_id) total,
       (SELECT count(*) FROM burn b2
        WHERE b2.edition_id=burn.edition_id
-       AND b2.wei_price IS NOT NULL) burnleft,
+       AND (b2.wei_price IS NOT NULL
+            OR b2.eur_cent_price IS NOT NULL)) burnleft,
       ( ${sqlSnippet.artistsForArtwork} ) artists,
       ( ${sqlSnippet.curatorsForArtwork} ) curators,
       ( ${sqlSnippet.tagsForArtwork} ) tags,
@@ -193,7 +194,8 @@ async function ensureInfiniteSupply(editionId) {
           ON burn.edition_id=po.edition_id AND burn.rank=po.rank
         WHERE burn.edition_id=edition.id
         AND burn.owner_id IS NULL AND po.eth_addr IS NULL
-        AND burn.wei_price IS NOT NULL ) supply
+        AND (burn.wei_price IS NOT NULL
+             OR burn.eur_cent_price IS NOT NULL) ) supply
       FROM edition
       WHERE edition.id=?`,
     [editionId],
@@ -219,7 +221,7 @@ async function ensureInfiniteSupply(editionId) {
 
 async function setBurnFiatOwner(editionId, rank, ownerId) {
   const update = `UPDATE burn
-                  SET wei_price=NULL, owner_id=?
+                  SET wei_price=NULL, eur_cent_price=NULL, owner_id=?
                   WHERE edition_id=? AND rank=?`;
   logger.debug(
     `Setting fiat owner ${ownerId} for burn ${editionId}/${rank} w. ${update}`,
@@ -256,7 +258,7 @@ async function setETHOwner(contractId, nftId, ownerAddr) {
   // nft_id is binary. parameters on query don't work with this.
   if (burnInfo.type === 'normal') {
     const updateBurn = `UPDATE burn
-                        SET wei_price=NULL, owner_id=?
+                        SET wei_price=NULL, eur_cent_price=NULL, owner_id=?
                         WHERE nft_id=${nftId}
                         AND contract_id=?`;
     logger.debug(

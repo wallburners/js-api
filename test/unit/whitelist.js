@@ -122,7 +122,7 @@ describe('Whitelist', () => {
     }, ETHEUR_RATE);
     artwork.applyWhitelist([wl]);
     artwork.setPriceTags();
-    assert.strictEqual(artwork.pricetag, '0.000005939370901834 - 0.00001 ETH');
+    assert.strictEqual(artwork.pricetag, '0.000005 - 0.00001 ETH');
     assert.strictEqual(artwork.pricetageuro, '0.01 - 0.02 €');
     assert.strictEqual(artwork.editions[0].burns[0].status, 'for-sale');
     assert.strictEqual(artwork.editions[0].burns[0].whitelisted, true);

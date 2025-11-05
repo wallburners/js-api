@@ -35,6 +35,8 @@ describe('Purchase burns in fiat with prices set in fiat', () => {
     } = await res.json();
     assert.strictEqual(eurocentprice, 1969);
     assert.match(pricetageuro, /^19\.69 €$/);
+    //  Mas precision for ETH is 6 digits
+    assert.match(pricetag, /^0\.[0-9]{2,6} ETH$/);
     const ethPrice = Number(pricetag.replace('ETH', ''));
     assert.ok(ethPrice > 0.001, 'Bug or ETH >20k€');
     assert.ok(ethPrice < 0.1, 'Bug or ETH <200€');
@@ -90,6 +92,13 @@ describe('Purchase burns in fiat with prices set in fiat', () => {
     );
     assert.strictEqual(dbEuroCentPrice, eurocentprice);
     assert.strictEqual(invoiceId, null);
+    res = await fetch(
+      `${testConfig.server}/edition/${editionId}`,
+    );
+    assert.strictEqual(res.status, 200);
+    const body = await res.json();
+    assert.strictEqual(body.pricetag, undefined);
+    assert.strictEqual(body.editions[0].burns[0].status, 'not-for-sale');
   }).timeout(4000);
 
   it('create unrevealed burn with EUR price and buy it in fiat', async () => {

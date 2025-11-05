@@ -131,7 +131,7 @@ describe('Artwork', () => {
     }, ETHEUR_RATE);
     artwork.editions[0].burns = [burn1, burn2];
     artwork.setPriceTags();
-    assert.strictEqual(artwork.pricetag, '0.00001 - 0.000011854240261742 ETH');
+    assert.strictEqual(artwork.pricetag, '0.00001 - 0.000011 ETH');
     assert.strictEqual(artwork.pricetageuro, '0.02 - 0.99 €');
   });
 
@@ -173,7 +173,7 @@ describe('Artwork', () => {
     assert.strictEqual(artwork.revealtimestamp, 7982150400);
     assert.strictEqual(artwork.prerevealeurcentprice, '7000');
     assert.strictEqual(artwork.prerevealprice, '41489840916095688');
-    assert.strictEqual(artwork.pricetag, '0.041489840916095688 ETH');
+    assert.strictEqual(artwork.pricetag, '0.041489 ETH');
     assert.strictEqual(artwork.pricetageuro, '70 €');
   });
 
@@ -491,7 +491,7 @@ describe('Artwork', () => {
     const artwork = new ArtworkShort(row, ETHEUR_RATE);
     assert.strictEqual(artwork.maxprice, '1000000000000000000');
     assert.strictEqual(artwork.minprice, '592712013087081');
-    assert.strictEqual(artwork.pricetag, '0.000592712013087081 - 1 ETH');
+    assert.strictEqual(artwork.pricetag, '0.000592 - 1 ETH');
     assert.strictEqual(artwork.pricetageuro, '1 - 200 €');
   });
 
